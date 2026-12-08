@@ -26,7 +26,7 @@ Can the app offer **Fingerprint ID** and **Face ID** sign-in when:
 | Method | Chosen approach | Stored where |
 | --- | --- | --- |
 | Fingerprint ID | WebAuthn platform authenticator, user verification required. The signature of a random challenge is verified in the app with the public key saved at enrolment. | Public key + credential id: `localStorage`, this device only. **Nothing in MockAPI.** |
-| Face ID | Camera + `@vladmandic/face-api`. One blink is required first (basic liveness). Match = distance to an enrolled sample of at most 0.5. | 3 descriptors (numbers, no image): `localStorage`, this device only. **Nothing in MockAPI.** |
+| Face ID | Camera + `@vladmandic/face-api`. No blink or liveness check (removed for speed and ease of use). Match = distance to an enrolled sample of at most 0.5. | 8 descriptors (numbers, no image): `localStorage`, this device only. **Nothing in MockAPI.** |
 | Fallback | Email + password always works. | Firebase |
 
 ### The "lock" flow (how a biometric maps to the account)
@@ -42,7 +42,7 @@ Can the app offer **Fingerprint ID** and **Face ID** sign-in when:
 | --- | --- |
 | MockAPI | **Nothing biometric.** |
 | Firebase | Nothing biometric (email/password account only). |
-| Browser `localStorage` key `se.biometrics.v1` | per `users.id`: passkey `{credentialId, publicKey, algorithm, createdAt}` and/or face `{descriptors[3][128], createdAt}` |
+| Browser `localStorage` key `se.biometrics.v1` | per `users.id`: passkey `{credentialId, publicKey, algorithm, createdAt}` and/or face `{descriptors[8][128], createdAt}` |
 | Browser `localStorage` key `se.lock.v1` | `{userId, firebaseUid, email, name, at}` while locked |
 
 Camera frames are processed in memory and never saved or uploaded.
@@ -50,7 +50,7 @@ Camera frames are processed in memory and never saved or uploaded.
 ## 5. Limits (read before trusting it)
 
 - **It is a convenience lock, not server-side security.** There is no backend that checks the biometric. Anyone who can already read this browser profile's storage could remove the lock. The persisted Firebase session has the same exposure with or without this feature.
-- **Face liveness is basic.** A blink check stops a still photo, but a video replay, a 3D mask or a close look-alike could pass. Face ID must not protect anything sensitive such as payments. Distance 0.5 is stricter than the library default (0.6) to reduce false matches.
+- **There is no face liveness check.** A photo or video of you held to the camera, a 3D mask or a close look-alike could pass. Face ID must not protect anything sensitive such as payments. Distance 0.5 is stricter than the library default (0.6) to reduce false matches.
 - Face descriptors are personal data. They are device-local and are deleted by *Turn off* or *Remove all biometrics from this device*. Clearing browser data also removes them.
 - Enrolment is per browser and device. A new device needs a password sign in first.
 - Fingerprint needs https or `localhost`. Face ID needs camera permission.
@@ -75,5 +75,5 @@ Camera frames are processed in memory and never saved or uploaded.
 
 1. Run the app on `http://localhost:4200`, sign in as a demo account, open **My Profile**.
 2. Fingerprint: *Turn on* and confirm with Windows Hello / Touch ID. Open the account menu, choose **Lock**, and use **Sign in with fingerprint** on the login page.
-3. Face ID: *Turn on*, allow the camera, blink once and hold still. Lock, then **Sign in with Face ID**: blink once, wait for "Face recognized".
+3. Face ID: *Turn on*, allow the camera, turn your head slowly while it saves. Lock, then **Sign in with Face ID**: wait for "Face recognized".
 4. Fallback: on the locked login page type the email and password instead. Logout and confirm the biometric buttons are gone.

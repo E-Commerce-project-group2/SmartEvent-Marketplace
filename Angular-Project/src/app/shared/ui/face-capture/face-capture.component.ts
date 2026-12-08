@@ -8,13 +8,13 @@ export type FaceCaptureResult =
   | { mode: 'enroll'; descriptors: number[][] }
   | { mode: 'verify'; matched: true; userId: string };
 
-const SAMPLES = 3;
+const SAMPLES = 8; // enrolment takes several looks (slightly different angles) so recognition is reliable
 const TIMEOUT_MS = 25000;
-const MAX_MISMATCHES = 8;
+const MAX_MISMATCHES = 15;
 
 /**
  * Camera panel for Face ID. mode "enroll" records 3 samples; mode "verify" compares with `enrolled`.
- * Both first ask for one blink (basic liveness: a still photo cannot blink).
+ * No blink check: recognition starts as soon as a face is seen (fast). A printed photo could fool it, so the password stays the fallback.
  */
 @Component({
   selector: 'app-face-capture',
@@ -131,11 +131,11 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
     const started = Date.now();
     let baseline = 0;
     let sawClosed = false;
-    let blinked = false;
+    let blinked = true; // blink check removed on purpose: scan and match straight away
     let mismatches = 0;
     const samples: number[][] = [];
     let lastSample = 0;
-    this.say('blink', 'Look at the camera and blink once.');
+    this.say('capture', this.mode === 'enroll' ? 'Look at the camera. Turn your head slowly a little left and right.' : 'Look at the camera…');
 
     while (id === this.run) {
       if (Date.now() - started > TIMEOUT_MS) throw new BiometricError('failed', 'We could not see your face clearly. Try again with better light.');
@@ -162,10 +162,10 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
       }
       const descriptor = Array.from((det as unknown as { descriptor: Float32Array }).descriptor);
       if (this.mode === 'enroll') {
-        if (Date.now() - lastSample < 600) continue;
+        if (Date.now() - lastSample < 350) continue;
         lastSample = Date.now();
         samples.push(descriptor);
-        this.say('capture', `Hold still… ${samples.length}/${SAMPLES}`);
+        this.say('capture', `Saving your face… ${samples.length}/${SAMPLES}. Keep looking and turn slowly.`);
         if (samples.length >= SAMPLES) {
           this.finish({ mode: 'enroll', descriptors: samples });
           return;
