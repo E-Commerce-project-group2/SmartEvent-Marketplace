@@ -8,6 +8,7 @@
   },
   "scripts": {
     "ng": "ng",
+    "prestart": "node -e \"require('net').createServer().once('error',()=>{console.error('Port 4200 is busy. Close the other running server first (Ctrl+C in its terminal).');process.exit(1)}).listen(4200,'localhost',function(){this.close()})\"",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development"

@@ -1,0 +1,6 @@
+[
+  { "role": "user", "content": "بدي كراسي للعرس" },
+  { "role": "assistant", "content": "أكيد! قديش عدد المعازيم؟ وأي تاريخ بدك ياهم؟ وبدك استئجار ولا شراء؟" },
+  { "role": "user", "content": "Can you book the hall for me?" },
+  { "role": "assistant", "content": "Booking is not available on the platform yet, so I can't book it. I can search venues and check the details with you." }
+]

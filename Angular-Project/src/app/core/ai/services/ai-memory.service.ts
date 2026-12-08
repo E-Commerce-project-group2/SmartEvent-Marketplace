@@ -1,16 +1,34 @@
 import { Injectable } from '@angular/core';
-import type { ChatMessage } from '../ai.models';
+import { AI_CONFIG } from '../config/ai.config';
+import type { ChatMessage } from '../models/ai.models';
 
-/** Conversation memory per session (short window + summary). Stored per uid in the browser. */
+const PREFIX = 'se.ai.chat.';
+
+/** Short conversation window per user and scope, kept only for this browser tab. */
 @Injectable({ providedIn: 'root' })
 export class AiMemoryService {
-  history(_sessionId: string): ChatMessage[] {
-    throw new Error('AiMemoryService.history: not implemented');
+  history(userId: string, scope: string): ChatMessage[] {
+    try {
+      const rows: unknown = JSON.parse(sessionStorage.getItem(`${PREFIX}${userId}.${scope}`) ?? '[]');
+      return Array.isArray(rows) ? (rows as ChatMessage[]) : [];
+    } catch {
+      return [];
+    }
   }
-  append(_sessionId: string, _message: ChatMessage): void {
-    throw new Error('AiMemoryService.append: not implemented');
+
+  append(userId: string, scope: string, ...messages: ChatMessage[]): void {
+    const kept = [...this.history(userId, scope), ...messages.map(({ role, content }) => ({ role, content }))].slice(-AI_CONFIG.limits.maxHistory);
+    sessionStorage.setItem(`${PREFIX}${userId}.${scope}`, JSON.stringify(kept));
   }
-  clear(_sessionId: string): void {
-    throw new Error('AiMemoryService.clear: not implemented');
+
+  clear(userId: string, scope: string): void {
+    sessionStorage.removeItem(`${PREFIX}${userId}.${scope}`);
+  }
+
+  /** Drops other accounts' conversations, so one user never sees another's. */
+  keepOnly(userId: string): void {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith(PREFIX) && !key.startsWith(`${PREFIX}${userId}.`)) sessionStorage.removeItem(key);
+    }
   }
 }

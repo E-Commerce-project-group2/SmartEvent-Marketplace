@@ -75,6 +75,9 @@
       <button type="submit" [disabled]="savingEmail()">{{ savingEmail() ? 'Sending…' : 'Send confirmation link' }}</button>
     </form>
 
-    <app-biometric-settings [autoEnroll]="enroll"></app-biometric-settings>
+    <section class="card" aria-labelledby="bio-title">
+      <h2 id="bio-title">Face &amp; fingerprint sign-in</h2>
+      <app-biometric-settings></app-biometric-settings>
+    </section>
   </ng-container>
 </section>

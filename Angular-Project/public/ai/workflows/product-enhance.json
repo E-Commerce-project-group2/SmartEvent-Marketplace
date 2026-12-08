@@ -1,0 +1,41 @@
+{
+  "load": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "%IMAGE%"
+    }
+  },
+  "scale": {
+    "class_type": "ImageScaleBy",
+    "inputs": {
+      "image": [
+        "load",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "scale_by": 1.5
+    }
+  },
+  "sharpen": {
+    "class_type": "ImageSharpen",
+    "inputs": {
+      "image": [
+        "scale",
+        0
+      ],
+      "sharpen_radius": 1,
+      "sigma": 0.8,
+      "alpha": 0.35
+    }
+  },
+  "save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "sharpen",
+        0
+      ],
+      "filename_prefix": "%PREFIX%"
+    }
+  }
+}

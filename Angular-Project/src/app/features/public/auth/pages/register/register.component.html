@@ -1,116 +1,110 @@
-<div class="auth">
-  <aside class="brand" aria-hidden="true">
-    <p class="logo">Ensemble</p>
-    <p class="tagline">Venues, equipment &amp; services in one place.</p>
-    <ul>
-      <li>Book venues, rent equipment, hire services</li>
-      <li>Trusted, approved companies across Jordan</li>
-      <li>Plan every event from one account</li>
-    </ul>
-  </aside>
-  <section class="panel">
-    <div class="card wide">
-      <h1>Create your account</h1>
-      <p class="sub">Join Ensemble to book venues, rent equipment and hire services.</p>
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <label>
-          Account type
-          <select formControlName="accountType">
-            <option *ngFor="let t of accountTypes" [value]="t.value">{{ t.label }}</option>
-          </select>
-        </label>
-        <p *ngIf="isSeller" class="note">
-          Company and service provider accounts need admin approval before you can use the dashboard.
-        </p>
-
-        <label>
-          Full name
-          <input type="text" formControlName="name" autocomplete="name" />
-        </label>
-        <p *ngIf="c.name.touched && c.name.invalid" role="alert">Enter your name (2 to 60 characters).</p>
-
-        <label>
-          Email
-          <input type="email" formControlName="email" autocomplete="email" />
-        </label>
-        <p *ngIf="c.email.touched && c.email.invalid" role="alert">Enter a valid email address, for example name&#64;example.com.</p>
-
-        <label>
-          Mobile number
-          <input type="tel" formControlName="phone" autocomplete="tel" placeholder="07X XXX XXXX" />
-        </label>
-        <p *ngIf="c.phone.touched && c.phone.invalid" role="alert">Enter a Jordanian mobile number, for example 079 123 4567.</p>
-
-        <label>
-          Password
-          <input type="password" formControlName="password" autocomplete="new-password" />
-        </label>
-        <p *ngIf="c.password.touched && c.password.invalid" role="alert">
-          Use at least 8 characters with a letter and a number.
-        </p>
-
-        <label>
-          Confirm password
-          <input type="password" formControlName="confirm" autocomplete="new-password" />
-        </label>
-        <p *ngIf="c.confirm.touched && form.hasError('mismatch')" role="alert">Passwords do not match.</p>
-
-        <fieldset *ngIf="isSeller" [formGroup]="company">
-          <legend>Company details</legend>
-          <label>
-            Company name
-            <input type="text" formControlName="name" autocomplete="organization" />
-          </label>
-          <p *ngIf="company.controls.name.touched && company.controls.name.invalid" role="alert">
-            Enter the company name (2 to 80 characters).
-          </p>
-
-          <div class="checks" role="group" aria-label="Business activities">
-            <span class="group-label">Business activities</span>
-            <label *ngFor="let b of businessTypes" class="check">
-              <input
-                type="checkbox"
-                [checked]="hasBusinessType(b.value)"
-                (change)="toggleBusinessType(b.value, $any($event.target).checked)"
-              />
-              {{ b.label }}
-            </label>
-          </div>
-          <p *ngIf="company.controls.businessTypes.touched && company.controls.businessTypes.invalid" role="alert">
-            Select at least one activity.
-          </p>
-
-          <label>
-            Governorate
-            <select formControlName="governorate">
-              <option *ngFor="let g of governorates" [value]="g">{{ g }}</option>
-            </select>
-          </label>
-
-          <label>
-            Short description (optional)
-            <textarea formControlName="description" rows="3" maxlength="500"></textarea>
-          </label>
-        </fieldset>
-
-        <fieldset class="quick" *ngIf="fingerprintSupported() || faceSupported">
-          <legend>Quick sign in on this device (optional)</legend>
-          <label class="check" *ngIf="fingerprintSupported()"><input type="checkbox" formControlName="quickFingerprint" /> Set up fingerprint sign in</label>
-          <label class="check" *ngIf="faceSupported"><input type="checkbox" formControlName="quickFace" /> Set up Face ID</label>
-          <p class="hint">Your biometric data stays on this device. You can change this later in My Profile.</p>
-        </fieldset>
-
-        <label class="check terms">
-          <input type="checkbox" formControlName="acceptTerms" />
-          I accept the terms of use and privacy policy
-        </label>
-        <p *ngIf="c.acceptTerms.touched && c.acceptTerms.invalid" role="alert">You must accept the terms to continue.</p>
-
-        <p *ngIf="error()" role="alert">{{ error() }}</p>
-        <button type="submit" [disabled]="loading()">{{ loading() ? 'Creating…' : 'Create account' }}</button>
-      </form>
-      <p class="alt">Already have an account? <a routerLink="/auth/login">Login</a></p>
-
+<app-auth-shell [wide]="true">
+  <ol class="progress" aria-label="Registration progress">
+    <li class="on" aria-current="step">1. Account</li>
+    <li>2. Secure sign-in</li>
+    <li>3. Done</li>
+  </ol>
+  <h1>Create your account</h1>
+  <p class="sub">Join Ensemble to book venues, rent equipment and hire services.</p>
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="types" role="radiogroup" aria-label="Account type">
+      <label class="type" *ngFor="let t of accountTypes" [class.on]="c.accountType.value === t.value">
+        <input type="radio" formControlName="accountType" [value]="t.value" />
+        <strong>{{ t.label }}</strong>
+        <small>{{ t.hint }}</small>
+      </label>
     </div>
-  </section>
-</div>
+    <p *ngIf="isSeller" class="note">
+      Company and service provider accounts need admin approval before you can use the dashboard.
+    </p>
+
+    <div class="row">
+    <div>
+    <label>
+      Full name
+      <input type="text" formControlName="name" autocomplete="name" />
+    </label>
+    <p *ngIf="c.name.touched && c.name.invalid" role="alert">Enter your name (2 to 60 characters).</p>
+    </div>
+    <div>
+    <label>
+      Mobile number
+      <input type="tel" formControlName="phone" autocomplete="tel" placeholder="07X XXX XXXX" />
+    </label>
+    <p *ngIf="c.phone.touched && c.phone.invalid" role="alert">Enter a Jordanian mobile number, for example 079 123 4567.</p>
+    </div>
+    </div>
+    <label>
+      Email
+      <input type="email" formControlName="email" autocomplete="email" />
+    </label>
+    <p *ngIf="c.email.touched && c.email.invalid" role="alert">Enter a valid email address, for example name&#64;example.com.</p>
+
+    <div class="row">
+    <div>
+    <label>
+      Password
+      <input type="password" formControlName="password" autocomplete="new-password" />
+    </label>
+    <p *ngIf="c.password.touched && c.password.invalid" role="alert">
+      Use at least 8 characters with a letter and a number.
+    </p>
+    </div>
+    <div>
+    <label>
+      Confirm password
+      <input type="password" formControlName="confirm" autocomplete="new-password" />
+    </label>
+    <p *ngIf="c.confirm.touched && form.hasError('mismatch')" role="alert">Passwords do not match.</p>
+    </div>
+    </div>
+
+    <fieldset *ngIf="isSeller" [formGroup]="company">
+      <legend>Company details</legend>
+      <label>
+        Company name
+        <input type="text" formControlName="name" autocomplete="organization" />
+      </label>
+      <p *ngIf="company.controls.name.touched && company.controls.name.invalid" role="alert">
+        Enter the company name (2 to 80 characters).
+      </p>
+
+      <div class="checks" role="group" aria-label="Business activities">
+        <span class="group-label">Business activities</span>
+        <label *ngFor="let b of businessTypes" class="check">
+          <input
+            type="checkbox"
+            [checked]="hasBusinessType(b.value)"
+            (change)="toggleBusinessType(b.value, $any($event.target).checked)"
+          />
+          {{ b.label }}
+        </label>
+      </div>
+      <p *ngIf="company.controls.businessTypes.touched && company.controls.businessTypes.invalid" role="alert">
+        Select at least one activity.
+      </p>
+
+      <label>
+        Governorate
+        <select formControlName="governorate">
+          <option *ngFor="let g of governorates" [value]="g">{{ g }}</option>
+        </select>
+      </label>
+
+      <label>
+        Short description (optional)
+        <textarea formControlName="description" rows="3" maxlength="500"></textarea>
+      </label>
+    </fieldset>
+
+    <label class="check terms">
+      <input type="checkbox" formControlName="acceptTerms" />
+      I accept the terms of use and privacy policy
+    </label>
+    <p *ngIf="c.acceptTerms.touched && c.acceptTerms.invalid" role="alert">You must accept the terms to continue.</p>
+
+    <p *ngIf="error()" role="alert">{{ error() }}</p>
+    <button type="submit" [disabled]="loading()">{{ loading() ? 'Creating your account…' : 'Continue' }}</button>
+  </form>
+  <p class="alt">Already have an account? <a routerLink="/auth/login">Sign in</a></p>
+</app-auth-shell>

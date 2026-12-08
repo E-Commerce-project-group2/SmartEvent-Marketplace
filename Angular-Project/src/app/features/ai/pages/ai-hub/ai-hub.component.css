@@ -1,3 +1,6 @@
-:host {
-  display: block;
-}
+.grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.tile { display: grid; gap: var(--space-2); text-decoration: none; color: inherit; margin: 0; align-content: start; }
+.tile:hover { border-color: var(--color-gold); }
+.tile span { color: var(--color-muted); font-size: 13px; }
+.chip { font-size: 13px; padding: var(--space-1) var(--space-3); border-radius: 99px; background: var(--status-confirmed-bg); color: var(--status-confirmed); }
+.chip.off { background: var(--status-error-bg); color: var(--status-error); }

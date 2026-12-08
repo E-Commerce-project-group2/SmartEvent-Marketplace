@@ -9,9 +9,16 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   await auth.whenReady();
-  return auth.isLoggedIn()
-    ? true
-    : router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
+  if (!auth.isLoggedIn()) return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
+  return auth.needsEnrollment() ? router.createUrlTree(['/auth/enroll']) : true;
+};
+
+/** The enrollment page itself: signed in, but without the "finish enrollment" redirect. */
+export const enrollGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.whenReady();
+  return auth.isLoggedIn() ? true : router.createUrlTree(['/auth/login']);
 };
 
 export const roleGuard =
@@ -20,6 +27,7 @@ export const roleGuard =
     const auth = inject(AuthService);
     const router = inject(Router);
     await auth.whenReady();
+    if (auth.needsEnrollment()) return router.createUrlTree(['/auth/enroll']);
     if (auth.hasRole(roles)) return true;
     if (!auth.isLoggedIn()) {
       return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });

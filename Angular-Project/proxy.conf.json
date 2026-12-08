@@ -1,4 +1,4 @@
 {
-  "/ollama": { "target": "http://localhost:11434", "pathRewrite": { "^/ollama": "" }, "changeOrigin": true },
-  "/comfy":  { "target": "http://localhost:8188",  "pathRewrite": { "^/comfy": "" },  "changeOrigin": true }
+  "/ollama": { "target": "http://127.0.0.1:11434", "pathRewrite": { "^/ollama": "" }, "changeOrigin": true, "headers": { "Origin": "http://127.0.0.1:11434" } },
+  "/comfy":  { "target": "http://127.0.0.1:8188",  "pathRewrite": { "^/comfy": "" },  "changeOrigin": true, "headers": { "Origin": "http://127.0.0.1:8188" } }
 }
