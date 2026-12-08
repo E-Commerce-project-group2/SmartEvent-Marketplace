@@ -38,6 +38,11 @@ export class CategoryService {
     return firstValueFrom(this.http.put<Category>(`${URL}/${encodeURIComponent(id)}`, changes));
   }
 
+  /** PROD-07: the admin restores a hidden category. */
+  async activate(id: string): Promise<Category> {
+    return this.update(id, { isActive: true });
+  }
+
   /** Categories used by existing products stay in MockAPI; the admin hides them instead of deleting them. */
   async deactivate(id: string): Promise<Category> {
     return this.update(id, { isActive: false });
