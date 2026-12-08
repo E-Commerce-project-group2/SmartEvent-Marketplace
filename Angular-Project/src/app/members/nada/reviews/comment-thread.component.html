@@ -1,0 +1,39 @@
+@if (connected) {
+  <section class="panel">
+    <h2>Comments</h2>
+    @if (loading) { <p role="status">Loading comments…</p> }
+    @if (error) { <p class="error" role="alert">{{ error }}</p> }
+    @if (!loading && !error && threads.length === 0) { <p>No comments yet.</p> }
+    @for (comment of threads; track comment.id) {
+      <article class="panel">
+        <strong>{{ comment.authorName }}</strong>
+        <p>{{ comment.body }}</p>
+        @if (signedIn) {
+          <div class="actions">
+            <button type="button" class="secondary" [disabled]="busy" [attr.aria-pressed]="comment.liked" (click)="like(comment)">Like · {{ comment.likes }}</button>
+            <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = comment.id">Reply</button>
+          </div>
+        }
+        @for (reply of replies(comment.id); track reply.id) {
+          <blockquote>
+            <strong>{{ reply.authorName }}</strong><p>{{ reply.body }}</p>
+            @if (signedIn) {
+              <button type="button" class="secondary" [disabled]="busy" [attr.aria-pressed]="reply.liked" (click)="like(reply)">Like · {{ reply.likes }}</button>
+            }
+          </blockquote>
+        }
+      </article>
+    }
+    @if (signedIn) {
+      <form #commentForm="ngForm" class="form" (ngSubmit)="post()">
+        <label>{{ replyingTo ? 'Write a reply' : 'Write a comment' }}
+          <textarea required rows="3" name="comment" maxlength="2000" [(ngModel)]="text"></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit" [disabled]="busy || commentForm.invalid || !text.trim()">{{ replyingTo ? 'Post reply' : 'Post comment' }}</button>
+          @if (replyingTo) { <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = null">Cancel reply</button> }
+        </div>
+      </form>
+    }
+  </section>
+}

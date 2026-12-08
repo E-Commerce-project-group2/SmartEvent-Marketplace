@@ -1,1 +1,26 @@
-<h1>Contact</h1>
+<section class="shell"><div class="wrap">
+  <span class="eyebrow">Ensemble</span>
+  <h1>Contact us</h1>
+  <p class="intro">Questions about equipment, bookings or your account?</p>
+  <div class="grid">
+    <div class="panel"><h2>Write a message</h2>
+      @if (!canSend) { <p id="contact-availability" class="notice">Online message delivery is currently unavailable.</p> }
+      @if (sent) { <p class="notice" role="status">Your message was sent.</p> }
+      @if (error) { <p class="error" role="alert">{{ error }}</p> }
+      <form class="form" [formGroup]="form" (ngSubmit)="submit()">
+        <label>Full name<input formControlName="name" autocomplete="name" required maxlength="100"></label>
+        @if (form.controls.name.touched && form.controls.name.invalid) { <small class="error">Enter your name.</small> }
+        <label>Email address<input formControlName="email" type="email" autocomplete="email" required maxlength="254"></label>
+        @if (form.controls.email.touched && form.controls.email.invalid) { <small class="error">Enter a valid email address.</small> }
+        <label>Subject<input formControlName="subject" required maxlength="150"></label>
+        @if (form.controls.subject.touched && form.controls.subject.invalid) { <small class="error">Enter a subject.</small> }
+        <label>Message<textarea formControlName="message" required rows="5" maxlength="3000"></textarea></label>
+        @if (form.controls.message.touched && form.controls.message.invalid) { <small class="error">Enter your message.</small> }
+        <div><button type="submit" [disabled]="!canSend || sending" [attr.aria-describedby]="canSend ? null : 'contact-availability'">{{ sending ? 'Sending…' : 'Send message' }}</button></div>
+      </form>
+    </div>
+    <aside class="panel summary"><h2>Frequently asked questions</h2>
+      @for (item of faq; track item.question) { <details><summary>{{ item.question }}</summary><p>{{ item.answer }}</p></details> }
+    </aside>
+  </div>
+</div></section>
