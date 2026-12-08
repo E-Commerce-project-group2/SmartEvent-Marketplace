@@ -1,4 +1,4 @@
-import type { Product, ProductOfferType } from '../models/product.model';
+import type { Product, ProductCondition, ProductOfferType } from '../models/product.model';
 
 export type ProductSort = 'newest' | 'name' | 'price-low' | 'price-high' | 'rating';
 
@@ -11,6 +11,10 @@ export interface ProductSearchQuery {
   maxPrice?: number | null;
   offerType?: ProductOfferType | '';
   location?: string;
+  condition?: ProductCondition | '';
+  minRating?: number;
+  /** Only products with units available. */
+  inStockOnly?: boolean;
   sort?: ProductSort;
 }
 
@@ -27,6 +31,9 @@ export function filterProducts(products: readonly Product[], query: ProductSearc
     if (product.status !== 'published' || product.isActive === false) return false;
     if (query.categoryId && product.categoryId !== query.categoryId) return false;
     if (query.companyId && product.companyId !== query.companyId) return false;
+    if (query.condition && product.condition !== query.condition) return false;
+    if (query.inStockOnly && !(product.isAvailable && product.availableQuantity > 0)) return false;
+    if (query.minRating && (product.rating?.avg ?? 0) < query.minRating) return false;
     if (query.offerType === 'sale' && !product.sale) return false;
     if (query.offerType === 'rent' && !product.rental) return false;
     if (query.offerType === 'both' && (!product.sale || !product.rental)) return false;

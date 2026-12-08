@@ -1,10 +1,13 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { CategoryService } from '../../../../core/services/category.service';
 import { ProductService } from '../../../../core/services/product.service';
 import { CompanyService } from '../../../../core/data/company.service';
 import type { Category } from '../../../../core/models/category.model';
-import type { Product, ProductCondition } from '../../../../core/models/product.model';
+import type { Product, ProductCondition, ProductOfferType } from '../../../../core/models/product.model';
+import { filterProducts } from '../../../../core/services/product-search';
+import type { ProductSort } from '../../../../core/services/product-search';
 
 /** PROD-03 Products listing: search, filters, sorting and cards for products to buy or rent. */
 @Component({
@@ -18,6 +21,8 @@ export class ProductsListingComponent implements OnInit {
   private readonly categoriesApi = inject(CategoryService);
   private readonly companiesApi = inject(CompanyService);
   private readonly route = inject(ActivatedRoute);
+  /** Signed-in shoppers get Nada's wishlist toggle on every card. */
+  readonly user = inject(AuthService).user;
 
   readonly pageSize = 12;
   readonly conditions: { value: ProductCondition; label: string }[] = [
@@ -89,29 +94,13 @@ export class ProductsListingComponent implements OnInit {
     }
   }
 
-  /** Applies the search, the filters and the sort, and goes back to the first page of results. */
+  /** Applies the search, the filters and the sort (the shared filterProducts helper) and goes back to the first page. */
   apply(): void {
-    const text = this.query.trim().toLowerCase();
-    const city = this.location.trim().toLowerCase();
-    this.results = this.products
-      .filter((p) => {
-        if (p.status !== 'published' || p.isActive === false) return false;
-        if (this.availability === 'in-stock' && !this.inStock(p)) return false;
-        if (this.categoryId && p.categoryId !== this.categoryId) return false;
-        if (this.companyId && p.companyId !== this.companyId) return false;
-        if (this.condition && p.condition !== this.condition) return false;
-        if (city && !(p.location?.city ?? '').toLowerCase().includes(city)) return false;
-        if (this.offerType === 'sale' && !p.sale) return false;
-        if (this.offerType === 'rent' && !p.rental) return false;
-        if (text && !`${p.name} ${p.nameAr} ${p.description} ${p.descriptionAr} ${p.tags.join(' ')}`.toLowerCase().includes(text)) return false;
-        if ((p.rating?.avg ?? 0) < this.minRating) return false;
-        if (this.minPrice != null || this.maxPrice != null) {
-          const inRange = this.prices(p).some((x) => (this.minPrice == null || x >= this.minPrice) && (this.maxPrice == null || x <= this.maxPrice));
-          if (!inRange) return false;
-        }
-        return true;
-      })
-      .sort((a, b) => this.compare(a, b));
+    this.results = filterProducts(this.products, {
+      text: this.query, categoryId: this.categoryId, companyId: this.companyId, location: this.location, offerType: this.offerType as ProductOfferType | '',
+      condition: this.condition as ProductCondition | '', minPrice: this.minPrice, maxPrice: this.maxPrice, minRating: this.minRating,
+      inStockOnly: this.availability === 'in-stock', sort: this.sort as ProductSort,
+    });
     this.limit = this.pageSize;
   }
 
@@ -166,25 +155,5 @@ export class ProductsListingComponent implements OnInit {
 
   offerLabel(p: Product): string {
     return p.offerType === 'both' ? 'Sale + rental' : p.offerType === 'sale' ? 'For sale' : 'For rent';
-  }
-
-  /** The prices the shopper cares about: only the chosen offer when one is selected. */
-  private prices(p: Product): number[] {
-    const sale = this.offerType === 'rent' ? null : p.sale?.price;
-    const rent = this.offerType === 'sale' ? null : p.rental?.dailyPrice;
-    return [sale, rent].filter((x): x is number => x != null);
-  }
-
-  private compare(a: Product, b: Product): number {
-    if (this.sort === 'rating') return (b.rating?.avg ?? 0) - (a.rating?.avg ?? 0) || (b.rating?.count ?? 0) - (a.rating?.count ?? 0);
-    if (this.sort === 'name') return a.name.localeCompare(b.name);
-    if (this.sort === 'price-low' || this.sort === 'price-high') {
-      const pa = Math.min(...this.prices(a)), pb = Math.min(...this.prices(b)); // no price = Infinity: always last
-      if (pa === pb) return a.name.localeCompare(b.name);
-      if (pa === Infinity) return 1;
-      if (pb === Infinity) return -1;
-      return this.sort === 'price-low' ? pa - pb : pb - pa;
-    }
-    return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0) || a.name.localeCompare(b.name);
   }
 }

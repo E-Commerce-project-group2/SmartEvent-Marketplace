@@ -129,6 +129,7 @@
           <p class="availability text-caption" [class.status-confirmed]="inStock(product)" [class.status-error]="!inStock(product)">
             {{ inStock(product) ? 'In stock' : 'Currently unavailable' }}
           </p>
+          <ensemble-wishlist-toggle *ngIf="user()" type="product" [refId]="product.id"></ensemble-wishlist-toggle>
           <button type="button" class="btn btn-link compare-select" [disabled]="compareIds.length >= 3 && !compareIds.includes(product.id)" [attr.aria-pressed]="compareIds.includes(product.id)" (click)="toggleCompare(product.id)">{{ compareIds.includes(product.id) ? '✓ Added to compare' : '+ Add to compare' }}</button>
         </app-product-card>
       </div>
