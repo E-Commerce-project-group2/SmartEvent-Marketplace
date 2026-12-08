@@ -112,6 +112,7 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
   }
 
   private say(phase: 'blink' | 'capture' | 'done', text: string): void {
+    if (this.phase() === phase && this.message() === text) return; // do not re-render every frame
     this.zone.run(() => {
       this.phase.set(phase);
       this.message.set(text);
@@ -120,7 +121,7 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
 
   private async loop(api: typeof import('@vladmandic/face-api'), id: number): Promise<void> {
     const video = this.videoRef.nativeElement;
-    const options = new api.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+    const options = new api.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.4 });
     const started = Date.now();
     let baseline = 0;
     let sawClosed = false;
@@ -134,16 +135,17 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
       if (Date.now() - started > TIMEOUT_MS) throw new BiometricError('failed', 'We could not see your face clearly. Try again with better light.');
       const det = await api.detectSingleFace(video, options).withFaceLandmarks(true).withFaceDescriptor();
       if (id !== this.run) return;
-      if (!det || det.detection.score < 0.6) {
-        this.say(blinked ? 'capture' : 'blink', 'Center your face in the circle.');
+      if (!det) {
+        this.say(blinked ? 'capture' : 'blink', 'No face found. Look straight at the camera with good light.');
         await new Promise((r) => setTimeout(r, 120));
         continue;
       }
       const ear = this.face.eyeAspectRatio(api, det.landmarks);
       if (!blinked) {
-        baseline = Math.max(baseline * 0.98, ear); // slowly decaying "eyes open" level
-        if (ear < baseline * 0.72) sawClosed = true;
-        else if (sawClosed && ear > baseline * 0.85) {
+        this.say('blink', 'Face found. Now blink once, slowly.');
+        baseline = Math.max(baseline * 0.985, ear); // slowly decaying "eyes open" level
+        if (ear < baseline * 0.82) sawClosed = true;
+        else if (sawClosed && ear > baseline * 0.9) {
           blinked = true;
           this.say('capture', this.mode === 'enroll' ? 'Good. Hold still while we learn your face…' : 'Good. Checking…');
         }
