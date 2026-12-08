@@ -220,7 +220,7 @@ Built in, nothing for you to do: Escape closes, Tab stays inside the dialog, foc
 | Component | Use |
 |---|---|
 | `<app-page-header title="..." description="...">` | Page title block. Optional buttons: `<a page-actions class="btn btn-primary">` inside it. |
-| `<app-product-card name category imageUrl [price] priceSuffix [link] actionLabel (action)>` | One product, service or venue in a list. It only displays what you pass in. |
+| `<app-product-card name category imageUrl [price] priceSuffix [link] actionLabel (action)>` | One product, service or venue in a list. It only displays what you pass in. Extra content goes between the tags (company, rating, a second price); a `[card-badge]` element sits in the image corner. |
 | `<app-loading label="Loading...">` | Spinner while data loads. |
 | `<app-empty-state title message>` | Empty list. Put an optional button inside it. |
 | `ToastService` | Pop-up messages. The `<app-toast>` is already in `app.component.html`. |

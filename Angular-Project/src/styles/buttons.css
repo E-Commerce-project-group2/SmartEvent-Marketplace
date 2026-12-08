@@ -101,6 +101,13 @@
   color: var(--primary-hover);
 }
 
+/* A disabled link button keeps looking like a link: no grey box */
+.btn-link:disabled,
+.btn-link[disabled] {
+  background: transparent;
+  border-color: transparent;
+}
+
 /* Square button that holds only an icon. Always add aria-label. */
 .btn-icon {
   display: inline-flex;

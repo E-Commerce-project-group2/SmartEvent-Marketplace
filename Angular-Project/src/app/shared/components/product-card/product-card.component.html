@@ -1,7 +1,8 @@
 <article class="card product-card">
   <div class="product-card-image">
-    <img *ngIf="imageUrl; else noImage" [src]="imageUrl" [alt]="name" loading="lazy" />
-    <ng-template #noImage><span class="product-card-placeholder" aria-hidden="true"></span></ng-template>
+    <img *ngIf="imageUrl && !imageFailed; else noImage" [src]="imageUrl" [alt]="name" loading="lazy" (error)="imageFailed = true" />
+    <ng-template #noImage><span class="product-card-placeholder text-muted text-caption">Image coming soon</span></ng-template>
+    <span class="product-card-badge"><ng-content select="[card-badge]"></ng-content></span>
   </div>
   <div class="card-body product-card-body">
     <p class="product-card-category text-caption" *ngIf="category">{{ category }}</p>
@@ -12,6 +13,7 @@
     <p class="product-card-price" *ngIf="price !== null">
       {{ price | currency: currency }} <span class="text-muted" *ngIf="priceSuffix">{{ priceSuffix }}</span>
     </p>
+    <ng-content></ng-content>
   </div>
   <div class="card-footer" *ngIf="actionLabel">
     <button type="button" class="btn btn-primary product-card-button" (click)="action.emit()">{{ actionLabel }}</button>

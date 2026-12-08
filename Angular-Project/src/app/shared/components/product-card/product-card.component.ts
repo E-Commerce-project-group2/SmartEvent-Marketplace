@@ -6,6 +6,9 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
  * <app-product-card name="Gold chiavari chair" category="Furniture" [price]="2.5" priceSuffix="/ day"
  *   imageUrl="..." [link]="['/products', product.id]" actionLabel="Add to cart" (action)="add(product)">
  * </app-product-card>
+ *
+ * Extra content: put a badge in the image corner with the [card-badge] attribute, and anything else (company, rating,
+ * a second price) between the tags. Example: <app-product-card ...><span card-badge class="badge">For rent</span><p>Rent from ...</p></app-product-card>
  */
 @Component({
   selector: 'app-product-card',
@@ -27,4 +30,6 @@ export class ProductCardComponent {
   /** Text of the button at the bottom. Leave empty for no button. */
   @Input() actionLabel = '';
   @Output() action = new EventEmitter<void>();
+  /** Set when the image could not be loaded, so the card shows the placeholder instead of a broken picture. */
+  imageFailed = false;
 }
