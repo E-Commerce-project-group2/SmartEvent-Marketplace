@@ -1,1 +1,98 @@
-<h1>Home</h1>
+<div class="public-wrap brand-line">
+  <a class="brand-mark" routerLink="/"><img class="brand-emblem" src="/ensemble-public/ensemble-emblem.webp" width="60" height="58" alt="">Ensemble</a>
+  <nav class="brand-links" aria-label="Ensemble pages"><a href="#explore">Explore</a><a routerLink="/about">About us</a><a routerLink="/contact">Contact</a></nav>
+</div>
+<section class="home-hero" aria-labelledby="home-title">
+  <img class="hero-image" src="/ensemble-public/reception.webp" fetchpriority="high" alt="An evening event set in a limestone hall">
+  <div class="hero-inner">
+    <h1 class="public-title" id="home-title">Where every event comes together.</h1>
+    <div class="hero-actions"><a class="public-action gold" routerLink="/events/create">Plan an event <span aria-hidden="true">↗</span></a><a class="public-action outline" href="#explore">Explore the marketplace</a></div>
+  </div>
+</section>
+<div class="public-wrap">
+  <form class="home-search" role="search" (ngSubmit)="search()">
+    <label class="search-field"><span class="search-label">What are you looking for?</span><input name="query" [(ngModel)]="query" type="search" [placeholder]="searchScope === 'companies' ? 'Search by company name' : 'Try chairs, lighting or a stage'"></label>
+    <select aria-label="Search category" name="scope" [(ngModel)]="searchScope"><option value="equipment">Equipment</option><option value="companies">Companies</option></select>
+    <button class="public-action" type="submit">Search <span aria-hidden="true">→</span></button>
+  </form>
+  <section class="public-section home-section" id="explore">
+    <div class="section-heading" data-reveal><div><h2 class="public-title">Explore the marketplace</h2><p class="public-copy">Start with the space, the equipment or the people you need.</p></div></div>
+    <div class="public-grid four">
+      @for (category of categories; track category.path; let index = $index) {
+        <a class="public-card explore-card" [routerLink]="category.path" data-reveal [style.--delay]="(index * 60) + 'ms'">
+          <div class="tile-media"><img class="card-image" [src]="category.image" alt="" loading="lazy" width="768" height="512"></div>
+          <div class="public-card-body"><h3>{{ category.name }}</h3><span aria-hidden="true">↗</span></div>
+        </a>
+      }
+    </div>
+  </section>
+  <section class="public-section home-section" aria-labelledby="equipment-title">
+    <div class="section-heading" data-reveal>
+      <div><h2 class="public-title" id="equipment-title">Equipment, your way</h2><p class="public-copy">Buy for future events or rent for the dates you need.</p></div>
+      <a routerLink="/products">View all equipment <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="public-grid two" data-reveal>
+      @if (equipment().length) {
+        @for (product of equipment(); track product.id) {
+          <a class="public-card equipment-card" [routerLink]="['/products', product.id]">
+            <div class="equipment-image">
+              @if (editorialImage(product); as image) {
+                <img [src]="image" alt="" loading="lazy"><span>Styled example</span>
+              } @else if (product.images.length) {
+                <img [src]="product.images[0].url" [alt]="product.images[0].alt" loading="lazy" (error)="onProductImageError($event)">
+              } @else {
+                <img src="/ensemble-public/equipment.webp" alt="" loading="lazy"><span>Styled example</span>
+              }
+            </div>
+            <div class="equipment-details">
+              <small>{{ product.offerType === 'both' ? 'Buy or rent' : product.offerType === 'rent' ? 'Rent' : 'Buy' }}</small>
+              <h3>{{ product.name }}</h3>
+              <div class="price-list">
+                @if (product.sale && product.offerType !== 'rent') { <div><span>Buy</span><strong>{{ product.sale.price | currency:'JOD':'code':'1.2-2' }}</strong></div> }
+                @if (product.rental && product.offerType !== 'sale') { <div><span>Rent per day</span><strong>{{ product.rental.dailyPrice | currency:'JOD':'code':'1.2-2' }}</strong></div> }
+              </div>
+              <span class="card-link">View equipment <span aria-hidden="true">↗</span></span>
+            </div>
+          </a>
+        }
+      } @else {
+        <a class="public-card public-card-body" routerLink="/products" [queryParams]="{offer:'rent'}"><h3>Equipment for rent</h3><p>Find gear for the dates of your event.</p></a>
+        <a class="public-card public-card-body" routerLink="/products" [queryParams]="{offer:'sale'}"><h3>Equipment for sale</h3><p>Browse furniture, lighting and sound equipment.</p></a>
+      }
+    </div>
+    <div class="request-strip" data-reveal><div><h3>Most requested equipment</h3><p>Request rankings are not available yet. You can browse by offer type.</p></div><div class="request-actions"><a class="public-action outline" routerLink="/products" [queryParams]="{offer:'rent'}">Browse rentals</a><a class="public-action outline" routerLink="/products" [queryParams]="{offer:'sale'}">Browse for sale</a></div></div>
+  </section>
+  <section class="public-section home-section" data-reveal>
+    <div class="photo-banner">
+      <img class="banner-image" src="/ensemble-public/gala-editorial.webp" alt="" loading="lazy">
+      <div><h2 class="public-title">Packages &amp; offers</h2><p>Explore providers that bundle equipment, setup or event services in one offer.</p><a class="public-action gold" routerLink="/services">Explore provider offers <span aria-hidden="true">↗</span></a></div>
+    </div>
+  </section>
+  <section class="public-section home-section">
+    <div class="section-heading" data-reveal><div><h2 class="public-title">Find your event team</h2><p class="public-copy">Explore venues, equipment suppliers and service providers.</p></div><a routerLink="/companies">Browse companies <span aria-hidden="true">→</span></a></div>
+    <div class="public-grid three company-list" data-reveal>
+      @for (company of featured(); track company.id) {
+        <a class="public-card public-card-body company-card" [routerLink]="['/companies', company.slug || company.id]">
+          <span class="company-initial" aria-hidden="true">{{ company.name.charAt(0) }}</span><div><h3>{{ company.name }}</h3>@if (company.tagline) { <p>{{ company.tagline }}</p> }</div><span class="company-arrow" aria-hidden="true">↗</span>
+        </a>
+      } @empty { <p class="public-copy">Find approved providers in the company directory.</p> }
+    </div>
+  </section>
+  <section class="public-section home-section home-notes public-grid two" aria-label="Marketplace information">
+    <div class="public-card public-card-body" data-reveal><h2 class="public-title">Customer reviews</h2><p>Look for customer feedback on the listings you’re comparing.</p></div>
+    <div class="public-card public-card-body" data-reveal style="--delay:75ms"><h2 class="public-title">AI planning preview</h2><p>See how layout ideas, equipment suggestions and budget guidance could support your planning.</p></div>
+  </section>
+</div>
+<section class="public-section journey" id="event-journey" aria-labelledby="journey-title" data-reveal>
+  <div class="public-wrap journey-grid">
+    <div><h2 class="public-title" id="journey-title">See Ensemble in action.</h2><p>Follow a customer from creating an event to checking delivery and booking status.</p>
+      <details class="transcript"><summary>Read the English transcript</summary><ol>@for (line of journeyTranscript; track line) { <li>{{ line }}</li> }</ol></details>
+      <a class="journey-contact" routerLink="/contact">Questions? Contact us <span aria-hidden="true">↗</span></a>
+    </div>
+    <video controls playsinline preload="none" poster="/ensemble-public/journey-motion-poster.webp" aria-label="The Ensemble event journey, in English">
+      <source src="/ensemble-public/event-walkthrough.mp4" type="video/mp4">
+      <track kind="captions" src="/ensemble-public/event-journey.en.vtt" srclang="en" label="English" default>
+      Your browser cannot play the video. The English transcript is available above.
+    </video>
+  </div>
+</section>

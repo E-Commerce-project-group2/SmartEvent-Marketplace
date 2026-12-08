@@ -7,7 +7,7 @@ import { ENSEMBLE_CONTACT } from '../../../../../members/nada/team-integrations'
   selector: 'app-contact',
   standalone: false,
   templateUrl: './contact.component.html',
-  styleUrls: ['../../../../../members/nada/ensemble-page.css'],
+  styleUrls: ['../../../../../members/nada/ensemble-page.css', '../../../../../members/nada/public-pages.css', './contact.component.css'],
 })
 export class ContactComponent {
   private readonly forms = inject(NonNullableFormBuilder);

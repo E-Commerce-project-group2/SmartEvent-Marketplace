@@ -4,6 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-about',
   standalone: false,
   templateUrl: './about.component.html',
-  styleUrls: ['./about.component.css'],
+  styleUrls: ['../../../../../members/nada/public-pages.css', './about.component.css'],
 })
 export class AboutComponent {}
