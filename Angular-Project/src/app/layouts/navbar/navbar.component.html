@@ -7,7 +7,9 @@
   <a routerLink="/companies">Companies</a>
   <a routerLink="/ai">AI</a>
   <ng-container *ngIf="user() as u; else guest">
-    <a routerLink="/account">{{ u.email }}</a>
+    <a *ngIf="dashboardUrl() as d" [routerLink]="d">Dashboard</a>
+    <a routerLink="/account">{{ u.email }}<ng-container *ngIf="profile() as p"> ({{ p.role }})</ng-container></a>
+    <button type="button" (click)="logout()">Logout</button>
   </ng-container>
   <ng-template #guest>
     <a routerLink="/auth/login">Login</a>

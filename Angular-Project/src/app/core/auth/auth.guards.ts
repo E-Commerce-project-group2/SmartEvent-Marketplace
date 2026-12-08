@@ -4,12 +4,21 @@ import type { CanActivateFn } from '@angular/router';
 import { AuthService } from './auth.service';
 import type { UserRole } from './auth.models';
 
-export const authGuard: CanActivateFn = () => {
+/** Client-side only: hides pages, it is not real protection (see TASKS.md section 4). */
+export const authGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService);
-  return auth.isLoggedIn() ? true : inject(Router).createUrlTree(['/auth/login']);
+  const router = inject(Router);
+  await auth.whenReady();
+  return auth.isLoggedIn()
+    ? true
+    : router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
 };
 
 export const roleGuard =
   (roles: UserRole[]): CanActivateFn =>
-  () =>
-    inject(AuthService).hasRole(roles) ? true : inject(Router).createUrlTree(['/']);
+  async () => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    await auth.whenReady();
+    return auth.hasRole(roles) ? true : router.createUrlTree(['/']);
+  };

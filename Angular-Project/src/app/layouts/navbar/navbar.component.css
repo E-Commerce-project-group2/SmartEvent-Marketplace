@@ -1,3 +1,10 @@
-:host {
-  display: block;
-}
+/* Temporary design for testing. */
+:host { display: block; background: #1e1b4b; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 14px 24px; font-family: system-ui, sans-serif; }
+a { color: #e0e7ff; text-decoration: none; font-size: 14px; }
+a:hover { color: #fff; }
+nav > a:first-child { font-weight: 700; font-size: 16px; }
+/* push the account area to the right */
+nav > a:nth-last-child(2) { margin-left: auto; }
+button { padding: 6px 14px; font-size: 13px; font-weight: 600; color: #1e1b4b; background: #e0e7ff; border: 0; border-radius: 6px; cursor: pointer; }
+button:hover { background: #fff; }

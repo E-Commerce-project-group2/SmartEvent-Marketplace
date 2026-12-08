@@ -1,0 +1,24 @@
+import { NgModule } from '@angular/core';
+import { RouterModule } from '@angular/router';
+import type { Routes } from '@angular/router';
+import { SharedModule } from '../../../shared/shared.module';
+import { authGuard } from '../../../core/auth/auth.guards';
+import { MyProfileComponent } from './pages/my-profile/my-profile.component';
+import { MyAddressesComponent } from './pages/my-addresses/my-addresses.component';
+import { MyReviewsComponent } from './pages/my-reviews/my-reviews.component';
+
+const routes: Routes = [
+  { path: '', component: MyProfileComponent, canActivate: [authGuard] },
+  { path: 'addresses', component: MyAddressesComponent, canActivate: [authGuard] },
+  { path: 'reviews', component: MyReviewsComponent, canActivate: [authGuard] },
+];
+
+@NgModule({
+  declarations: [
+    MyProfileComponent,
+    MyAddressesComponent,
+    MyReviewsComponent,
+  ],
+  imports: [SharedModule, RouterModule.forChild(routes)],
+})
+export class AccountModule {}

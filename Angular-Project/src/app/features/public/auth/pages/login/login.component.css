@@ -1,0 +1,16 @@
+/* Temporary design for testing. Replace with the design tokens in styles.css once the UI library is chosen. */
+:host { display: flex; justify-content: center; padding: 48px 16px; }
+h1 { margin: 0 0 20px; font-size: 24px; color: #1f2937; }
+form { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 380px; padding: 28px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.06); }
+:host > * { font-family: system-ui, sans-serif; }
+label { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-size: 14px; font-weight: 600; color: #374151; }
+input { padding: 10px 12px; font-size: 15px; border: 1px solid #d1d5db; border-radius: 8px; outline: none; }
+input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.2); }
+input.ng-touched.ng-invalid { border-color: #dc2626; }
+[role="alert"] { margin: 0; font-size: 13px; color: #dc2626; }
+button[type="submit"] { margin-top: 16px; padding: 11px; font-size: 15px; font-weight: 600; color: #fff; background: #6366f1; border: 0; border-radius: 8px; cursor: pointer; }
+button[type="submit"]:hover:not(:disabled) { background: #4f46e5; }
+button[type="submit"]:disabled { opacity: .6; cursor: wait; }
+:host { flex-direction: column; align-items: center; }
+p:not([role]) { margin-top: 16px; font-size: 14px; color: #4b5563; font-family: system-ui, sans-serif; }
+a { color: #4f46e5; text-decoration: none; font-weight: 600; }

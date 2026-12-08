@@ -1,0 +1,26 @@
+import { NgModule } from '@angular/core';
+import { RouterModule } from '@angular/router';
+import type { Routes } from '@angular/router';
+import { SharedModule } from '../../shared/shared.module';
+import { ServiceProviderHomeComponent } from './pages/service-provider-home/service-provider-home.component';
+import { ServiceProviderManageServicesComponent } from './pages/service-provider-manage-services/service-provider-manage-services.component';
+import { ServiceProviderManageBookingsComponent } from './pages/service-provider-manage-bookings/service-provider-manage-bookings.component';
+import { ServiceProviderAvailabilityCalendarComponent } from './pages/service-provider-availability-calendar/service-provider-availability-calendar.component';
+
+const routes: Routes = [
+  { path: '', component: ServiceProviderHomeComponent },
+  { path: 'services', component: ServiceProviderManageServicesComponent },
+  { path: 'bookings', component: ServiceProviderManageBookingsComponent },
+  { path: 'calendar', component: ServiceProviderAvailabilityCalendarComponent },
+];
+
+@NgModule({
+  declarations: [
+    ServiceProviderHomeComponent,
+    ServiceProviderManageServicesComponent,
+    ServiceProviderManageBookingsComponent,
+    ServiceProviderAvailabilityCalendarComponent,
+  ],
+  imports: [SharedModule, RouterModule.forChild(routes)],
+})
+export class ServiceProviderModule {}
