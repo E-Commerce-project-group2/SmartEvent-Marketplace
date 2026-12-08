@@ -1,0 +1,237 @@
+<div class="page-container">
+  <app-page-header title="Manage products" description="Add the equipment you sell or rent, set prices and stock, and keep your listings up to date.">
+    <button page-actions type="button" class="btn btn-primary" (click)="openAdd()" [disabled]="loading || !!error || !companyId || !approved">Add product</button>
+  </app-page-header>
+
+  <app-loading *ngIf="loading" label="Loading your products…"></app-loading>
+
+  <div class="card card-body" *ngIf="!loading && error">
+    <p class="form-error" role="alert">{{ error }}</p>
+    <div><button type="button" class="btn btn-secondary" (click)="load()">Try again</button></div>
+  </div>
+
+  <app-empty-state *ngIf="!loading && !error && !companyId" title="No company linked to your account" message="Ask the administrator to link your account to a company before you add products."></app-empty-state>
+
+  <p class="status-pending status-block" *ngIf="!loading && !error && companyId && !approved" role="status">
+    Your company is not approved yet, so you cannot add products. Current status: {{ company?.status || 'unknown' }}.
+  </p>
+
+  <ng-container *ngIf="!loading && !error && companyId">
+    <div class="filter-bar" role="search" aria-label="Filter your products">
+      <input class="form-control" type="search" [(ngModel)]="query" placeholder="Search by name" aria-label="Search your products" />
+      <select class="form-select" [(ngModel)]="statusFilter" aria-label="Status">
+        <option value="">All statuses</option>
+        <option value="published">Published</option>
+        <option value="draft">Draft</option>
+        <option value="suspended">Suspended</option>
+      </select>
+    </div>
+
+    <app-empty-state *ngIf="!products.length" title="You have no products yet" message="Add your first product to show it in the catalog.">
+      <button type="button" class="btn btn-primary" (click)="openAdd()" [disabled]="!approved">Add product</button>
+    </app-empty-state>
+    <app-empty-state *ngIf="products.length && !visible.length" title="No products match" message="Try a different search or status."></app-empty-state>
+
+    <div class="table-container" *ngIf="visible.length">
+      <table class="data-table">
+        <thead>
+          <tr><th>Product</th><th>Category</th><th>Offer</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of visible">
+            <td><a [routerLink]="['/products', p.id]">{{ p.name }}</a></td>
+            <td class="wrap">{{ categoryName(p.categoryId) }}</td>
+            <td><span class="badge">{{ offerLabel(p) }}</span></td>
+            <td class="wrap">
+              <span *ngIf="p.sale">{{ p.sale.price | currency: 'JOD' }}</span>
+              <span *ngIf="p.sale && p.rental"> · </span>
+              <span *ngIf="p.rental">{{ p.rental.dailyPrice | currency: 'JOD' }} / day</span>
+            </td>
+            <td class="wrap">
+              <span *ngIf="p.sale">Sale {{ p.stock.forSale }}</span>
+              <span *ngIf="p.sale && p.rental"> · </span>
+              <span *ngIf="p.rental">Rent {{ p.stock.forRent }}</span>
+              <span class="badge badge-warning low" *ngIf="isLow(p)">{{ p.stock.forSale + p.stock.forRent === 0 ? "Out" : "Low" }}</span>
+            </td>
+            <td><span [ngClass]="statusClass(p)">{{ p.status | titlecase }}</span></td>
+            <td>
+              <button type="button" class="btn btn-link" (click)="openEdit(p)" [attr.aria-label]="'Edit ' + p.name">Edit</button>
+              <button type="button" class="btn btn-link danger" (click)="askDelete(p)" [attr.aria-label]="'Delete ' + p.name">Delete</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+</div>
+
+<app-modal [open]="formOpen" [title]="editing ? 'Edit product' : 'Add product'" size="lg" [closeOnBackdrop]="false" (closed)="closeForm()">
+  <form id="product-form" class="product-form" (ngSubmit)="save()" (input)="revalidate()" (change)="revalidate()" novalidate>
+    <p class="status-error status-block" *ngIf="editing?.status === 'suspended'" role="status">The administrator suspended this product. You can edit it, but it stays hidden until the administrator restores it.</p>
+
+    <fieldset class="form-section">
+      <legend>Basics</legend>
+      <label class="form-group form-label" for="pf-name">Name
+        <input id="pf-name" name="name" class="form-control" [(ngModel)]="draft.name" maxlength="80" />
+      </label>
+      <p class="form-error" *ngIf="errors['name']" role="alert">{{ errors['name'] }}</p>
+      <label class="form-group form-label" for="pf-name-ar">Arabic name (optional)
+        <input id="pf-name-ar" name="nameAr" class="form-control" dir="rtl" [(ngModel)]="draft.nameAr" maxlength="80" />
+      </label>
+      <label class="form-group form-label" for="pf-desc">Description
+        <textarea id="pf-desc" name="description" class="form-control" rows="3" [(ngModel)]="draft.description"></textarea>
+      </label>
+      <p class="form-error" *ngIf="errors['description']" role="alert">{{ errors['description'] }}</p>
+      <label class="form-group form-label" for="pf-desc-ar">Arabic description (optional)
+        <textarea id="pf-desc-ar" name="descriptionAr" class="form-control" dir="rtl" rows="2" [(ngModel)]="draft.descriptionAr"></textarea>
+      </label>
+      <div class="two-cols">
+        <label class="form-group form-label" for="pf-category">Category
+          <select id="pf-category" name="categoryId" class="form-select" [(ngModel)]="draft.categoryId">
+            <option value="">Choose a category</option>
+            <option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</option>
+          </select>
+        </label>
+        <label class="form-group form-label" for="pf-condition">Condition
+          <select id="pf-condition" name="condition" class="form-select" [(ngModel)]="draft.condition">
+            <option *ngFor="let c of conditions" [value]="c.value">{{ c.label }}</option>
+          </select>
+        </label>
+      </div>
+      <p class="form-error" *ngIf="errors['categoryId']" role="alert">{{ errors['categoryId'] }}</p>
+      <div class="two-cols">
+        <label class="form-group form-label" for="pf-city">City
+          <input id="pf-city" name="city" class="form-control" [(ngModel)]="draft.city" />
+        </label>
+        <label class="form-group form-label" for="pf-status">Visibility
+          <select id="pf-status" name="status" class="form-select" [(ngModel)]="draft.status" [disabled]="editing?.status === 'suspended'">
+            <option value="published">Published (visible in the catalog)</option>
+            <option value="draft">Draft (hidden)</option>
+          </select>
+        </label>
+      </div>
+      <label class="form-group form-label" for="pf-tags">Tags (separated by commas, optional)
+        <input id="pf-tags" name="tags" class="form-control" [(ngModel)]="draft.tags" />
+      </label>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend>Offer and pricing</legend>
+      <label class="form-group form-label" for="pf-offer">Offer type
+        <select id="pf-offer" name="offerType" class="form-select" [(ngModel)]="draft.offerType">
+          <option value="sale">For sale</option>
+          <option value="rent">For rent</option>
+          <option value="both">Sale and rental</option>
+        </select>
+      </label>
+      <div *ngIf="draft.offerType !== 'rent'">
+        <label class="form-group form-label" for="pf-sale">Sale price (JOD)
+          <input id="pf-sale" name="salePrice" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.salePrice" />
+        </label>
+        <p class="form-error" *ngIf="errors['salePrice']" role="alert">{{ errors['salePrice'] }}</p>
+      </div>
+      <div *ngIf="draft.offerType !== 'sale'">
+        <div class="two-cols">
+          <label class="form-group form-label" for="pf-daily">Daily rental price (JOD)
+            <input id="pf-daily" name="dailyPrice" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.dailyPrice" />
+          </label>
+          <label class="form-group form-label" for="pf-weekly">Weekly rental price (JOD, optional)
+            <input id="pf-weekly" name="weeklyPrice" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.weeklyPrice" />
+          </label>
+        </div>
+        <p class="form-error" *ngIf="errors['dailyPrice']" role="alert">{{ errors['dailyPrice'] }}</p>
+        <p class="form-error" *ngIf="errors['weeklyPrice']" role="alert">{{ errors['weeklyPrice'] }}</p>
+        <div class="two-cols">
+          <label class="form-group form-label" for="pf-min">Minimum days
+            <input id="pf-min" name="minDays" class="form-control" type="number" min="1" [(ngModel)]="draft.minDays" />
+          </label>
+          <label class="form-group form-label" for="pf-max">Maximum days
+            <input id="pf-max" name="maxDays" class="form-control" type="number" min="1" [(ngModel)]="draft.maxDays" />
+          </label>
+        </div>
+        <p class="form-error" *ngIf="errors['minDays']" role="alert">{{ errors['minDays'] }}</p>
+        <p class="form-error" *ngIf="errors['maxDays']" role="alert">{{ errors['maxDays'] }}</p>
+        <div class="two-cols">
+          <label class="form-group form-label" for="pf-deposit">Deposit (JOD)
+            <input id="pf-deposit" name="deposit" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.deposit" />
+          </label>
+          <label class="form-group form-label" for="pf-delivery">Delivery fee (JOD)
+            <input id="pf-delivery" name="deliveryFee" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.deliveryFee" />
+          </label>
+        </div>
+        <label class="form-group form-label" for="pf-terms">Rental terms (one per line, optional)
+          <textarea id="pf-terms" name="rentalTerms" class="form-control" rows="2" [(ngModel)]="draft.rentalTerms"></textarea>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend>Stock</legend>
+      <div class="two-cols">
+        <label class="form-group form-label" for="pf-stock-sale" *ngIf="draft.offerType !== 'rent'">Units for sale
+          <input id="pf-stock-sale" name="stockForSale" class="form-control" type="number" min="0" [(ngModel)]="draft.stockForSale" />
+        </label>
+        <label class="form-group form-label" for="pf-stock-rent" *ngIf="draft.offerType !== 'sale'">Units for rent
+          <input id="pf-stock-rent" name="stockForRent" class="form-control" type="number" min="0" [(ngModel)]="draft.stockForRent" />
+        </label>
+      </div>
+      <p class="form-error" *ngIf="errors['stockForSale']" role="alert">{{ errors['stockForSale'] }}</p>
+      <p class="form-error" *ngIf="errors['stockForRent']" role="alert">{{ errors['stockForRent'] }}</p>
+      <p class="form-hint">A product with no units shows as "Out of stock" in the catalog.</p>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend>Photos</legend>
+      <p class="form-hint">Paste the link of each photo (https://…). The first photo is the main one. Up to {{ maxImages }} photos.</p>
+      <div class="photo-row" *ngFor="let image of draft.images; let i = index">
+        <img class="photo-preview" *ngIf="image.url" [src]="image.url" alt="" loading="lazy" />
+        <span class="photo-preview empty" *ngIf="!image.url" aria-hidden="true"></span>
+        <input class="form-control" [name]="'imageUrl' + i" [(ngModel)]="image.url" placeholder="https://…" [attr.aria-label]="'Photo ' + (i + 1) + ' link'" />
+        <input class="form-control" [name]="'imageAlt' + i" [(ngModel)]="image.alt" placeholder="Short description" [attr.aria-label]="'Photo ' + (i + 1) + ' description'" />
+        <button type="button" class="btn btn-secondary" (click)="removeImage(i)" [attr.aria-label]="'Remove photo ' + (i + 1)">Remove</button>
+      </div>
+      <p class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] }}</p>
+      <div><button type="button" class="btn btn-secondary" (click)="addImage()" [disabled]="draft.images.length >= maxImages">Add photo</button></div>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend>Specifications</legend>
+      <div class="two-cols">
+        <label class="form-group form-label" for="pf-brand">Brand
+          <input id="pf-brand" name="brand" class="form-control" [(ngModel)]="draft.brand" />
+        </label>
+        <label class="form-group form-label" for="pf-material">Material
+          <input id="pf-material" name="material" class="form-control" [(ngModel)]="draft.material" />
+        </label>
+      </div>
+      <label class="form-group form-label" for="pf-color">Color
+        <input id="pf-color" name="color" class="form-control" [(ngModel)]="draft.color" />
+      </label>
+      <div class="three-cols">
+        <label class="form-group form-label" for="pf-width">Width (cm)
+          <input id="pf-width" name="width" class="form-control" type="number" min="0" [(ngModel)]="draft.width" />
+        </label>
+        <label class="form-group form-label" for="pf-depth">Depth (cm)
+          <input id="pf-depth" name="depth" class="form-control" type="number" min="0" [(ngModel)]="draft.depth" />
+        </label>
+        <label class="form-group form-label" for="pf-height">Height (cm)
+          <input id="pf-height" name="height" class="form-control" type="number" min="0" [(ngModel)]="draft.height" />
+        </label>
+      </div>
+      <p class="form-error" *ngIf="errors['size']" role="alert">{{ errors['size'] }}</p>
+      <label class="form-group form-label" for="pf-note">Condition note (optional)
+        <input id="pf-note" name="conditionNote" class="form-control" [(ngModel)]="draft.conditionNote" />
+      </label>
+    </fieldset>
+
+    <p class="form-error" *ngIf="saveError" role="alert">{{ saveError }}</p>
+  </form>
+
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="closeForm()" [disabled]="saving">Cancel</button>
+    <button type="submit" form="product-form" class="btn btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save product' }}</button>
+  </ng-container>
+</app-modal>
+
+<app-confirm-dialog [open]="!!deleting" title="Delete product?" [message]="'“' + (deleting?.name || '') + '” will be removed from the catalog. This cannot be undone.'"
+  confirmText="Delete" [danger]="true" (confirmed)="confirmDelete()" (cancelled)="deleting = null"></app-confirm-dialog>

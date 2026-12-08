@@ -1,0 +1,24 @@
+:host { display:block; background:var(--background); min-height:100vh; }
+.compare-page { padding-bottom:var(--space-8); }
+.breadcrumbs { display:flex; gap:var(--space-2); padding:var(--space-5) 0; color:var(--text-muted); }
+.breadcrumbs a { color:var(--primary); }
+.page-heading { display:flex; justify-content:space-between; align-items:end; gap:var(--space-5); margin-bottom:var(--space-6); }
+.eyebrow { color:var(--warning); font-size:var(--caption-size); font-weight:700; letter-spacing:.12em; }
+h1 { font-family:var(--font-heading); color:var(--primary); margin:0 0 var(--space-2); }
+.page-heading p:last-child { margin:0; }
+.picker { margin-bottom:var(--space-5); }
+.picker-row { display:flex; gap:var(--space-3); }
+.picker-row select { flex:1; min-width:0; }
+.compare-note { margin:var(--space-4) 0; }
+.comparison-scroll { overflow-x:auto; border:1px solid var(--border-color); border-radius:var(--radius-card); background:var(--surface); }
+.comparison-table { width:100%; border-collapse:collapse; table-layout:fixed; min-width:700px; }
+.comparison-table th,.comparison-table td { padding:var(--space-4); border-bottom:1px solid var(--border-color); text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+.comparison-table th:first-child { width:150px; color:var(--primary); }
+.comparison-table td,.comparison-table thead th:not(:first-child) { width:calc((100% - 150px)/3); }
+.comparison-table tbody tr:nth-child(even) { background:var(--background); }
+.product-head { display:flex; flex-direction:column; align-items:start; gap:var(--space-2); }
+.product-head img,.no-image { width:100%; height:170px; object-fit:cover; border-radius:var(--radius-control); background:var(--disabled-bg); }
+.no-image { display:grid; place-items:center; color:var(--text-muted); }
+.product-head a { color:var(--primary); font-size:var(--h3-size); }
+.product-head button { padding:0; }
+@media(max-width:650px) { .page-heading,.picker-row { flex-direction:column; align-items:stretch; } .comparison-table { min-width:660px; } }

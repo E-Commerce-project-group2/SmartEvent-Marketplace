@@ -1,0 +1,6 @@
+/* Layout only. Cards, table, form fields, buttons, statuses and the modal come from the design system. */
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+.figure { margin: 0; font-family: var(--font-heading); font-size: var(--h2-size); line-height: var(--h2-line); color: var(--primary); }
+.summary p { margin: 0; }
+.data-table td.wrap { white-space: normal; min-width: 140px; }
+.note { margin-top: var(--space-3); }

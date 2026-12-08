@@ -23,4 +23,7 @@
   <div class="card-grid" *ngIf="results().length">
     <app-company-card *ngFor="let c of results()" [company]="c"></app-company-card>
   </div>
+
+  <!-- SRCH-01: product results (Abdallah). The section reads the keyword and the city of this form. -->
+  <app-product-search-section [text]="form.controls.text.value" [city]="form.controls.city.value" [active]="searched()"></app-product-search-section>
 </section>

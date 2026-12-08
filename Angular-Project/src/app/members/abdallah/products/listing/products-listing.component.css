@@ -21,6 +21,9 @@
 .offers dd { margin: 0; font-weight: 600; }
 .availability { width: fit-content; max-width: 100%; margin: var(--space-3) 0 0; padding: 0 var(--space-2); border-radius: var(--radius-control); }
 .more { display: flex; justify-content: center; margin-top: var(--space-5); }
+.compare-select { padding:var(--space-2) 0 0; }
+.compare-bar { position:sticky; bottom:var(--space-3); z-index:5; display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-3); padding:var(--space-3) var(--space-4); margin-top:var(--space-4); }
+.compare-bar span { margin-right:auto; }
 
 @media (max-width: 1023px) {
   .catalog { grid-template-columns: 1fr; }

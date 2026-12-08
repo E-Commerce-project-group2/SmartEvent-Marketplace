@@ -1,0 +1,7 @@
+/* Layout only. Filters, cards, badges and states come from the design system. */
+.price { max-width: 130px; }
+.offers { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 0; }
+.offers div { display: flex; flex-direction: column; }
+.offers dt { font-size: var(--caption-size); line-height: var(--caption-line); color: var(--text-muted); }
+.offers dd { margin: 0; font-weight: 600; }
+.more { display: flex; justify-content: center; margin-top: var(--space-5); }
