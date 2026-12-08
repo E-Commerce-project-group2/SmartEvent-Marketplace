@@ -1,0 +1,15 @@
+:host { display: block; font-family: var(--font-ui); color: var(--color-ink); }
+.page { max-width: 1000px; margin: var(--space-5) auto; padding: 0 var(--space-4); }
+h1 { font-family: var(--font-display); color: var(--color-navy); margin: 0 0 var(--space-2); }
+h2 { font-size: 16px; margin: var(--space-5) 0 var(--space-3); }
+.muted { color: var(--color-muted); margin: 0 0 var(--space-4); }
+.panel { background: var(--color-white); border: 1px solid var(--color-divider); border-radius: var(--radius-card); padding: var(--space-4); margin-bottom: var(--space-4); }
+.alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--status-error-bg); color: var(--status-error); }
+.status { padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--status-info-bg); color: var(--status-info); }
+button, .btn { min-height: var(--control-height); padding: 0 var(--space-4); border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-white); color: var(--color-ink); font: inherit; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+button.primary { background: var(--color-navy); border-color: var(--color-navy); color: var(--color-white); }
+button.primary:hover { background: var(--color-navy-hover); }
+button:disabled { background: var(--color-disabled); color: var(--color-muted); cursor: not-allowed; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+input, select, textarea { font: inherit; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-white); box-sizing: border-box; width: 100%; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
