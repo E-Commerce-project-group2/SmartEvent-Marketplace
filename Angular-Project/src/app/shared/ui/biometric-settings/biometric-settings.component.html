@@ -34,5 +34,11 @@
     To use it: choose <strong>Log out, keep fingerprint / Face ID</strong> in the account menu, then use the buttons on the login page.
   </p>
   <p [class.ok]="message()?.ok" [class.err]="message() && !message()?.ok" role="status" *ngIf="message() as m">{{ m.text }}</p>
+  <div class="backup" *ngIf="!capturing()">
+    <strong>Backup</strong>
+    <p class="muted">Save your face to a file so you can restore it later or on another browser. Fingerprints stay on the device and cannot be moved. After restoring you still sign in with your password once on that browser.</p>
+    <button type="button" (click)="exportFaces()">Save faces to a file</button>
+    <label class="filebtn">Load faces from a file<input type="file" accept="application/json,.json" (change)="importFaces($event)" hidden /></label>
+  </div>
   <button type="button" class="link" *ngIf="fingerprintOn() || faceOn()" (click)="disableAll()">Remove all biometrics from this device</button>
 </section>

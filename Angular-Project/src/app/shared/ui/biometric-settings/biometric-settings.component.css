@@ -9,3 +9,6 @@ button.link { border: 0; background: none; color: #b91c1c; padding: 0; text-deco
 .muted { color: #6b7280; font-size: 13px; }
 .err { color: #b91c1c; font-size: 13px; }
 .ok { color: #166534; font-size: 13px; }
+.backup { margin-top: 12px; padding: 12px; border: 1px dashed #d1d5db; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.backup p { flex-basis: 100%; margin: 0; }
+.filebtn { padding: 6px 14px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; cursor: pointer; font-size: 14px; }

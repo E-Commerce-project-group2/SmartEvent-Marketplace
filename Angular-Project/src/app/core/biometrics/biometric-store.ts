@@ -86,6 +86,45 @@ export const biometricStore = {
   },
 };
 
+/** File format of the face backup (BIO-04). Only faces: a fingerprint key belongs to one device and cannot be moved. */
+export interface FaceBackupFile {
+  app: 'smartevent-face-backup';
+  version: 1;
+  exportedAt: string;
+  faces: Record<string, FaceEnrollment>; // users.id -> samples
+}
+
+export function buildFaceBackup(): FaceBackupFile {
+  const faces: Record<string, FaceEnrollment> = {};
+  for (const c of biometricStore.faceCandidates()) faces[c.userId] = c.enrollment;
+  return { app: 'smartevent-face-backup', version: 1, exportedAt: new Date().toISOString(), faces };
+}
+
+const isDescriptor = (d: unknown): d is number[] => Array.isArray(d) && d.length === 128 && d.every((n) => typeof n === 'number' && Number.isFinite(n));
+
+/** Validates a backup file and merges its faces into this device. Returns how many faces were restored. */
+export function restoreFaceBackup(text: string): number {
+  let data: Partial<FaceBackupFile>;
+  try {
+    data = JSON.parse(text) as Partial<FaceBackupFile>;
+  } catch {
+    throw new Error('This is not a valid backup file.');
+  }
+  if (data.app !== 'smartevent-face-backup' || data.version !== 1 || typeof data.faces !== 'object' || data.faces === null) {
+    throw new Error('This file is not a SmartEvent face backup.');
+  }
+  let count = 0;
+  for (const [userId, e] of Object.entries(data.faces)) {
+    const descriptors = (e as FaceEnrollment | undefined)?.descriptors;
+    if (!userId || !Array.isArray(descriptors) || !descriptors.length || !descriptors.every(isDescriptor)) {
+      throw new Error('The backup file is damaged.');
+    }
+    biometricStore.set(userId, { ...biometricStore.get(userId), face: { descriptors, createdAt: (e as FaceEnrollment).createdAt || new Date().toISOString() } });
+    count++;
+  }
+  return count;
+}
+
 export const toB64Url = (buf: ArrayBuffer | Uint8Array): string => {
   const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   let s = '';

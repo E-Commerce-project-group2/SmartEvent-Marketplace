@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
+import { buildFaceBackup, restoreFaceBackup } from '../../../core/biometrics/biometric-store';
 import { BiometricService } from '../../../core/biometrics/biometric.service';
 import { BiometricError } from '../../../core/biometrics/webauthn.service';
 import { FaceCaptureComponent } from '../face-capture/face-capture.component';
@@ -90,6 +91,36 @@ export class BiometricSettingsComponent implements OnInit {
     if (!me) return;
     this.bio.removeFace(me.id);
     this.message.set({ ok: true, text: 'Face ID removed from this device.' });
+    this.refresh();
+  }
+
+  /** Saves every face on this device to a JSON file the user keeps. */
+  exportFaces(): void {
+    const backup = buildFaceBackup();
+    if (!Object.keys(backup.faces).length) {
+      this.message.set({ ok: false, text: 'There is no Face ID on this device to save yet.' });
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'smartevent-faces-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    this.message.set({ ok: true, text: 'Saved. Keep this file private: anyone who has it could use it to sign in as you on a device where you are signed in.' });
+  }
+
+  async importFaces(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const n = restoreFaceBackup(await file.text());
+      this.message.set({ ok: true, text: n + ' face(s) restored on this device.' });
+    } catch (err) {
+      this.message.set({ ok: false, text: err instanceof Error ? err.message : 'Could not read the file.' });
+    }
     this.refresh();
   }
 
