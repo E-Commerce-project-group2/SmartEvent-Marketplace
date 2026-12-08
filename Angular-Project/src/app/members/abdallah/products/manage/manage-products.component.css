@@ -1,0 +1,13 @@
+/* Layout only. Table, form fields, buttons, badges, statuses, modal and dialogs come from the design system. */
+.data-table td.wrap { white-space: normal; min-width: 120px; }
+.low { margin-inline-start: var(--space-2); }
+.danger { color: var(--danger); }
+.two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-4); }
+.three-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 var(--space-4); }
+.photo-row { display: grid; grid-template-columns: 56px 1fr 1fr auto; gap: var(--space-3); align-items: center; margin-bottom: var(--space-3); }
+.photo-preview { width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius-control); background: var(--selected-bg); }
+@media (max-width: 767px) {
+  .two-cols, .three-cols { grid-template-columns: 1fr; }
+  .photo-row { grid-template-columns: 56px 1fr; }
+  .photo-row .form-control:nth-of-type(2), .photo-row .btn { grid-column: 1 / -1; }
+}
