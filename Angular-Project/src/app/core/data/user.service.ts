@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiError, MockApiService } from './mock-api.service';
+import { NotificationService } from './notification.service';
 import { newUserDefaults } from './user-company.models';
 import type { AccountStatus, UserRecord, UserRole } from './user-company.models';
 
@@ -24,6 +25,7 @@ const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 @Injectable({ providedIn: 'root' })
 export class UserService {
   private readonly api = inject(MockApiService);
+  private readonly notifications = inject(NotificationService);
 
   list(): Promise<UserRecord[]> {
     return this.api.list<UserRecord>(RESOURCE);
@@ -75,7 +77,13 @@ export class UserService {
   }
 
   /** Used by Manage Users (ACC-01): suspend with a reason, reactivate, or activate a pending account. */
-  setStatus(id: string, status: AccountStatus, reason: string, adminUserId: string): Promise<UserRecord> {
+  async setStatus(id: string, status: AccountStatus, reason: string, adminUserId: string): Promise<UserRecord> {
+    const updated = await this.applyStatus(id, status, reason, adminUserId);
+    void this.notifications.accountDecision(id, status, reason.trim()); // ACC-06, never blocks the decision
+    return updated;
+  }
+
+  private applyStatus(id: string, status: AccountStatus, reason: string, adminUserId: string): Promise<UserRecord> {
     if (status === 'suspended' && !reason.trim()) {
       throw new ApiError(400, 'A reason is required to suspend an account.');
     }

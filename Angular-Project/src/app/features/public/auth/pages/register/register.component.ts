@@ -4,6 +4,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { roleHome, type UserRole } from '../../../../../core/auth/auth.models';
 import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service';
+import { BiometricService } from '../../../../../core/biometrics/biometric.service';
 import { BUSINESS_TYPES, GOVERNORATES } from '../../../../../core/data/user-company.models';
 import type { BusinessType, Governorate } from '../../../../../core/data/user-company.models';
 import {
@@ -28,11 +29,14 @@ const BUSINESS_LABELS: Record<BusinessType, string> = {
   selector: 'app-register',
   standalone: false,
   templateUrl: './register.component.html',
-  styleUrls: ['./register.component.css'],
+  styleUrls: ['../../auth-shell.css', './register.component.css'],
 })
 export class RegisterComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly bio = inject(BiometricService);
+  readonly faceSupported = this.bio.isFaceSupported();
+  readonly fingerprintSupported = signal(false);
 
   readonly accountTypes: { value: AccountType; label: string }[] = [
     { value: 'customer', label: 'Customer' },
@@ -58,6 +62,9 @@ export class RegisterComponent {
       password: new FormControl('', { nonNullable: true, validators: [Validators.required, strongPasswordValidator] }),
       confirm: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
       acceptTerms: new FormControl(false, { nonNullable: true, validators: [Validators.requiredTrue] }),
+      // optional: set up quick sign in on this device right after registering (BIO-02, BIO-03)
+      quickFingerprint: new FormControl(false, { nonNullable: true }),
+      quickFace: new FormControl(false, { nonNullable: true }),
       company: this.company,
     },
     { validators: [passwordsMatchValidator] },
@@ -67,6 +74,7 @@ export class RegisterComponent {
   readonly error = signal('');
 
   constructor() {
+    void this.bio.isFingerprintSupported().then((ok) => this.fingerprintSupported.set(ok));
     this.company.disable(); // customers have no company details
     this.form.controls.accountType.valueChanges.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((type) => {
       if (type === 'customer') {
@@ -123,6 +131,12 @@ export class RegisterComponent {
                 description: v.company.description,
               },
       });
+      // the biometric setup needs the signed-in profile page; everything else goes to the role home or the approval page
+      const enroll = v.quickFace ? 'face' : v.quickFingerprint ? 'fingerprint' : null;
+      if (enroll) {
+        await this.router.navigate(['/account'], { queryParams: { enroll } });
+        return;
+      }
       // pending companies and providers wait for approval on their own page
       await this.router.navigateByUrl(profile.status === 'active' ? roleHome(profile.role) : '/auth/pending');
     } catch (err) {
