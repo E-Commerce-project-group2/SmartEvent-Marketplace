@@ -1,15 +1,18 @@
+import type { UserRecord } from '../data/user-company.models';
+
 // Four account roles: customer, company, service_provider, admin. A guest is NOT a role (not signed in).
 // NOTE: TASKS.md (SET-05) lists three roles; service_provider was added by Tareq and needs team approval.
 export type UserRole = 'customer' | 'company' | 'service_provider' | 'admin';
 export type AccountStatus = 'pending' | 'active' | 'suspended';
 
-/** Profile from the MockAPI `users` resource (linked by firebaseUid). Finalized in AUTH-02. */
-export interface AppUser {
-  uid: string; // Firebase uid (will be renamed firebaseUid in AUTH-02)
-  email: string;
-  role: UserRole;
-  status: AccountStatus; // companies and service providers stay 'pending' until the admin approves them
-}
+/**
+ * Profile from the MockAPI `users` resource (linked by firebaseUid).
+ * `status`: companies and service providers stay 'pending' until the admin approves them.
+ */
+export type AppUser = Pick<
+  UserRecord,
+  'id' | 'firebaseUid' | 'email' | 'name' | 'phone' | 'avatar' | 'role' | 'status' | 'statusReason' | 'companyId' | 'emailVerified'
+>;
 
 export const ALL_ROLES: UserRole[] = ['customer', 'company', 'service_provider', 'admin'];
 export const SELLER_ROLES: UserRole[] = ['company', 'service_provider'];

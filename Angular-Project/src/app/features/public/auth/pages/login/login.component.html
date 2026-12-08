@@ -12,6 +12,9 @@
   </label>
   <p *ngIf="password.touched && password.invalid" role="alert">Password is required.</p>
 
+  <button type="button" class="link" (click)="forgotPassword()">Forgot your password?</button>
+
+  <p *ngIf="info()" class="info" role="status">{{ info() }}</p>
   <p *ngIf="error()" role="alert">{{ error() }}</p>
   <button type="submit" [disabled]="loading()">{{ loading() ? 'Signing in...' : 'Login' }}</button>
 </form>

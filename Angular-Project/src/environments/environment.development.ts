@@ -4,6 +4,8 @@
 export const environment = {
   production: false,
   externalApiUrl: '',
+  // MockAPI project 1 (users, companies). Public URL, no secrets.
+  mockApi: { baseUrl: 'https://6b150c83aa93651fbc361e95.mockapi.io' },
   ai: { ollamaBase: '/ollama', comfyBase: '/comfy' },
   firebase: {
     apiKey: 'AIzaSyCvFHESj_AUB8JmGayOZeSsN86Cd1PrDBA',
