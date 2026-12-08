@@ -1,6 +1,6 @@
 import type { Product, ProductCondition, ProductOfferType } from '../models/product.model';
 
-export type ProductSort = 'newest' | 'name' | 'price-low' | 'price-high' | 'rating';
+export type ProductSort = 'newest' | 'name' | 'price-low' | 'price-high' | 'rating' | 'popular';
 
 /** Filters use the existing Product fields. A price range matches either applicable sale or daily rental price. */
 export interface ProductSearchQuery {
@@ -49,6 +49,7 @@ export function filterProducts(products: readonly Product[], query: ProductSearc
     }
     return true;
   }).sort((a, b) => {
+    if (query.sort === 'popular') return b.rating.count - a.rating.count || b.rating.avg - a.rating.avg || a.name.localeCompare(b.name);
     if (query.sort === 'name') return a.name.localeCompare(b.name);
     if (query.sort === 'rating') return b.rating.avg - a.rating.avg || b.rating.count - a.rating.count || a.name.localeCompare(b.name);
     if (query.sort === 'price-low' || query.sort === 'price-high') {
@@ -61,4 +62,9 @@ export function filterProducts(products: readonly Product[], query: ProductSearc
     }
     return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0) || a.name.localeCompare(b.name);
   });
+}
+
+/** Only products of approved companies are public. `approvedCompanyIds` comes from CompanyService.listPublic(). */
+export function ofApprovedCompanies(products: readonly Product[], approvedCompanyIds: ReadonlySet<string>): Product[] {
+  return products.filter((product) => approvedCompanyIds.has(product.companyId));
 }

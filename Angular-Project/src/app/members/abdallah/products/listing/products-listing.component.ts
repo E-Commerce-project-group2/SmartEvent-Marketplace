@@ -6,7 +6,7 @@ import { ProductService } from '../../../../core/services/product.service';
 import { CompanyService } from '../../../../core/data/company.service';
 import type { Category } from '../../../../core/models/category.model';
 import type { Product, ProductCondition, ProductOfferType } from '../../../../core/models/product.model';
-import { filterProducts } from '../../../../core/services/product-search';
+import { filterProducts, ofApprovedCompanies } from '../../../../core/services/product-search';
 import type { ProductSort } from '../../../../core/services/product-search';
 
 /** PROD-03 Products listing: search, filters, sorting and cards for products to buy or rent. */
@@ -76,16 +76,12 @@ export class ProductsListingComponent implements OnInit {
     this.error = '';
     try {
       const [products, categories] = await Promise.all([this.productsApi.list(), this.categoriesApi.listProducts()]);
-      this.products = products;
+      // only products of approved companies are public; the company list also gives the names for the filter
+      const companies = await this.companiesApi.listPublic();
+      this.products = ofApprovedCompanies(products, new Set(companies.map((c) => c.id)));
       this.categories = categories;
-      try {
-        // company names come from the companies resource; only the companies that really have products are offered as a filter
-        const owners = new Set(products.map((p) => p.companyId));
-        const companies = await this.companiesApi.listPublic();
-        this.companies = companies.filter((c) => owners.has(c.id)).map(({ id, name }) => ({ id, name }));
-      } catch {
-        this.companies = [];
-      }
+      const owners = new Set(this.products.map((p) => p.companyId));
+      this.companies = companies.filter((c) => owners.has(c.id)).map(({ id, name }) => ({ id, name }));
     } catch {
       this.error = 'Products could not be loaded. Please try again.';
     } finally {
