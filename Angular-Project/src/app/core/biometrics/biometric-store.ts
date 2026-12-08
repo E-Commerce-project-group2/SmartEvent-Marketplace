@@ -45,6 +45,8 @@ function read<T>(key: string): T | null {
 function write(key: string, value: unknown): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    // ask the browser not to evict this site's storage when disk space is low
+    void navigator.storage?.persist?.().catch(() => undefined);
   } catch {
     throw new Error('This browser blocks local storage, so biometric sign-in cannot be saved.');
   }
