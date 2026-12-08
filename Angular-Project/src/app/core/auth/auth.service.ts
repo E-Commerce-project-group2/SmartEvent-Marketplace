@@ -1,14 +1,18 @@
 import { Injectable, NgZone, inject, signal } from '@angular/core';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
+  EmailAuthProvider,
   createUserWithEmailAndPassword,
   deleteUser,
   getAuth,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
+  updatePassword,
+  verifyBeforeUpdateEmail,
 } from 'firebase/auth';
 import type { Auth, User } from 'firebase/auth';
 import { environment } from '../../../environments/environment';
@@ -16,6 +20,8 @@ import { ApiError } from '../data/mock-api.service';
 import { CompanyService } from '../data/company.service';
 import { UserService } from '../data/user.service';
 import type { BusinessType, CompanyRecord, Governorate, UserRecord } from '../data/user-company.models';
+import { biometricStore } from '../biometrics/biometric-store';
+import type { LockRecord } from '../biometrics/biometric-store';
 import type { AppUser, UserRole } from './auth.models';
 
 export interface FirebaseIdentity {
@@ -53,6 +59,8 @@ const MESSAGES: Record<string, string> = {
   'auth/user-disabled': 'This account has been disabled.',
   'auth/email-already-in-use': 'An account with this email already exists.',
   'auth/weak-password': 'Password is too weak. Use at least 8 characters with letters and numbers.',
+  'auth/requires-recent-login': 'Please sign in again to continue.',
+  'auth/same-password': 'The new password must be different from the current one.',
   'auth/too-many-requests': 'Too many attempts. Please try again later.',
   'auth/network-request-failed': 'Network error. Check your connection and try again.',
 };
@@ -104,8 +112,13 @@ export class AuthService {
   readonly firebaseUser = signal<FirebaseIdentity | null>(null);
   /** App profile with role and status from `users` (null when signed out or not loaded). */
   readonly user = signal<AppUser | null>(null);
+  /** True once the stored session has been checked (stops the navbar flashing Login on reload). */
+  readonly ready = signal(false);
+  /** Set while this device holds a biometric-locked session (login page offers fingerprint / Face ID). */
+  readonly lockedAccount = signal<LockRecord | null>(biometricStore.getLock());
 
   constructor() {
+    void this.readyPromise.then(() => this.ready.set(true));
     if (!this.auth) {
       console.warn('Firebase is not configured: fill environment.firebase to enable login.');
       this.readyResolve();
@@ -113,6 +126,17 @@ export class AuthService {
     }
     onAuthStateChanged(this.auth, (u) => {
       if (this.registering) return; // register() sets the state when the profile exists
+      const lock = biometricStore.getLock();
+      if (lock) {
+        if (u && u.uid === lock.firebaseUid) {
+          // locked on this device: stay signed out in the app until a biometric check passes
+          this.lockedAccount.set(lock);
+          this.readyResolve();
+          return;
+        }
+        biometricStore.clearLock(); // the Firebase session is gone, so the lock is meaningless
+        this.lockedAccount.set(null);
+      }
       void this.zone.run(async () => {
         try {
           await this.applyIdentity(u ? { uid: u.uid, email: u.email } : null);
@@ -151,9 +175,43 @@ export class AuthService {
   }
 
   private async dropSession(): Promise<void> {
+    biometricStore.clearLock();
+    this.lockedAccount.set(null);
     if (this.auth) await signOut(this.auth).catch(() => undefined);
     this.firebaseUser.set(null);
     this.user.set(null);
+  }
+
+  /**
+   * BIO-02/03: "lock" the app instead of signing out. The Firebase session stays on this device but the app
+   * behaves as signed out until the user proves it is them with a fingerprint or face (see BiometricService).
+   * This is a convenience lock for this browser, not extra server-side security.
+   */
+  lock(): void {
+    const me = this.user();
+    const fb = this.firebaseUser();
+    if (!me || !fb) return;
+    const record = { userId: me.id, firebaseUid: fb.uid, email: me.email, name: me.name, at: new Date().toISOString() };
+    biometricStore.setLock(record);
+    this.lockedAccount.set(record);
+    this.firebaseUser.set(null);
+    this.user.set(null);
+  }
+
+  /** Finishes a biometric sign in: loads the profile of the locked session. Call only after the biometric check passed. */
+  async unlock(): Promise<AppUser> {
+    const lock = biometricStore.getLock();
+    const fb = this.auth?.currentUser;
+    if (!lock || !fb || fb.uid !== lock.firebaseUid) {
+      biometricStore.clearLock();
+      this.lockedAccount.set(null);
+      throw new AuthFailure('auth/session-expired', 'Your session expired. Please sign in with your password.');
+    }
+    biometricStore.clearLock();
+    this.lockedAccount.set(null);
+    const profile = await this.applyIdentity({ uid: fb.uid, email: fb.email });
+    if (!profile) throw new AuthFailure('auth/session-expired', 'Your session expired. Please sign in with your password.');
+    return profile;
   }
 
   private loadProfile(identity: FirebaseIdentity): Promise<AppUser> {
@@ -171,6 +229,11 @@ export class AuthService {
     if (!record && identity.email) {
       const byEmail = await this.users.findByEmail(identity.email);
       if (byEmail) record = await this.users.update(byEmail.id, { firebaseUid: identity.uid });
+    }
+    // the email was changed in Firebase (ACC-04): keep the profile in step
+    const fbEmail = (identity.email ?? '').toLowerCase();
+    if (record && fbEmail && record.email.toLowerCase() !== fbEmail) {
+      record = await this.users.update(record.id, { email: fbEmail, emailVerified: true });
     }
     if (!record) {
       const email = (identity.email ?? '').toLowerCase();
@@ -273,6 +336,8 @@ export class AuthService {
   async signIn(email: string, password: string): Promise<AppUser> {
     const auth = this.requireAuth();
     let fbUser: User;
+    biometricStore.clearLock(); // signing in with a password replaces any locked session
+    this.lockedAccount.set(null);
     try {
       fbUser = (await signInWithEmailAndPassword(auth, email.trim(), password)).user;
     } catch (err) {
@@ -303,6 +368,38 @@ export class AuthService {
 
   async signOut(): Promise<void> {
     await this.dropSession();
+  }
+
+  /** ACC-04: checks the current password again, then sets the new one in Firebase. */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    if (currentPassword === newPassword) throw new AuthFailure('auth/same-password', MESSAGES['auth/same-password']);
+    try {
+      await this.reauthenticate(currentPassword);
+      await updatePassword(this.requireAuth().currentUser!, newPassword);
+    } catch (err) {
+      throw toFailure(err);
+    }
+  }
+
+  /**
+   * ACC-04: Firebase sends a confirmation link to the NEW address; the account email changes only after the
+   * user clicks it, and the profile follows on the next sign in.
+   */
+  async requestEmailChange(currentPassword: string, newEmail: string): Promise<void> {
+    const email = newEmail.trim().toLowerCase();
+    try {
+      await this.reauthenticate(currentPassword);
+      if (await this.users.findByEmail(email)) throw new AuthFailure('auth/email-already-in-use', MESSAGES['auth/email-already-in-use']);
+      await verifyBeforeUpdateEmail(this.requireAuth().currentUser!, email);
+    } catch (err) {
+      throw toFailure(err);
+    }
+  }
+
+  private async reauthenticate(password: string): Promise<void> {
+    const fb = this.requireAuth().currentUser;
+    if (!fb?.email) throw new AuthFailure('auth/requires-recent-login', MESSAGES['auth/requires-recent-login']);
+    await reauthenticateWithCredential(fb, EmailAuthProvider.credential(fb.email, password));
   }
 
   async sendPasswordReset(email: string): Promise<void> {

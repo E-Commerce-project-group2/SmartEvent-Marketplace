@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiError, MockApiService } from './mock-api.service';
+import { NotificationService } from './notification.service';
 import { UserService } from './user.service';
 import { isPubliclyVisible, newCompanyDefaults } from './user-company.models';
 import type { BusinessType, CompanyRecord, CompanyStatus, ContactInfo, Governorate } from './user-company.models';
@@ -12,6 +13,14 @@ export interface NewCompanyInput {
   governorate: Governorate;
   contact?: Partial<ContactInfo>;
   description?: string;
+}
+
+export interface CompanySearch {
+  text?: string;
+  businessType?: BusinessType | '';
+  governorate?: Governorate | '';
+  city?: string;
+  sort?: 'rating' | 'name' | 'newest';
 }
 
 const RESOURCE = 'companies';
@@ -31,6 +40,7 @@ export function slugify(name: string): string {
 export class CompanyService {
   private readonly api = inject(MockApiService);
   private readonly users = inject(UserService);
+  private readonly notifications = inject(NotificationService);
 
   listAll(): Promise<CompanyRecord[]> {
     return this.api.list<CompanyRecord>(RESOURCE);
@@ -40,6 +50,29 @@ export class CompanyService {
   async listPublic(): Promise<CompanyRecord[]> {
     const rows = await this.api.list<CompanyRecord>(RESOURCE, { status: 'approved' });
     return rows.filter(isPubliclyVisible);
+  }
+
+  /** COMP-08 / SRCH-03: approved companies filtered by text, business type, governorate and city. */
+  async searchPublic(q: CompanySearch = {}): Promise<CompanyRecord[]> {
+    const text = (q.text ?? '').trim().toLowerCase();
+    const city = (q.city ?? '').trim().toLowerCase();
+    let rows = (await this.listPublic()).filter((c) => {
+      if (q.businessType && !c.businessTypes.includes(q.businessType)) return false;
+      if (q.governorate && c.address.governorate !== q.governorate && !c.serviceAreas.includes(q.governorate)) return false;
+      if (city && !`${c.address.city} ${c.address.governorate}`.toLowerCase().includes(city)) return false;
+      if (text && !`${c.name} ${c.tagline} ${c.description}`.toLowerCase().includes(text)) return false;
+      return true;
+    });
+    const sort = q.sort ?? 'rating';
+    rows = [...rows].sort((a, b) =>
+      sort === 'name' ? a.name.localeCompare(b.name) : sort === 'newest' ? b.createdAt.localeCompare(a.createdAt) : b.rating - a.rating || b.reviewCount - a.reviewCount,
+    );
+    return rows;
+  }
+
+  /** Public page of one company: by slug or id. Non-approved companies are returned too; the page decides who may see them. */
+  async findBySlugOrId(key: string): Promise<CompanyRecord | null> {
+    return (await this.findBySlug(key)) ?? (await this.getById(key));
   }
 
   getById(id: string): Promise<CompanyRecord | null> {
@@ -110,10 +143,11 @@ export class CompanyService {
       reviewedBy: adminUserId,
       reviewedAt: at,
     });
+    void this.notifications.companyDecision(company.ownerUserId, status, company.name, text); // ACC-06
     if (status === 'approved') {
       // an approved company activates its owner account (pending -> active)
       const owner = await this.users.getById(company.ownerUserId);
-      if (owner && owner.status === 'pending') await this.users.setStatus(owner.id, 'active', '', adminUserId);
+      if (owner && owner.status === 'pending') await this.users.update(owner.id, { status: 'active', statusReason: '', statusChangedAt: at, statusChangedBy: adminUserId }); // no second notification: the company one covers it
     }
     return updated;
   }

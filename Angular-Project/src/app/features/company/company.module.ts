@@ -28,8 +28,7 @@ const routes: Routes = [
     CompanyInventoryComponent,
     CompanyManageOrdersComponent,
     CompanyFinancialReportsComponent,
-    CompanyProfileEditComponent,
   ],
-  imports: [SharedModule, RouterModule.forChild(routes)],
+  imports: [SharedModule, CompanyProfileEditComponent, RouterModule.forChild(routes)],
 })
 export class CompanyModule {}

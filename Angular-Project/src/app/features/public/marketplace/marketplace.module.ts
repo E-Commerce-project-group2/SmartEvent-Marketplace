@@ -3,6 +3,7 @@ import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
 import { SharedModule } from '../../../shared/shared.module';
 import { authGuard } from '../../../core/auth/auth.guards';
+import { CompanyCardComponent } from '../../../shared/ui/company-card/company-card.component';
 import { ProductsListingComponent } from './pages/products-listing/products-listing.component';
 import { CompareProductsComponent } from './pages/compare-products/compare-products.component';
 import { WishlistComponent } from './pages/wishlist/wishlist.component';
@@ -25,6 +26,6 @@ const routes: Routes = [
     AdvancedSearchComponent,
     ProductDetailsComponent,
   ],
-  imports: [SharedModule, RouterModule.forChild(routes)],
+  imports: [SharedModule, CompanyCardComponent, RouterModule.forChild(routes)],
 })
 export class MarketplaceModule {}

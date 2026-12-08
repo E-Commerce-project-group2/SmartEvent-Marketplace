@@ -195,3 +195,10 @@ export function newCompanyDefaults(): Pick<
     statusReason: '', reviewedBy: null, reviewedAt: null, featured: false, rating: 0, reviewCount: 0,
   };
 }
+
+export const BUSINESS_TYPE_LABELS: Record<BusinessType, string> = {
+  equipment: 'Equipment rental',
+  venue: 'Venue',
+  catering: 'Catering',
+  services: 'Event services',
+};

@@ -3,6 +3,7 @@ import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
 import { SharedModule } from '../../../shared/shared.module';
 import { authGuard } from '../../../core/auth/auth.guards';
+import { BiometricSettingsComponent } from '../../../shared/ui/biometric-settings/biometric-settings.component';
 import { MyProfileComponent } from './pages/my-profile/my-profile.component';
 import { MyAddressesComponent } from './pages/my-addresses/my-addresses.component';
 import { MyReviewsComponent } from './pages/my-reviews/my-reviews.component';
@@ -19,6 +20,6 @@ const routes: Routes = [
     MyAddressesComponent,
     MyReviewsComponent,
   ],
-  imports: [SharedModule, RouterModule.forChild(routes)],
+  imports: [SharedModule, BiometricSettingsComponent, RouterModule.forChild(routes)],
 })
 export class AccountModule {}

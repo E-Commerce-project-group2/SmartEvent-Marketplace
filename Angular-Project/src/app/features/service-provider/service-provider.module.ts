@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
 import { SharedModule } from '../../shared/shared.module';
+import { CompanyProfileEditComponent } from '../company/pages/company-profile-edit/company-profile-edit.component';
 import { ServiceProviderHomeComponent } from './pages/service-provider-home/service-provider-home.component';
 import { ServiceProviderManageServicesComponent } from './pages/service-provider-manage-services/service-provider-manage-services.component';
 import { ServiceProviderManageBookingsComponent } from './pages/service-provider-manage-bookings/service-provider-manage-bookings.component';
@@ -12,6 +13,7 @@ const routes: Routes = [
   { path: 'services', component: ServiceProviderManageServicesComponent },
   { path: 'bookings', component: ServiceProviderManageBookingsComponent },
   { path: 'calendar', component: ServiceProviderAvailabilityCalendarComponent },
+  { path: 'profile', component: CompanyProfileEditComponent },
 ];
 
 @NgModule({
@@ -21,6 +23,6 @@ const routes: Routes = [
     ServiceProviderManageBookingsComponent,
     ServiceProviderAvailabilityCalendarComponent,
   ],
-  imports: [SharedModule, RouterModule.forChild(routes)],
+  imports: [SharedModule, CompanyProfileEditComponent, RouterModule.forChild(routes)],
 })
 export class ServiceProviderModule {}

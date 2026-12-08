@@ -1,18 +1,31 @@
-<nav>
-  <a routerLink="/">Home</a>
-  <a routerLink="/products">Products</a>
-  <a routerLink="/services">Services</a>
-  <a routerLink="/venues">Venues</a>
-  <a routerLink="/catering">Catering</a>
-  <a routerLink="/companies">Companies</a>
-  <a routerLink="/ai">AI</a>
-  <ng-container *ngIf="user() as u; else guest">
-    <a *ngIf="dashboardUrl() as d" [routerLink]="d">Dashboard</a>
-    <a routerLink="/account">{{ u.email }}<ng-container *ngIf="profile() as p"> ({{ p.role }})</ng-container></a>
-    <button type="button" (click)="logout()">Logout</button>
-  </ng-container>
-  <ng-template #guest>
-    <a routerLink="/auth/login">Login</a>
-    <a routerLink="/auth/register">Sign up</a>
-  </ng-template>
+<nav aria-label="Main">
+  <a routerLink="/" class="brand">SmartEvent</a>
+  <a routerLink="/products" routerLinkActive="active">Products</a>
+  <a routerLink="/services" routerLinkActive="active">Services</a>
+  <a routerLink="/venues" routerLinkActive="active">Venues</a>
+  <a routerLink="/catering" routerLinkActive="active">Catering</a>
+  <a routerLink="/companies" routerLinkActive="active">Companies</a>
+  <a routerLink="/ai" routerLinkActive="active">AI</a>
+  <a *ngIf="profile()?.role === 'customer'" routerLink="/cart" routerLinkActive="active">Cart</a>
+  <a *ngIf="profile()?.role === 'customer'" routerLink="/events" routerLinkActive="active">My Events</a>
+
+  <div class="end" *ngIf="ready()">
+    <ng-container *ngIf="profile() as p; else guest">
+      <div class="account">
+        <button type="button" class="who" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()" (click)="toggle()">
+          {{ displayName() }} <small>{{ p.role }}</small> ▾
+        </button>
+        <ul class="dropdown" role="menu" *ngIf="menuOpen()">
+          <li *ngIf="awaitingApproval()" class="note">Waiting for approval</li>
+          <li *ngFor="let m of menu()" role="none"><a role="menuitem" [routerLink]="m.url">{{ m.label }}</a></li>
+          <li role="none" *ngIf="canLock()"><button type="button" role="menuitem" class="lockbtn" (click)="lock()">🔒 Lock (fingerprint / Face ID)</button></li>
+          <li role="none"><button type="button" role="menuitem" class="out" (click)="logout()">Logout</button></li>
+        </ul>
+      </div>
+    </ng-container>
+    <ng-template #guest>
+      <a routerLink="/auth/login">Login</a>
+      <a routerLink="/auth/register" class="cta">Sign up</a>
+    </ng-template>
+  </div>
 </nav>

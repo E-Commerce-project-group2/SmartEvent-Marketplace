@@ -1,1 +1,123 @@
-<h1>Company Profile Edit</h1>
+<section class="page">
+  <h1>Company profile</h1>
+  <p *ngIf="loading()">Loading…</p>
+  <p class="err" role="alert" *ngIf="loadError()">{{ loadError() }}</p>
+
+  <ng-container *ngIf="company() as c">
+    <p class="status" [class.warn]="c.status !== 'approved'" role="status">
+      Status: <strong>{{ c.status }}</strong><ng-container *ngIf="c.statusReason"> — {{ c.statusReason }}</ng-container>
+      <ng-container *ngIf="c.status === 'pending'"> (visible to the public after admin approval)</ng-container>
+      <ng-container *ngIf="locked()"> — editing is disabled while the company is suspended.</ng-container>
+      <a *ngIf="c.status === 'approved'" [routerLink]="['/companies', c.slug]" class="view">View public page</a>
+    </p>
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <fieldset>
+        <legend>Basic information</legend>
+        <label>Company name *<input formControlName="name" /></label>
+        <p class="field-error" role="alert" *ngIf="form.controls.name.touched && form.controls.name.invalid">Enter the company name (2–80 characters).</p>
+        <label>Legal name<input formControlName="legalName" /></label>
+        <label>Tagline<input formControlName="tagline" maxlength="100" /></label>
+        <label>Description<textarea formControlName="description" rows="5" maxlength="1500"></textarea></label>
+        <div class="group" role="group" aria-label="Categories">
+          <span class="lbl">Categories *</span>
+          <label class="check" *ngFor="let t of types">
+            <input type="checkbox" [checked]="form.controls.businessTypes.value.includes(t)" [disabled]="locked()" (change)="toggle(form.controls.businessTypes, t, $any($event.target).checked)" />
+            {{ typeLabels[t] }}
+          </label>
+        </div>
+        <p class="field-error" role="alert" *ngIf="form.controls.businessTypes.touched && form.controls.businessTypes.invalid">Choose at least one category.</p>
+        <label>Founded year<input type="number" formControlName="foundedYear" /></label>
+        <label class="check"><input type="checkbox" formControlName="offersDelivery" /> We offer delivery</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Images</legend>
+        <label>Logo URL<input formControlName="logo" placeholder="https://…" /></label>
+        <p class="field-error" role="alert" *ngIf="form.controls.logo.invalid">Enter a link that starts with http:// or https://.</p>
+        <label>Cover image URL<input formControlName="cover" placeholder="https://…" /></label>
+        <p class="field-error" role="alert" *ngIf="form.controls.cover.invalid">Enter a link that starts with http:// or https://.</p>
+        <div class="group">
+          <span class="lbl">Gallery</span>
+          <div class="row" *ngFor="let g of gallery.controls; let i = index">
+            <input [formControl]="g" placeholder="https://…" [attr.aria-label]="'Gallery image ' + (i + 1)" />
+            <button type="button" (click)="removeGallery(i)" [disabled]="locked()">Remove</button>
+          </div>
+          <p class="field-error" role="alert" *ngIf="gallery.invalid">Every gallery entry needs a valid image link.</p>
+          <button type="button" (click)="addGallery()" [disabled]="locked()">Add image</button>
+        </div>
+      </fieldset>
+
+      <fieldset formGroupName="contact">
+        <legend>Contact</legend>
+        <label>Email<input type="email" formControlName="email" /></label>
+        <p class="field-error" role="alert" *ngIf="form.controls.contact.controls.email.invalid">Enter a valid email address.</p>
+        <label>Phone<input formControlName="phone" placeholder="079 123 4567" /></label>
+        <p class="field-error" role="alert" *ngIf="form.controls.contact.controls.phone.invalid">Enter a valid Jordanian mobile number.</p>
+        <label>WhatsApp<input formControlName="whatsapp" placeholder="079 123 4567" /></label>
+        <p class="field-error" role="alert" *ngIf="form.controls.contact.controls.whatsapp.invalid">Enter a valid Jordanian mobile number.</p>
+        <label>Website<input formControlName="website" placeholder="https://…" /></label>
+        <p class="field-error" role="alert" *ngIf="form.controls.contact.controls.website.invalid">Enter a link that starts with http:// or https://.</p>
+      </fieldset>
+
+      <fieldset formGroupName="social">
+        <legend>Social media</legend>
+        <label>Instagram<input formControlName="instagram" /></label>
+        <label>Facebook<input formControlName="facebook" /></label>
+        <label>TikTok<input formControlName="tiktok" /></label>
+      </fieldset>
+
+      <fieldset formGroupName="address">
+        <legend>Location</legend>
+        <label>Address<input formControlName="line1" /></label>
+        <label>City *<input formControlName="city" /></label>
+        <p class="field-error" role="alert" *ngIf="form.controls.address.controls.city.touched && form.controls.address.controls.city.invalid">Enter the city.</p>
+        <label>Governorate
+          <select formControlName="governorate"><option *ngFor="let g of governorates" [value]="g">{{ g }}</option></select>
+        </label>
+        <div class="row">
+          <label>Latitude<input type="number" step="any" formControlName="lat" /></label>
+          <label>Longitude<input type="number" step="any" formControlName="lng" /></label>
+        </div>
+        <p class="field-error" role="alert" *ngIf="form.controls.address.controls.lat.invalid || form.controls.address.controls.lng.invalid">Latitude must be between -90 and 90, longitude between -180 and 180.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Service areas</legend>
+        <div class="chips">
+          <label class="check" *ngFor="let g of governorates">
+            <input type="checkbox" [checked]="form.controls.serviceAreas.value.includes(g)" [disabled]="locked()" (change)="toggle(form.controls.serviceAreas, g, $any($event.target).checked)" /> {{ g }}
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Portfolio</legend>
+        <div class="card" *ngFor="let p of portfolio.controls; let i = index" [formGroup]="p">
+          <label>Title *<input formControlName="title" /></label>
+          <p class="field-error" role="alert" *ngIf="p.controls['title'].touched && p.controls['title'].invalid">Enter a title.</p>
+          <label>Event type<input formControlName="eventType" placeholder="Wedding, conference…" /></label>
+          <label>Year<input type="number" formControlName="year" /></label>
+          <label>Image URL<input formControlName="image" placeholder="https://…" /></label>
+          <p class="field-error" role="alert" *ngIf="p.controls['image'].invalid">Enter a link that starts with http:// or https://.</p>
+          <label>Description<textarea formControlName="description" rows="2"></textarea></label>
+          <button type="button" (click)="removePortfolio(i)" [disabled]="locked()">Remove item</button>
+        </div>
+        <button type="button" (click)="addPortfolio()" [disabled]="locked()">Add portfolio item</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Working hours</legend>
+        <div class="row hours" *ngFor="let h of hours.controls" [formGroup]="h">
+          <span class="day">{{ dayNames[h.value.day] }}</span>
+          <label class="check"><input type="checkbox" formControlName="closed" /> Closed</label>
+          <input type="time" formControlName="open" [attr.aria-label]="dayNames[h.value.day] + ' opens'" />
+          <input type="time" formControlName="close" [attr.aria-label]="dayNames[h.value.day] + ' closes'" />
+        </div>
+      </fieldset>
+
+      <p [class.ok]="message()?.ok" [class.err]="message() && !message()?.ok" role="status" *ngIf="message() as m">{{ m.text }}</p>
+      <button type="submit" class="primary" [disabled]="saving() || locked()">{{ saving() ? 'Saving…' : 'Save company profile' }}</button>
+    </form>
+  </ng-container>
+</section>

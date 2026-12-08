@@ -16,11 +16,14 @@ export const authGuard: CanActivateFn = async (_route, state) => {
 
 export const roleGuard =
   (roles: UserRole[]): CanActivateFn =>
-  async () => {
+  async (_route, state) => {
     const auth = inject(AuthService);
     const router = inject(Router);
     await auth.whenReady();
     if (auth.hasRole(roles)) return true;
-    // a company or provider that is not approved yet sees its status page instead of a dead end
-    return router.createUrlTree([auth.isAwaitingApproval() ? '/auth/pending' : '/']);
+    if (!auth.isLoggedIn()) {
+      return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
+    }
+    // a company or provider that is not approved yet sees its status page; any other wrong role gets the 403 page
+    return router.createUrlTree([auth.isAwaitingApproval() ? '/auth/pending' : '/auth/forbidden']);
   };
