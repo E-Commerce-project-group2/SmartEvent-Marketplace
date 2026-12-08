@@ -98,6 +98,16 @@ export class FaceService {
     return Math.min(...enrolled.descriptors.map((d) => this.distance(descriptor, d)));
   }
 
+  /** Closest enrolled person to this descriptor, or null when nobody is within the match distance. */
+  bestMatch(descriptor: ArrayLike<number>, candidates: { userId: string; enrollment: FaceEnrollment }[]): { userId: string; distance: number } | null {
+    let best: { userId: string; distance: number } | null = null;
+    for (const c of candidates) {
+      const distance = this.bestDistance(descriptor, c.enrollment);
+      if (!best || distance < best.distance) best = { userId: c.userId, distance };
+    }
+    return best && best.distance <= FACE_MATCH_DISTANCE ? best : null;
+  }
+
   save(userId: string, descriptors: number[][]): void {
     biometricStore.set(userId, { ...biometricStore.get(userId), face: { descriptors, createdAt: new Date().toISOString() } });
   }

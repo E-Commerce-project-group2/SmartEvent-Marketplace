@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { emailValidator } from '../../../../../shared/validators';
 import { roleHome } from '../../../../../core/auth/auth.models';
 import { FaceService } from '../../../../../core/biometrics/face.service';
+import type { FaceCaptureResult } from '../../../../../shared/ui/face-capture/face-capture.component';
 import { BiometricService } from '../../../../../core/biometrics/biometric.service';
 import { BiometricError } from '../../../../../core/biometrics/webauthn.service';
 import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service';
@@ -27,10 +28,9 @@ export class LoginComponent {
     const l = this.locked();
     return l ? this.bio.methods(l.userId) : { fingerprint: false, face: false };
   });
-  readonly enrollment = computed(() => {
-    const l = this.locked();
-    return l ? this.bio.faceEnrollment(l.userId) : null;
-  });
+  get faceCandidates() {
+    return this.bio.faceCandidates();
+  }
   readonly faceOpen = signal(false);
   readonly fingerprintSupported = signal(false);
   readonly faceSupported = this.bio.isFaceSupported();
@@ -76,26 +76,28 @@ export class LoginComponent {
 
   constructor() {
     // warm up Face ID while the user types, so the scan starts instantly
-    if (this.faceSupported && this.locked() && this.methods().face) this.face.preload();
+    if (this.faceSupported && this.bio.faceCandidates().length) this.face.preload();
     void this.bio.isFingerprintSupported().then((ok) => this.fingerprintSupported.set(ok));
   }
 
   /** Why a biometric button cannot sign in right now, or null when it can. */
-  private blocker(method: 'fingerprint' | 'face'): string | null {
-    const name = method === 'face' ? 'Face ID' : 'Fingerprint';
-    if (!this.locked()) {
-      return name + ' signs you back in after you lock the app. Sign in with your password once, turn on ' + name + ' in My Profile, then choose "Log out, keep fingerprint / Face ID" in the account menu.';
-    }
-    return this.methods()[method] ? null : name + ' is not turned on for this account on this device. Use your password, then turn it on in My Profile.';
+  private blocker(): string | null {
+    if (!this.locked()) return 'Fingerprint works after you sign in with your password once on this device and turn it on in My Profile.';
+    return this.methods().fingerprint ? null : 'Fingerprint is not turned on for this account on this device.';
   }
 
+  /** Opens the camera right away and finds out who is looking at it. */
   openFace(): void {
-    this.bioError.set(this.blocker('face') ?? '');
-    if (!this.bioError()) this.faceOpen.set(true);
+    this.bioError.set('');
+    if (!this.faceCandidates.length) {
+      this.bioError.set('No Face ID is set up on this device. Sign in with your password, then turn it on in My Profile.');
+      return;
+    }
+    this.faceOpen.set(true);
   }
 
   async useFingerprint(): Promise<void> {
-    const why = this.blocker('fingerprint');
+    const why = this.blocker();
     if (why) {
       this.bioError.set(why);
       return;
@@ -103,9 +105,10 @@ export class LoginComponent {
     await this.biometric(() => this.bio.unlockWithFingerprint());
   }
 
-  async onFaceMatched(): Promise<void> {
+  async onFaceMatched(result: FaceCaptureResult): Promise<void> {
     this.faceOpen.set(false);
-    await this.biometric(() => this.bio.unlockAfterFaceMatch());
+    if (result.mode !== 'verify') return;
+    await this.biometric(async () => this.bio.unlockAfterFaceMatch(result.userId));
   }
 
   private async biometric(unlock: () => Promise<import('../../../../../core/auth/auth.models').AppUser>): Promise<void> {

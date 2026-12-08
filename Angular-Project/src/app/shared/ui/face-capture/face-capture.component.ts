@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, EventEmitter, Input, NgZone, OnDestroy, OnInit, Output, ViewChild, inject, signal } from '@angular/core';
-import { FACE_MATCH_DISTANCE, FaceService } from '../../../core/biometrics/face.service';
+import { FaceService } from '../../../core/biometrics/face.service';
 import type { FaceEnrollment } from '../../../core/biometrics/biometric-store';
 import { BiometricError } from '../../../core/biometrics/webauthn.service';
 
 export type FaceCaptureResult =
   | { mode: 'enroll'; descriptors: number[][] }
-  | { mode: 'verify'; matched: true };
+  | { mode: 'verify'; matched: true; userId: string };
 
 const SAMPLES = 3;
 const TIMEOUT_MS = 25000;
@@ -56,7 +56,8 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
   private readonly zone = inject(NgZone);
 
   @Input() mode: 'enroll' | 'verify' = 'verify';
-  @Input() enrolled: FaceEnrollment | null = null;
+  /** verify mode: everyone enrolled on this device; the match tells who it is. */
+  @Input() candidates: { userId: string; enrollment: FaceEnrollment }[] = [];
   @Output() readonly done = new EventEmitter<FaceCaptureResult>();
   @Output() readonly cancelled = new EventEmitter<void>();
   @ViewChild('video', { static: true }) videoRef!: ElementRef<HTMLVideoElement>;
@@ -92,7 +93,7 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
     this.error.set('');
     this.phase.set('loading');
     this.message.set('Starting the camera…');
-    if (this.mode === 'verify' && !this.enrolled) {
+    if (this.mode === 'verify' && !this.candidates.length) {
       this.error.set('Face ID is not set up on this device.');
       return;
     }
@@ -170,9 +171,9 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
           return;
         }
       } else {
-        const d = this.face.bestDistance(descriptor, this.enrolled!);
-        if (d <= FACE_MATCH_DISTANCE) {
-          this.finish({ mode: 'verify', matched: true });
+        const match = this.face.bestMatch(descriptor, this.candidates);
+        if (match) {
+          this.finish({ mode: 'verify', matched: true, userId: match.userId });
           return;
         }
         if (++mismatches >= MAX_MISMATCHES) throw new BiometricError('failed', 'This face does not match. Use your password instead.');

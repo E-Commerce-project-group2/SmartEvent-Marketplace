@@ -73,8 +73,16 @@ export class BiometricService {
     return this.auth.unlock();
   }
 
-  /** Login page, after the camera panel reported a match. */
-  unlockAfterFaceMatch(): Promise<AppUser> {
+  faceCandidates(): { userId: string; enrollment: FaceEnrollment }[] {
+    return biometricStore.faceCandidates();
+  }
+
+  /** Login page, after the camera panel recognized someone. Only the person whose session is waiting here can be unlocked. */
+  unlockAfterFaceMatch(userId: string): Promise<AppUser> {
+    const lock = this.auth.lockedAccount();
+    if (!lock || lock.userId !== userId) {
+      throw new BiometricError('not-enrolled', 'Face recognized, but this account is not signed in on this device any more. Sign in with your password once, then Face ID works again.');
+    }
     return this.auth.unlock();
   }
 }

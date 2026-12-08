@@ -94,9 +94,10 @@ export class NavbarComponent {
     await this.router.navigateByUrl('/auth/login');
   }
 
-  async logout(): Promise<void> {
+  async logout(full = false): Promise<void> {
     this.menuOpen.set(false);
-    await this.auth.signOut();
-    await this.router.navigateByUrl('/');
+    await this.auth.signOut(full);
+    // a locked session goes straight to the login page where fingerprint / Face ID are waiting
+    await this.router.navigateByUrl(this.auth.lockedAccount() ? '/auth/login' : '/');
   }
 }

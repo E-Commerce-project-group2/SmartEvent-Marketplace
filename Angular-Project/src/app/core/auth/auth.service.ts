@@ -366,7 +366,19 @@ export class AuthService {
     return profile;
   }
 
-  async signOut(): Promise<void> {
+  /**
+   * Logout. When fingerprint or Face ID is turned on for this account on this device, the session is only
+   * locked, so the next visit can use the biometric. Pass full = true to really sign out.
+   */
+  async signOut(full = false): Promise<void> {
+    const me = this.user();
+    if (!full && me) {
+      const e = biometricStore.get(me.id);
+      if (e.passkey || e.face) {
+        this.lock();
+        return;
+      }
+    }
     await this.dropSession();
   }
 

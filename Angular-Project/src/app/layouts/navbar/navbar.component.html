@@ -18,8 +18,8 @@
         <ul class="dropdown" role="menu" *ngIf="menuOpen()">
           <li *ngIf="awaitingApproval()" class="note">Waiting for approval</li>
           <li *ngFor="let m of menu()" role="none"><a role="menuitem" [routerLink]="m.url">{{ m.label }}</a></li>
-          <li role="none" *ngIf="canLock()"><button type="button" role="menuitem" class="lockbtn" (click)="lock()">Log out, keep fingerprint / Face ID</button></li>
-          <li role="none"><button type="button" role="menuitem" class="out" (click)="logout()">{{ canLock() ? "Sign out completely" : "Logout" }}</button></li>
+          <li role="none"><button type="button" role="menuitem" class="out" (click)="logout()">Logout</button></li>
+          <li role="none" *ngIf="canLock()"><button type="button" role="menuitem" class="lockbtn" (click)="logout(true)">Sign out completely (forget this device)</button></li>
         </ul>
       </div>
     </ng-container>

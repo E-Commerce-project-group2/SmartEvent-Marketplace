@@ -21,7 +21,7 @@
           <button type="button" class="btn-secondary" *ngIf="faceSupported" (click)="openFace()" [disabled]="loading()">Sign in with Face ID</button>
         </ng-container>
         <ng-template #face>
-          <app-face-capture mode="verify" [enrolled]="enrollment()" (done)="onFaceMatched()" (cancelled)="faceOpen.set(false)"></app-face-capture>
+          <app-face-capture mode="verify" [candidates]="faceCandidates" (done)="onFaceMatched($event)" (cancelled)="faceOpen.set(false)"></app-face-capture>
         </ng-template>
         <p *ngIf="bioError()" role="alert">{{ bioError() }}</p>
         <p class="or">or sign in with your password</p>

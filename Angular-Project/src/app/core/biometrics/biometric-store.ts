@@ -63,6 +63,12 @@ export const biometricStore = {
     else all[userId] = value;
     write(ENROLL_KEY, all);
   },
+  /** Every face enrolled on this device, so the login page can find out who is looking at the camera. */
+  faceCandidates(): { userId: string; enrollment: FaceEnrollment }[] {
+    return Object.entries(this.all())
+      .filter(([, e]) => !!e.face)
+      .map(([userId, e]) => ({ userId, enrollment: e.face as FaceEnrollment }));
+  },
   getLock(): LockRecord | null {
     return read<LockRecord>(LOCK_KEY);
   },
