@@ -8,12 +8,18 @@ export type FaceCaptureResult =
   | { mode: 'enroll'; descriptors: number[][] }
   | { mode: 'verify'; matched: true; userId: string };
 
-const SAMPLES = 8; // enrolment takes several looks (slightly different angles) so recognition is reliable
+const PER_STAGE = 3; // samples kept in each head position
+const ENROLL_TIMEOUT_MS = 60000;
+const STAGES: { label: string; ask: string; ok: (yaw: number) => boolean }[] = [
+  { label: 'Look straight', ask: 'Look straight at the camera', ok: (y) => Math.abs(y) < 0.1 },
+  { label: 'Turn right', ask: 'Now slowly turn your head to the right', ok: (y) => y > 0.12 },
+  { label: 'Turn left', ask: 'Now slowly turn your head to the left', ok: (y) => y < -0.12 },
+];
 const TIMEOUT_MS = 25000;
 const MAX_MISMATCHES = 15;
 
 /**
- * Camera panel for Face ID. mode "enroll" records 3 samples; mode "verify" compares with `enrolled`.
+ * Camera panel for Face ID. mode "enroll" guides the head (straight, right, left) and keeps 3 samples of each; mode "verify" compares with `enrolled`.
  * No blink check: recognition starts as soon as a face is seen (fast). A printed photo could fool it, so the password stays the fallback.
  */
 @Component({
@@ -26,7 +32,11 @@ const MAX_MISMATCHES = 15;
         <video #video playsinline muted aria-label="Camera preview"></video>
         <div class="ring" [class.ok]="phase() === 'done'" [class.busy]="phase() === 'loading'"></div>
       </div>
+      <ul class="steps" *ngIf="checklist().length">
+        <li *ngFor="let c of checklist()" [class.done]="c.done">{{ c.done ? '✓' : '○' }} {{ c.label }}</li>
+      </ul>
       <p class="msg" role="status" aria-live="polite">{{ message() }}</p>
+      <label class="voice" *ngIf="mode === 'enroll'"><input type="checkbox" [checked]="voice()" (change)="voice.set($any($event.target).checked)" /> Voice guidance</label>
       <p class="err" role="alert" *ngIf="error()">{{ error() }}</p>
       <div class="actions">
         <button type="button" (click)="retry()" *ngIf="error()">Try again</button>
@@ -44,6 +54,10 @@ const MAX_MISMATCHES = 15;
       .ring.ok { border-color: #16a34a; }
       .ring.busy { border-style: dashed; }
       .msg { font-weight: 600; min-height: 1.4em; }
+      .steps { display: flex; gap: 8px; justify-content: center; list-style: none; padding: 0; margin: 12px 0 0; flex-wrap: wrap; }
+      .steps li { padding: 4px 10px; border: 1px solid #d1d5db; border-radius: 99px; font-size: 13px; color: #6b7280; }
+      .steps li.done { color: #166534; background: #dcfce7; border-color: #86efac; }
+      .voice { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: #6b7280; margin-bottom: 8px; }
       .err { color: #b91c1c; font-size: 14px; }
       .note { color: #6b7280; font-size: 12px; }
       .actions { display: flex; gap: 8px; justify-content: center; }
@@ -58,6 +72,8 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
   @Input() mode: 'enroll' | 'verify' = 'verify';
   /** verify mode: everyone enrolled on this device; the match tells who it is. */
   @Input() candidates: { userId: string; enrollment: FaceEnrollment }[] = [];
+  readonly checklist = signal<{ label: string; done: boolean }[]>([]);
+  readonly voice = signal(true);
   @Output() readonly done = new EventEmitter<FaceCaptureResult>();
   @Output() readonly cancelled = new EventEmitter<void>();
   @ViewChild('video', { static: true }) videoRef!: ElementRef<HTMLVideoElement>;
@@ -125,59 +141,88 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
 
   private async loop(api: typeof import('@vladmandic/face-api'), id: number): Promise<void> {
     const video = this.videoRef.nativeElement;
-    // small input while looking for the blink (fast frames), bigger input for the descriptor that is compared
-    const fast = new api.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 });
-    const precise = new api.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 });
+    const options = new api.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 });
     const started = Date.now();
-    let baseline = 0;
-    let sawClosed = false;
-    let blinked = true; // blink check removed on purpose: scan and match straight away
+    const limit = this.mode === 'enroll' ? ENROLL_TIMEOUT_MS : TIMEOUT_MS;
     let mismatches = 0;
     const samples: number[][] = [];
+    let stage = 0;
+    let inStage = 0;
     let lastSample = 0;
-    this.say('capture', this.mode === 'enroll' ? 'Look at the camera. Turn your head slowly a little left and right.' : 'Look at the camera…');
+
+    if (this.mode === 'enroll') {
+      this.zone.run(() => this.checklist.set(STAGES.map((st) => ({ label: st.label, done: false }))));
+      this.say('capture', STAGES[0].ask);
+      this.speak(STAGES[0].ask);
+    } else {
+      this.say('capture', 'Look at the camera…');
+    }
 
     while (id === this.run) {
-      if (Date.now() - started > TIMEOUT_MS) throw new BiometricError('failed', 'We could not see your face clearly. Try again with better light.');
-      // the descriptor network is the slow part, so it only runs after the blink
-      const det = blinked
-        ? await api.detectSingleFace(video, precise).withFaceLandmarks(true).withFaceDescriptor()
-        : await api.detectSingleFace(video, fast).withFaceLandmarks(true);
+      if (Date.now() - started > limit) throw new BiometricError('failed', 'We could not see your face clearly. Try again with better light.');
+      const det = await api.detectSingleFace(video, options).withFaceLandmarks(true).withFaceDescriptor();
       if (id !== this.run) return;
       if (!det) {
-        this.say(blinked ? 'capture' : 'blink', 'No face found. Look straight at the camera with good light.');
+        this.say('capture', 'No face found. Look at the camera with good light.');
         await new Promise((r) => setTimeout(r, 0));
         continue;
       }
-      const ear = this.face.eyeAspectRatio(api, det.landmarks);
-      if (!blinked) {
-        this.say('blink', 'Face found. Now blink once, slowly.');
-        baseline = Math.max(baseline * 0.985, ear); // slowly decaying "eyes open" level
-        if (ear < baseline * 0.82) sawClosed = true;
-        else if (sawClosed && ear > baseline * 0.9) {
-          blinked = true;
-          this.say('capture', this.mode === 'enroll' ? 'Good. Hold still while we learn your face…' : 'Good. Checking…');
-        }
-        continue;
-      }
-      const descriptor = Array.from((det as unknown as { descriptor: Float32Array }).descriptor);
-      if (this.mode === 'enroll') {
-        if (Date.now() - lastSample < 350) continue;
-        lastSample = Date.now();
-        samples.push(descriptor);
-        this.say('capture', `Saving your face… ${samples.length}/${SAMPLES}. Keep looking and turn slowly.`);
-        if (samples.length >= SAMPLES) {
-          this.finish({ mode: 'enroll', descriptors: samples });
-          return;
-        }
-      } else {
+      const descriptor = Array.from(det.descriptor);
+
+      if (this.mode === 'verify') {
         const match = this.face.bestMatch(descriptor, this.candidates);
         if (match) {
           this.finish({ mode: 'verify', matched: true, userId: match.userId });
           return;
         }
         if (++mismatches >= MAX_MISMATCHES) throw new BiometricError('failed', 'This face does not match. Use your password instead.');
+        continue;
       }
+
+      // enrolment: guided head positions, a few samples in each
+      const current = STAGES[stage];
+      if (!current.ok(this.yaw(det.landmarks.positions))) {
+        this.say('capture', current.ask);
+        continue;
+      }
+      if (Date.now() - lastSample < 300) continue;
+      lastSample = Date.now();
+      samples.push(descriptor);
+      inStage++;
+      this.say('capture', current.ask + '  ' + inStage + '/' + PER_STAGE);
+      if (inStage >= PER_STAGE) {
+        const done = stage;
+        this.zone.run(() => this.checklist.update((list) => list.map((c, i) => (i === done ? { ...c, done: true } : c))));
+        stage++;
+        inStage = 0;
+        if (stage >= STAGES.length) {
+          this.finish({ mode: 'enroll', descriptors: samples });
+          return;
+        }
+        this.say('capture', STAGES[stage].ask);
+        this.speak(STAGES[stage].ask);
+        lastSample = Date.now() + 500; // short pause so the new position is held, not the old one
+      }
+    }
+  }
+
+  /** Head turn from the landmarks, as the user sees it in the mirrored preview: + = turned to the user's right. */
+  private yaw(p: { x: number; y: number }[]): number {
+    const nose = p[30];
+    const left = p[0];
+    const right = p[16];
+    return -((nose.x - (left.x + right.x) / 2) / (right.x - left.x));
+  }
+
+  private speak(text: string): void {
+    if (!this.voice() || !('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/^Now /, ''));
+      u.lang = 'en-US';
+      speechSynthesis.speak(u);
+    } catch {
+      /* voice is optional */
     }
   }
 

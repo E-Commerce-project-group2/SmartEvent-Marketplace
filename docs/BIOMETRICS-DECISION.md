@@ -26,7 +26,7 @@ Can the app offer **Fingerprint ID** and **Face ID** sign-in when:
 | Method | Chosen approach | Stored where |
 | --- | --- | --- |
 | Fingerprint ID | WebAuthn platform authenticator, user verification required. The signature of a random challenge is verified in the app with the public key saved at enrolment. | Public key + credential id: `localStorage`, this device only. **Nothing in MockAPI.** |
-| Face ID | Camera + `@vladmandic/face-api`. No blink or liveness check (removed for speed and ease of use). Match = distance to an enrolled sample of at most 0.5. | 8 descriptors (numbers, no image): `localStorage`, this device only. **Nothing in MockAPI.** |
+| Face ID | Camera + `@vladmandic/face-api`. No blink or liveness check (removed for speed and ease of use). Match = distance to an enrolled sample of at most 0.5. | 9 descriptors (numbers, no image): 3 straight, 3 turned right, 3 turned left: `localStorage`, this device only. **Nothing in MockAPI.** |
 | Fallback | Email + password always works. | Firebase |
 
 ### The "lock" flow (how a biometric maps to the account)
@@ -42,7 +42,7 @@ Can the app offer **Fingerprint ID** and **Face ID** sign-in when:
 | --- | --- |
 | MockAPI | **Nothing biometric.** |
 | Firebase | Nothing biometric (email/password account only). |
-| Browser `localStorage` key `se.biometrics.v1` | per `users.id`: passkey `{credentialId, publicKey, algorithm, createdAt}` and/or face `{descriptors[8][128], createdAt}` |
+| Browser `localStorage` key `se.biometrics.v1` | per `users.id`: passkey `{credentialId, publicKey, algorithm, createdAt}` and/or face `{descriptors[9][128], createdAt}` |
 | Browser `localStorage` key `se.lock.v1` | `{userId, firebaseUid, email, name, at}` while locked |
 
 Camera frames are processed in memory and never saved or uploaded.
@@ -75,5 +75,5 @@ Camera frames are processed in memory and never saved or uploaded.
 
 1. Run the app on `http://localhost:4200`, sign in as a demo account, open **My Profile**.
 2. Fingerprint: *Turn on* and confirm with Windows Hello / Touch ID. Open the account menu, choose **Lock**, and use **Sign in with fingerprint** on the login page.
-3. Face ID: *Turn on*, allow the camera, turn your head slowly while it saves. Lock, then **Sign in with Face ID**: wait for "Face recognized".
+3. Face ID: *Turn on*, allow the camera, follow the on-screen steps (straight, right, left). Lock, then **Sign in with Face ID**: wait for "Face recognized".
 4. Fallback: on the locked login page type the email and password instead. Logout and confirm the biometric buttons are gone.
