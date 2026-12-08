@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Product } from '../models/product.model';
@@ -17,6 +17,16 @@ export class ProductService {
   async list(): Promise<Product[]> {
     const rows = (await firstValueFrom(this.http.get<Partial<Product>[]>(URL))) ?? [];
     return rows.map((row) => normalize(row));
+  }
+
+  async getById(id: string): Promise<Product | null> {
+    try {
+      const row = await firstValueFrom(this.http.get<Partial<Product>>(`${URL}/${encodeURIComponent(id)}`));
+      return normalize(row);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return null;
+      throw error;
+    }
   }
 }
 
