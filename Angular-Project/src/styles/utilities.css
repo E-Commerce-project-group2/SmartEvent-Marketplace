@@ -1,0 +1,201 @@
+/* Page structure, grid, status indicators and small helpers. */
+
+/* ---------- Page structure ---------- */
+.page-container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.page-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--h2-size);
+  line-height: var(--h2-line);
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.page-description {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.section-title {
+  margin: var(--space-6) 0 var(--space-4);
+  font-family: var(--font-heading);
+  font-size: var(--h3-size);
+  line-height: var(--h3-line);
+  font-weight: 600;
+  color: var(--primary);
+}
+
+/* ---------- 12-column grid (4 columns on mobile) ----------
+   <div class="grid"><div class="col-6">...</div><div class="col-6">...</div></div> */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--grid-gap);
+}
+
+.col-12 { grid-column: span 12; }
+.col-8 { grid-column: span 8; }
+.col-6 { grid-column: span 6; }
+.col-4 { grid-column: span 4; }
+.col-3 { grid-column: span 3; }
+
+@media (max-width: 1023px) {
+  .col-3,
+  .col-4 {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 767px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .col-3,
+  .col-4,
+  .col-6,
+  .col-8,
+  .col-12 {
+    grid-column: span 4;
+  }
+}
+
+/* ---------- Status indicators ----------
+   <span class="status-confirmed">Confirmed</span>  (the symbol is added for people who cannot tell colors apart) */
+.status-confirmed,
+.status-pending,
+.status-error,
+.status-info {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-control);
+  font-size: var(--label-size);
+  line-height: var(--label-line);
+  font-weight: 500;
+}
+
+.status-confirmed::before,
+.status-pending::before,
+.status-error::before,
+.status-info::before {
+  font-weight: 700;
+}
+
+.status-confirmed { background: var(--success-bg); color: var(--success); }
+.status-confirmed::before { content: '\2713'; }
+
+.status-pending { background: var(--warning-bg); color: var(--warning); }
+.status-pending::before { content: '\2026'; }
+
+.status-error { background: var(--danger-bg); color: var(--danger); }
+.status-error::before { content: '!'; }
+
+.status-info { background: var(--info-bg); color: var(--info); }
+.status-info::before { content: 'i'; }
+
+/* ---------- Small helpers ---------- */
+.text-muted { color: var(--text-muted); }
+
+.text-caption {
+  font-size: var(--caption-size);
+  line-height: var(--caption-line);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Added by the modal while it is open, so the page behind cannot scroll */
+body.modal-open {
+  overflow: hidden;
+}
+
+/* ---------- Badge: small pill for a role, count or state ----------
+   <span class="badge">Customer</span> <span class="badge badge-success">On</span> <span class="badge badge-warning">Pending</span>
+   For a full status with a symbol use .status-* above. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  background: var(--selected-bg);
+  color: var(--primary);
+  border-radius: var(--radius-pill);
+  font-size: var(--caption-size);
+  line-height: var(--caption-line);
+  font-weight: 500;
+}
+
+.badge-success { background: var(--success-bg); color: var(--success); }
+.badge-warning { background: var(--warning-bg); color: var(--warning); }
+
+/* ---------- Message version of a status: add .status-block next to .status-* for a full-width notice ---------- */
+.status-block {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+}
+
+.status-block::before {
+  margin-inline-end: var(--space-2);
+}
+
+/* ---------- Listing pages: a row of filters above a grid of cards ----------
+   <form class="filter-bar"><input type="search" class="form-control" /><select class="form-select">...</select></form>
+   <div class="card-grid"><app-product-card ...></app-product-card></div> */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.filter-bar .form-control,
+.filter-bar .form-select {
+  width: auto;
+}
+
+.filter-bar input[type='search'] {
+  flex: 1 1 220px;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--space-4);
+}
+
+/* A heading at the very top of a card needs no space above it */
+.card > .section-title:first-child {
+  margin-top: 0;
+}

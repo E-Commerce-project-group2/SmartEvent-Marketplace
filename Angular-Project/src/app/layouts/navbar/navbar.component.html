@@ -1,5 +1,8 @@
-<nav aria-label="Main">
-  <a routerLink="/" class="brand">SmartEvent</a>
+<nav aria-label="Main" [class.open]="mobileOpen()">
+  <a routerLink="/" class="brand">Ensemble</a>
+  <button type="button" class="btn-icon toggle" aria-label="Toggle menu" [attr.aria-expanded]="mobileOpen()" (click)="toggleMobile()">
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" /></svg>
+  </button>
   <a routerLink="/products" routerLinkActive="active">Products</a>
   <a routerLink="/services" routerLinkActive="active">Services</a>
   <a routerLink="/venues" routerLinkActive="active">Venues</a>

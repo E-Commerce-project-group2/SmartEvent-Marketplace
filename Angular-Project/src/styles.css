@@ -1,57 +1,8 @@
-/* Global styles and design tokens (Ensemble design system). Pages must use these variables instead of
-   hard-coded colors/spacing. Source of truth: the approved Ensemble style sheet. */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Noto+Naskh+Arabic:wght@600&family=Noto+Sans+Arabic:wght@400;500;600&family=Playfair+Display:wght@600&display=swap');
-
-:root {
-  /* Color tokens */
-  --color-navy: #111d35;
-  --color-navy-hover: #233654;
-  --color-gold: #c6a366;
-  --color-gold-hover: #d6b77e;
-  --color-ivory: #f7f4ed;
-  --color-white: #ffffff;
-  --color-ink: #182033;
-  --color-muted: #5b6270;
-  --color-divider: #dcd8cd;
-  --color-overlay: rgba(17, 29, 53, 0.72); /* Navy 72% on media */
-
-  /* Controls */
-  --color-input-border: #7d8798;
-  --color-focus: #42638f;
-  --color-selected: #e7edf6;
-  --color-disabled: #e6e2d8;
-
-  /* Status: text / background */
-  --status-confirmed: #235b43;
-  --status-confirmed-bg: #e6efe8;
-  --status-pending: #805000;
-  --status-pending-bg: #fbedd5;
-  --status-error: #9f3438;
-  --status-error-bg: #f9e7e6;
-  --status-info: #2c5670;
-  --status-info-bg: #e5eef4;
-
-  /* Spacing 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --space-8: 64px;
-
-  /* Radius: 8 controls, 12 cards */
-  --radius-control: 8px;
-  --radius-card: 12px;
-  --control-height: 44px;
-
-  /* Type: EN display Playfair 600, EN UI DM Sans; AR display Noto Naskh Arabic 600, AR UI Noto Sans Arabic */
-  --font-display: 'Playfair Display', Georgia, serif;
-  --font-ui: 'DM Sans', system-ui, sans-serif;
-}
-
-:lang(ar) {
-  --font-display: 'Noto Naskh Arabic', serif;
-  --font-ui: 'Noto Sans Arabic', system-ui, sans-serif;
-}
+/* Global styles for Ensemble. All design values live in src/styles/tokens.css. See DESIGN-SYSTEM.md. */
+@import './styles/tokens.css';
+@import './styles/typography.css';
+@import './styles/buttons.css';
+@import './styles/forms.css';
+@import './styles/cards.css';
+@import './styles/tables.css';
+@import './styles/utilities.css';

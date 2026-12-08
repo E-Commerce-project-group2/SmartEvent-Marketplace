@@ -1,0 +1,78 @@
+/* ==========================================================================
+   Ensemble design tokens - THE ONE PLACE where colors, spacing and radius live.
+   Change a value here and every page and component updates.
+   Never write a hex color, a px spacing or a border-radius in a component file.
+   ========================================================================== */
+:root {
+  /* Brand: Midnight Navy and Gold */
+  --primary: #111D35; /* Midnight Navy */
+  --primary-hover: #233654;
+  --on-primary: #FFFFFF; /* text on Navy */
+  --gold: #C6A366;
+  --gold-hover: #D6B77E;
+
+  /* Surfaces and text */
+  --background: #F7F4ED; /* Ivory page background */
+  --surface: #FFFFFF; /* cards, panels, modals */
+  --text-primary: #182033;
+  --text-muted: #5B6270;
+  --border-color: #DCD8CD;
+
+  /* Form and interaction */
+  --input-border: #7D8798;
+  --focus-ring: #42638F;
+  --selected-bg: #E7EDF6;
+  --disabled-bg: #E6E2D8;
+
+  /* Status (green stays for success and confirmed) */
+  --success: #235B43;
+  --success-bg: #E6EFE8;
+  --warning: #805000;
+  --warning-bg: #FBEDD5;
+  --danger: #9F3438;
+  --danger-hover: #812A2D;
+  --danger-bg: #F9E7E6;
+  --info: #2C5670;
+  --info-bg: #E5EEF4;
+
+  /* Navy at 72%: behind modals and on top of photos */
+  --media-overlay: rgba(17, 29, 53, 0.72);
+
+  /* Shape */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --control-height: 44px;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Layout */
+  --container-max: 1200px;
+  --grid-gap: var(--space-5);
+
+  /* Fonts (English). Arabic overrides are in typography.css */
+  --font-heading: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  /* Type scale: size and line height */
+  --h1-size: 56px;
+  --h1-line: 64px;
+  --h2-size: 36px;
+  --h2-line: 44px;
+  --h3-size: 24px;
+  --h3-line: 32px;
+  --body-size: 16px;
+  --body-line: 24px;
+  --label-size: 14px;
+  --label-line: 20px;
+  --caption-size: 12px;
+  --caption-line: 18px;
+}

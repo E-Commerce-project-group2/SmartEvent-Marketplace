@@ -16,8 +16,8 @@ import type { CompanyRecord } from '../../../core/data/user-company.models';
         <img *ngIf="company.logo; else noLogo" class="logo" [src]="company.logo" alt="" />
         <ng-template #noLogo><span class="logo letter">{{ company.name.charAt(0) }}</span></ng-template>
         <h3>{{ company.name }}</h3>
-        <p class="tag" *ngIf="company.tagline">{{ company.tagline }}</p>
-        <div class="types"><span *ngFor="let t of company.businessTypes">{{ labels[t] }}</span></div>
+        <p class="tag text-muted" *ngIf="company.tagline">{{ company.tagline }}</p>
+        <div class="types"><span class="badge" *ngFor="let t of company.businessTypes">{{ labels[t] }}</span></div>
         <p class="meta">📍 {{ company.address.city }}<ng-container *ngIf="company.address.governorate !== company.address.city">, {{ company.address.governorate }}</ng-container></p>
         <p class="meta">
           <ng-container *ngIf="company.reviewCount; else noReviews">★ {{ company.rating | number: '1.1-1' }} ({{ company.reviewCount }} reviews)</ng-container>
@@ -26,19 +26,19 @@ import type { CompanyRecord } from '../../../core/data/user-company.models';
       </div>
     </a>
   `,
+  // The card itself (border, radius, background) and the pills are the global .card and .badge classes.
   styles: [
     `
-      .card { display: block; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; text-decoration: none; color: inherit; background: #fff; height: 100%; }
-      .card:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
-      .cover { height: 90px; background: #c7d2fe center / cover; }
-      .body { padding: 0 14px 14px; }
-      .logo { width: 56px; height: 56px; border-radius: 12px; border: 3px solid #fff; margin-top: -28px; object-fit: cover; background: #fff; display: block; }
-      .logo.letter { display: flex; align-items: center; justify-content: center; background: #4338ca; color: #fff; font-weight: 700; font-size: 22px; }
-      h3 { margin: 8px 0 2px; font-size: 16px; }
-      .tag { margin: 0 0 6px; color: #6b7280; font-size: 13px; }
-      .types { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
-      .types span { font-size: 11px; background: #e0e7ff; color: #1e1b4b; padding: 2px 8px; border-radius: 99px; }
-      .meta { margin: 2px 0; font-size: 13px; color: #374151; }
+      .card { display: block; height: 100%; color: inherit; text-decoration: none; }
+      .card:hover { border-color: var(--gold); }
+      .cover { height: 90px; background: var(--selected-bg) center / cover; }
+      .body { padding: 0 var(--space-4) var(--space-4); }
+      .logo { display: block; width: 56px; height: 56px; margin-top: -28px; border: 3px solid var(--surface); border-radius: var(--radius-card); background: var(--surface); object-fit: cover; }
+      .logo.letter { display: flex; align-items: center; justify-content: center; background: var(--primary); color: var(--on-primary); font-family: var(--font-heading); font-size: 22px; font-weight: 600; }
+      h3 { margin: var(--space-2) 0 var(--space-1); font-size: var(--body-size); line-height: var(--body-line); }
+      .tag { margin: 0 0 var(--space-2); font-size: var(--label-size); line-height: var(--label-line); }
+      .types { display: flex; gap: var(--space-2); flex-wrap: wrap; margin: var(--space-2) 0; }
+      .meta { margin: var(--space-1) 0; font-size: var(--label-size); line-height: var(--label-line); }
     `,
   ],
 })

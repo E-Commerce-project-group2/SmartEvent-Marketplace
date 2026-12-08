@@ -1,7 +1,14 @@
-<aside>
-  <ng-container [ngSwitch]="user()?.role">
-    <a *ngSwitchCase="'admin'" routerLink="/dashboard/admin">Admin Home</a>
-    <a *ngSwitchCase="'company'" routerLink="/dashboard/company">Company Dashboard</a>
-    <a *ngSwitchCase="'service_provider'" routerLink="/dashboard/service-provider">Provider Dashboard</a>
-  </ng-container>
+<aside class="sidebar">
+  <a class="sidebar-brand" routerLink="/">Ensemble</a>
+  <nav *ngIf="menu() as m" [attr.aria-label]="m.title">
+    <p class="sidebar-title">{{ m.title }}</p>
+    <a
+      *ngFor="let link of m.links"
+      [routerLink]="link.path"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: !!link.exact }"
+    >
+      {{ link.label }}
+    </a>
+  </nav>
 </aside>

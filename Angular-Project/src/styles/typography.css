@@ -1,0 +1,83 @@
+/* Base element styles and the type scale. Sizes come from tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: var(--body-line);
+  font-weight: 400;
+}
+
+/* Arabic: switch the two font tokens, everything else follows. Use <html lang="ar"> or dir="rtl". */
+[lang|='ar'],
+[dir='rtl'] {
+  --font-heading: 'Noto Naskh Arabic', 'Playfair Display', Georgia, serif;
+  --font-body: 'Noto Sans Arabic', 'DM Sans', system-ui, 'Segoe UI', Arial, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--space-3);
+  color: var(--primary);
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+
+h1 {
+  font-size: var(--h1-size);
+  line-height: var(--h1-line);
+}
+
+h2 {
+  font-size: var(--h2-size);
+  line-height: var(--h2-line);
+}
+
+h3 {
+  font-size: var(--h3-size);
+  line-height: var(--h3-line);
+}
+
+p {
+  margin: 0 0 var(--space-4);
+}
+
+a {
+  color: var(--primary);
+}
+
+a:hover {
+  color: var(--primary-hover);
+}
+
+img {
+  max-width: 100%;
+}
+
+/* One visible focus style for every keyboard-focusable element */
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Mobile type scale */
+@media (max-width: 767px) {
+  :root {
+    --h1-size: 36px;
+    --h1-line: 44px;
+    --h2-size: 28px;
+    --h2-line: 36px;
+  }
+}

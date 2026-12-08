@@ -4,6 +4,12 @@ import type { Routes } from '@angular/router';
 import { roleGuard } from './core/auth/auth.guards';
 import { PublicLayoutComponent } from './layouts/public-layout/public-layout.component';
 import { DashboardLayoutComponent } from './layouts/dashboard-layout/dashboard-layout.component';
+import { environment } from '../environments/environment';
+
+// Design system reference page: development builds only. It is never linked from a menu and is not in production builds.
+const devRoutes: Routes = environment.production
+  ? []
+  : [{ path: 'design-system', loadChildren: () => import('./features/design-system/design-system.module').then((m) => m.DesignSystemModule) }];
 
 // One lazy line per feature module. Owner: Lead.
 const routes: Routes = [
@@ -20,6 +26,7 @@ const routes: Routes = [
     path: '',
     component: PublicLayoutComponent,
     children: [
+      ...devRoutes,
       { path: 'auth', loadChildren: () => import('./features/public/auth/auth.module').then((m) => m.AuthModule) },
       { path: 'companies', loadChildren: () => import('./features/public/companies/companies.module').then((m) => m.CompaniesModule) },
       { path: 'products', loadChildren: () => import('./features/public/marketplace/marketplace.module').then((m) => m.MarketplaceModule) },

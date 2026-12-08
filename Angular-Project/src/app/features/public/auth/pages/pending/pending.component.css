@@ -1,12 +1,4 @@
-/* Temporary design for testing. Replace with the design tokens in styles.css once the UI library is chosen. */
-:host { display: flex; justify-content: center; padding: 48px 16px; font-family: system-ui, sans-serif; }
-.card { width: 100%; max-width: 440px; padding: 28px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.06); }
-h1 { margin: 0 0 16px; font-size: 24px; color: #1f2937; }
-p { margin: 8px 0; font-size: 14px; color: #4b5563; }
-.status { padding: 8px 10px; border-radius: 8px; background: #fef3c7; color: #92400e; }
-.status[data-status="rejected"], .status[data-status="suspended"] { background: #fee2e2; color: #991b1b; }
-[role="alert"] { color: #dc2626; }
-.actions { display: flex; gap: 8px; margin-top: 18px; }
-button { padding: 10px 16px; font-size: 14px; font-weight: 600; color: #fff; background: #6366f1; border: 0; border-radius: 8px; cursor: pointer; }
-button.secondary { color: #374151; background: #e5e7eb; }
-button:disabled { opacity: .6; cursor: wait; }
+/* Page layout only. Card, buttons, status and messages come from src/styles. */
+:host { display: flex; justify-content: center; padding: var(--space-7) var(--space-4); }
+.card { width: 100%; max-width: 440px; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }

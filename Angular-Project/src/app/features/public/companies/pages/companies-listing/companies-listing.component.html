@@ -1,36 +1,34 @@
 <section class="page">
-  <h1>Companies</h1>
-  <p class="lead">Approved event companies, rental owners, venues, caterers and service providers.</p>
+  <app-page-header title="Companies" description="Approved event companies, rental owners, venues, caterers and service providers."></app-page-header>
 
-  <form class="filters" [formGroup]="filters" (submit)="$event.preventDefault()" role="search" aria-label="Filter companies">
-    <input type="search" formControlName="text" placeholder="Search by name or keyword" aria-label="Search companies" />
-    <select formControlName="businessType" aria-label="Category">
+  <form class="filter-bar" [formGroup]="filters" (submit)="$event.preventDefault()" role="search" aria-label="Filter companies">
+    <input class="form-control" type="search" formControlName="text" placeholder="Search by name or keyword" aria-label="Search companies" />
+    <select class="form-select" formControlName="businessType" aria-label="Category">
       <option value="">All categories</option>
       <option *ngFor="let t of types" [value]="t">{{ typeLabels[t] }}</option>
     </select>
-    <select formControlName="governorate" aria-label="Governorate">
+    <select class="form-select" formControlName="governorate" aria-label="Governorate">
       <option value="">All governorates</option>
       <option *ngFor="let g of governorates" [value]="g">{{ g }}</option>
     </select>
-    <input type="text" formControlName="city" placeholder="City" aria-label="City" />
-    <select formControlName="sort" aria-label="Sort by">
+    <input class="form-control" type="text" formControlName="city" placeholder="City" aria-label="City" />
+    <select class="form-select" formControlName="sort" aria-label="Sort by">
       <option value="rating">Top rated</option>
       <option value="name">Name A–Z</option>
       <option value="newest">Newest</option>
     </select>
-    <button type="button" (click)="clear()">Clear</button>
+    <button type="button" class="btn btn-secondary" (click)="clear()">Clear</button>
   </form>
 
-  <p *ngIf="loading()" role="status">Loading companies…</p>
-  <p class="err" role="alert" *ngIf="error()">{{ error() }} <button type="button" (click)="search()">Retry</button></p>
+  <app-loading *ngIf="loading()" label="Loading companies…"></app-loading>
+  <p class="form-error" role="alert" *ngIf="error()">{{ error() }} <button type="button" class="btn btn-link" (click)="search()">Retry</button></p>
 
-  <div class="empty" *ngIf="!loading() && !error() && !results().length">
-    <p>No companies match your search.</p>
-    <button type="button" (click)="clear()">Clear filters</button>
-  </div>
+  <app-empty-state *ngIf="!loading() && !error() && !results().length" title="No companies match your search">
+    <button type="button" class="btn btn-secondary" (click)="clear()">Clear filters</button>
+  </app-empty-state>
 
-  <p class="count" *ngIf="!loading() && results().length">{{ results().length }} companies</p>
-  <div class="grid" *ngIf="results().length">
+  <p class="text-muted" *ngIf="!loading() && results().length">{{ results().length }} companies</p>
+  <div class="card-grid" *ngIf="results().length">
     <app-company-card *ngFor="let c of results()" [company]="c"></app-company-card>
   </div>
 </section>

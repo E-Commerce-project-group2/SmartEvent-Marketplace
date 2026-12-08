@@ -1,0 +1,10 @@
+<app-modal [open]="open" [title]="title" size="sm" (closed)="cancelled.emit()">
+  <p>{{ message }}</p>
+  <ng-content></ng-content>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="cancelled.emit()">{{ cancelText }}</button>
+    <button type="button" class="btn" [ngClass]="danger ? 'btn-danger' : 'btn-primary'" (click)="confirmed.emit()">
+      {{ confirmText }}
+    </button>
+  </ng-container>
+</app-modal>

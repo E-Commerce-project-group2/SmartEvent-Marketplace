@@ -1,3 +1,75 @@
 :host {
   display: block;
+  background: var(--primary);
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-4);
+}
+
+.sidebar-brand {
+  color: var(--on-primary);
+  font-family: var(--font-heading);
+  font-size: var(--h3-size);
+  line-height: var(--h3-line);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sidebar-title {
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-3);
+  color: var(--gold);
+  font-size: var(--caption-size);
+  line-height: var(--caption-line);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--on-primary);
+  font-size: var(--label-size);
+  line-height: var(--label-line);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+nav a:hover {
+  background: var(--primary-hover);
+}
+
+nav a.active {
+  background: var(--primary-hover);
+  color: var(--gold);
+}
+
+/* Mobile and tablet: the menu sits above the page and wraps */
+@media (max-width: 1023px) {
+  .sidebar {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .sidebar-title {
+    display: none;
+  }
 }

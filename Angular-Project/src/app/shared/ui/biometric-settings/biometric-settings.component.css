@@ -1,11 +1,6 @@
-.card { padding: 16px 20px; border: 1px solid #e5e7eb; border-radius: 12px; margin-bottom: 16px; font-family: system-ui, sans-serif; }
-.methods { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
-.methods li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; }
-.badge { font-size: 12px; background: #e5e7eb; padding: 2px 8px; border-radius: 99px; margin-left: 6px; }
-.badge.on { background: #dcfce7; color: #166534; }
-button { padding: 6px 14px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; cursor: pointer; }
-button:disabled { opacity: .5; cursor: default; }
-button.link { border: 0; background: none; color: #b91c1c; padding: 0; text-decoration: underline; }
-.muted { color: #6b7280; font-size: 13px; }
-.err { color: #b91c1c; font-size: 13px; }
-.ok { color: #166534; font-size: 13px; }
+/* Layout only. Card, buttons, badges and messages come from src/styles. */
+.card { margin-bottom: var(--space-4); }
+.methods { list-style: none; padding: 0; margin: var(--space-3) 0; display: grid; gap: var(--space-3); }
+.methods li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
+.methods .btn { flex-shrink: 0; white-space: nowrap; }
+.remove { color: var(--danger); }

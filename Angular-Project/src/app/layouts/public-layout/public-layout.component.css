@@ -1,3 +1,11 @@
+/* Storefront layout (the shared "main layout"): Navbar on top, page in the middle, Footer at the bottom. */
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--background);
+}
+
+main {
+  flex: 1 0 auto;
 }

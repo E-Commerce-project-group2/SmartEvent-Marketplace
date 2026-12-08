@@ -3,6 +3,7 @@ import { Component, ElementRef, EventEmitter, Input, NgZone, OnDestroy, OnInit, 
 import { FACE_MATCH_DISTANCE, FaceService } from '../../../core/biometrics/face.service';
 import type { FaceEnrollment } from '../../../core/biometrics/biometric-store';
 import { BiometricError } from '../../../core/biometrics/webauthn.service';
+import { SharedModule } from '../../shared.module';
 
 export type FaceCaptureResult =
   | { mode: 'enroll'; descriptors: number[][] }
@@ -19,35 +20,35 @@ const MAX_MISMATCHES = 4;
 @Component({
   selector: 'app-face-capture',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SharedModule],
+  // Presentation only: the shared modal gives the frame, title, close button, Escape, focus handling and scroll lock.
   template: `
-    <div class="panel" role="dialog" aria-label="Face ID">
-      <div class="video-wrap">
-        <video #video playsinline muted aria-label="Camera preview"></video>
-        <div class="ring" [class.ok]="phase() === 'done'" [class.busy]="phase() === 'loading'"></div>
+    <app-modal [open]="true" title="Face ID" size="sm" [closeOnBackdrop]="false" (closed)="cancel()">
+      <div class="face">
+        <div class="video-wrap">
+          <video #video playsinline muted aria-label="Camera preview"></video>
+          <div class="ring" [class.ok]="phase() === 'done'" [class.busy]="phase() === 'loading'"></div>
+        </div>
+        <p class="msg" role="status" aria-live="polite">{{ message() }}</p>
+        <p class="form-error" role="alert" *ngIf="error()">{{ error() }}</p>
+        <p class="note text-caption text-muted">Your camera image stays in this browser. Nothing is uploaded or saved as a picture.</p>
       </div>
-      <p class="msg" role="status" aria-live="polite">{{ message() }}</p>
-      <p class="err" role="alert" *ngIf="error()">{{ error() }}</p>
-      <div class="actions">
-        <button type="button" (click)="retry()" *ngIf="error()">Try again</button>
-        <button type="button" (click)="cancel()">Cancel</button>
-      </div>
-      <p class="note">Your camera image stays in this browser. Nothing is uploaded or saved as a picture.</p>
-    </div>
+      <ng-container modal-footer>
+        <button type="button" class="btn btn-primary" (click)="retry()" *ngIf="error()">Try again</button>
+        <button type="button" class="btn btn-secondary" (click)="cancel()">Cancel</button>
+      </ng-container>
+    </app-modal>
   `,
   styles: [
     `
-      .panel { max-width: 340px; margin: 8px auto; text-align: center; font-family: system-ui, sans-serif; }
-      .video-wrap { position: relative; width: 260px; height: 260px; margin: 0 auto; }
-      video { width: 260px; height: 260px; object-fit: cover; border-radius: 50%; background: #111827; transform: scaleX(-1); }
-      .ring { position: absolute; inset: -4px; border-radius: 50%; border: 4px solid #a5b4fc; pointer-events: none; }
-      .ring.ok { border-color: #16a34a; }
+      .face { text-align: center; }
+      .video-wrap { position: relative; width: 260px; max-width: 100%; aspect-ratio: 1; margin: var(--space-2) auto var(--space-5); }
+      video { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; background: var(--primary); transform: scaleX(-1); }
+      .ring { position: absolute; inset: -4px; border-radius: 50%; border: 4px solid var(--focus-ring); pointer-events: none; }
+      .ring.ok { border-color: var(--success); }
       .ring.busy { border-style: dashed; }
-      .msg { font-weight: 600; min-height: 1.4em; }
-      .err { color: #b91c1c; font-size: 14px; }
-      .note { color: #6b7280; font-size: 12px; }
-      .actions { display: flex; gap: 8px; justify-content: center; }
-      button { padding: 6px 16px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; cursor: pointer; }
+      .msg { min-height: 1.4em; margin: 0 0 var(--space-2); font-weight: 600; }
+      .note { margin: 0; }
     `,
   ],
 })

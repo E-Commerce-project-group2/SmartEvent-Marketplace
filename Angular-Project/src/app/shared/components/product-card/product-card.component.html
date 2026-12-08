@@ -1,0 +1,19 @@
+<article class="card product-card">
+  <div class="product-card-image">
+    <img *ngIf="imageUrl; else noImage" [src]="imageUrl" [alt]="name" loading="lazy" />
+    <ng-template #noImage><span class="product-card-placeholder" aria-hidden="true"></span></ng-template>
+  </div>
+  <div class="card-body product-card-body">
+    <p class="product-card-category text-caption" *ngIf="category">{{ category }}</p>
+    <h3 class="product-card-name">
+      <a *ngIf="link; else plainName" [routerLink]="link">{{ name }}</a>
+      <ng-template #plainName>{{ name }}</ng-template>
+    </h3>
+    <p class="product-card-price" *ngIf="price !== null">
+      {{ price | currency: currency }} <span class="text-muted" *ngIf="priceSuffix">{{ priceSuffix }}</span>
+    </p>
+  </div>
+  <div class="card-footer" *ngIf="actionLabel">
+    <button type="button" class="btn btn-primary product-card-button" (click)="action.emit()">{{ actionLabel }}</button>
+  </div>
+</article>

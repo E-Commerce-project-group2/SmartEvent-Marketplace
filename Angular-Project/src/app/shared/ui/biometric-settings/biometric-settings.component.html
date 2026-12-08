@@ -1,6 +1,6 @@
-<section class="card" aria-labelledby="bio-title">
-  <h2 id="bio-title">Biometric sign-in</h2>
-  <p class="muted">
+<section class="card card-body" aria-labelledby="bio-title">
+  <h2 id="bio-title" class="section-title">Biometric sign-in</h2>
+  <p class="text-muted">
     Use your fingerprint or face to come back faster on <strong>this device</strong>. Your biometric data never leaves the device
     and is never saved on our servers. Your password always keeps working.
   </p>
@@ -11,28 +11,28 @@
     <li>
       <div>
         <strong>Fingerprint</strong>
-        <span class="badge on" *ngIf="fingerprintOn()">On</span>
+        <span class="badge badge-success" *ngIf="fingerprintOn()">On</span>
         <span class="badge" *ngIf="!fingerprintOn()">Off</span>
-        <div class="muted" *ngIf="!fingerprintSupported()">This device or browser has no fingerprint / screen-lock sensor available.</div>
+        <div class="text-muted" *ngIf="!fingerprintSupported()">This device or browser has no fingerprint / screen-lock sensor available.</div>
       </div>
-      <button type="button" *ngIf="!fingerprintOn()" (click)="enableFingerprint()" [disabled]="!fingerprintSupported() || busy()">{{ busy() ? 'Waiting…' : 'Turn on' }}</button>
-      <button type="button" *ngIf="fingerprintOn()" (click)="disableFingerprint()">Turn off</button>
+      <button type="button" class="btn btn-secondary" *ngIf="!fingerprintOn()" (click)="enableFingerprint()" [disabled]="!fingerprintSupported() || busy()">{{ busy() ? 'Waiting…' : 'Turn on' }}</button>
+      <button type="button" class="btn btn-secondary" *ngIf="fingerprintOn()" (click)="disableFingerprint()">Turn off</button>
     </li>
     <li>
       <div>
         <strong>Face ID</strong>
-        <span class="badge on" *ngIf="faceOn()">On</span>
+        <span class="badge badge-success" *ngIf="faceOn()">On</span>
         <span class="badge" *ngIf="!faceOn()">Off</span>
-        <div class="muted" *ngIf="!faceSupported">A camera and a secure (https or localhost) page are needed.</div>
+        <div class="text-muted" *ngIf="!faceSupported">A camera and a secure (https or localhost) page are needed.</div>
       </div>
-      <button type="button" *ngIf="!faceOn()" (click)="startFace()" [disabled]="!faceSupported">Turn on</button>
-      <button type="button" *ngIf="faceOn()" (click)="disableFace()">Turn off</button>
+      <button type="button" class="btn btn-secondary" *ngIf="!faceOn()" (click)="startFace()" [disabled]="!faceSupported">Turn on</button>
+      <button type="button" class="btn btn-secondary" *ngIf="faceOn()" (click)="disableFace()">Turn off</button>
     </li>
   </ul>
 
-  <p class="muted" *ngIf="fingerprintOn() || faceOn()">
+  <p class="text-muted" *ngIf="fingerprintOn() || faceOn()">
     To use it: choose <strong>Log out, keep fingerprint / Face ID</strong> in the account menu, then use the buttons on the login page.
   </p>
-  <p [class.ok]="message()?.ok" [class.err]="message() && !message()?.ok" role="status" *ngIf="message() as m">{{ m.text }}</p>
-  <button type="button" class="link" *ngIf="fingerprintOn() || faceOn()" (click)="disableAll()">Remove all biometrics from this device</button>
+  <p [class.status-confirmed]="message()?.ok" [class.status-error]="message() && !message()?.ok" role="status" *ngIf="message() as m">{{ m.text }}</p>
+  <button type="button" class="btn btn-link remove" *ngIf="fingerprintOn() || faceOn()" (click)="disableAll()">Remove all biometrics from this device</button>
 </section>
