@@ -1,3 +1,15 @@
-:host {
-  display: block;
-}
+.contact-hero{min-height:310px}
+.contact-hero .split-hero-text{border-block-start:3px solid var(--gold)}
+.contact-hero .feature-image{object-position:center 38%}
+.contact-content{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);gap:24px;align-items:start}
+.contact-content .panel{margin:0;padding:clamp(20px,3vw,32px)}
+.contact-content .public-title{font-size:clamp(1.4rem,3vw,2rem);margin-bottom:18px}
+.contact-content .panel p{line-height:1.6}
+.contact-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.contact-side{display:grid;gap:20px}
+.contact-faq{border-top:3px solid var(--gold)}
+.contact-faq details{padding:12px 0}
+.contact-faq details[open] summary{color:var(--primary);font-weight:700}
+.contact-faq details:last-child{border-bottom:0}
+@media(max-width:790px){.contact-content{grid-template-columns:1fr}}
+@media(max-width:500px){.contact-fields{grid-template-columns:1fr}}
