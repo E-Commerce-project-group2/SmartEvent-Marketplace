@@ -1,1 +1,21 @@
-<h1>Wishlist</h1>
+<section class="shell"><div class="wrap">
+  <span class="eyebrow">Ensemble</span>
+  <h1>Wishlist</h1>
+  <p class="intro">Keep equipment and services for your next occasion.</p>
+  @if (error) { <p role="alert" class="error">{{ error }}</p> }
+  @if (!items.length) {
+    <div class="panel empty"><h2>No saved items yet</h2><p>Use “Save to wishlist” in your cart to keep equipment here.</p><a class="button" routerLink="/cart">View cart</a></div>
+  } @else {
+    @for (item of items; track item.type + ':' + item.refId) {
+      <article class="panel row">
+        <div>
+          <span class="badge">{{ item.type === 'product' ? 'Equipment' : 'Service' }}</span>
+          <h2>{{ listings.get(key(item))?.name || ((item.type === 'product' ? 'Equipment #' : 'Service #') + item.refId) }}</h2>
+          <small class="muted">Saved {{ item.addedAt | date:'mediumDate' }}</small>
+        </div>
+        <div class="actions"><a class="button secondary" [routerLink]="['/' + (item.type === 'product' ? 'products' : 'services'), item.refId]">View details</a><button class="secondary" type="button" (click)="remove(item)">Remove</button></div>
+      </article>
+    }
+  }
+  <p class="muted">Saved on this device.</p>
+</div></section>
