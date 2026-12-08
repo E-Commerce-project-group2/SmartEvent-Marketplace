@@ -31,7 +31,7 @@
   </ul>
 
   <p class="muted" *ngIf="fingerprintOn() || faceOn()">
-    To use it: choose <strong>Lock</strong> in the account menu instead of Logout, then open the login page.
+    To use it: choose <strong>Log out, keep fingerprint / Face ID</strong> in the account menu, then use the buttons on the login page.
   </p>
   <p [class.ok]="message()?.ok" [class.err]="message() && !message()?.ok" role="status" *ngIf="message() as m">{{ m.text }}</p>
   <button type="button" class="link" *ngIf="fingerprintOn() || faceOn()" (click)="disableAll()">Remove all biometrics from this device</button>

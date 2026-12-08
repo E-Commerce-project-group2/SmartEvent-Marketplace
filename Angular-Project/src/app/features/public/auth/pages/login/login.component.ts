@@ -30,6 +30,10 @@ export class LoginComponent {
     return l ? this.bio.faceEnrollment(l.userId) : null;
   });
   readonly faceOpen = signal(false);
+  readonly fingerprintSupported = signal(false);
+  readonly faceSupported = this.bio.isFaceSupported();
+  /** Show the biometric block when this device can do it, or when a session is waiting to be unlocked. */
+  readonly showBio = computed(() => this.fingerprintSupported() || this.faceSupported || !!this.locked());
   readonly bioError = signal('');
 
   readonly form = new FormGroup({
@@ -68,7 +72,30 @@ export class LoginComponent {
     }
   }
 
+  constructor() {
+    void this.bio.isFingerprintSupported().then((ok) => this.fingerprintSupported.set(ok));
+  }
+
+  /** Why a biometric button cannot sign in right now, or null when it can. */
+  private blocker(method: 'fingerprint' | 'face'): string | null {
+    const name = method === 'face' ? 'Face ID' : 'Fingerprint';
+    if (!this.locked()) {
+      return name + ' signs you back in after you lock the app. Sign in with your password once, turn on ' + name + ' in My Profile, then choose "Log out, keep fingerprint / Face ID" in the account menu.';
+    }
+    return this.methods()[method] ? null : name + ' is not turned on for this account on this device. Use your password, then turn it on in My Profile.';
+  }
+
+  openFace(): void {
+    this.bioError.set(this.blocker('face') ?? '');
+    if (!this.bioError()) this.faceOpen.set(true);
+  }
+
   async useFingerprint(): Promise<void> {
+    const why = this.blocker('fingerprint');
+    if (why) {
+      this.bioError.set(why);
+      return;
+    }
     await this.biometric(() => this.bio.unlockWithFingerprint());
   }
 
