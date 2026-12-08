@@ -18,3 +18,10 @@ a { color: #4f46e5; text-decoration: none; font-weight: 600; }
 button.link { align-self: flex-start; margin-top: 6px; padding: 0; font-size: 13px; font-weight: 600; color: #4f46e5; background: none; border: 0; cursor: pointer; }
 button.link:hover { text-decoration: underline; }
 .info { margin: 0; font-size: 13px; color: #166534; }
+
+a.link { align-self: flex-start; margin-top: 6px; font-size: 13px; }
+.bio { width: 100%; max-width: 380px; box-sizing: border-box; padding: 20px 28px; margin-bottom: 16px; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; text-align: center; font-family: system-ui, sans-serif; }
+.bio .who { margin: 0 0 10px; }
+.bio-btn { display: block; width: 100%; margin-top: 8px; padding: 11px; font-size: 15px; font-weight: 600; color: #fff; background: #4338ca; border: 0; border-radius: 8px; cursor: pointer; }
+.bio-btn:disabled { opacity: .6; cursor: wait; }
+.bio .or { margin: 12px 0 0; font-size: 13px; color: #6b7280; }

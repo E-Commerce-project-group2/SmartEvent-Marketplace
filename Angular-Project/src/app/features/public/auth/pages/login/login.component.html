@@ -1,4 +1,19 @@
 <h1>Login</h1>
+
+<!-- A session is locked on this device: offer fingerprint / Face ID (BIO-02, BIO-03) -->
+<section class="bio" *ngIf="locked() as l" aria-label="Biometric sign in">
+  <p class="who">Welcome back, <strong>{{ l.name || l.email }}</strong></p>
+  <ng-container *ngIf="!faceOpen(); else face">
+    <button type="button" class="bio-btn" *ngIf="methods().fingerprint" (click)="useFingerprint()" [disabled]="loading()">🔒 Sign in with fingerprint</button>
+    <button type="button" class="bio-btn" *ngIf="methods().face" (click)="faceOpen.set(true)" [disabled]="loading()">🙂 Sign in with Face ID</button>
+  </ng-container>
+  <ng-template #face>
+    <app-face-capture mode="verify" [enrolled]="enrollment()" (done)="onFaceMatched()" (cancelled)="faceOpen.set(false)"></app-face-capture>
+  </ng-template>
+  <p *ngIf="bioError()" role="alert">{{ bioError() }}</p>
+  <p class="or">or sign in with your password</p>
+</section>
+
 <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <label>
     Email
@@ -12,7 +27,7 @@
   </label>
   <p *ngIf="password.touched && password.invalid" role="alert">Password is required.</p>
 
-  <button type="button" class="link" (click)="forgotPassword()">Forgot your password?</button>
+  <a class="link" routerLink="/auth/reset-password">Forgot your password?</a>
 
   <p *ngIf="info()" class="info" role="status">{{ info() }}</p>
   <p *ngIf="error()" role="alert">{{ error() }}</p>

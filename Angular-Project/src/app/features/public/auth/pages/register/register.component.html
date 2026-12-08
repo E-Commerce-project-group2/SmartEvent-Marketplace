@@ -80,6 +80,13 @@
     </label>
   </fieldset>
 
+  <fieldset class="quick" *ngIf="fingerprintSupported() || faceSupported">
+    <legend>Quick sign in on this device (optional)</legend>
+    <label class="check" *ngIf="fingerprintSupported()"><input type="checkbox" formControlName="quickFingerprint" /> Set up fingerprint sign in</label>
+    <label class="check" *ngIf="faceSupported"><input type="checkbox" formControlName="quickFace" /> Set up Face ID</label>
+    <p class="hint">Your biometric data stays on this device. You can change this later in My Profile.</p>
+  </fieldset>
+
   <label class="check terms">
     <input type="checkbox" formControlName="acceptTerms" />
     I accept the terms of use and privacy policy

@@ -27,3 +27,4 @@ label.check { flex-direction: row; align-items: center; gap: 8px; margin-top: 2p
 label.check input { padding: 0; }
 .terms { margin-top: 14px; }
 .note { margin: 4px 0 0; padding: 8px 10px; font-size: 13px; color: #92400e; background: #fffbeb; border-radius: 8px; }
+fieldset.quick { border: 1px solid #e5e7eb; border-radius: 8px; margin-top: 12px; padding: 8px 12px; } fieldset.quick legend { font-size: 13px; font-weight: 600; color: #374151; } .hint { margin: 4px 0 0; font-size: 12px; color: #6b7280; }
