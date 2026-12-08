@@ -1,103 +1,110 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
-import { AuthService } from '../../../core/auth/auth.service';
-import { BiometricService } from '../../../core/biometrics/biometric.service';
-import { BiometricError } from '../../../core/biometrics/webauthn.service';
+import { Component, EventEmitter, OnInit, Output, inject, signal } from '@angular/core';
+import { AuthFailure } from '../../../core/auth/auth.service';
+import type { BiometricMethod } from '../../../core/auth/biometric-store';
+import { BiometricService } from '../../../core/auth/biometric.service';
+import { BiometricError } from '../../../core/auth/webauthn.service';
+import { BiometricVisualComponent } from '../biometric-visual/biometric-visual.component';
+import type { ScanState } from '../biometric-visual/biometric-visual.component';
 import { FaceCaptureComponent } from '../face-capture/face-capture.component';
 import type { FaceCaptureResult } from '../face-capture/face-capture.component';
 
-/** Biometric settings (BIO-04): turn fingerprint and Face ID on or off for THIS device. */
+/**
+ * Face and fingerprint cards: turn on, remove and set up again (BIO-04).
+ * Used by the enrollment step after registration and by My Profile.
+ */
 @Component({
   selector: 'app-biometric-settings',
   standalone: true,
-  imports: [CommonModule, FaceCaptureComponent],
+  imports: [CommonModule, BiometricVisualComponent, FaceCaptureComponent],
   templateUrl: './biometric-settings.component.html',
   styleUrls: ['./biometric-settings.component.css'],
 })
 export class BiometricSettingsComponent implements OnInit {
-  private readonly auth = inject(AuthService);
-  private readonly bio = inject(BiometricService);
+  readonly bio = inject(BiometricService);
+  /** Emitted each time setting up a method fails. */
+  @Output() readonly failed = new EventEmitter<void>();
+  /** Emitted once the support check is done. */
+  @Output() readonly checked = new EventEmitter<boolean>();
 
-  /** Set by the register flow: "fingerprint" or "face" starts that setup right away. */
-  @Input() autoEnroll: string | null = null;
-
-  readonly fingerprintSupported = signal(false);
-  readonly faceSupported = this.bio.isFaceSupported();
-  readonly fingerprintOn = signal(false);
-  readonly faceOn = signal(false);
+  readonly cards: { method: BiometricMethod; title: string; hint: string }[] = [
+    { method: 'face', title: 'Face', hint: 'Your camera, no PIN' },
+    { method: 'fingerprint', title: 'Fingerprint', hint: 'Your device sensor' },
+  ];
+  /** null while checking */
+  readonly supported = signal<Record<BiometricMethod, boolean> | null>(null);
+  /** The camera panel is open for enrolment. */
   readonly capturing = signal(false);
-  readonly busy = signal(false);
+  readonly active = signal<BiometricMethod | null>(null);
+  readonly state = signal<ScanState>('idle');
   readonly message = signal<{ ok: boolean; text: string } | null>(null);
 
   async ngOnInit(): Promise<void> {
-    this.fingerprintSupported.set(await this.bio.isFingerprintSupported());
-    this.refresh();
-    if (this.autoEnroll === 'face' && this.faceSupported && !this.faceOn()) this.capturing.set(true);
+    const can = await this.bio.support();
+    this.supported.set(can);
+    this.checked.emit(can.face || can.fingerprint);
   }
 
-  private refresh(): void {
-    const me = this.auth.user();
-    if (!me) return;
-    const m = this.bio.methods(me.id);
-    this.fingerprintOn.set(m.fingerprint);
-    this.faceOn.set(m.face);
+  stateOf(method: BiometricMethod): ScanState {
+    return this.active() === method ? this.state() : 'idle';
   }
 
-  async enableFingerprint(): Promise<void> {
-    const me = this.auth.user();
-    if (!me) return;
+  async enable(method: BiometricMethod): Promise<void> {
     this.message.set(null);
-    this.busy.set(true);
-    try {
-      await this.bio.enrollFingerprint(me);
-      this.message.set({ ok: true, text: 'Fingerprint sign-in is on for this device.' });
-    } catch (err) {
-      this.message.set({ ok: false, text: err instanceof BiometricError ? err.message : 'Could not set up fingerprint sign-in.' });
-    } finally {
-      this.busy.set(false);
-      this.refresh();
+    this.active.set(method);
+    if (method === 'face') {
+      this.state.set('idle');
+      this.capturing.set(true);
+      return;
     }
-  }
-
-  disableFingerprint(): void {
-    const me = this.auth.user();
-    if (!me) return;
-    this.bio.removeFingerprint(me.id);
-    this.message.set({ ok: true, text: 'Fingerprint sign-in removed from this device.' });
-    this.refresh();
-  }
-
-  startFace(): void {
-    this.message.set(null);
-    this.capturing.set(true);
+    this.state.set('scanning');
+    try {
+      await this.bio.enrollFingerprint();
+      this.succeed(
+        this.bio.mode === 'provider'
+          ? 'Passkey linked. You can now sign in without your password.'
+          : 'Fingerprint is on. After you log out on this device, use it on the login page.',
+      );
+    } catch (err) {
+      this.fail(err);
+    }
   }
 
   onFaceDone(result: FaceCaptureResult): void {
-    const me = this.auth.user();
     this.capturing.set(false);
-    if (!me || result.mode !== 'enroll') return;
+    if (result.mode !== 'enroll') return;
     try {
-      this.bio.saveFace(me.id, result.descriptors);
-      this.message.set({ ok: true, text: 'Face ID is on for this device.' });
+      this.bio.saveFace(result.descriptors);
+      this.succeed('Face ID is on. After you log out on this device, use it on the login page.');
     } catch (err) {
-      this.message.set({ ok: false, text: err instanceof Error ? err.message : 'Could not save Face ID.' });
+      this.fail(err);
     }
-    this.refresh();
   }
 
-  disableFace(): void {
-    const me = this.auth.user();
-    if (!me) return;
-    this.bio.removeFace(me.id);
-    this.message.set({ ok: true, text: 'Face ID removed from this device.' });
-    this.refresh();
+  async disable(method: BiometricMethod): Promise<void> {
+    this.message.set(null);
+    this.active.set(null);
+    this.state.set('idle');
+    try {
+      await this.bio.remove(method);
+      this.message.set({ ok: true, text: method === 'face' ? 'Face ID removed from this device.' : 'Fingerprint removed.' });
+    } catch (err) {
+      this.message.set({ ok: false, text: this.reason(err) });
+    }
   }
 
-  disableAll(): void {
-    const me = this.auth.user();
-    if (!me) return;
-    this.bio.removeAll(me.id);
-    this.message.set({ ok: true, text: 'All biometric sign-in removed from this device.' });
-    this.refresh();
+  private succeed(text: string): void {
+    this.state.set('success');
+    this.message.set({ ok: true, text });
+  }
+
+  private fail(err: unknown): void {
+    this.state.set('error');
+    this.message.set({ ok: false, text: this.reason(err) });
+    this.failed.emit();
+  }
+
+  private reason(err: unknown): string {
+    return err instanceof BiometricError || err instanceof AuthFailure ? err.message : 'Something went wrong. Please try again.';
   }
 }

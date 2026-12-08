@@ -1,38 +1,18 @@
-/* Login, register and reset password. Only the two-column layout and the Navy brand panel belong to these pages.
-   Cards, form fields, buttons, messages, status text and the page header come from src/styles and the shared components. */
-:host { display: block; background: var(--background); }
+/* Content of the auth pages (login, register, reset password, enrol). Cards, form fields, buttons, messages and headings
+   are the global classes in src/styles. This file only has the few things that belong to these pages. */
+:host { display: block; }
+form { display: flex; flex-direction: column; }
 
-.auth { display: grid; grid-template-columns: minmax(280px, 5fr) 7fr; min-height: calc(100vh - 120px); }
+.page-description { margin: var(--space-1) 0 var(--space-5); }
+.btn-block { margin-top: var(--space-4); }
+.btn-block + .btn-block { margin-top: var(--space-2); }
+.form-hint { margin-top: var(--space-2); }
+.status-block { margin: var(--space-2) 0 0; }
+.alt { margin: var(--space-5) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--border-color); font-size: var(--label-size); color: var(--text-muted); text-align: center; }
 
-/* brand panel */
-.brand {
-  display: flex; flex-direction: column; gap: var(--space-3);
-  padding: var(--space-8) var(--space-6); color: var(--on-primary);
-  background:
-    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--gold) 35%, transparent), transparent 45%),
-    linear-gradient(160deg, var(--primary-hover), var(--primary) 70%);
-}
-.brand .logo { margin: 0; font-family: var(--font-heading); font-weight: 600; font-size: var(--h1-size); line-height: var(--h1-line); }
-.brand .tagline { margin: 0; max-width: 28ch; font-size: 18px; line-height: 28px; }
-.brand ul { margin: var(--space-4) 0 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); font-size: var(--label-size); line-height: var(--label-line); }
-.brand li::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-inline-end: var(--space-2); border-radius: 50%; background: var(--gold); }
+/* registration progress */
+.progress { display: flex; gap: var(--space-2); margin: 0 0 var(--space-5); padding: 0; list-style: none; }
+.progress li { flex: 1; padding-top: var(--space-2); font-size: var(--caption-size); font-weight: 500; color: var(--text-muted); border-top: 3px solid var(--border-color); transition: border-color .3s; }
+.progress li.on { color: var(--primary); border-color: var(--gold); }
 
-/* form side */
-.panel { display: flex; justify-content: center; align-items: flex-start; padding: var(--space-7) var(--space-4); }
-.auth-card { width: 100%; max-width: 440px; }
-.auth-card.wide { max-width: 520px; }
-.forgot { display: inline-block; margin-bottom: var(--space-4); font-size: var(--label-size); }
-
-/* "Welcome back" box with fingerprint / Face ID on the login page */
-.bio { margin-bottom: var(--space-5); background: var(--selected-bg); text-align: center; }
-.bio p { margin: 0 0 var(--space-2); }
-.bio .btn + .btn { margin-top: var(--space-2); }
-.bio .or { margin: var(--space-3) 0 0; font-size: var(--label-size); }
-
-@media (max-width: 860px) {
-  .auth { grid-template-columns: 1fr; min-height: 0; }
-  .brand { padding: var(--space-6) var(--space-5); }
-  .brand .logo { font-size: var(--h2-size); line-height: var(--h2-line); }
-  .brand ul { display: none; }
-  .panel { padding: var(--space-5) var(--space-3) var(--space-6); }
-}
+@media (prefers-reduced-motion: reduce) { .progress li { transition: none; } }

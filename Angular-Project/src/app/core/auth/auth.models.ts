@@ -30,3 +30,12 @@ export function roleHome(role: UserRole): string {
       return '/';
   }
 }
+
+/**
+ * Where to go after any successful sign in: pending sellers see their status page; otherwise an in-app
+ * returnUrl wins (a guard sent the user here), then the role's home. Blocks open redirects like //evil.com.
+ */
+export function landingUrl(profile: AppUser, returnUrl?: string | null): string {
+  if (profile.status === 'pending') return '/auth/pending';
+  return returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') && !returnUrl.startsWith('/\\') ? returnUrl : roleHome(profile.role);
+}
