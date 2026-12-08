@@ -1,16 +1,14 @@
 <section class="page">
-  <p *ngIf="loading()" role="status">Loading…</p>
-  <p class="err" role="alert" *ngIf="error()">{{ error() }}</p>
+  <app-loading *ngIf="loading()"></app-loading>
+  <p class="form-error" role="alert" *ngIf="error()">{{ error() }}</p>
 
-  <div class="missing" *ngIf="!loading() && !error() && !visible()">
-    <h1>Company not available</h1>
-    <p>This company does not exist or is not public right now.</p>
-    <a routerLink="/companies">Browse companies</a>
-  </div>
+  <app-empty-state *ngIf="!loading() && !error() && !visible()" title="Company not available" message="This company does not exist or is not public right now.">
+    <a class="btn btn-secondary" routerLink="/companies">Browse companies</a>
+  </app-empty-state>
 
   <ng-container *ngIf="company() as c">
     <ng-container *ngIf="visible()">
-      <p class="banner" role="status" *ngIf="c.status !== 'approved'">
+      <p class="banner status-pending status-block" role="status" *ngIf="c.status !== 'approved'">
         Only you can see this page. Status: <strong>{{ c.status }}</strong><ng-container *ngIf="c.statusReason"> — {{ c.statusReason }}</ng-container>
       </p>
 
@@ -20,8 +18,8 @@
         <ng-template #noLogo><span class="logo letter">{{ c.name.charAt(0) }}</span></ng-template>
         <div>
           <h1>{{ c.name }}</h1>
-          <p class="tag" *ngIf="c.tagline">{{ c.tagline }}</p>
-          <div class="types"><span *ngFor="let t of c.businessTypes">{{ typeLabels[t] }}</span></div>
+          <p class="tag text-muted" *ngIf="c.tagline">{{ c.tagline }}</p>
+          <div class="types"><span class="badge" *ngFor="let t of c.businessTypes">{{ typeLabels[t] }}</span></div>
           <p class="meta">📍 {{ c.address.city }}, {{ c.address.governorate }} ·
             <ng-container *ngIf="c.reviewCount; else none">★ {{ c.rating | number: '1.1-1' }} ({{ c.reviewCount }} reviews)</ng-container>
             <ng-template #none>No reviews yet</ng-template>
@@ -38,18 +36,18 @@
 
       <div *ngIf="tab() === 'about'" class="cols">
         <div>
-          <h2>About</h2>
+          <h2 class="section-title">About</h2>
           <p *ngIf="c.description; else noDesc">{{ c.description }}</p>
-          <ng-template #noDesc><p class="muted">This company has not added a description yet.</p></ng-template>
+          <ng-template #noDesc><p class="text-muted">This company has not added a description yet.</p></ng-template>
 
-          <h2>Gallery</h2>
+          <h2 class="section-title">Gallery</h2>
           <div class="gallery" *ngIf="c.gallery.length; else noGallery">
             <img *ngFor="let g of c.gallery" [src]="g" alt="Company photo" loading="lazy" />
           </div>
-          <ng-template #noGallery><p class="muted">No photos yet.</p></ng-template>
+          <ng-template #noGallery><p class="text-muted">No photos yet.</p></ng-template>
         </div>
         <aside>
-          <h2>Contact</h2>
+          <h2 class="section-title">Contact</h2>
           <ul class="info">
             <li *ngIf="c.contact.phone">📞 <a [href]="'tel:' + c.contact.phone">{{ c.contact.phone }}</a></li>
             <li *ngIf="c.contact.whatsapp">💬 <a [href]="'https://wa.me/' + c.contact.whatsapp.replace('+', '')" target="_blank" rel="noopener">WhatsApp</a></li>
@@ -59,12 +57,12 @@
             <li *ngIf="c.social.facebook">Facebook: {{ c.social.facebook }}</li>
             <li *ngIf="c.social.tiktok">TikTok: {{ c.social.tiktok }}</li>
           </ul>
-          <h2>Location</h2>
+          <h2 class="section-title">Location</h2>
           <p>{{ c.address.line1 }}<ng-container *ngIf="c.address.line1">, </ng-container>{{ c.address.city }}, {{ c.address.governorate }}, {{ c.address.country }}</p>
           <p *ngIf="mapUrl() as m"><a [href]="m" target="_blank" rel="noopener noreferrer">Open in Google Maps</a></p>
-          <p class="muted" *ngIf="c.serviceAreas.length">Serves: {{ c.serviceAreas.join(', ') }}</p>
-          <p class="muted" *ngIf="c.offersDelivery">Offers delivery</p>
-          <h2>Working hours</h2>
+          <p class="text-muted" *ngIf="c.serviceAreas.length">Serves: {{ c.serviceAreas.join(', ') }}</p>
+          <p class="text-muted" *ngIf="c.offersDelivery">Offers delivery</p>
+          <h2 class="section-title">Working hours</h2>
           <ul class="info hours">
             <li *ngFor="let h of c.workingHours"><span>{{ days[h.day] }}</span> <span>{{ h.closed ? 'Closed' : h.open + ' – ' + h.close }}</span></li>
           </ul>
@@ -72,23 +70,23 @@
       </div>
 
       <div *ngIf="tab() === 'portfolio'">
-        <p class="muted" *ngIf="!c.portfolio.length">No portfolio items yet.</p>
-        <div class="grid">
-          <article class="item" *ngFor="let p of c.portfolio">
+        <p class="text-muted" *ngIf="!c.portfolio.length">No portfolio items yet.</p>
+        <div class="card-grid">
+          <article class="item card card-body" *ngFor="let p of c.portfolio">
             <img *ngIf="p.image" [src]="p.image" [alt]="p.title" loading="lazy" />
             <h3>{{ p.title }}</h3>
-            <p class="muted">{{ p.eventType }} · {{ p.year }}</p>
+            <p class="text-muted">{{ p.eventType }} · {{ p.year }}</p>
             <p>{{ p.description }}</p>
           </article>
         </div>
       </div>
 
-      <div *ngIf="tab() === 'products'" class="muted">
+      <div *ngIf="tab() === 'products'" class="text-muted">
         <p>The products, rentals and services of this company will be listed here when the catalog is connected.</p>
         <p><a [routerLink]="['/products']" [queryParams]="{ company: c.id }">Browse products</a> · <a routerLink="/services">Browse services</a></p>
       </div>
 
-      <div *ngIf="tab() === 'reviews'" class="muted">
+      <div *ngIf="tab() === 'reviews'" class="text-muted">
         <p *ngIf="!c.reviewCount">No reviews yet.</p>
         <p *ngIf="c.reviewCount">Average rating {{ c.rating | number: '1.1-1' }} from {{ c.reviewCount }} reviews. Individual reviews will appear here when the reviews feature is connected.</p>
       </div>

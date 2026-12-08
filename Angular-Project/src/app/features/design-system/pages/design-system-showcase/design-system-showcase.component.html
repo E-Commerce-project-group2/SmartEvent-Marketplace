@@ -1,0 +1,263 @@
+<div class="page-container">
+  <app-page-header
+    title="Design system"
+    description="Development-only reference for Ensemble. Every color, size and component below comes from src/styles and src/app/shared."
+  >
+    <a page-actions class="btn btn-secondary" routerLink="/">Back to site</a>
+  </app-page-header>
+
+  <!-- ===== Colors ===== -->
+  <h2 class="section-title" id="colors">Color tokens</h2>
+  <div class="swatches">
+    <div class="swatch" *ngFor="let s of swatches">
+      <span class="swatch-color" [style.background]="'var(' + s.token + ')'"></span>
+      <span class="swatch-text">
+        <strong>{{ s.label }}</strong>
+        <span class="text-caption text-muted">{{ s.token }} {{ s.value }}</span>
+      </span>
+    </div>
+  </div>
+
+  <h3 class="subsection">Spacing</h3>
+  <div class="spacing-row">
+    <div class="spacing-item" *ngFor="let sp of spaces">
+      <span class="spacing-bar" [style.width]="'var(' + sp + ')'"></span>
+      <span class="text-caption text-muted">{{ sp }}</span>
+    </div>
+  </div>
+
+  <!-- ===== Typography ===== -->
+  <h2 class="section-title" id="typography">Typography</h2>
+  <div class="card card-body">
+    <h1>Heading 1 &middot; Playfair Display 600</h1>
+    <h2>Heading 2 &middot; 36 / 44</h2>
+    <h3>Heading 3 &middot; 24 / 32</h3>
+    <p>Body text is DM Sans 400 at 16 / 24. Venues, equipment and services in one place, with clear prices and simple booking.</p>
+    <p><strong>Label</strong> and button text are DM Sans 600 at 14 / 20.</p>
+    <p class="text-caption text-muted">Caption text is 12 / 18.</p>
+    <p lang="ar" dir="rtl">العربية: العناوين بخط نسخ، والنص بخط Noto Sans Arabic.</p>
+  </div>
+
+  <!-- ===== Buttons ===== -->
+  <h2 class="section-title" id="buttons">Buttons</h2>
+  <div class="card card-body">
+    <div class="demo-row">
+      <button type="button" class="btn btn-primary">Primary</button>
+      <button type="button" class="btn btn-gold">Gold (hero)</button>
+      <button type="button" class="btn btn-secondary">Secondary</button>
+      <button type="button" class="btn btn-danger">Danger</button>
+      <button type="button" class="btn btn-link">Link button</button>
+      <button type="button" class="btn-icon" aria-label="Favorite">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M10 17s-6-3.8-6-8.5A3.5 3.5 0 0110 6a3.5 3.5 0 016 2.5C16 13.2 10 17 10 17z" />
+        </svg>
+      </button>
+    </div>
+    <div class="demo-row">
+      <button type="button" class="btn btn-primary" disabled>Primary disabled</button>
+      <button type="button" class="btn btn-secondary" disabled>Secondary disabled</button>
+      <button type="button" class="btn btn-gold" disabled>Gold disabled</button>
+    </div>
+  </div>
+
+  <!-- ===== Forms ===== -->
+  <h2 class="section-title" id="forms">Form controls</h2>
+  <form class="card card-body" (submit)="$event.preventDefault()">
+    <div class="grid">
+      <div class="col-6">
+        <div class="form-group">
+          <label class="form-label" for="ds-name">Your name</label>
+          <input id="ds-name" class="form-control" placeholder="Your name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ds-city">City</label>
+          <select id="ds-city" class="form-select">
+            <option>Amman</option>
+            <option>Irbid</option>
+            <option>Aqaba</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ds-bad">Invalid field</label>
+          <input id="ds-bad" class="form-control is-invalid" value="not an email" />
+          <p class="form-error">Enter a valid email address.</p>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="form-group">
+          <label class="form-label" for="ds-notes">Notes</label>
+          <textarea id="ds-notes" class="form-control" placeholder="Anything we should know?"></textarea>
+        </div>
+        <label class="form-check"><input type="checkbox" checked /> Selected option</label>
+        <label class="form-check"><input type="checkbox" /> Unselected option</label>
+        <label class="form-check"><input type="checkbox" disabled /> Disabled option</label>
+        <div class="form-group">
+          <label class="form-label" for="ds-dis">Disabled field</label>
+          <input id="ds-dis" class="form-control" value="Cannot edit" disabled />
+        </div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+
+  <!-- ===== Cards ===== -->
+  <h2 class="section-title" id="cards">Cards</h2>
+  <div class="grid">
+    <div class="col-4">
+      <div class="card">
+        <div class="card-header">Card header</div>
+        <div class="card-body">Card body on a white surface with a thin border and no shadow.</div>
+        <div class="card-footer"><button type="button" class="btn btn-primary">Action</button></div>
+      </div>
+    </div>
+    <div class="col-4">
+      <app-product-card
+        name="Gold chiavari chair"
+        category="Furniture"
+        [price]="2.5"
+        priceSuffix="/ day"
+        actionLabel="Add to cart"
+        (action)="showToast('success')"
+      ></app-product-card>
+    </div>
+    <div class="col-4">
+      <app-product-card name="Garden venue" category="Venues" [price]="450" priceSuffix="/ event" [link]="['/venues']"></app-product-card>
+    </div>
+  </div>
+
+  <!-- ===== Tables and status ===== -->
+  <h2 class="section-title" id="tables">Table and status indicators</h2>
+  <div class="table-container">
+    <table class="data-table">
+      <thead>
+        <tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let o of orders">
+          <td>{{ o.id }}</td>
+          <td>{{ o.customer }}</td>
+          <td>{{ o.total | currency: 'JOD' }}</td>
+          <td><span [ngClass]="'status-' + o.status">{{ o.label }}</span></td>
+          <td>
+            <button type="button" class="btn btn-link" (click)="openDetails(o)">View</button>
+            <button type="button" class="btn btn-link" (click)="openEdit(o)">Edit</button>
+            <button type="button" class="btn btn-link" (click)="openDelete(o)">Delete</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="text-muted">
+    Badges:
+    <span class="badge">Customer</span> <span class="badge badge-success">On</span> <span class="badge badge-warning">Pending</span>
+  </p>
+  <p class="status-pending status-block">Full-width notice: <code>status-pending status-block</code> for banners and form messages.</p>
+
+  <!-- ===== Loading, empty, toast ===== -->
+  <h2 class="section-title" id="states">Loading, empty state and toasts</h2>
+  <div class="grid">
+    <div class="col-6">
+      <div class="card"><app-loading label="Loading orders..."></app-loading></div>
+    </div>
+    <div class="col-6">
+      <app-empty-state title="No orders yet" message="Your orders will appear here after your first purchase.">
+        <a class="btn btn-primary" routerLink="/products">Browse products</a>
+      </app-empty-state>
+    </div>
+  </div>
+  <div class="demo-row demo-gap">
+    <button type="button" class="btn btn-secondary" (click)="showToast('success')">Success toast</button>
+    <button type="button" class="btn btn-secondary" (click)="showToast('info')">Info toast</button>
+    <button type="button" class="btn btn-secondary" (click)="showToast('warning')">Warning toast</button>
+    <button type="button" class="btn btn-secondary" (click)="showToast('error')">Error toast</button>
+  </div>
+
+  <!-- ===== Modals ===== -->
+  <h2 class="section-title" id="modals">Modal examples (try them)</h2>
+  <div class="demo-row">
+    <button type="button" class="btn btn-primary" (click)="openAdd()">Add</button>
+    <button type="button" class="btn btn-secondary" (click)="openEdit(orders[0])">Edit</button>
+    <button type="button" class="btn btn-secondary" (click)="openDetails(orders[1])">Details</button>
+    <button type="button" class="btn btn-danger" (click)="openDelete(orders[2])">Delete</button>
+    <button type="button" class="btn btn-secondary" (click)="showConfirm = true">General confirmation</button>
+    <button type="button" class="btn btn-secondary" (click)="showLong = true">Long content (scrolls)</button>
+  </div>
+</div>
+
+<!-- Add: the page owns the form and the save logic, the modal only provides the frame -->
+<app-modal [open]="showAdd" title="Add product" size="md" [closeOnBackdrop]="false" (closed)="showAdd = false">
+  <form id="add-form" (submit)="$event.preventDefault(); saveAdd()" novalidate>
+    <div class="form-group">
+      <label class="form-label" for="add-name">Product name</label>
+      <input id="add-name" class="form-control" name="name" [(ngModel)]="formName" [class.is-invalid]="submitted && !formName.trim()" />
+      <p class="form-error" *ngIf="submitted && !formName.trim()" role="alert">Name is required.</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="add-price">Price per day (JOD)</label>
+      <input id="add-price" class="form-control" name="price" type="number" [(ngModel)]="formPrice" />
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="showAdd = false">Cancel</button>
+    <button type="submit" form="add-form" class="btn btn-primary">Save</button>
+  </ng-container>
+</app-modal>
+
+<!-- Edit -->
+<app-modal [open]="showEdit" title="Edit customer" size="md" (closed)="showEdit = false">
+  <div class="form-group">
+    <label class="form-label" for="edit-customer">Customer name</label>
+    <input id="edit-customer" class="form-control" [(ngModel)]="editCustomer" />
+  </div>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="showEdit = false">Cancel</button>
+    <button type="button" class="btn btn-primary" (click)="saveEdit()">Save changes</button>
+  </ng-container>
+</app-modal>
+
+<!-- View details (large, read only) -->
+<app-modal [open]="showDetails" title="Order details" size="lg" (closed)="showDetails = false">
+  <ng-container *ngIf="editing">
+    <p><strong>{{ editing.id }}</strong> <span [ngClass]="'status-' + editing.status">{{ editing.label }}</span></p>
+    <p>Customer: {{ editing.customer }}</p>
+    <p>Total: {{ editing.total | currency: 'JOD' }}</p>
+  </ng-container>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-primary" (click)="showDetails = false">Close</button>
+  </ng-container>
+</app-modal>
+
+<!-- Delete confirmation -->
+<app-confirm-dialog
+  [open]="showDelete"
+  title="Delete this order?"
+  [message]="'You are about to delete ' + (editing?.id ?? '') + '. This cannot be undone.'"
+  confirmText="Delete"
+  [danger]="true"
+  (confirmed)="confirmDelete()"
+  (cancelled)="showDelete = false"
+></app-confirm-dialog>
+
+<!-- General confirmation -->
+<app-confirm-dialog
+  [open]="showConfirm"
+  title="Send the request?"
+  message="The company will be notified."
+  confirmText="Send"
+  (confirmed)="confirmGeneral()"
+  (cancelled)="showConfirm = false"
+></app-confirm-dialog>
+
+<!-- Long content: shows that the body scrolls inside the dialog -->
+<app-modal [open]="showLong" title="Terms of rental" size="sm" (closed)="showLong = false">
+  <p *ngFor="let n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]">
+    Paragraph {{ n }}. The equipment must be returned in the same condition. Late returns are charged per extra day.
+  </p>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-primary" (click)="showLong = false">I understand</button>
+  </ng-container>
+</app-modal>

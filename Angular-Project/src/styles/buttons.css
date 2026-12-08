@@ -1,0 +1,138 @@
+/* Buttons. Use on <button> or <a>:  <button class="btn btn-primary">Save</button> */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-size: var(--label-size);
+  line-height: var(--label-line);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled,
+.btn[disabled],
+.btn.disabled {
+  background: var(--disabled-bg);
+  border-color: var(--disabled-bg);
+  color: var(--text-muted);
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Main action: white text on Navy */
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-primary:active:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: var(--on-primary);
+}
+
+/* Secondary: Navy outline */
+.btn-secondary {
+  background: transparent;
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.btn-secondary:hover:not(:disabled),
+.btn-secondary:active:not(:disabled) {
+  background: var(--selected-bg);
+  color: var(--primary);
+}
+
+/* Hero action on the storefront: Navy text on Gold. Use sparingly. */
+.btn-gold {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--primary);
+}
+
+.btn-gold:hover:not(:disabled),
+.btn-gold:active:not(:disabled) {
+  background: var(--gold-hover);
+  border-color: var(--gold-hover);
+  color: var(--primary);
+}
+
+/* Destructive action (delete, reject) */
+.btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-primary);
+}
+
+.btn-danger:hover:not(:disabled),
+.btn-danger:active:not(:disabled) {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+  color: var(--on-primary);
+}
+
+/* Text link that behaves like a button */
+.btn-link {
+  min-height: 0;
+  padding: var(--space-1) 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.btn-link:hover:not(:disabled) {
+  color: var(--primary-hover);
+}
+
+/* A disabled link button keeps looking like a link: no grey box */
+.btn-link:disabled,
+.btn-link[disabled] {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* Square button that holds only an icon. Always add aria-label. */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.btn-icon:hover:not(:disabled) {
+  background: var(--selected-bg);
+}
+
+.btn-icon:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+/* Full-width button, for example the submit button of a narrow form: <button class="btn btn-primary btn-block"> */
+.btn-block {
+  width: 100%;
+}

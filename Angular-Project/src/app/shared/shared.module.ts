@@ -2,13 +2,29 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { ModalComponent } from './components/modal/modal.component';
+import { ConfirmDialogComponent } from './components/confirm-dialog/confirm-dialog.component';
+import { ProductCardComponent } from './components/product-card/product-card.component';
+import { LoadingComponent } from './components/loading/loading.component';
+import { EmptyStateComponent } from './components/empty-state/empty-state.component';
+import { ToastComponent } from './components/toast/toast.component';
+import { PageHeaderComponent } from './components/page-header/page-header.component';
 
-// Import this in every feature module. Add the UI library module (Material/PrimeNG)
-// and the components from ./ui to `exports` here once chosen.
-const SHARED = [CommonModule, FormsModule, ReactiveFormsModule, RouterModule];
+// Import this in every feature module. Everything below is available in all templates of that module.
+const MODULES = [CommonModule, FormsModule, ReactiveFormsModule, RouterModule];
+const COMPONENTS = [
+  ModalComponent,
+  ConfirmDialogComponent,
+  ProductCardComponent,
+  LoadingComponent,
+  EmptyStateComponent,
+  ToastComponent,
+  PageHeaderComponent,
+];
 
 @NgModule({
-  imports: SHARED,
-  exports: SHARED,
+  declarations: COMPONENTS,
+  imports: MODULES,
+  exports: [...MODULES, ...COMPONENTS],
 })
 export class SharedModule {}

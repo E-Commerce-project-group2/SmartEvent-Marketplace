@@ -1,0 +1,9 @@
+<div class="empty-state">
+  <svg class="empty-state-icon" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <rect x="6" y="10" width="28" height="22" rx="3" />
+    <path d="M6 22h8l2 4h8l2-4h8" />
+  </svg>
+  <h3 class="empty-state-title">{{ title }}</h3>
+  <p class="empty-state-message" *ngIf="message">{{ message }}</p>
+  <div class="empty-state-actions"><ng-content></ng-content></div>
+</div>

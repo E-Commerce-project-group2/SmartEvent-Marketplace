@@ -24,6 +24,8 @@ export class NavbarComponent {
   readonly profile = this.auth.user;
   private readonly bio = inject(BiometricService);
   readonly menuOpen = signal(false);
+  /** Mobile and tablet: the links collapse behind a menu button. */
+  readonly mobileOpen = signal(false);
   /** Face ID or a passkey is set up for this account: Logout only locks, so also offer a full sign out. */
   readonly canLock = computed(() => this.bio.canLock());
 
@@ -67,11 +69,18 @@ export class NavbarComponent {
   });
 
   constructor() {
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.menuOpen.set(false));
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
+      this.menuOpen.set(false);
+      this.mobileOpen.set(false);
+    });
   }
 
   toggle(): void {
     this.menuOpen.update((v) => !v);
+  }
+
+  toggleMobile(): void {
+    this.mobileOpen.update((v) => !v);
   }
 
   @HostListener('document:keydown.escape')

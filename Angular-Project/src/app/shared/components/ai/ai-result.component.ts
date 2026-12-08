@@ -50,28 +50,28 @@ import type { Block } from '../../../features/ai/forms/kit';
   `,
   styles: [
     `
-      .block { background: var(--color-white); border: 1px solid var(--color-divider); border-radius: var(--radius-card); padding: var(--space-4); margin-bottom: var(--space-4); }
-      .block.warn { background: var(--status-pending-bg); color: var(--status-pending); }
-      .block.ok { background: var(--status-confirmed-bg); color: var(--status-confirmed); }
+      .block { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--radius-card); padding: var(--space-4); margin-bottom: var(--space-4); }
+      .block.warn { background: var(--warning-bg); color: var(--warning); }
+      .block.ok { background: var(--success-bg); color: var(--success); }
       h3 { margin: 0 0 var(--space-3); font-size: 16px; }
       .text { white-space: pre-wrap; margin: 0; }
       .scroll { overflow-x: auto; }
       table { border-collapse: collapse; width: 100%; font-size: 13px; }
-      th, td { border-bottom: 1px solid var(--color-divider); padding: var(--space-2); text-align: start; vertical-align: top; white-space: pre-line; }
+      th, td { border-bottom: 1px solid var(--border-color); padding: var(--space-2); text-align: start; vertical-align: top; white-space: pre-line; }
       .cards, .images { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
       .images { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-      article { border: 1px solid var(--color-divider); border-radius: var(--radius-control); padding: var(--space-3); display: grid; gap: var(--space-1); }
+      article { border: 1px solid var(--border-color); border-radius: var(--radius-control); padding: var(--space-3); display: grid; gap: var(--space-1); }
       img { max-width: 100%; border-radius: var(--radius-control); }
       figure { margin: 0; }
-      figcaption { font-size: 12px; color: var(--color-muted); }
+      figcaption { font-size: 12px; color: var(--text-muted); }
       svg { width: 100%; max-height: 480px; }
-      .room { fill: var(--color-ivory); stroke: var(--color-navy); stroke-width: 0.08; }
-      .stage { fill: var(--color-navy); }
-      .screen { fill: var(--color-focus); }
-      .table, .seat { fill: var(--color-gold); }
-      .aisle { fill: var(--color-white); }
-      textarea { width: 100%; box-sizing: border-box; font: inherit; padding: var(--space-2); border: 1px solid var(--color-input-border); border-radius: var(--radius-control); }
-      button { margin-inline-end: var(--space-2); margin-top: var(--space-2); padding: var(--space-2) var(--space-4); border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-white); cursor: pointer; }
+      .room { fill: var(--background); stroke: var(--primary); stroke-width: 0.08; }
+      .stage { fill: var(--primary); }
+      .screen { fill: var(--focus-ring); }
+      .table, .seat { fill: var(--gold); }
+      .aisle { fill: var(--surface); }
+      textarea { width: 100%; box-sizing: border-box; font: inherit; padding: var(--space-2); border: 1px solid var(--input-border); border-radius: var(--radius-control); }
+      button { margin-inline-end: var(--space-2); margin-top: var(--space-2); padding: var(--space-2) var(--space-4); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); cursor: pointer; }
     `,
   ],
 })

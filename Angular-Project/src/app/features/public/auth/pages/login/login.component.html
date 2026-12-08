@@ -1,29 +1,29 @@
 <app-auth-shell>
   <ng-container *ngIf="scan() as method; else signIn">
     <ng-container *ngIf="camera(); else result">
-      <h1 class="center">Look at the camera</h1>
+      <h1 class="page-title center">Look at the camera</h1>
       <app-face-capture mode="verify" [candidates]="faceCandidates" (done)="onFaceMatched($event)" (cancelled)="closeScan()"></app-face-capture>
     </ng-container>
     <ng-template #result>
     <div class="scan" aria-live="polite">
       <app-biometric-visual [method]="method" [state]="scanState()" [size]="132"></app-biometric-visual>
-      <h1>{{ scanState() === 'success' ? 'Verified' : scanState() === 'error' ? 'Not verified' : 'Verifying it’s you' }}</h1>
-      <p class="sub" *ngIf="scanState() === 'scanning'">
+      <h1 class="page-title">{{ scanState() === 'success' ? 'Verified' : scanState() === 'error' ? 'Not verified' : 'Verifying it’s you' }}</h1>
+      <p class="page-description" *ngIf="scanState() === 'scanning'">
         {{ method === 'face' ? 'Opening your account…' : bio.mode === 'provider' ? 'Follow the prompt from your passkey provider.' : 'Follow the prompt from your device.' }}
       </p>
       <ng-container *ngIf="scanState() === 'error'">
-        <p role="alert">{{ scanError() }}</p>
-        <button type="button" class="btn-primary" (click)="verify(method)">Try again</button>
-        <button type="button" class="btn-secondary" (click)="closeScan()">Use email instead</button>
+        <p class="form-error" role="alert">{{ scanError() }}</p>
+        <button type="button" class="btn btn-primary btn-block" (click)="verify(method)">Try again</button>
+        <button type="button" class="btn btn-secondary btn-block" (click)="closeScan()">Use email instead</button>
       </ng-container>
     </div>
     </ng-template>
   </ng-container>
 
   <ng-template #signIn>
-    <h1>Welcome back</h1>
-    <p class="sub" *ngIf="locked() as l; else plain">Continue as <strong>{{ l.name || l.email }}</strong>.</p>
-    <ng-template #plain><p class="sub">Sign in to plan your next event.</p></ng-template>
+    <h1 class="page-title">Welcome back</h1>
+    <p class="page-description" *ngIf="locked() as l; else plain">Continue as <strong>{{ l.name || l.email }}</strong>.</p>
+    <ng-template #plain><p class="page-description">Sign in to plan your next event.</p></ng-template>
 
     <div class="methods" role="group" aria-label="Sign in with biometrics">
       <button type="button" class="method" *ngFor="let m of methods" (click)="verify(m.method)" [disabled]="!available(m.method) || loading()">
@@ -31,30 +31,30 @@
         <span>{{ m.title }}</span>
       </button>
     </div>
-    <p class="hint" *ngIf="supported() && !supported()?.face && !supported()?.fingerprint">This device has no face or fingerprint verification. Use your email below.</p>
-    <p class="hint" *ngIf="(supported()?.face || supported()?.fingerprint) && !available('face') && !available('fingerprint')">
+    <p class="form-hint" *ngIf="supported() && !supported()?.face && !supported()?.fingerprint">This device has no face or fingerprint verification. Use your email below.</p>
+    <p class="form-hint" *ngIf="(supported()?.face || supported()?.fingerprint) && !available('face') && !available('fingerprint')">
       To use these, sign in with email once on this device and turn them on in My Profile.
     </p>
 
     <p class="or">or use your email</p>
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <label>
+      <label class="form-group form-label">
         Email
-        <input type="email" formControlName="email" autocomplete="username" placeholder="name@example.com" />
+        <input class="form-control" type="email" formControlName="email" autocomplete="username" placeholder="name@example.com" />
       </label>
-      <p *ngIf="email.touched && email.invalid" role="alert">Enter a valid email address.</p>
+      <p class="form-error" *ngIf="email.touched && email.invalid" role="alert">Enter a valid email address.</p>
 
-      <label>
+      <label class="form-group form-label">
         Password
-        <input type="password" formControlName="password" autocomplete="current-password" />
+        <input class="form-control" type="password" formControlName="password" autocomplete="current-password" />
       </label>
-      <p *ngIf="password.touched && password.invalid" role="alert">Password is required.</p>
+      <p class="form-error" *ngIf="password.touched && password.invalid" role="alert">Password is required.</p>
 
       <a class="forgot" routerLink="/auth/reset-password">Forgot your password?</a>
 
-      <p *ngIf="error()" role="alert">{{ error() }}</p>
-      <button type="submit" [disabled]="loading()">{{ loading() ? 'Signing in…' : 'Sign in' }}</button>
+      <p class="form-error" *ngIf="error()" role="alert">{{ error() }}</p>
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()">{{ loading() ? 'Signing in…' : 'Sign in' }}</button>
     </form>
     <p class="alt">New to Ensemble? <a routerLink="/auth/register">Create an account</a></p>
   </ng-template>

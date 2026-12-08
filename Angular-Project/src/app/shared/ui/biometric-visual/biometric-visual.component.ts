@@ -29,16 +29,16 @@ export type ScanState = 'idle' | 'scanning' | 'success' | 'error';
   `,
   styles: [
     `
-      :host { position: relative; display: block; flex: none; color: var(--color-navy); transition: color .3s; }
-      :host([data-state='scanning']) { color: var(--color-focus); }
-      :host([data-state='success']) { color: var(--status-confirmed); }
-      :host([data-state='error']) { color: var(--status-error); animation: shake .4s; }
+      :host { position: relative; display: block; flex: none; color: var(--primary); transition: color .3s; }
+      :host([data-state='scanning']) { color: var(--focus-ring); }
+      :host([data-state='success']) { color: var(--success); }
+      :host([data-state='error']) { color: var(--danger); animation: shake .4s; }
       svg { width: 100%; height: 100%; }
       .beam {
-        position: absolute; left: 4%; right: 4%; height: 2px; border-radius: 2px; background: var(--color-gold);
-        box-shadow: 0 0 12px 3px rgba(198, 163, 102, .75); animation: sweep 1.6s ease-in-out infinite alternate;
+        position: absolute; left: 4%; right: 4%; height: 2px; border-radius: 2px; background: var(--gold);
+        box-shadow: 0 0 12px 3px color-mix(in srgb, var(--gold) 75%, transparent); animation: sweep 1.6s ease-in-out infinite alternate;
       }
-      .pulse { position: absolute; inset: -10%; border: 2px solid var(--color-gold); border-radius: 28%; animation: pulse 1.6s ease-out infinite; }
+      .pulse { position: absolute; inset: -10%; border: 2px solid var(--gold); border-radius: 28%; animation: pulse 1.6s ease-out infinite; }
       .tick { stroke-dasharray: 48; animation: draw .5s ease forwards; }
       @keyframes sweep { from { top: 8%; } to { top: 90%; } }
       @keyframes pulse { from { opacity: .8; transform: scale(.92); } to { opacity: 0; transform: scale(1.18); } }

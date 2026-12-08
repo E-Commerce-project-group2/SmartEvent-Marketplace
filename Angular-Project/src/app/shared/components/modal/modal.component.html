@@ -1,0 +1,26 @@
+<div class="modal-overlay" *ngIf="open" (mousedown)="onBackdropMouseDown($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    [ngClass]="'modal-' + size"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="titleId"
+    tabindex="-1"
+  >
+    <header class="modal-header">
+      <h2 class="modal-title" [id]="titleId">{{ title }}</h2>
+      <button type="button" class="btn-icon" aria-label="Close dialog" (click)="close()">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 4l12 12M16 4L4 16" />
+        </svg>
+      </button>
+    </header>
+    <div class="modal-body">
+      <ng-content></ng-content>
+    </div>
+    <footer class="modal-footer">
+      <ng-content select="[modal-footer]"></ng-content>
+    </footer>
+  </div>
+</div>

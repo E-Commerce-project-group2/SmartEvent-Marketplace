@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, ElementRef, EventEmitter, Input, NgZone, OnDestroy, OnInit, Output, ViewChild, inject, signal } from '@angular/core';
 import { FaceService } from '../../../core/auth/face.service';
 import type { FaceEnrollment } from '../../../core/auth/biometric-store';
+import { SharedModule } from '../../shared.module';
 import { BiometricError } from '../../../core/auth/webauthn.service';
 
 export type FaceCaptureResult =
@@ -28,49 +29,46 @@ const VERIFY_MIN_FRAMES = 5;
 @Component({
   selector: 'app-face-capture',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SharedModule],
+  // Presentation only: the shared modal gives the frame, title, close button, Escape, focus handling and scroll lock.
   template: `
-    <div class="panel" role="group" aria-label="Face ID">
-      <div class="video-wrap" [class.ok]="phase() === 'done'" [class.bad]="error()">
-        <video #video playsinline muted aria-label="Camera preview"></video>
-        <span class="beam" *ngIf="!error() && phase() !== 'done'"></span>
+    <app-modal [open]="true" title="Face ID" size="sm" [closeOnBackdrop]="false" (closed)="cancel()">
+      <div class="panel" role="group" aria-label="Face ID">
+        <div class="video-wrap" [class.ok]="phase() === 'done'" [class.bad]="error()">
+          <video #video playsinline muted aria-label="Camera preview"></video>
+          <span class="beam" *ngIf="!error() && phase() !== 'done'"></span>
+        </div>
+        <ul class="steps" *ngIf="checklist().length">
+          <li *ngFor="let c of checklist()" class="badge" [class.badge-success]="c.done">{{ c.done ? '✓' : '○' }} {{ c.label }}</li>
+        </ul>
+        <div class="bar" *ngIf="progress() && !error()" role="progressbar" aria-label="Verifying your face" [attr.aria-valuenow]="progress()"><i [style.width.%]="progress()"></i></div>
+        <p class="msg" role="status" aria-live="polite">{{ error() ? '' : message() }}</p>
+        <p class="form-error" role="alert" *ngIf="error()">{{ error() }}</p>
+        <label class="form-check voice" *ngIf="mode === 'enroll'"><input type="checkbox" [checked]="voice()" (change)="voice.set($any($event.target).checked)" /> Voice guidance</label>
+        <p class="note text-muted text-caption">The camera picture stays in this browser and is never uploaded or saved.</p>
       </div>
-      <ul class="steps" *ngIf="checklist().length">
-        <li *ngFor="let c of checklist()" [class.done]="c.done">{{ c.done ? '✓' : '○' }} {{ c.label }}</li>
-      </ul>
-      <div class="bar" *ngIf="progress() && !error()" role="progressbar" aria-label="Verifying your face" [attr.aria-valuenow]="progress()"><i [style.width.%]="progress()"></i></div>
-      <p class="msg" role="status" aria-live="polite">{{ error() ? '' : message() }}</p>
-      <p class="err" role="alert" *ngIf="error()">{{ error() }}</p>
-      <div class="actions">
-        <button type="button" class="main" (click)="retry()" *ngIf="error()">Try again</button>
-        <button type="button" (click)="cancel()">Cancel</button>
-      </div>
-      <label class="voice" *ngIf="mode === 'enroll'"><input type="checkbox" [checked]="voice()" (change)="voice.set($any($event.target).checked)" /> Voice guidance</label>
-      <p class="note">The camera picture stays in this browser and is never uploaded or saved.</p>
-    </div>
+      <ng-container modal-footer>
+        <button type="button" class="btn btn-primary" (click)="retry()" *ngIf="error()">Try again</button>
+        <button type="button" class="btn btn-secondary" (click)="cancel()">Cancel</button>
+      </ng-container>
+    </app-modal>
   `,
   styles: [
     `
-      .panel { max-width: 340px; margin: 0 auto; text-align: center; font-family: var(--font-ui); }
-      .video-wrap { position: relative; width: 232px; height: 232px; margin: var(--space-2) auto 0; border-radius: 50%; border: 3px solid var(--color-gold); padding: 5px; transition: border-color .3s; }
-      .video-wrap.ok { border-color: var(--status-confirmed); }
-      .video-wrap.bad { border-color: var(--status-error); }
-      video { width: 232px; height: 232px; object-fit: cover; border-radius: 50%; background: var(--color-navy); transform: scaleX(-1); }
-      .beam { position: absolute; left: 28px; right: 28px; height: 2px; background: var(--color-gold); box-shadow: 0 0 14px 4px rgba(198, 163, 102, .75); animation: sweep 1.8s ease-in-out infinite alternate; }
-      @keyframes sweep { from { top: 34px; } to { top: 206px; } }
+      .panel { text-align: center; }
+      .video-wrap { position: relative; width: 232px; max-width: 100%; aspect-ratio: 1; margin: var(--space-2) auto 0; border-radius: 50%; border: 3px solid var(--gold); padding: 5px; transition: border-color .3s; }
+      .video-wrap.ok { border-color: var(--success); }
+      .video-wrap.bad { border-color: var(--danger); }
+      video { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; background: var(--primary); transform: scaleX(-1); }
+      .beam { position: absolute; left: 12%; right: 12%; height: 2px; background: var(--gold); box-shadow: 0 0 14px 4px color-mix(in srgb, var(--gold) 75%, transparent); animation: sweep 1.8s ease-in-out infinite alternate; }
+      @keyframes sweep { from { top: 14%; } to { top: 86%; } }
       .steps { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; list-style: none; padding: 0; margin: var(--space-3) 0 0; }
-      .steps li { padding: 2px var(--space-3); border: 1px solid var(--color-divider); border-radius: 99px; font-size: 12px; color: var(--color-muted); }
-      .steps li.done { color: var(--status-confirmed); background: var(--status-confirmed-bg); border-color: var(--status-confirmed); }
-      .bar { height: 6px; margin: var(--space-4) auto 0; max-width: 232px; overflow: hidden; background: var(--color-divider); border-radius: 99px; }
-      .bar i { display: block; height: 100%; background: var(--color-gold); transition: width .2s linear; }
-      .msg { min-height: 20px; margin: var(--space-3) 0; font-weight: 600; font-size: 14px; color: var(--color-navy); }
-      .err { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); font-size: 13px; color: var(--status-error); background: var(--status-error-bg); border-radius: var(--radius-control); }
-      .actions { display: flex; gap: var(--space-2); justify-content: center; }
-      button { min-height: 40px; padding: 0 var(--space-5); font: 600 13px/20px var(--font-ui); color: var(--color-navy); background: var(--color-white); border: 1px solid var(--color-navy); border-radius: var(--radius-control); cursor: pointer; }
-      button.main { color: var(--color-white); background: var(--color-navy); }
-      .voice { display: inline-flex; gap: 6px; align-items: center; margin-top: var(--space-3); font-size: 12px; color: var(--color-muted); }
-      .note { margin: var(--space-2) 0 0; font-size: 12px; color: var(--color-muted); }
-      @media (prefers-reduced-motion: reduce) { .beam { animation: none; top: 120px; } }
+      .bar { height: 6px; margin: var(--space-4) auto 0; max-width: 232px; overflow: hidden; background: var(--border-color); border-radius: var(--radius-pill); }
+      .bar i { display: block; height: 100%; background: var(--gold); transition: width .2s linear; }
+      .msg { min-height: 20px; margin: var(--space-3) 0; font-weight: 600; font-size: var(--label-size); color: var(--primary); }
+      .voice { justify-content: center; min-height: 0; margin-top: var(--space-3); font-size: var(--caption-size); }
+      .note { margin: var(--space-2) 0 0; }
+      @media (prefers-reduced-motion: reduce) { .beam { animation: none; top: 50%; } }
     `,
   ],
 })

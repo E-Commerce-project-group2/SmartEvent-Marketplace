@@ -1,0 +1,140 @@
+<div class="page-container">
+  <app-page-header title="Products" description="Find equipment for your event. Buy it or rent it by the day from event suppliers.">
+    <button page-actions type="button" class="btn btn-secondary filters-toggle" [attr.aria-expanded]="filtersOpen" aria-controls="product-filters" (click)="filtersOpen = !filtersOpen">
+      Filters<span class="badge" *ngIf="activeFilters"> {{ activeFilters }}</span>
+    </button>
+  </app-page-header>
+
+  <div class="catalog">
+    <aside id="product-filters" class="card card-body filters" [class.open]="filtersOpen" aria-label="Product filters">
+      <div class="filters-head">
+        <h2 class="filters-title">Filters</h2>
+        <button type="button" class="btn btn-link" (click)="clear()" [disabled]="!activeFilters && sort === 'newest' && !selectedDate">Clear all</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="product-search">Search</label>
+        <input id="product-search" class="form-control" type="search" [(ngModel)]="query" (ngModelChange)="apply()" placeholder="Chairs, lighting, stages…" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="product-category">Category</label>
+        <select id="product-category" class="form-select" [(ngModel)]="categoryId" (ngModelChange)="apply()">
+          <option value="">All categories</option>
+          <option *ngFor="let category of categories" [value]="category.id">{{ category.name }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="offer-type">Offer</label>
+        <select id="offer-type" class="form-select" [(ngModel)]="offerType" (ngModelChange)="apply()">
+          <option value="">Sale and rental</option>
+          <option value="sale">For sale</option>
+          <option value="rent">For rent</option>
+        </select>
+      </div>
+      <div class="price-row">
+        <div class="form-group">
+          <label class="form-label" for="min-price">Min price (JOD)</label>
+          <input id="min-price" class="form-control" type="number" min="0" inputmode="decimal" [(ngModel)]="minPrice" (ngModelChange)="apply()" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="max-price">Max price (JOD)</label>
+          <input id="max-price" class="form-control" type="number" min="0" inputmode="decimal" [(ngModel)]="maxPrice" (ngModelChange)="apply()" />
+        </div>
+      </div>
+      <p class="form-hint price-hint" *ngIf="offerType === ''">Rental prices are per day.</p>
+      <div class="form-group">
+        <label class="form-label" for="product-availability">Availability</label>
+        <select id="product-availability" class="form-select" [(ngModel)]="availability" (ngModelChange)="apply()">
+          <option value="">All products</option>
+          <option value="in-stock">In stock only</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="product-condition">Condition</label>
+        <select id="product-condition" class="form-select" [(ngModel)]="condition" (ngModelChange)="apply()">
+          <option value="">Any condition</option>
+          <option *ngFor="let c of conditions" [value]="c.value">{{ c.label }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="product-rating">Minimum rating</label>
+        <select id="product-rating" class="form-select" [(ngModel)]="minRating" (ngModelChange)="apply()">
+          <option [ngValue]="0">Any rating</option>
+          <option [ngValue]="3">3+ stars</option>
+          <option [ngValue]="4">4+ stars</option>
+          <option [ngValue]="4.5">4.5+ stars</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="product-location">Location</label>
+        <input id="product-location" class="form-control" [(ngModel)]="location" (ngModelChange)="apply()" placeholder="City" />
+      </div>
+      <div class="form-group" *ngIf="companies.length">
+        <label class="form-label" for="product-company">Company</label>
+        <select id="product-company" class="form-select" [(ngModel)]="companyId" (ngModelChange)="apply()">
+          <option value="">All companies</option>
+          <option *ngFor="let company of companies" [value]="company.id">{{ company.name }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="product-date">Event date</label>
+        <input id="product-date" class="form-control" type="date" [(ngModel)]="selectedDate" />
+        <p class="form-hint" *ngIf="selectedDate">Availability for this date cannot be checked yet, so results are not narrowed by date.</p>
+      </div>
+      <button type="button" class="btn btn-primary filters-done" (click)="filtersOpen = false">Show {{ results.length }} products</button>
+    </aside>
+
+    <section class="results" aria-label="Products">
+      <div class="toolbar">
+        <p class="text-muted count" *ngIf="!loading && !error" role="status" aria-live="polite">{{ results.length }} {{ results.length === 1 ? 'product' : 'products' }}</p>
+        <div class="form-group sort">
+          <label class="form-label" for="product-sort">Sort by</label>
+          <select id="product-sort" class="form-select" [(ngModel)]="sort" (ngModelChange)="apply()">
+            <option value="newest">Newest</option>
+            <option value="price-low">Price: low to high</option>
+            <option value="price-high">Price: high to low</option>
+            <option value="rating">Highest rated</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </div>
+      </div>
+
+      <app-loading *ngIf="loading" label="Loading products…"></app-loading>
+
+      <div class="card card-body" *ngIf="!loading && error">
+        <p class="form-error" role="alert">{{ error }}</p>
+        <div><button type="button" class="btn btn-secondary" (click)="load()">Try again</button></div>
+      </div>
+
+      <app-empty-state *ngIf="!loading && !error && products.length === 0" title="No products yet" message="Products from event companies will appear here."></app-empty-state>
+      <app-empty-state *ngIf="!loading && !error && products.length > 0 && results.length === 0" title="No products found" message="Try a different search or remove some filters.">
+        <button type="button" class="btn btn-secondary" (click)="clear()">Clear filters</button>
+      </app-empty-state>
+
+      <div class="card-grid" *ngIf="!loading && !error && results.length">
+        <app-product-card *ngFor="let product of shown" [name]="title(product)" [category]="categoryName(product.categoryId)"
+          [imageUrl]="imageOf(product)" [link]="['/products', product.id]">
+          <span card-badge class="badge">{{ offerLabel(product) }}</span>
+          <span card-badge class="badge badge-warning" *ngIf="!inStock(product)">Out of stock</span>
+          <p class="company text-muted text-caption">{{ companyName(product.companyId) }}</p>
+          <p class="meta text-muted text-caption">
+            <span *ngIf="product.rating.count">★ {{ product.rating.avg | number: '1.1-1' }} ({{ product.rating.count }})</span>
+            <span *ngIf="!product.rating.count">No ratings yet</span>
+            <span *ngIf="product.location.city">· {{ product.location.city }}</span>
+          </p>
+          <dl class="offers">
+            <div *ngIf="product.sale && offerType !== 'rent'"><dt>Buy for</dt><dd>{{ product.sale.price | currency: 'JOD' }}</dd></div>
+            <div *ngIf="product.rental && offerType !== 'sale'"><dt>Rent from</dt><dd>{{ product.rental.dailyPrice | currency: 'JOD' }} <small class="text-muted">/ day</small></dd></div>
+          </dl>
+          <p class="availability text-caption" [class.status-confirmed]="inStock(product)" [class.status-error]="!inStock(product)">
+            {{ inStock(product) ? 'In stock' : 'Currently unavailable' }}
+          </p>
+        </app-product-card>
+      </div>
+
+      <div class="more" *ngIf="!loading && !error && results.length > limit">
+        <button type="button" class="btn btn-secondary" (click)="showMore()">Show more ({{ results.length - limit }} left)</button>
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,15 +1,15 @@
 <section class="page">
-  <h1>My Profile</h1>
-  <p *ngIf="loading()">Loading…</p>
-  <p class="err" role="alert" *ngIf="loadError()">{{ loadError() }}</p>
+  <app-page-header title="My Profile"></app-page-header>
+  <app-loading *ngIf="loading()"></app-loading>
+  <p class="form-error" role="alert" *ngIf="loadError()">{{ loadError() }}</p>
 
   <ng-container *ngIf="record() as r">
-    <div class="summary">
+    <div class="summary card card-body">
       <img *ngIf="r.avatar" [src]="r.avatar" alt="" class="avatar" />
       <div>
         <strong>{{ r.name }}</strong>
-        <div>{{ r.email }} <span class="badge">{{ r.role }}</span> <span class="badge" [class.warn]="r.status !== 'active'">{{ r.status }}</span></div>
-        <div class="muted">Member since {{ r.createdAt | date: 'mediumDate' }}</div>
+        <div>{{ r.email }} <span class="badge">{{ r.role }}</span> <span class="badge" [class.badge-success]="r.status === 'active'" [class.badge-warning]="r.status !== 'active'">{{ r.status }}</span></div>
+        <div class="text-muted">Member since {{ r.createdAt | date: 'mediumDate' }}</div>
       </div>
       <nav class="quick">
         <a routerLink="/account/addresses">My Addresses ({{ r.addresses.length }})</a>
@@ -18,61 +18,61 @@
       </nav>
     </div>
 
-    <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate class="card">
-      <h2>Personal information</h2>
-      <label>Full name
-        <input formControlName="name" autocomplete="name" />
+    <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate class="card card-body">
+      <h2 class="section-title">Personal information</h2>
+      <label class="form-group form-label">Full name
+        <input class="form-control" formControlName="name" autocomplete="name" />
       </label>
-      <p class="field-error" role="alert" *ngIf="profileForm.controls.name.touched && profileForm.controls.name.invalid">Enter your name (2–60 characters).</p>
-      <label>Mobile phone
-        <input formControlName="phone" autocomplete="tel" placeholder="079 123 4567" />
+      <p class="form-error" role="alert" *ngIf="profileForm.controls.name.touched && profileForm.controls.name.invalid">Enter your name (2–60 characters).</p>
+      <label class="form-group form-label">Mobile phone
+        <input class="form-control" formControlName="phone" autocomplete="tel" placeholder="079 123 4567" />
       </label>
-      <p class="field-error" role="alert" *ngIf="profileForm.controls.phone.touched && profileForm.controls.phone.invalid">Enter a valid Jordanian mobile number.</p>
-      <label>Photo URL (optional)
-        <input formControlName="avatar" placeholder="https://…" />
+      <p class="form-error" role="alert" *ngIf="profileForm.controls.phone.touched && profileForm.controls.phone.invalid">Enter a valid Jordanian mobile number.</p>
+      <label class="form-group form-label">Photo URL (optional)
+        <input class="form-control" formControlName="avatar" placeholder="https://…" />
       </label>
-      <p class="field-error" role="alert" *ngIf="profileForm.controls.avatar.touched && profileForm.controls.avatar.invalid">Enter a link that starts with http:// or https://.</p>
-      <label>Language
-        <select formControlName="language"><option value="en">English</option><option value="ar">العربية</option></select>
+      <p class="form-error" role="alert" *ngIf="profileForm.controls.avatar.touched && profileForm.controls.avatar.invalid">Enter a link that starts with http:// or https://.</p>
+      <label class="form-group form-label">Language
+        <select class="form-select" formControlName="language"><option value="en">English</option><option value="ar">العربية</option></select>
       </label>
-      <label class="check"><input type="checkbox" formControlName="emailNotifications" /> Email notifications</label>
-      <label class="check"><input type="checkbox" formControlName="smsNotifications" /> SMS notifications</label>
-      <label class="check"><input type="checkbox" formControlName="marketingEmails" /> Offers and news</label>
-      <p [class.ok]="profileMsg()?.ok" [class.err]="profileMsg() && !profileMsg()?.ok" role="status" *ngIf="profileMsg() as m">{{ m.text }}</p>
-      <button type="submit" [disabled]="savingProfile()">{{ savingProfile() ? 'Saving…' : 'Save changes' }}</button>
+      <label class="form-check"><input type="checkbox" formControlName="emailNotifications" /> Email notifications</label>
+      <label class="form-check"><input type="checkbox" formControlName="smsNotifications" /> SMS notifications</label>
+      <label class="form-check"><input type="checkbox" formControlName="marketingEmails" /> Offers and news</label>
+      <p [class.status-confirmed]="profileMsg()?.ok" [class.status-error]="profileMsg() && !profileMsg()?.ok" role="status" *ngIf="profileMsg() as m">{{ m.text }}</p>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" [disabled]="savingProfile()">{{ savingProfile() ? 'Saving…' : 'Save changes' }}</button></div>
     </form>
 
-    <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate class="card">
-      <h2>Change password</h2>
-      <label>Current password
-        <input type="password" formControlName="current" autocomplete="current-password" />
+    <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate class="card card-body">
+      <h2 class="section-title">Change password</h2>
+      <label class="form-group form-label">Current password
+        <input class="form-control" type="password" formControlName="current" autocomplete="current-password" />
       </label>
-      <p class="field-error" role="alert" *ngIf="passwordForm.controls.current.touched && passwordForm.controls.current.invalid">Enter your current password.</p>
-      <label>New password
-        <input type="password" formControlName="password" autocomplete="new-password" />
+      <p class="form-error" role="alert" *ngIf="passwordForm.controls.current.touched && passwordForm.controls.current.invalid">Enter your current password.</p>
+      <label class="form-group form-label">New password
+        <input class="form-control" type="password" formControlName="password" autocomplete="new-password" />
       </label>
-      <p class="field-error" role="alert" *ngIf="passwordForm.controls.password.touched && passwordForm.controls.password.invalid">At least 8 characters with a letter and a number.</p>
-      <label>Confirm new password
-        <input type="password" formControlName="confirm" autocomplete="new-password" />
+      <p class="form-error" role="alert" *ngIf="passwordForm.controls.password.touched && passwordForm.controls.password.invalid">At least 8 characters with a letter and a number.</p>
+      <label class="form-group form-label">Confirm new password
+        <input class="form-control" type="password" formControlName="confirm" autocomplete="new-password" />
       </label>
-      <p class="field-error" role="alert" *ngIf="passwordForm.controls.confirm.touched && passwordForm.hasError('mismatch')">Passwords do not match.</p>
-      <p [class.ok]="passwordMsg()?.ok" [class.err]="passwordMsg() && !passwordMsg()?.ok" role="status" *ngIf="passwordMsg() as m">{{ m.text }}</p>
-      <button type="submit" [disabled]="savingPassword()">{{ savingPassword() ? 'Saving…' : 'Change password' }}</button>
+      <p class="form-error" role="alert" *ngIf="passwordForm.controls.confirm.touched && passwordForm.hasError('mismatch')">Passwords do not match.</p>
+      <p [class.status-confirmed]="passwordMsg()?.ok" [class.status-error]="passwordMsg() && !passwordMsg()?.ok" role="status" *ngIf="passwordMsg() as m">{{ m.text }}</p>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" [disabled]="savingPassword()">{{ savingPassword() ? 'Saving…' : 'Change password' }}</button></div>
     </form>
 
-    <form [formGroup]="emailForm" (ngSubmit)="changeEmail()" novalidate class="card">
-      <h2>Change email</h2>
-      <p class="muted">Current email: {{ r.email }}</p>
-      <label>New email
-        <input type="email" formControlName="email" autocomplete="email" />
+    <form [formGroup]="emailForm" (ngSubmit)="changeEmail()" novalidate class="card card-body">
+      <h2 class="section-title">Change email</h2>
+      <p class="text-muted">Current email: {{ r.email }}</p>
+      <label class="form-group form-label">New email
+        <input class="form-control" type="email" formControlName="email" autocomplete="email" />
       </label>
-      <p class="field-error" role="alert" *ngIf="emailForm.controls.email.touched && emailForm.controls.email.invalid">Enter a valid email address.</p>
-      <label>Current password
-        <input type="password" formControlName="password" autocomplete="current-password" />
+      <p class="form-error" role="alert" *ngIf="emailForm.controls.email.touched && emailForm.controls.email.invalid">Enter a valid email address.</p>
+      <label class="form-group form-label">Current password
+        <input class="form-control" type="password" formControlName="password" autocomplete="current-password" />
       </label>
-      <p class="field-error" role="alert" *ngIf="emailForm.controls.password.touched && emailForm.controls.password.invalid">Enter your current password.</p>
-      <p [class.ok]="emailMsg()?.ok" [class.err]="emailMsg() && !emailMsg()?.ok" role="status" *ngIf="emailMsg() as m">{{ m.text }}</p>
-      <button type="submit" [disabled]="savingEmail()">{{ savingEmail() ? 'Sending…' : 'Send confirmation link' }}</button>
+      <p class="form-error" role="alert" *ngIf="emailForm.controls.password.touched && emailForm.controls.password.invalid">Enter your current password.</p>
+      <p [class.status-confirmed]="emailMsg()?.ok" [class.status-error]="emailMsg() && !emailMsg()?.ok" role="status" *ngIf="emailMsg() as m">{{ m.text }}</p>
+      <div class="form-actions"><button type="submit" class="btn btn-primary" [disabled]="savingEmail()">{{ savingEmail() ? 'Sending…' : 'Send confirmation link' }}</button></div>
     </form>
 
     <section class="card" aria-labelledby="bio-title">

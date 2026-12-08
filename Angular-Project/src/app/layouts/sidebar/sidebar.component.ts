@@ -1,5 +1,52 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
+import type { UserRole } from '../../core/auth/auth.models';
+
+interface SidebarLink {
+  label: string;
+  path: string;
+  /** true when only the exact path should be highlighted (the dashboard home). */
+  exact?: boolean;
+}
+
+/** Links per role. They point to routes that already exist in each dashboard module. */
+const LINKS: Partial<Record<UserRole, { title: string; links: SidebarLink[] }>> = {
+  admin: {
+    title: 'Administration',
+    links: [
+      { label: 'Admin home', path: '/dashboard/admin', exact: true },
+      { label: 'Users', path: '/dashboard/admin/users' },
+      { label: 'Companies', path: '/dashboard/admin/companies' },
+      { label: 'Products', path: '/dashboard/admin/products' },
+      { label: 'Services & venues', path: '/dashboard/admin/services-venues' },
+      { label: 'Categories', path: '/dashboard/admin/categories' },
+      { label: 'Orders & rentals', path: '/dashboard/admin/orders-rentals' },
+      { label: 'Bookings', path: '/dashboard/admin/bookings' },
+      { label: 'Reports', path: '/dashboard/admin/reports' },
+    ],
+  },
+  company: {
+    title: 'Company',
+    links: [
+      { label: 'Company dashboard', path: '/dashboard/company', exact: true },
+      { label: 'Products', path: '/dashboard/company/products' },
+      { label: 'Rentals', path: '/dashboard/company/rentals' },
+      { label: 'Inventory', path: '/dashboard/company/inventory' },
+      { label: 'Orders', path: '/dashboard/company/orders' },
+      { label: 'Reports', path: '/dashboard/company/reports' },
+      { label: 'Profile', path: '/dashboard/company/profile' },
+    ],
+  },
+  service_provider: {
+    title: 'Service provider',
+    links: [
+      { label: 'Provider dashboard', path: '/dashboard/service-provider', exact: true },
+      { label: 'Services', path: '/dashboard/service-provider/services' },
+      { label: 'Bookings', path: '/dashboard/service-provider/bookings' },
+      { label: 'Calendar', path: '/dashboard/service-provider/calendar' },
+    ],
+  },
+};
 
 @Component({
   selector: 'app-sidebar',
@@ -9,4 +56,9 @@ import { AuthService } from '../../core/auth/auth.service';
 })
 export class SidebarComponent {
   readonly user = inject(AuthService).user;
+  /** The menu for the signed-in role (null for customers and guests: they have no dashboard). */
+  readonly menu = computed(() => {
+    const u = this.user();
+    return u ? (LINKS[u.role] ?? null) : null;
+  });
 }

@@ -1,16 +1,16 @@
 .methods { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .method {
   display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-2);
-  font: 600 14px/20px var(--font-ui); color: var(--color-navy); cursor: pointer;
-  background: linear-gradient(180deg, var(--color-white), var(--color-ivory)); border: 1px solid var(--color-divider); border-radius: var(--radius-card);
+  font: 600 14px/20px var(--font-body); color: var(--primary); cursor: pointer;
+  background: linear-gradient(180deg, var(--surface), var(--background)); border: 1px solid var(--border-color); border-radius: var(--radius-card);
   transition: transform .2s, border-color .2s, box-shadow .2s;
 }
-.method:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--color-gold); box-shadow: 0 12px 24px -16px rgba(17, 29, 53, .4); }
+.method:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); box-shadow: 0 12px 24px -16px color-mix(in srgb, var(--primary) 40%, transparent); }
 .method:disabled { cursor: default; opacity: .5; }
-.hint { margin: var(--space-2) 0 0; font-size: 12px; line-height: 18px; color: var(--color-muted); text-align: center; }
-.or { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-4) 0 0; font-size: 12px; color: var(--color-muted); }
-.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--color-divider); }
-.forgot { align-self: flex-end; margin-top: var(--space-2); font-size: 13px; }
+.form-hint { text-align: center; }
+.or { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-4) 0 0; font-size: 12px; color: var(--text-muted); }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--border-color); }
+.forgot { align-self: flex-end; margin: calc(var(--space-2) * -1) 0 0; font-size: var(--label-size); }
 .scan { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 380px; text-align: center; }
 .center { text-align: center; }
 .scan h1 { margin-top: var(--space-5); }

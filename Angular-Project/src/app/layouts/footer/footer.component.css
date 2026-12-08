@@ -1,3 +1,40 @@
 :host {
   display: block;
+  background: var(--primary);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+}
+
+.footer-brand {
+  color: var(--on-primary);
+  font-family: var(--font-heading);
+  font-size: var(--h3-size);
+  line-height: var(--h3-line);
+  font-weight: 600;
+}
+
+.footer-links {
+  display: flex;
+  gap: var(--space-5);
+}
+
+a {
+  color: var(--on-primary);
+  font-size: var(--label-size);
+  line-height: var(--label-line);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--gold-hover);
+  text-decoration: underline;
 }

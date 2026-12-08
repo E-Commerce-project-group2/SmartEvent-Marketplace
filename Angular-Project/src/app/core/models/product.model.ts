@@ -1,0 +1,63 @@
+/**
+ * Products contract from the original Smart Event Platform Map (nested fields), plus the flat fields the live
+ * products resource also returns (checked against all 35 records on 2026-12-09). Flat and nested prices always agree:
+ * salePrice = sale.price, dailyRentalPrice = rental.dailyPrice, weeklyRentalPrice = rental.weeklyPrice.
+ */
+export type ProductOfferType = 'sale' | 'rent' | 'both';
+export type ProductStatus = 'draft' | 'pending' | 'published' | 'suspended' | 'archived';
+export type ProductCondition = 'new' | 'like_new' | 'good' | 'fair';
+
+export interface Product {
+  id: string;
+  companyId: string;
+  categoryId: string;
+  name: string; // English; the Arabic name is nameAr
+  description: string;
+  images: { url: string; alt: string }[];
+  offerType: ProductOfferType;
+  sale: { price: number; currency: 'JOD' } | null;
+  rental: {
+    dailyPrice: number;
+    weeklyPrice: number | null;
+    minDays: number;
+    maxDays: number;
+    deposit: number;
+    deliveryFee: number;
+    lateFeePerDay: number;
+    earlyReturnPolicy: 'no_refund' | 'prorated';
+    terms: string[];
+  } | null;
+  stock: { forSale: number; forRent: number };
+  condition: ProductCondition;
+  conditionNote: string;
+  specs: {
+    brand: string;
+    material: string;
+    color: string;
+    dimensions: { width: number; depth: number; height: number; unit: 'cm' };
+  };
+  tags: string[];
+  location: { city: string };
+  rating: { avg: number; count: number };
+  status: ProductStatus;
+  createdAt: string; // ISO 8601
+  updatedAt: string;
+
+  // ---- flat fields returned by the live API ----
+  nameAr: string;
+  slug: string;
+  descriptionAr: string;
+  avatar: unknown[]; // always empty today, images are in `images`
+  specifications: { details: string }; // one readable line, for example "steel; 45 × 48 × 92 cm"
+  salePrice: number | null;
+  dailyRentalPrice: number | null;
+  weeklyRentalPrice: number | null;
+  currency: 'JOD';
+  rentalTerms: string | null;
+  /** Units owned. 0 today for every product, so every product shows as unavailable. */
+  quantity: number;
+  availableQuantity: number;
+  isAvailable: boolean;
+  isActive: boolean;
+  reviewCount: number;
+}
