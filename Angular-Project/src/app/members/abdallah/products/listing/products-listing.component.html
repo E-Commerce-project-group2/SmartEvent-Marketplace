@@ -129,8 +129,11 @@
           <p class="availability text-caption" [class.status-confirmed]="inStock(product)" [class.status-error]="!inStock(product)">
             {{ inStock(product) ? 'In stock' : 'Currently unavailable' }}
           </p>
+          <button type="button" class="btn btn-link compare-select" [disabled]="compareIds.length >= 3 && !compareIds.includes(product.id)" [attr.aria-pressed]="compareIds.includes(product.id)" (click)="toggleCompare(product.id)">{{ compareIds.includes(product.id) ? '✓ Added to compare' : '+ Add to compare' }}</button>
         </app-product-card>
       </div>
+
+      <div class="compare-bar card" *ngIf="compareIds.length" role="status"><span>{{ compareIds.length }} of 3 selected for comparison</span><a class="btn btn-primary" [routerLink]="['/products/compare']" [queryParams]="{ ids: compareIds.join(',') }">Compare products</a><button type="button" class="btn btn-link" (click)="compareIds = []">Clear</button></div>
 
       <div class="more" *ngIf="!loading && !error && results.length > limit">
         <button type="button" class="btn btn-secondary" (click)="showMore()">Show more ({{ results.length - limit }} left)</button>

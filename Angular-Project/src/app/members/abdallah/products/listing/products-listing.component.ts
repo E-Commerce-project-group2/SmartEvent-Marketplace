@@ -51,6 +51,12 @@ export class ProductsListingComponent implements OnInit {
   availability = '';
   selectedDate = '';
   sort = 'newest';
+  compareIds: string[] = [];
+
+  toggleCompare(id: string): void {
+    this.compareIds = this.compareIds.includes(id) ? this.compareIds.filter((item) => item !== id)
+      : this.compareIds.length < 3 ? [...this.compareIds, id] : this.compareIds;
+  }
 
   ngOnInit(): void {
     const q = this.route.snapshot.queryParamMap;
