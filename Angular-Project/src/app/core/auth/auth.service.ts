@@ -2,15 +2,20 @@ import { Injectable, NgZone, inject, signal } from '@angular/core';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   EmailAuthProvider,
+  OAuthProvider,
   createUserWithEmailAndPassword,
   deleteUser,
+  getAdditionalUserInfo,
   getAuth,
+  linkWithPopup,
   onAuthStateChanged,
   reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
+  unlink,
   updatePassword,
   verifyBeforeUpdateEmail,
 } from 'firebase/auth';
@@ -20,8 +25,8 @@ import { ApiError } from '../data/mock-api.service';
 import { CompanyService } from '../data/company.service';
 import { UserService } from '../data/user.service';
 import type { BusinessType, CompanyRecord, Governorate, UserRecord } from '../data/user-company.models';
-import { biometricStore } from '../biometrics/biometric-store';
-import type { LockRecord } from '../biometrics/biometric-store';
+import { biometricStore } from './biometric-store';
+import type { LockRecord } from './biometric-store';
 import type { AppUser, UserRole } from './auth.models';
 
 export interface FirebaseIdentity {
@@ -63,6 +68,15 @@ const MESSAGES: Record<string, string> = {
   'auth/same-password': 'The new password must be different from the current one.',
   'auth/too-many-requests': 'Too many attempts. Please try again later.',
   'auth/network-request-failed': 'Network error. Check your connection and try again.',
+  'auth/popup-closed-by-user': 'The passkey window was closed before it finished.',
+  'auth/cancelled-popup-request': 'The passkey window was closed before it finished.',
+  'auth/user-cancelled': 'Passkey sign-in was cancelled.',
+  'auth/popup-blocked': 'Your browser blocked the passkey window. Allow pop-ups for this site and try again.',
+  'auth/operation-not-allowed': 'The passkey provider is not enabled in Firebase.',
+  'auth/unauthorized-domain': 'This web address is not authorised in Firebase.',
+  'auth/credential-already-in-use': 'This passkey identity is already linked to another account.',
+  'auth/account-exists-with-different-credential': 'Sign in with your password, then turn on this method in My Profile.',
+  'auth/passkey-not-linked': 'This passkey is not linked to a SmartEvent account. Sign in with your password and turn it on first.',
 };
 
 function toFailure(err: unknown): AuthFailure {
@@ -105,6 +119,8 @@ export class AuthService {
   private readonly readyPromise = new Promise<void>((resolve) => (this.readyResolve = resolve));
   /** While register() runs it creates the profile itself, so the auth listener must not. */
   private registering = false;
+  /** While a provider popup runs, signInWithProvider() decides whether the account is acceptable. */
+  private federating = false;
   /** One profile load per uid at a time (sign in fires the listener and signIn() together). */
   private inflight: { uid: string; promise: Promise<AppUser> } | null = null;
 
@@ -116,6 +132,8 @@ export class AuthService {
   readonly ready = signal(false);
   /** Set while this device holds a biometric-locked session (login page offers fingerprint / Face ID). */
   readonly lockedAccount = signal<LockRecord | null>(biometricStore.getLock());
+  /** Sign-in providers linked to the signed-in Firebase UID ('password', 'oidc.…'). */
+  readonly linkedProviders = signal<string[]>([]);
 
   constructor() {
     void this.readyPromise.then(() => this.ready.set(true));
@@ -125,7 +143,7 @@ export class AuthService {
       return;
     }
     onAuthStateChanged(this.auth, (u) => {
-      if (this.registering) return; // register() sets the state when the profile exists
+      if (this.registering || this.federating) return; // those methods set the state themselves
       const lock = biometricStore.getLock();
       if (lock) {
         if (u && u.uid === lock.firebaseUid) {
@@ -157,6 +175,13 @@ export class AuthService {
       this.user.set(null);
       return null;
     }
+    // Every SmartEvent account is created with a password. A provider-only Firebase user was never registered
+    // here, so it must not get a profile (or be matched to someone else's by email).
+    const current = this.auth?.currentUser;
+    if (current && !current.providerData.some((p) => p.providerId === 'password')) {
+      await this.dropSession();
+      throw toFailure({ code: 'auth/passkey-not-linked' });
+    }
     let profile: AppUser;
     try {
       profile = await this.loadProfile(identity);
@@ -169,9 +194,14 @@ export class AuthService {
       const why = profile.statusReason ? ` Reason: ${profile.statusReason}` : '';
       throw new AuthFailure('auth/suspended', `This account has been suspended. Contact the administrator.${why}`);
     }
+    this.syncProviders();
     this.firebaseUser.set(identity);
     this.user.set(profile);
     return profile;
+  }
+
+  private syncProviders(): void {
+    this.linkedProviders.set(this.auth?.currentUser?.providerData.map((p) => p.providerId) ?? []);
   }
 
   private async dropSession(): Promise<void> {
@@ -180,6 +210,70 @@ export class AuthService {
     if (this.auth) await signOut(this.auth).catch(() => undefined);
     this.firebaseUser.set(null);
     this.user.set(null);
+  }
+
+  /** 'prompt=login': the provider must verify the user again, never reuse a session it still has in this browser. */
+  private passkeyProvider(providerId: string): OAuthProvider {
+    const provider = new OAuthProvider(providerId);
+    provider.setCustomParameters({ prompt: 'login' });
+    return provider;
+  }
+
+  /** Links an external passkey provider (OpenID Connect) to the signed-in Firebase UID. */
+  async linkProvider(providerId: string): Promise<void> {
+    const me = this.requireAuth().currentUser;
+    if (!me) throw new AuthFailure('auth/requires-recent-login', MESSAGES['auth/requires-recent-login']);
+    try {
+      await linkWithPopup(me, this.passkeyProvider(providerId));
+    } catch (err) {
+      throw toFailure(err);
+    } finally {
+      this.syncProviders();
+    }
+  }
+
+  async unlinkProvider(providerId: string): Promise<void> {
+    const me = this.requireAuth().currentUser;
+    if (!me) throw new AuthFailure('auth/requires-recent-login', MESSAGES['auth/requires-recent-login']);
+    try {
+      await unlink(me, providerId);
+    } catch (err) {
+      throw toFailure(err);
+    } finally {
+      this.syncProviders();
+    }
+  }
+
+  /**
+   * Password-free sign in: the external provider verifies the passkey and Firebase verifies the provider's token,
+   * so this is a real Firebase session. Only works for an identity that was linked from a SmartEvent account.
+   */
+  async signInWithProvider(providerId: string): Promise<AppUser> {
+    const auth = this.requireAuth();
+    this.federating = true;
+    try {
+      const result = await signInWithPopup(auth, this.passkeyProvider(providerId));
+      if (getAdditionalUserInfo(result)?.isNewUser) {
+        await deleteUser(result.user).catch(() => undefined);
+        await this.dropSession();
+        throw new AuthFailure('auth/passkey-not-linked', MESSAGES['auth/passkey-not-linked']);
+      }
+      biometricStore.clearLock();
+      this.lockedAccount.set(null);
+      const profile = (await this.applyIdentity({ uid: result.user.uid, email: result.user.email })) as AppUser;
+      this.recordLogin(profile, result.user);
+      return profile;
+    } catch (err) {
+      throw toFailure(err);
+    } finally {
+      this.federating = false;
+    }
+  }
+
+  /** True while a freshly registered account on this device still has to finish the enrollment step. */
+  needsEnrollment(): boolean {
+    const me = this.firebaseUser();
+    return !!me && biometricStore.pendingEnrollment() === me.uid;
   }
 
   /**
@@ -191,7 +285,7 @@ export class AuthService {
     const me = this.user();
     const fb = this.firebaseUser();
     if (!me || !fb) return;
-    const record = { userId: me.id, firebaseUid: fb.uid, email: me.email, name: me.name, at: new Date().toISOString() };
+    const record = { firebaseUid: fb.uid, email: me.email, name: me.name, at: new Date().toISOString() };
     biometricStore.setLock(record);
     this.lockedAccount.set(record);
     this.firebaseUser.set(null);
@@ -205,6 +299,13 @@ export class AuthService {
     if (!lock || !fb || fb.uid !== lock.firebaseUid) {
       biometricStore.clearLock();
       this.lockedAccount.set(null);
+      throw new AuthFailure('auth/session-expired', 'Your session expired. Please sign in with your password.');
+    }
+    try {
+      await fb.getIdToken(true); // Firebase must still accept this session (not disabled or revoked)
+    } catch (err) {
+      if ((err as { code?: string })?.code === 'auth/network-request-failed') throw toFailure(err);
+      await this.dropSession();
       throw new AuthFailure('auth/session-expired', 'Your session expired. Please sign in with your password.');
     }
     biometricStore.clearLock();
@@ -314,6 +415,10 @@ export class AuthService {
       }
       await sendEmailVerification(fbUser).catch(() => undefined); // best effort: not blocking
       const profile = toAppUser(userRecord);
+      biometricStore.clearLock(); // the new account replaced any locked session
+      this.lockedAccount.set(null);
+      biometricStore.requireEnrollment(fbUser.uid);
+      this.syncProviders();
       this.firebaseUser.set({ uid: fbUser.uid, email: fbUser.email });
       this.user.set(profile);
       return profile;
@@ -336,19 +441,23 @@ export class AuthService {
   async signIn(email: string, password: string): Promise<AppUser> {
     const auth = this.requireAuth();
     let fbUser: User;
-    biometricStore.clearLock(); // signing in with a password replaces any locked session
-    this.lockedAccount.set(null);
     try {
       fbUser = (await signInWithEmailAndPassword(auth, email.trim(), password)).user;
     } catch (err) {
-      throw toFailure(err);
+      throw toFailure(err); // a locked session stays locked after a wrong password
     }
+    biometricStore.clearLock(); // the password was right: it replaces any locked session
+    this.lockedAccount.set(null);
     const profile = (await this.applyIdentity({ uid: fbUser.uid, email: fbUser.email })) as AppUser;
-    // best effort bookkeeping, never blocks the login
+    this.recordLogin(profile, fbUser);
+    return profile;
+  }
+
+  /** Best effort bookkeeping, never blocks the login. */
+  private recordLogin(profile: AppUser, fbUser: User): void {
     void this.users
       .update(profile.id, { lastLoginAt: new Date().toISOString(), emailVerified: fbUser.emailVerified })
       .catch(() => undefined);
-    return profile;
   }
 
   /** Reloads the profile from `users` (e.g. after the admin approved the company). */
@@ -367,14 +476,13 @@ export class AuthService {
   }
 
   /**
-   * Logout. When fingerprint or Face ID is turned on for this account on this device, the session is only
-   * locked, so the next visit can use the biometric. Pass full = true to really sign out.
+   * Logout. When Face ID or a fingerprint passkey is set up for this account on this device, the session is only
+   * locked, so the next visit can use it. Pass full = true to really sign out.
    */
   async signOut(full = false): Promise<void> {
     const me = this.user();
     if (!full && me) {
-      const e = biometricStore.get(me.id);
-      if (e.passkey || e.face) {
+      if (biometricStore.get(me.firebaseUid) || biometricStore.getFace(me.firebaseUid)) {
         this.lock();
         return;
       }

@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
 import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service';
 import { UserService } from '../../../../../core/data/user.service';
 import type { UserRecord } from '../../../../../core/data/user-company.models';
@@ -23,9 +22,6 @@ import {
 export class MyProfileComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly users = inject(UserService);
-  /** ?enroll=fingerprint|face comes from the register page. */
-  readonly enroll = inject(ActivatedRoute).snapshot.queryParamMap.get('enroll');
-
   readonly record = signal<UserRecord | null>(null);
   readonly loading = signal(true);
   readonly loadError = signal('');

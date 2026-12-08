@@ -4,6 +4,10 @@
 export const environment = {
   production: false,
   externalApiUrl: '',
+  // Optional external passkey provider for password-free sign in: the Firebase id of an OpenID Connect
+  // provider that supports passkeys (for example 'oidc.passkey'). Public value, no secret. See
+  // docs/BIOMETRICS-DECISION.md. Empty = passkeys only unlock a session already saved on the device.
+  passkeyProviderId: '',
   // MockAPI project 1 (users, companies). Public URL, no secrets.
   mockApi: { baseUrl: 'https://6b150c83aa93651fbc361e95.mockapi.io' },
   ai: { ollamaBase: '/ollama', comfyBase: '/comfy' },

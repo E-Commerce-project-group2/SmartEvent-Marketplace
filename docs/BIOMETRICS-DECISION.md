@@ -1,79 +1,84 @@
-# Biometric sign-in: feasibility study and decision (BIO-01)
+# Face and fingerprint sign-in: decision (BIO-01)
 
-Owner: Tareq. Status: **implemented, waiting for team approval** (TASKS.md asks the team to approve this decision; the code in BIO-02, BIO-03 and BIO-04 follows it).
+Owner: Tareq. Status: **implemented, waiting for team approval** (TASKS.md asks the team to approve this decision).
 
-## 1. Question
+## 1. Constraints
 
-Can the app offer **Fingerprint ID** and **Face ID** sign-in when:
-
-- login is Firebase Authentication only (email and password),
-- there is no backend of our own (only MockAPI as a data store), and
-- the rule is: raw fingerprints, face images, biometric templates and sensitive enrolment data are **never stored in MockAPI**.
+- Firebase Authentication only: no backend of our own, no custom database, no Firestore.
+- No passwords or face images stored anywhere; no fingerprint data in the app at all.
+- **Exception chosen by the owner:** Face ID keeps numeric face descriptors in `localStorage`, so it works on a laptop with an ordinary camera and no PIN.
+- No secret keys in Angular.
 
 ## 2. Findings
 
 | Topic | Finding |
 | --- | --- |
-| Firebase Authentication | Has no built-in fingerprint, Face ID or passkey sign-in for the web SDK. Sign-in methods are email/password, phone, and social providers. Custom tokens need a server (Admin SDK), which we do not have. |
-| Fingerprint | **Feasible with WebAuthn** and a *platform authenticator*: Windows Hello, Touch ID, Android fingerprint. The browser asks the device to verify the user; the page never sees the fingerprint, only a signed answer. Needs a secure context (https or localhost). |
-| Face | **Feasible in the browser** with `@vladmandic/face-api` (TensorFlow.js, MIT licence): detect a face in the camera stream, turn it into a 128-number descriptor and compare distances. Works offline once the models (about 7 MB) are served from the project. No server needed. |
-| Mapping to the Firebase uid | Firebase cannot sign someone in from a biometric alone, and we must not keep the password. So a biometric **unlocks a Firebase session that already exists on the device**. The enrolment is stored per `users.id` on this device. |
-| Privacy | WebAuthn: only a public key and credential id are kept (public data, useless to an attacker). Face: only a 128-number descriptor, no photo. Both are in `localStorage` of this browser. |
-| Device support | Fingerprint: needs a built-in sensor or screen-lock authenticator. Face ID: needs a camera. Both are hidden or disabled when missing. |
+| Firebase and passkeys | The web SDK has no native passkey sign-in. Custom tokens need a server. OpenID Connect providers work from the browser alone (Firebase Authentication with Identity Platform). |
+| Face and fingerprint | **WebAuthn** lets the device check the user (Face ID, Touch ID, Windows Hello, Android). The page only gets a signed answer. It **cannot choose** face or fingerprint: the device decides, and may offer its PIN. |
+| Face on an ordinary camera | WebAuthn cannot do it: without a Windows Hello camera the device only offers a PIN. So Face uses `@vladmandic/face-api` in the browser. It has **no liveness check** (a photo can pass). The safe alternative is an external verification service with liveness detection. The old JSON backup / restore files were not brought back. |
 
 ## 3. Decision
 
-| Method | Chosen approach | Stored where |
-| --- | --- | --- |
-| Fingerprint ID | WebAuthn platform authenticator, user verification required. The signature of a random challenge is verified in the app with the public key saved at enrolment. | Public key + credential id: `localStorage`, this device only. **Nothing in MockAPI.** |
-| Face ID | Camera + `@vladmandic/face-api`. No blink or liveness check (removed for speed and ease of use). Match = distance to an enrolled sample of at most 0.5. | 9 descriptors (numbers, no image): 3 straight, 3 turned right, 3 turned left: `localStorage`, this device only. **Nothing in MockAPI.** |
-| Fallback | Email + password always works. | Firebase |
+| | **Face** | **Fingerprint, device mode** (default) | **Fingerprint, provider mode** (`passkeyProviderId` set) |
+| --- | --- | --- | --- |
+| Check | Camera in the browser, no PIN | Device passkey (may offer PIN) | External OpenID Connect provider |
+| Login | Unlocks the Firebase session saved on this device | Same | New Firebase session, no email or password |
+| After a full sign out or on a new device | Password needed once | Password needed once | Passkey works |
 
-### The "lock" flow (how a biometric maps to the account)
+Email and password always work. At login the camera only compares against the account whose session is waiting on the device.
 
-1. The user signs in with email and password and, in **My Profile > Biometric sign-in**, turns on fingerprint and/or Face ID for this device. (Registration offers the same choice.)
-2. Instead of *Logout*, the account menu offers **Lock**. The Firebase session stays on the device, the app behaves as signed out, and a small lock record (`userId`, `firebaseUid`, email, name) is remembered locally.
-3. On the login page the user sees **Sign in with fingerprint / Face ID**. After the check passes, the app loads the profile of the locked session. No password is typed and none is stored.
-4. **Logout** removes the Firebase session completely, the lock record is deleted, and the next sign in needs the password. The same happens if the Firebase session expires or the account is suspended.
+### Turning on provider mode
 
-## 4. What is stored (exact list)
+1. Firebase console: upgrade Authentication to **Identity Platform** (check its pricing for OIDC users).
+2. At the provider, create a web application with redirect URI `https://<authDomain>/__/auth/handler` and enable passkeys with **user verification required**.
+3. Firebase console > Authentication > Sign-in method: add an **OpenID Connect** provider with the provider's issuer and client id. Any client secret is entered there, never in Angular.
+4. Put its id (for example `oidc.passkey`) in `passkeyProviderId` in both environment files.
+5. Keep Firebase's "one account per email address" setting.
 
-| Where | What |
+**Important:** whatever the provider accepts as a login also opens the linked account. Turn off social logins and any weaker method the provider lets you disable. Auth0 does not offer passkey-only sign-in, so its password or email fallback stays and must be strong. The app sends `prompt=login` so a provider session left in the browser is not reused.
+
+The app refuses a provider identity that was not linked from a SmartEvent account (every account has a password provider).
+
+## 4. Registration
+
+After the account is created, `/auth/enroll` is required before protected pages open. One method is needed on a supported device. The password-only fallback appears when the device has neither a camera nor a platform authenticator, or after three failed attempts so nobody gets stuck. This rule is enforced in the browser only, like the route guards.
+
+## 5. What is stored in the browser
+
+| Key | Content |
 | --- | --- |
-| MockAPI | **Nothing biometric.** |
-| Firebase | Nothing biometric (email/password account only). |
-| Browser `localStorage` key `se.biometrics.v1` | per `users.id`: passkey `{credentialId, publicKey, algorithm, createdAt}` and/or face `{descriptors[9][128], createdAt}` |
-| Browser `localStorage` key `se.lock.v1` | `{userId, firebaseUid, email, name, at}` while locked |
+| `se.face.v1` | By Firebase UID: `{descriptors[9][128], createdAt}` (numbers, no picture) |
+| `se.biometrics.v2` | By Firebase UID: passkey `{credentialId, publicKey, algorithm, createdAt}` |
+| `se.lock.v1` | `{firebaseUid, email, name, at}` while locked |
+| `se.enroll.v1` | Firebase UID that still has to finish enrolment |
 
-Camera frames are processed in memory and never saved or uploaded.
+Face backup files downloaded by an older version (`smartevent-faces-….json`) should be deleted by hand.
 
-## 5. Limits (read before trusting it)
+## 6. Limits
 
-- **It is a convenience lock, not server-side security.** There is no backend that checks the biometric. Anyone who can already read this browser profile's storage could remove the lock. The persisted Firebase session has the same exposure with or without this feature.
-- **There is no face liveness check.** A photo or video of you held to the camera, a 3D mask or a close look-alike could pass. Face ID must not protect anything sensitive such as payments. Distance 0.5 is stricter than the library default (0.6) to reduce false matches.
-- Face descriptors are personal data. They are device-local and are deleted by *Turn off* or *Remove all biometrics from this device*. Clearing browser data also removes them.
-- Enrolment is per browser and device. A new device needs a password sign in first.
-- Fingerprint needs https or `localhost`. Face ID needs camera permission.
-- WebAuthn credentials created for `localhost` do not work on another host name (the relying party id is the host name).
-- The 7 MB face models are loaded only when a face feature is opened, so normal pages are not slowed down.
+- **Face ID can be fooled by a photo or video.** Do not rely on it to protect anything sensitive such as payments.
+- **Unlocking a saved session is a convenience lock, not server-side security.** The Firebase session stays in the browser while locked, so someone with developer tools on this browser profile can get past the lock. Use *Sign out completely* on shared computers.
+- Removing a method in the app does not delete the passkey from the device's own password manager.
+- Passkeys are tied to the host name: one made on `localhost` does not work on another domain.
+- Needs https or `localhost`.
 
-## 6. Where the code is
+## 7. Where the code is
 
 | Part | File |
 | --- | --- |
-| Device storage | `src/app/core/biometrics/biometric-store.ts` |
-| Fingerprint (WebAuthn) | `src/app/core/biometrics/webauthn.service.ts` |
-| Face recognition | `src/app/core/biometrics/face.service.ts`, camera panel `src/app/shared/ui/face-capture/` |
-| Facade | `src/app/core/biometrics/biometric.service.ts` |
-| Lock / unlock | `AuthService.lock()` and `AuthService.unlock()` |
-| Settings (BIO-04) | `src/app/shared/ui/biometric-settings/` (shown in My Profile) |
-| Login buttons | `src/app/features/public/auth/pages/login/` |
-| Register opt-in | `src/app/features/public/auth/pages/register/` |
-| Face models (copied from the npm package) | `public/models/face/` |
+| Session, password and provider sign-in | `src/app/core/auth/auth.service.ts` |
+| Face / fingerprint facade | `src/app/core/auth/biometric.service.ts` |
+| WebAuthn | `src/app/core/auth/webauthn.service.ts` |
+| Face recognition | `src/app/core/auth/face.service.ts`, camera panel `src/app/shared/ui/face-capture/`, models `public/models/face/` |
+| Device records | `src/app/core/auth/biometric-store.ts` |
+| Enrolment and settings cards | `src/app/shared/ui/biometric-settings/` |
+| Scan animation | `src/app/shared/ui/biometric-visual/` |
+| Pages | `src/app/features/public/auth/` |
 
-## 7. How to test by hand
+## 8. Hand test (needs a real device)
 
-1. Run the app on `http://localhost:4200`, sign in as a demo account, open **My Profile**.
-2. Fingerprint: *Turn on* and confirm with Windows Hello / Touch ID. Open the account menu, choose **Lock**, and use **Sign in with fingerprint** on the login page.
-3. Face ID: *Turn on*, allow the camera, follow the on-screen steps (straight, right, left). Lock, then **Sign in with Face ID**: wait for "Face recognized".
-4. Fallback: on the locked login page type the email and password instead. Logout and confirm the biometric buttons are gone.
+1. On `http://localhost:4200`, register a test account and set up Face (allow the camera, follow the three head positions).
+2. Choose *Logout*, then use the Face card on the login page. Also try with another person: it must be refused.
+3. Lock again, type a wrong password, reload: you must still be signed out.
+4. In My Profile remove both methods; the next *Logout* is a full sign out.
+5. Provider mode: enrol, *Sign out completely*, then sign in with a card without typing anything.

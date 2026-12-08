@@ -52,7 +52,7 @@ Checked in the browser on 8 Dec 2026 (all rows matched except where noted):
 | Page refresh while signed in | Session restored from Firebase persistence; guards wait for `whenReady()`; the navbar waits for `ready` so it does not flash "Login". | Yes |
 | Registration fails after the Firebase account is created | The Firebase user and any partial rows are rolled back (`rollbackRegistration`). | Not triggered live |
 | Email changed through Firebase | The confirmation link goes to the new address; on the next sign in the profile email is synced from Firebase. | Code path (needs a real inbox) |
-| Biometric not available or fails | Buttons are hidden or disabled when the device cannot do it; errors are shown and the password form is always visible under the biometric card. Logout removes the lock. | Fingerprint: unsupported device message verified. Face: "camera blocked" message verified. A real camera / sensor run must be done on the user's device |
+| Biometric not available or fails | The Face and Fingerprint cards are disabled when the device cannot verify; a failed check shows the reason with *Try again* and *Use email instead*. | Verified with a stubbed authenticator. A real sensor run must be done on the user's device |
 | Forgot password | Standalone page; same message whether or not the account exists (no account enumeration). | Page renders; the email itself needs a real inbox |
 
 ## QA-01 Validation, errors, empty and loading states (pages owned by Tareq)
@@ -75,5 +75,5 @@ All pages above were opened at a 278 px wide viewport (narrower than any phone):
 
 ## What I could not test here
 
-- The camera, Windows Hello / Touch ID and the Firebase emails (reset password, change email): the in-app browser blocks the camera, has no platform authenticator, and no inbox was available. The code compiles, loads the models (HTTP 200 for all three) and shows the right error messages. **Please run the hand test in `docs/BIOMETRICS-DECISION.md` section 7 on your own device.**
+- Windows Hello / Touch ID, provider sign-in and the Firebase emails (reset password, change email): the in-app browser has no platform authenticator, no passkey provider is configured and no inbox was available. **Please run the hand test in `docs/BIOMETRICS-DECISION.md` section 8 on your own device.**
 - Notification writes: the `notifications` resource does not exist yet in MockAPI (task NTF-05); `NotificationService` skips the write quietly and logs a warning, so approving, rejecting or suspending is never blocked.

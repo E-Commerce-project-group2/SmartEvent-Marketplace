@@ -3,7 +3,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { roleHome } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
-import { BiometricService } from '../../core/biometrics/biometric.service';
+import { BiometricService } from '../../core/auth/biometric.service';
 
 interface MenuLink {
   label: string;
@@ -24,11 +24,8 @@ export class NavbarComponent {
   readonly profile = this.auth.user;
   private readonly bio = inject(BiometricService);
   readonly menuOpen = signal(false);
-  /** Fingerprint or Face ID is set up for this account on this device: offer Lock. */
-  readonly canLock = computed(() => {
-    const p = this.auth.user();
-    return !!p && this.bio.hasAny(p.id);
-  });
+  /** Face ID or a passkey is set up for this account: Logout only locks, so also offer a full sign out. */
+  readonly canLock = computed(() => this.bio.canLock());
 
   readonly displayName = computed(() => {
     const p = this.auth.user();
@@ -87,17 +84,10 @@ export class NavbarComponent {
     if (!(ev.target as HTMLElement).closest('.account')) this.menuOpen.set(false);
   }
 
-  /** Keeps the session on this device but requires fingerprint / Face ID to come back (BIO-02, BIO-03). */
-  async lock(): Promise<void> {
-    this.menuOpen.set(false);
-    this.auth.lock();
-    await this.router.navigateByUrl('/auth/login');
-  }
-
   async logout(full = false): Promise<void> {
     this.menuOpen.set(false);
     await this.auth.signOut(full);
-    // a locked session goes straight to the login page where fingerprint / Face ID are waiting
+    // a locked session goes straight to the login page where Face ID / fingerprint are waiting
     await this.router.navigateByUrl(this.auth.lockedAccount() ? '/auth/login' : '/');
   }
 }

@@ -12,8 +12,8 @@ export const FACE_MATCH_DISTANCE = 0.5;
  * Face ID (BIO-03): in-browser face recognition with @vladmandic/face-api (TensorFlow.js).
  * Models are served from this project (public/models/face). The camera image never leaves the page and is
  * not stored; only a 128-number descriptor is kept, on this device only.
- * Limit: this is a convenience lock, not bank-grade. A blink check stops a still photo, but a video replay
- * or a look-alike could still pass, so the password always remains the fallback.
+ * Limit: there is NO liveness check, so a photo or video of the person can pass. It only unlocks a session
+ * already saved on this device, and the password always remains the fallback.
  */
 @Injectable({ providedIn: 'root' })
 export class FaceService {
@@ -77,16 +77,6 @@ export class FaceService {
     stream?.getTracks().forEach((t) => t.stop());
   }
 
-  /** Eye aspect ratio from the 68-point landmarks: drops sharply when the eyes close. */
-  eyeAspectRatio(api: FaceApi, landmarks: import('@vladmandic/face-api').FaceLandmarks68): number {
-    const ear = (eye: import('@vladmandic/face-api').Point[]): number => {
-      const d = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
-      return (d(eye[1], eye[5]) + d(eye[2], eye[4])) / (2 * d(eye[0], eye[3]));
-    };
-    void api;
-    return (ear(landmarks.getLeftEye()) + ear(landmarks.getRightEye())) / 2;
-  }
-
   distance(a: ArrayLike<number>, b: ArrayLike<number>): number {
     let sum = 0;
     for (let i = 0; i < a.length; i++) sum += (a[i] - b[i]) ** 2;
@@ -106,13 +96,5 @@ export class FaceService {
       if (!best || distance < best.distance) best = { userId: c.userId, distance };
     }
     return best && best.distance <= FACE_MATCH_DISTANCE ? best : null;
-  }
-
-  save(userId: string, descriptors: number[][]): void {
-    biometricStore.set(userId, { ...biometricStore.get(userId), face: { descriptors, createdAt: new Date().toISOString() } });
-  }
-
-  remove(userId: string): void {
-    biometricStore.set(userId, { ...biometricStore.get(userId), face: undefined });
   }
 }
