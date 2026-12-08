@@ -1,0 +1,767 @@
+[
+  {
+    "id": "1",
+    "createdAt": "2026-11-01T09:00:00.000Z",
+    "updatedAt": "2026-11-01T09:00:00.000Z",
+    "ownerUserId": "5",
+    "ownerFirebaseUid": "fiuNvqQ7bMXux8WNftcXQnnbxeH3",
+    "name": "Royal Events Equipment",
+    "slug": "royal-events-equipment",
+    "legalName": "Royal Events Equipment Co. L.L.C",
+    "tagline": "Chairs, tables, stages and lighting for any event",
+    "description": "Jordan-based rental and sale of event furniture, stages, sound and lighting. Delivery and setup included in Amman, Zarqa and Balqa.",
+    "businessTypes": [
+      "equipment"
+    ],
+    "logo": "https://picsum.photos/seed/smartevent-logo-1/200/200",
+    "cover": "https://picsum.photos/seed/smartevent-cover-1/1200/400",
+    "gallery": [
+      "https://picsum.photos/seed/smartevent-gallery-1-1/800/600",
+      "https://picsum.photos/seed/smartevent-gallery-1-2/800/600",
+      "https://picsum.photos/seed/smartevent-gallery-1-3/800/600"
+    ],
+    "portfolio": [
+      {
+        "id": "pf-1",
+        "title": "Garden wedding setup",
+        "description": "Garden wedding setup: full setup, delivery and teardown handled by our team.",
+        "image": "https://picsum.photos/seed/smartevent-portfolio-1-0/600/400",
+        "eventType": "wedding",
+        "year": 2025
+      },
+      {
+        "id": "pf-2",
+        "title": "Tech conference staging",
+        "description": "Tech conference staging: full setup, delivery and teardown handled by our team.",
+        "image": "https://picsum.photos/seed/smartevent-portfolio-1-1/600/400",
+        "eventType": "conference",
+        "year": 2026
+      }
+    ],
+    "contact": {
+      "email": "company1@smartevent.test",
+      "phone": "+962792000001",
+      "whatsapp": "+962792000001",
+      "website": "https://royal-events.example.com"
+    },
+    "social": {
+      "instagram": "royal.events.jo",
+      "facebook": "royaleventsjo",
+      "tiktok": ""
+    },
+    "address": {
+      "line1": "Sahab Industrial Area, Block 4",
+      "city": "Sahab",
+      "governorate": "Amman",
+      "country": "Jordan",
+      "lat": 31.8716,
+      "lng": 36.0033
+    },
+    "serviceAreas": [
+      "Amman",
+      "Zarqa",
+      "Balqa"
+    ],
+    "workingHours": [
+      {
+        "day": "sun",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "mon",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "tue",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "wed",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "thu",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "fri",
+        "open": "",
+        "close": "",
+        "closed": true
+      },
+      {
+        "day": "sat",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      }
+    ],
+    "foundedYear": 2016,
+    "commercialRegistrationNo": "CR-2018-10452",
+    "taxNumber": "TX-204118",
+    "offersDelivery": true,
+    "languages": [
+      "en",
+      "ar"
+    ],
+    "status": "approved",
+    "statusReason": "",
+    "statusHistory": [
+      {
+        "status": "pending",
+        "reason": "",
+        "byUserId": null,
+        "at": "2026-11-01T09:00:00.000Z"
+      },
+      {
+        "status": "approved",
+        "reason": "",
+        "byUserId": "1",
+        "at": "2026-11-02T09:00:00.000Z"
+      }
+    ],
+    "reviewedBy": "1",
+    "reviewedAt": "2026-11-02T09:00:00.000Z",
+    "featured": true,
+    "rating": 4.6,
+    "reviewCount": 18
+  },
+  {
+    "id": "2",
+    "createdAt": "2026-11-01T09:00:00.000Z",
+    "updatedAt": "2026-11-01T09:00:00.000Z",
+    "ownerUserId": "6",
+    "ownerFirebaseUid": "dw6qpqA6jIeL9YdxxsAJcW08aof2",
+    "name": "Golden Hall Venues & Catering",
+    "slug": "golden-hall-venues-catering",
+    "legalName": "Golden Hall Venues & Catering Co. L.L.C",
+    "tagline": "Elegant halls with in-house catering",
+    "description": "Three halls from 100 to 600 guests with a full in-house kitchen: Arabic, international and buffet menus.",
+    "businessTypes": [
+      "venue",
+      "catering"
+    ],
+    "logo": "https://picsum.photos/seed/smartevent-logo-2/200/200",
+    "cover": "https://picsum.photos/seed/smartevent-cover-2/1200/400",
+    "gallery": [
+      "https://picsum.photos/seed/smartevent-gallery-2-1/800/600",
+      "https://picsum.photos/seed/smartevent-gallery-2-2/800/600",
+      "https://picsum.photos/seed/smartevent-gallery-2-3/800/600"
+    ],
+    "portfolio": [
+      {
+        "id": "pf-1",
+        "title": "Wedding for 450 guests",
+        "description": "Wedding for 450 guests: full setup, delivery and teardown handled by our team.",
+        "image": "https://picsum.photos/seed/smartevent-portfolio-2-0/600/400",
+        "eventType": "wedding",
+        "year": 2025
+      },
+      {
+        "id": "pf-2",
+        "title": "Corporate gala dinner",
+        "description": "Corporate gala dinner: full setup, delivery and teardown handled by our team.",
+        "image": "https://picsum.photos/seed/smartevent-portfolio-2-1/600/400",
+        "eventType": "corporate",
+        "year": 2026
+      }
+    ],
+    "contact": {
+      "email": "company2@smartevent.test",
+      "phone": "+962792000002",
+      "whatsapp": "+962792000002",
+      "website": ""
+    },
+    "social": {
+      "instagram": "goldenhall.jo",
+      "facebook": "goldenhalljo",
+      "tiktok": "goldenhalljo"
+    },
+    "address": {
+      "line1": "Mecca Street, near Sports City",
+      "city": "Amman",
+      "governorate": "Amman",
+      "country": "Jordan",
+      "lat": 31.9929,
+      "lng": 35.8821
+    },
+    "serviceAreas": [
+      "Amman"
+    ],
+    "workingHours": [
+      {
+        "day": "sun",
+        "open": "10:00",
+        "close": "23:00",
+        "closed": false
+      },
+      {
+        "day": "mon",
+        "open": "10:00",
+        "close": "23:00",
+        "closed": false
+      },
+      {
+        "day": "tue",
+        "open": "10:00",
+        "close": "23:00",
+        "closed": false
+      },
+      {
+        "day": "wed",
+        "open": "10:00",
+        "close": "23:00",
+        "closed": false
+      },
+      {
+        "day": "thu",
+        "open": "10:00",
+        "close": "23:00",
+        "closed": false
+      },
+      {
+        "day": "fri",
+        "open": "10:00",
+        "close": "23:00",
+        "closed": false
+      },
+      {
+        "day": "sat",
+        "open": "10:00",
+        "close": "23:00",
+        "closed": false
+      }
+    ],
+    "foundedYear": 2012,
+    "commercialRegistrationNo": "CR-2015-08871",
+    "taxNumber": "TX-118302",
+    "offersDelivery": false,
+    "languages": [
+      "en",
+      "ar"
+    ],
+    "status": "approved",
+    "statusReason": "",
+    "statusHistory": [
+      {
+        "status": "pending",
+        "reason": "",
+        "byUserId": null,
+        "at": "2026-11-01T09:00:00.000Z"
+      },
+      {
+        "status": "approved",
+        "reason": "",
+        "byUserId": "1",
+        "at": "2026-11-02T09:00:00.000Z"
+      }
+    ],
+    "reviewedBy": "1",
+    "reviewedAt": "2026-11-02T09:00:00.000Z",
+    "featured": true,
+    "rating": 4.8,
+    "reviewCount": 31
+  },
+  {
+    "id": "3",
+    "createdAt": "2026-11-25T12:00:00.000Z",
+    "updatedAt": "2026-11-25T12:00:00.000Z",
+    "ownerUserId": "7",
+    "ownerFirebaseUid": "O8k0VMJXNJRBuP9m54AOvQGwKzI2",
+    "name": "Prime Sound & Light",
+    "slug": "prime-sound-light",
+    "legalName": "Prime Sound & Light Co. L.L.C",
+    "tagline": "Sound, lighting and technicians",
+    "description": "New company waiting for admin approval.",
+    "businessTypes": [
+      "equipment",
+      "services"
+    ],
+    "logo": "https://picsum.photos/seed/smartevent-logo-3/200/200",
+    "cover": "https://picsum.photos/seed/smartevent-cover-3/1200/400",
+    "gallery": [],
+    "portfolio": [],
+    "contact": {
+      "email": "company3@smartevent.test",
+      "phone": "+962792000003",
+      "whatsapp": "",
+      "website": ""
+    },
+    "social": {
+      "instagram": "",
+      "facebook": "",
+      "tiktok": ""
+    },
+    "address": {
+      "line1": "Wadi Saqra Street",
+      "city": "Amman",
+      "governorate": "Amman",
+      "country": "Jordan",
+      "lat": null,
+      "lng": null
+    },
+    "serviceAreas": [
+      "Amman",
+      "Zarqa",
+      "Balqa"
+    ],
+    "workingHours": [
+      {
+        "day": "sun",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "mon",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "tue",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "wed",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "thu",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "fri",
+        "open": "",
+        "close": "",
+        "closed": true
+      },
+      {
+        "day": "sat",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      }
+    ],
+    "foundedYear": 2024,
+    "commercialRegistrationNo": "CR-2024-30011",
+    "taxNumber": "",
+    "offersDelivery": true,
+    "languages": [
+      "en",
+      "ar"
+    ],
+    "status": "pending",
+    "statusReason": "",
+    "statusHistory": [
+      {
+        "status": "pending",
+        "reason": "",
+        "byUserId": null,
+        "at": "2026-11-25T12:00:00.000Z"
+      }
+    ],
+    "reviewedBy": null,
+    "reviewedAt": null,
+    "featured": false,
+    "rating": 0,
+    "reviewCount": 0
+  },
+  {
+    "id": "4",
+    "createdAt": "2026-11-01T09:00:00.000Z",
+    "updatedAt": "2026-11-01T09:00:00.000Z",
+    "ownerUserId": "8",
+    "ownerFirebaseUid": "7thVbocqnsc4JjViFrtkH2nj6VJ2",
+    "name": "Bloom Wedding Planners",
+    "slug": "bloom-wedding-planners",
+    "legalName": "Bloom Wedding Planners Co. L.L.C",
+    "tagline": "Wedding planning, decoration and photography",
+    "description": "Full-service planners: decoration, flowers, photography, DJ and coordination on the day.",
+    "businessTypes": [
+      "services"
+    ],
+    "logo": "https://picsum.photos/seed/smartevent-logo-4/200/200",
+    "cover": "https://picsum.photos/seed/smartevent-cover-4/1200/400",
+    "gallery": [
+      "https://picsum.photos/seed/smartevent-gallery-4-1/800/600",
+      "https://picsum.photos/seed/smartevent-gallery-4-2/800/600",
+      "https://picsum.photos/seed/smartevent-gallery-4-3/800/600"
+    ],
+    "portfolio": [
+      {
+        "id": "pf-1",
+        "title": "Rose garden wedding",
+        "description": "Rose garden wedding: full setup, delivery and teardown handled by our team.",
+        "image": "https://picsum.photos/seed/smartevent-portfolio-4-0/600/400",
+        "eventType": "wedding",
+        "year": 2026
+      },
+      {
+        "id": "pf-2",
+        "title": "Engagement party",
+        "description": "Engagement party: full setup, delivery and teardown handled by our team.",
+        "image": "https://picsum.photos/seed/smartevent-portfolio-4-1/600/400",
+        "eventType": "engagement",
+        "year": 2025
+      }
+    ],
+    "contact": {
+      "email": "provider1@smartevent.test",
+      "phone": "+962793000001",
+      "whatsapp": "+962793000001",
+      "website": ""
+    },
+    "social": {
+      "instagram": "bloom.weddings.jo",
+      "facebook": "",
+      "tiktok": "bloomweddingsjo"
+    },
+    "address": {
+      "line1": "Jabal Amman, 3rd Circle",
+      "city": "Amman",
+      "governorate": "Amman",
+      "country": "Jordan",
+      "lat": 31.9543,
+      "lng": 35.9239
+    },
+    "serviceAreas": [
+      "Amman",
+      "Zarqa",
+      "Madaba",
+      "Aqaba"
+    ],
+    "workingHours": [
+      {
+        "day": "sun",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "mon",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "tue",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "wed",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "thu",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "fri",
+        "open": "",
+        "close": "",
+        "closed": true
+      },
+      {
+        "day": "sat",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      }
+    ],
+    "foundedYear": 2019,
+    "commercialRegistrationNo": "CR-2019-22140",
+    "taxNumber": "TX-309872",
+    "offersDelivery": false,
+    "languages": [
+      "en",
+      "ar"
+    ],
+    "status": "approved",
+    "statusReason": "",
+    "statusHistory": [
+      {
+        "status": "pending",
+        "reason": "",
+        "byUserId": null,
+        "at": "2026-11-01T09:00:00.000Z"
+      },
+      {
+        "status": "approved",
+        "reason": "",
+        "byUserId": "1",
+        "at": "2026-11-02T09:00:00.000Z"
+      }
+    ],
+    "reviewedBy": "1",
+    "reviewedAt": "2026-11-02T09:00:00.000Z",
+    "featured": true,
+    "rating": 4.9,
+    "reviewCount": 22
+  },
+  {
+    "id": "5",
+    "createdAt": "2026-11-01T09:00:00.000Z",
+    "updatedAt": "2026-11-01T09:00:00.000Z",
+    "ownerUserId": "9",
+    "ownerFirebaseUid": "LdSFGxAj9SS30zcivw4GKyIR0Ur1",
+    "name": "Taste of Jordan Catering",
+    "slug": "taste-of-jordan-catering",
+    "legalName": "Taste of Jordan Catering Co. L.L.C",
+    "tagline": "Traditional and international buffets",
+    "description": "Catering for 20 to 1000 guests with live stations, mansaf and sweets. Currently suspended by the admin.",
+    "businessTypes": [
+      "catering",
+      "services"
+    ],
+    "logo": "https://picsum.photos/seed/smartevent-logo-5/200/200",
+    "cover": "https://picsum.photos/seed/smartevent-cover-5/1200/400",
+    "gallery": [
+      "https://picsum.photos/seed/smartevent-gallery-5-1/800/600",
+      "https://picsum.photos/seed/smartevent-gallery-5-2/800/600",
+      "https://picsum.photos/seed/smartevent-gallery-5-3/800/600"
+    ],
+    "portfolio": [],
+    "contact": {
+      "email": "provider2@smartevent.test",
+      "phone": "+962793000002",
+      "whatsapp": "+962793000002",
+      "website": ""
+    },
+    "social": {
+      "instagram": "",
+      "facebook": "",
+      "tiktok": ""
+    },
+    "address": {
+      "line1": "Marj Al Hamam",
+      "city": "Amman",
+      "governorate": "Amman",
+      "country": "Jordan",
+      "lat": 31.8997,
+      "lng": 35.8452
+    },
+    "serviceAreas": [
+      "Amman",
+      "Zarqa",
+      "Balqa"
+    ],
+    "workingHours": [
+      {
+        "day": "sun",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "mon",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "tue",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "wed",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "thu",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "fri",
+        "open": "",
+        "close": "",
+        "closed": true
+      },
+      {
+        "day": "sat",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      }
+    ],
+    "foundedYear": 2017,
+    "commercialRegistrationNo": "CR-2017-14090",
+    "taxNumber": "TX-221900",
+    "offersDelivery": true,
+    "languages": [
+      "en",
+      "ar"
+    ],
+    "status": "suspended",
+    "statusReason": "Multiple customer complaints about late delivery. Under review.",
+    "statusHistory": [
+      {
+        "status": "pending",
+        "reason": "",
+        "byUserId": null,
+        "at": "2026-11-01T09:00:00.000Z"
+      },
+      {
+        "status": "approved",
+        "reason": "",
+        "byUserId": "1",
+        "at": "2026-11-02T09:00:00.000Z"
+      },
+      {
+        "status": "suspended",
+        "reason": "Multiple customer complaints about late delivery. Under review.",
+        "byUserId": "1",
+        "at": "2026-11-22T08:00:00.000Z"
+      }
+    ],
+    "reviewedBy": "1",
+    "reviewedAt": "2026-11-22T08:00:00.000Z",
+    "featured": false,
+    "rating": 3.4,
+    "reviewCount": 9
+  },
+  {
+    "id": "6",
+    "createdAt": "2026-11-24T10:00:00.000Z",
+    "updatedAt": "2026-11-01T09:00:00.000Z",
+    "ownerUserId": "10",
+    "ownerFirebaseUid": "w6NDVhHC32PmHl5S4608Q9YXCT83",
+    "name": "Pixel Moments Photography",
+    "slug": "pixel-moments-photography",
+    "legalName": "Pixel Moments Photography Co. L.L.C",
+    "tagline": "Event photography and video",
+    "description": "Photography and videography for events.",
+    "businessTypes": [
+      "services"
+    ],
+    "logo": "https://picsum.photos/seed/smartevent-logo-6/200/200",
+    "cover": "https://picsum.photos/seed/smartevent-cover-6/1200/400",
+    "gallery": [],
+    "portfolio": [],
+    "contact": {
+      "email": "provider3@smartevent.test",
+      "phone": "+962793000003",
+      "whatsapp": "",
+      "website": ""
+    },
+    "social": {
+      "instagram": "",
+      "facebook": "",
+      "tiktok": ""
+    },
+    "address": {
+      "line1": "Irbid, University Street",
+      "city": "Irbid",
+      "governorate": "Irbid",
+      "country": "Jordan",
+      "lat": null,
+      "lng": null
+    },
+    "serviceAreas": [
+      "Irbid",
+      "Jerash",
+      "Ajloun"
+    ],
+    "workingHours": [
+      {
+        "day": "sun",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "mon",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "tue",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "wed",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "thu",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      },
+      {
+        "day": "fri",
+        "open": "",
+        "close": "",
+        "closed": true
+      },
+      {
+        "day": "sat",
+        "open": "09:00",
+        "close": "18:00",
+        "closed": false
+      }
+    ],
+    "foundedYear": 2025,
+    "commercialRegistrationNo": "",
+    "taxNumber": "",
+    "offersDelivery": false,
+    "languages": [
+      "en",
+      "ar"
+    ],
+    "status": "rejected",
+    "statusReason": "Commercial registration number could not be verified. Please resubmit with a valid number.",
+    "statusHistory": [
+      {
+        "status": "pending",
+        "reason": "",
+        "byUserId": null,
+        "at": "2026-11-24T10:00:00.000Z"
+      },
+      {
+        "status": "rejected",
+        "reason": "Commercial registration number could not be verified. Please resubmit with a valid number.",
+        "byUserId": "1",
+        "at": "2026-11-26T11:00:00.000Z"
+      }
+    ],
+    "reviewedBy": "1",
+    "reviewedAt": "2026-11-26T11:00:00.000Z",
+    "featured": false,
+    "rating": 0,
+    "reviewCount": 0
+  }
+]

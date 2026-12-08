@@ -1,0 +1,26 @@
+<section class="card">
+  <h1>Waiting for approval</h1>
+  <ng-container *ngIf="user() as u">
+    <p>Hello {{ u.name }}, your account <strong>{{ u.email }}</strong> is not active yet.</p>
+  </ng-container>
+
+  <p *ngIf="loading()">Checking your status...</p>
+
+  <ng-container *ngIf="!loading() && company() as c">
+    <p class="status" [attr.data-status]="c.status">
+      <strong>{{ c.name }}</strong>: {{ c.status }}
+    </p>
+    <ng-container [ngSwitch]="c.status">
+      <p *ngSwitchCase="'pending'">The administrator is reviewing your company. You will be able to use your dashboard once it is approved.</p>
+      <p *ngSwitchCase="'rejected'">Your company was not approved.<ng-container *ngIf="c.statusReason"> Reason: {{ c.statusReason }}</ng-container></p>
+      <p *ngSwitchCase="'suspended'">Your company is suspended.<ng-container *ngIf="c.statusReason"> Reason: {{ c.statusReason }}</ng-container></p>
+    </ng-container>
+  </ng-container>
+
+  <p *ngIf="error()" role="alert">{{ error() }}</p>
+
+  <div class="actions">
+    <button type="button" (click)="check()" [disabled]="loading()">Check again</button>
+    <button type="button" class="secondary" (click)="logout()">Logout</button>
+  </div>
+</section>

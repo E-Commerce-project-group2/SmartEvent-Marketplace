@@ -20,5 +20,7 @@ export const roleGuard =
     const auth = inject(AuthService);
     const router = inject(Router);
     await auth.whenReady();
-    return auth.hasRole(roles) ? true : router.createUrlTree(['/']);
+    if (auth.hasRole(roles)) return true;
+    // a company or provider that is not approved yet sees its status page instead of a dead end
+    return router.createUrlTree([auth.isAwaitingApproval() ? '/auth/pending' : '/']);
   };
