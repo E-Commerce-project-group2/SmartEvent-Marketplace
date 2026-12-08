@@ -12,8 +12,8 @@ An online marketplace for the events sector. Companies that own equipment (table
 | Frontend | Angular |
 | Data storage and CRUD | MockAPI, exactly 14 resources, two per member, including separate `comments` and `reviews` and an independent `contactMessages`. There is no standalone `payments` resource. Quotations and RFQ are postponed to the future phase |
 | Authentication | Firebase Authentication, **only** for login and registration |
-| Account roles | Three: **Customer**, **Company**, **Admin**. Guest is an unauthenticated visitor, not an account role |
-| Companies | Equipment owners and service providers use the same Company account, with selectable business activities |
+| Account roles | Four, as in the brief: **Customer**, **Company** (equipment owner), **Service provider**, **Admin**. Guest is an unauthenticated visitor, not an account role |
+| Companies and service providers | They register separately, both need admin approval, and both have a business profile in `companies` |
 | Scope | The 59 pages in the project brief, section 7, plus a few suggested support pages ([page coverage](docs/ARCHITECTURE.md#page-coverage)). Exactly 14 MockAPI resources |
 | Payments | Mock payment only. No real gateway |
 | AI features | **Postponed.** See "Future phase: AI integration". Not assigned |

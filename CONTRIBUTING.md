@@ -74,7 +74,7 @@ Tick each item only after it has been verified on the `dev` branch with the samp
 - [ ] All 59 pages in [page coverage](docs/ARCHITECTURE.md#page-coverage) open, for the roles allowed to see them, and show a clear message for everyone else.
 - [ ] Access Denied, Not Found and Waiting for Approval screens work.
 - [ ] A customer can register, sign in, browse, compare, search, add to cart and wishlist, check out, pay (mock), and see orders, rentals and bookings.
-- [ ] A company can register, wait, get approved, add products and services, handle rental, order and booking requests, and read its reports.
+- [ ] A company or service provider can register, wait, get approved, add its products or services, handle rental, order and booking requests, and read its reports.
 - [ ] The admin can approve and suspend companies, manage users, categories, products, services, orders, rentals and bookings, and read reports.
 - [ ] Two customers cannot rent the same stock on overlapping dates. Booking conflicts for venues and services are blocked.
 - [ ] Rental cost matches the brief example (10 x 2 JOD x 3 days = 60 JOD) and every total in orders, rentals and bookings adds up.
@@ -87,7 +87,7 @@ Tick each item only after it has been verified on the `dev` branch with the samp
 - [ ] No hard-coded API URLs, no secrets, no card numbers stored.
 - [ ] All 14 MockAPI resources have sample data and match their documented structure.
 - [ ] No member's files were changed by someone else without the owner's approval.
-- [ ] Only three account roles exist (Customer, Company, Admin). Guest is handled as "not logged in". Companies choose business activities and see matching dashboard pages.
+- [ ] Only the four account roles of the brief exist (Customer, Company, Service provider, Admin). Guest is handled as "not logged in". Companies and service providers wait for approval and then see the dashboard pages of their role.
 - [ ] No raw fingerprint, facial image, biometric template or sensitive enrolment data is stored in MockAPI.
 - [ ] The [limitations section](docs/BUSINESS-RULES.md#known-limitations-of-mockapi-educational-validation-only) documents the limits of client-side inventory, availability, booking and authorization checks, and the README links to it.
 - [ ] All member-specific pages and components sit inside the agreed member folders (layout: open decision 27); shared services, interfaces, components and configuration are only in the central folders and are not duplicated.

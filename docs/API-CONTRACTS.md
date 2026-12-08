@@ -22,8 +22,8 @@ Exactly 14 resources, two per member. An owner creates their resources and sampl
 
 | Resource | Owner | Holds | Phase 1 task |
 |---|---|---|---|
-| `users` | Tareq | Profile, role (`customer`, `company`, `admin`), status, `firebaseUid`, addresses, preferences. No biometric data | `AUTH-02` |
-| `companies` | Tareq | Business profile, selectable business activities, approval status, gallery, portfolio, rating copy | `COMP-01` |
+| `users` | Tareq | Profile, role (`customer`, `company`, `service_provider`, `admin`), status, `firebaseUid`, addresses, preferences. No biometric data | `AUTH-02` |
+| `companies` | Tareq | Business profile of a company or service provider, business types, approval status, gallery, portfolio, rating copy | `COMP-01` |
 | `products` | Abdallah | Offer type, prices, rental terms, stock for sale and for rent, images, specifications | `PROD-01` |
 | `categories` | Abdallah | Product and service categories | `CAT-01` |
 | `orders` | Yaqeen | Purchases per company, item snapshots, status history, embedded mock payment | `ORD-01` |
@@ -54,7 +54,7 @@ MockAPI has no joins. A record points to another by storing its `id` (always tex
 
 | Resource | Stores the id of |
 |---|---|
-| `users` | `companyId` → companies (company owners only) |
+| `users` | `companyId` → companies (company and service provider accounts only) |
 | `companies` | `ownerUserId` → users |
 | `products` | `companyId` → companies; `categoryId` → categories |
 | `services` | `companyId` → companies; `categoryId` → categories |
@@ -93,7 +93,7 @@ Each service is published **first**, even as a stub, in a small pull request. Ev
 |---|---|---|---|
 | `ApiService`, `api.config.ts` | Starter owner | `SET-03`, `SET-04` | Every request to MockAPI |
 | Shared interfaces, validators, components | Starter owner | `SET-05`, `SET-08`, `SET-09` | Types, form validation, UI parts |
-| `AuthService`, guards, `UserService` (including status updates) | Tareq | `AUTH-01`, `AUTH-02`, `AUTH-06` | Current user and role (customer, company, admin), route protection, Sara's Manage Users page |
+| `AuthService`, guards, `UserService` (including status updates) | Tareq | `AUTH-01`, `AUTH-02`, `AUTH-06` | Current user and role (customer, company, service provider, admin), route protection, Sara's Manage Users page |
 | `CompanyService` (including approve, reject, suspend and the approved-company helper) | Tareq | `COMP-01`, `COMP-02` | Company data, hiding non-approved companies, Sara's Manage Companies page |
 | `ProductService`, `CategoryService` (including create, update, deactivate), `StockService` | Abdallah | `PROD-01`, `CAT-01`, `INV-02` | Catalog data, stock changes, Sara's Manage Categories page |
 | `SearchService` | Abdallah (companies by Tareq, services by Dana) | `PROD-02`, `SRCH-03`, `SRCH-02` | Advanced search and item pickers |

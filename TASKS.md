@@ -10,7 +10,7 @@
 
 **Approved decisions** (the whole team agreed; do not change them without approval):
 - Exactly 14 MockAPI resources, two per member: `users`, `companies` (Tareq), `products`, `categories` (Abdallah), `orders`, `rentals` (Yaqeen), `services`, `bookings` (Dana), `events`, `comments` (Marwa), `carts`, `reviews` (Nada), `notifications`, `contactMessages` (Sara). `comments` and `reviews` are separate. There is no standalone `payments` resource.
-- Three account roles: Customer, Company, Admin. A guest is a visitor, not a role. One Company account covers equipment owners and service providers, who choose their business activities.
+- Four account roles, as in the brief: `customer`, `company` (equipment owner), `service_provider` and `admin`. A guest is a visitor, not a role. Companies and service providers need admin approval before their account is active.
 - MockAPI stores the data. Firebase Authentication is used only for login and registration. Payment is a mock.
 - AI features and the final visual identity are postponed. Quotations and request for quotation (RFQ) are postponed too, until the instructor confirms.
 - Face ID and Fingerprint ID stay with Tareq, if feasible. Biometric data is never stored in MockAPI.
@@ -60,18 +60,18 @@
 
 **Goal:** Sign-in, accounts, companies, roles and the data layer for all 14 MockAPI resources. Every owner creates their own two resources with sample data and publishes their service and interfaces, so other phases can work in parallel.
 
-**Phase is done when:** a customer and a company can register and sign in; a company waits for approval and the admin can approve it; guards block the wrong roles; all 14 resources exist with their interfaces, services and sample data; `NotificationService` is merged; both dashboard layouts exist; the Face ID and Fingerprint ID feasibility decision is written and approved (and implemented or replaced by a recorded fallback).
+**Phase is done when:** a customer, a company and a service provider can register and sign in; companies and service providers wait for approval and the admin can approve them; guards block the wrong roles; all 14 resources exist with their interfaces, services and sample data; `NotificationService` is merged; both dashboard layouts exist; the Face ID and Fingerprint ID feasibility decision is written and approved (and implemented or replaced by a recorded fallback).
 
 | ID | Who | Task | Size |
 |---|---|---|---|
 | `AUTH-01` | Tareq | Firebase Authentication integration: `AuthService` (register, sign in, sign out, password reset email, auth state). Firebase is used for login and registration only. Needs `SET-03` | L |
-| `AUTH-02` | Tareq | `users` interface, `UserService` (including a status-update method used by Manage Users), MockAPI resource and sample data (customers, company owners, one admin). Roles are `customer`, `company`, `admin`; fix the `status` values for everyone. Needs `SET-05` | M |
+| `AUTH-02` | Tareq | `users` interface, `UserService` (including a status-update method used by Manage Users), MockAPI resource and sample data (customers, company owners, service providers, one admin). Roles are `customer`, `company`, `service_provider`, `admin`; fix the `status` values for everyone. Needs `SET-05` | M |
 | `AUTH-03` | Tareq | Session linking: load the `users` profile by `firebaseUid` after sign-in, recover a missing profile, block suspended accounts, expose current user and role. Needs `AUTH-01`, `AUTH-02` | M |
-| `AUTH-04` | Tareq | Login page with validation, clear error messages and redirect by role (customer, company, admin). Biometric buttons stay hidden until `BIO-02` or `BIO-03` is merged. Needs `AUTH-03` (page 36) | M |
-| `AUTH-05` | Tareq | Register page: customer form and company form with validation. A company selects its business activities (equipment, venue, catering, services). Creates `users` and, for companies, a pending `companies` record, then notifies the admins. Needs `AUTH-03`, `COMP-01`, `NTF-02` (page 37) | L |
-| `AUTH-06` | Tareq | Guards for the three account roles (Customer, Company, Admin) and an approved-company guard, wired to `data.roles`; guests are unauthenticated visitors, not a role. Access Denied (403) and Waiting for Approval screens. Client-side only, see section 4. Needs `AUTH-03` (suggested pages 60, 65) | M |
+| `AUTH-04` | Tareq | Login page with validation, clear error messages and redirect by role (customer, company, service provider, admin). Biometric buttons stay hidden until `BIO-02` or `BIO-03` is merged. Needs `AUTH-03` (page 36) | M |
+| `AUTH-05` | Tareq | Register page: the user picks an account type (customer, company or service provider) and fills the matching form with validation. A company or service provider describes its business and selects its business types (equipment, venue, catering, services). Creates `users` and, for companies and service providers, a pending `companies` record, then notifies the admins. Needs `AUTH-03`, `COMP-01`, `NTF-02` (page 37) | L |
+| `AUTH-06` | Tareq | Guards for the four account roles (Customer, Company, Service provider, Admin) and an approved-company guard, wired to `data.roles`; guests are unauthenticated visitors, not a role. Access Denied (403) and Waiting for Approval screens. Client-side only, see section 4. Needs `AUTH-03` (suggested pages 60, 65) | M |
 | `AUTH-07` | Tareq | Reset Password page using the Firebase reset email (suggested page 61) | S |
-| `COMP-01` | Tareq | `companies` interface, `CompanyService`, resource and sample data: approved, pending and rejected companies, selectable business activities (one Company account for equipment owners and service providers), gallery and portfolio arrays | M |
+| `COMP-01` | Tareq | `companies` interface, `CompanyService`, resource and sample data: approved, pending and rejected companies, selectable business types (equipment, venue, catering, services), owned by a company or service provider account, gallery and portfolio arrays | M |
 | `COMP-02` | Tareq | Company approval API in `CompanyService`: statuses pending, approved, rejected, suspended, reason text, approve, reject and suspend methods, helper that hides non-approved companies from public lists. The admin page by Sara calls these methods. Needs `COMP-01` | M |
 | `COMP-03` | Sara | Manage Companies and the company approval UI: review queue, details, approve, reject or suspend with a reason. Consumes `CompanyService`, builds no service of its own. Needs `COMP-02`, `AUTH-06`, `ADM-01` (page 53) | L |
 | `ACC-01` | Sara | Manage Users: list, search, filter by role, suspend and reactivate accounts. Consumes `UserService`. Needs `AUTH-02`, `AUTH-06`, `ADM-01` (page 52) | M |
@@ -96,7 +96,7 @@
 | `NTF-01` | Sara | `notifications` interface, resource and sample data | M |
 | `NTF-02` | Sara | `NotificationService` stub, published first: `notifyUser`, `notifyRole`, `markRead`, `unreadCount`. Others only call it. Needs `NTF-01` | M |
 | `CNT-01` | Sara | `contactMessages` interface, `ContactService`, resource and sample data | S |
-| `DASH-01` | Sara | Company dashboard layout: sidebar entries shown by the selected business activities of the company, router outlet, entries for pages 41 to 50. Needs `AUTH-06`, `COMP-01` | M |
+| `DASH-01` | Sara | Company and service provider dashboard layout: sidebar entries for pages 41 to 50 shown by role (company: equipment pages; service provider: services, bookings and calendar pages), router outlet. Needs `AUTH-06`, `COMP-01` | M |
 | `ADM-01` | Sara | Admin dashboard layout: sidebar, router outlet, entries for pages 51 to 59, admin guard. Needs `AUTH-06` | M |
 
 
@@ -149,7 +149,7 @@
 
 | ID | Who | Task | Size |
 |---|---|---|---|
-| `AUTH-08` | Tareq | Role-aware navigation: header menu and account dropdown for a logged-out visitor and for the Customer, Company and Admin roles. Needs `AUTH-06`, `SET-07` | M |
+| `AUTH-08` | Tareq | Role-aware navigation: header menu and account dropdown for a logged-out visitor and for the Customer, Company, Service provider and Admin roles. Needs `AUTH-06`, `SET-07` | M |
 | `ACC-04` | Tareq | Account settings: change password and email through Firebase from My Profile. Needs `ACC-02` | S |
 | `COMP-07` | Tareq | Enforce company status everywhere: suspended companies are hidden from listings and cannot receive new requests; owners of other resources call the helper from `COMP-02` | M |
 | `INV-01` | Abdallah | Inventory Management: available, sold and rented quantities, approved orders never exceed stock. Needs `ORD-01`, `RENT-01`, `INV-02` (page 44) | L |
@@ -221,7 +221,7 @@
 
 **Goal:** Dashboards and reports for companies and admins, review, rating and comment features, notifications and reminders, the contact page and FAQ.
 
-**Phase is done when:** company and admin dashboards show correct figures from sample data; reviews, ratings, comments, replies and reactions work and update averages; notifications arrive for the agreed events; the contact page and admin inbox work.
+**Phase is done when:** company, service provider and admin dashboards show correct figures from sample data; reviews, ratings, comments, replies and reactions work and update averages; notifications arrive for the agreed events; the contact page and admin inbox work.
 
 | ID | Who | Task | Size |
 |---|---|---|---|
@@ -263,7 +263,7 @@
 
 | ID | Who | Task | Size |
 |---|---|---|---|
-| `INT-01` | Tareq | Permission test: every route as a logged-out visitor and as Customer, Company and Admin, across account statuses, including Access Denied and Waiting for Approval. Record in [limitations section](docs/BUSINESS-RULES.md#known-limitations-of-mockapi-educational-validation-only) that guards are client-side only | L |
+| `INT-01` | Tareq | Permission test: every route as a logged-out visitor and as Customer, Company, Service provider and Admin, across account statuses, including Access Denied and Waiting for Approval. Record in [limitations section](docs/BUSINESS-RULES.md#known-limitations-of-mockapi-educational-validation-only) that guards are client-side only | L |
 | `INT-02` | Tareq | Authentication edge cases: orphan Firebase account, suspended user, session expiry, biometric fallback | M |
 | `INT-03` | Abdallah | Catalog end to end with sample data: listing, details, compare, search, pagination, hidden non-approved companies | M |
 | `INT-04` | Yaqeen | Business-logic tests: rental cost, availability, checkout failure and retry, deposit, refund, status lifecycles | L |

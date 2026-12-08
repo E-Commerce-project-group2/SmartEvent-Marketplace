@@ -43,7 +43,7 @@ Notes:
 
 ## Page coverage
 
-All 59 pages of the brief, plus suggested support pages (60 and above). "Phase" is where the page is built. "Access" says who may open the page: it is a **proposal** for the route guards (`AUTH-06`, `INT-01`). It follows the brief (company dashboard for companies, admin pages for admins) and the usual rules for the rest. Guards only hide pages; they are not real security (see the [limitations](BUSINESS-RULES.md#known-limitations-of-mockapi-educational-validation-only)). A company sees the dashboard pages that match its business activities.
+All 59 pages of the brief, plus suggested support pages (60 and above). "Phase" is where the page is built. "Access" says who may open the page: it is a **proposal** for the route guards (`AUTH-06`, `INT-01`). It follows the brief (company dashboard for companies, admin pages for admins) and the usual rules for the rest. Guards only hide pages; they are not real security (see the [limitations](BUSINESS-RULES.md#known-limitations-of-mockapi-educational-validation-only)). A company and a service provider each see the dashboard pages of their role.
 
 | Page | Name | Who | Task | Phase | Access (proposed) |
 |---|---|---|---|---|---|
@@ -87,16 +87,16 @@ All 59 pages of the brief, plus suggested support pages (60 and above). "Phase" 
 | 38 | My Profile | Tareq | `ACC-02` | 2 | Signed in |
 | 39 | My Addresses | Tareq | `ACC-03` | 2 | Customer |
 | 40 | My Reviews | Nada | `REV-06` | 5 | Customer |
-| 41 | Dashboard Home | Sara | `DASH-02` | 5 | Company |
-| 42 | Manage Products | Abdallah | `PROD-06` | 2 | Company (equipment) |
-| 43 | Manage Rentals | Yaqeen | `RENT-10` | 3 | Company (equipment) |
-| 44 | Inventory Management | Abdallah | `INV-01` | 3 | Company (equipment) |
-| 45 | Manage Services | Dana | `SERV-04` | 2 | Company (services) |
-| 46 | Manage Bookings | Dana | `BOOK-05` | 3 | Company (services) |
-| 47 | Availability Calendar | Dana | `CAL-01` | 3 | Company |
-| 48 | Manage Orders | Yaqeen | `ORD-07` | 3 | Company (equipment) |
-| 49 | Financial Reports | Yaqeen | `DASH-03` | 5 | Company |
-| 50 | Company Profile Management | Tareq | `COMP-06` | 2 | Company |
+| 41 | Dashboard Home | Sara | `DASH-02` | 5 | Company or service provider |
+| 42 | Manage Products | Abdallah | `PROD-06` | 2 | Company |
+| 43 | Manage Rentals | Yaqeen | `RENT-10` | 3 | Company |
+| 44 | Inventory Management | Abdallah | `INV-01` | 3 | Company |
+| 45 | Manage Services | Dana | `SERV-04` | 2 | Service provider |
+| 46 | Manage Bookings | Dana | `BOOK-05` | 3 | Service provider |
+| 47 | Availability Calendar | Dana | `CAL-01` | 3 | Company or service provider |
+| 48 | Manage Orders | Yaqeen | `ORD-07` | 3 | Company |
+| 49 | Financial Reports | Yaqeen | `DASH-03` | 5 | Company or service provider |
+| 50 | Company Profile Management | Tareq | `COMP-06` | 2 | Company or service provider |
 | 51 | Admin Dashboard Home | Sara | `ADM-04` | 5 | Admin |
 | 52 | Manage Users | Sara | `ACC-01` | 1 | Admin |
 | 53 | Manage Companies | Sara | `COMP-03` | 1 | Admin |
@@ -106,7 +106,7 @@ All 59 pages of the brief, plus suggested support pages (60 and above). "Phase" 
 | 57 | Manage Orders & Rentals | Sara | `ADM-05` | 5 | Admin |
 | 58 | Manage Bookings (Admin) | Sara | `ADM-06` | 5 | Admin |
 | 59 | Reports & Analytics | Sara | `ADM-07` | 5 | Admin |
-| 60 | Waiting for Approval (suggested) | Tareq | `AUTH-06` | 1 | Company |
+| 60 | Waiting for Approval (suggested) | Tareq | `AUTH-06` | 1 | Company or service provider |
 | 61 | Reset Password (suggested) | Tareq | `AUTH-07` | 1 | Visitor only |
 | 62 | Notifications Center (suggested) | Sara | `NTF-04` | 2 | Signed in |
 | 63 | AI Hub | Postponed | AI Hub, see Future phase | Future | Visitors and customers |

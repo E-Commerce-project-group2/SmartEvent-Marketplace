@@ -6,9 +6,9 @@ How to read it: **Task IDs** are the tasks that build the requirement. If a requ
 
 ## 1. What each type of user must be able to do (brief, section 3)
 
-The brief names four user types. The team decided that equipment owners and service providers share one **Company** account, so the platform has three roles: Customer, Company, Admin ([decided](BUSINESS-RULES.md#decided)).
+The brief names four user types and the team follows them: **Customer**, **Company** (equipment owner), **Service provider** and **Admin** ([decided](BUSINESS-RULES.md#decided)). Companies and service providers register separately, and both wait for admin approval.
 
-### Company: equipment owner (3.1)
+### Company, equipment owner (3.1)
 
 | Requirement | Tasks |
 |---|---|
@@ -20,7 +20,7 @@ The brief names four user types. The team decided that equipment owners and serv
 | Define rental, delivery and return terms, security deposit and extra fees | `PROD-01`, `RENT-05`, `RENT-11` |
 | Manage purchase and rental orders and track revenue | `ORD-07`, `RENT-10`, `DASH-02`, `DASH-03` |
 
-### Company: service provider (3.2)
+### Service provider (3.2)
 
 | Requirement | Tasks |
 |---|---|

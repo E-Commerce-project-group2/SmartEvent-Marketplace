@@ -10,9 +10,9 @@ What the platform must do, what MockAPI cannot guarantee, and what the team has 
 |---|---|
 | Mock payment only; validation on every input (dates, email, quantity and the rest) | Brief |
 | Rental cost = quantity x price x days; the same stock must not be booked twice on overlapping dates (see the limits below) | Brief |
-| Company registrations must be approved by the admin before the account is active | Brief |
-| Three authenticated account roles: `customer`, `company`, `admin`. Guest is an unauthenticated visitor, not an account role | Team decision |
-| Equipment owners and service providers share one Company account. A company selects its business activities (for example equipment, venue, catering, services) and the dashboard shows the matching pages | Team decision |
+| Company and service provider registrations must be approved by the admin before the account is active | Brief |
+| Four account roles, as in the brief: `customer`, `company`, `service_provider`, `admin`. Guest is an unauthenticated visitor, not an account role | Brief |
+| A company and a service provider each have a business profile in `companies` and select their business types (equipment, venue, catering, services). The dashboard shows the pages of their role | Brief |
 | Face ID and Fingerprint ID stay with Tareq, subject to technical feasibility (`BIO-01`). Raw fingerprints, facial images, biometric templates and sensitive enrolment data are **never** stored in MockAPI | Team decision |
 | Checkout writes the mock payment first, then orders and rentals with a shared `checkoutId`, then clears the cart (the payment is embedded, see open decision 25) | Proposed |
 | Pending rental requests count as reserved stock. Days = end date minus start date. Confirm in `RENT-03` | Proposed |
@@ -39,7 +39,7 @@ MockAPI is a simple data store. It has no server code, no transactions and no ac
 |---|---|
 | Manage Users (52), Manage Companies and company approval UI (53), and Admin Manage Categories (56) belong to Sara. (About Us moved to Nada, see the next row.) Financial Reports (49) belongs to Yaqeen. Resource owners keep their models, services and API operations | CONTRIBUTING, ARCHITECTURE, API-CONTRACTS; `ACC-01`, `COMP-03`, `CAT-02`, `DASH-03` |
 | Member-specific pages and components live in `members/<name>/`. Shared services, interfaces, components and configuration stay centralized. Root paths are provisional | ARCHITECTURE |
-| Three account roles (Customer, Company, Admin). Guest is an unauthenticated visitor. One Company account with selectable business activities | README, BUSINESS-RULES, API-CONTRACTS; `AUTH-02`, `AUTH-05`, `AUTH-06`, `COMP-01`, `DASH-01` |
+| Four account roles as in the brief (Customer, Company, Service provider, Admin). Guest is an unauthenticated visitor. Companies and service providers have a business profile and wait for admin approval. This replaces the earlier three-role decision | README, BUSINESS-RULES, API-CONTRACTS; `AUTH-02`, `AUTH-05`, `AUTH-06`, `COMP-01`, `DASH-01` |
 | One primary branch per member (`feature/<name>`). Task IDs in commits and pull requests. Task branches only by coordination | CONTRIBUTING |
 | Face ID and Fingerprint ID stay with Tareq, subject to feasibility. No raw fingerprints, facial images, templates or sensitive enrolment data in MockAPI | BUSINESS-RULES; `BIO-01` to `BIO-04` |
 | MockAPI cannot guarantee atomic stock updates, server-side authorization or prevention of simultaneous conflicting bookings. We use educational client-side validation and document the limits | BUSINESS-RULES; `INV-02`, `RENT-03`, `BOOK-02`, `AUTH-06`, `REL-02` |
@@ -61,7 +61,7 @@ Page ownership is no longer open. The decisions below are technical and stay ope
 | 3 | Where does the wishlist live? | A list inside the `carts` record | `CART-01`, `WISH-01` |
 | 4 | Quotations and RFQ are postponed to the future phase. Does the instructor confirm this? | Postponed until confirmed: no `quotations` resource, no quotation tasks, no page 66 | Future phase |
 | 5 | Which Face ID and Fingerprint ID approach is feasible, and what (if anything) may be stored? | Decided by the `BIO-01` study | `BIO-01` to `BIO-04`, `INT-02` |
-| 6 | Which business activities can a company select, and do they limit what it can add? | Equipment sale, equipment rental, venue, catering and the other service types of the brief; activities only decide which dashboard pages are shown | `COMP-01`, `AUTH-05`, `DASH-01` |
+| 6 | Which business types can a company or service provider select, and do they limit what it can add? | The four in the live `companies` resource (equipment, venue, catering, services); they describe the business and do not limit what it can add | `COMP-01`, `AUTH-05`, `DASH-01` |
 | 7 | Early-return rule: refund, partial refund or nothing? How are days counted? | No refund until the team decides; days = end minus start | `RENT-02`, `RENT-11` |
 | 8 | Do pending rental requests reserve stock? | Yes | `RENT-03` |
 | 9 | Are sale and rental stock one pool or two? | Two pools | `PROD-01`, `INV-02` |
@@ -74,11 +74,11 @@ Page ownership is no longer open. The decisions below are technical and stay ope
 | 16 | Report formats: charts, tables, file export? | Tiles, one chart, a table | `DASH-02` to `DASH-04`, `ADM-07` |
 | 17 | Which AI provider, and how is its key kept safe? | Decided when the AI phase starts | Future phase |
 | 18 | Where do FAQ entries and static page text live, so that Sara's content management can edit them? There is no content resource among the 14 | Static data file inside Nada's folder until decided; `ADM-08` waits for the decision | `CNT-02`, `ADM-08` |
-| 19 | Where does company approval live, and which `users.status` values exist? The starter keeps a pending user status next to the company approval status | `users.status` is the account state only (`active`, `suspended`); `companies.approvalStatus` is the approval (pending, approved, rejected, suspended); `CompanyService` is the only writer of approval | `AUTH-02`, `AUTH-03`, `AUTH-05`, `AUTH-06`, `COMP-01` to `COMP-03` |
+| 19 | Where does company approval live, and which `users.status` values exist? Tareq's live contract keeps both a user status and a company status | As in the published contract [MOCKAPI-USERS-COMPANIES.md](MOCKAPI-USERS-COMPANIES.md): `users.status` is pending, active or suspended; `companies.status` is pending, approved, rejected or suspended; approving a company activates its owner | `AUTH-02`, `AUTH-03`, `AUTH-05`, `AUTH-06`, `COMP-01` to `COMP-03` |
 | 20 | Names of reference fields: `customerId` or `userId` for the buyer, `ownerId`, `ownerUserId`, `recipientUserId` | Publish one field-name table. Start from the [relationships table](API-CONTRACTS.md#relationships-between-resources): `customerId` on orders, rentals and bookings, `userId` on carts and reviews | Every Phase 1 owner |
 | 21 | Status values per resource (orders, rentals, bookings). The starter has one shared status type | One list per resource, owned by the resource owner. A rental has approved and rejected states because companies accept or reject requests (brief) | `ORD-01`, `ORD-02`, `RENT-01`, `BOOK-01`, `QUO-02` |
 | 22 | Shared types: is `Money` a plain number in JOD or an object with a currency, and what does `BaseEntity` require? | `Money` is a number in JOD; `BaseEntity` is `{ id }` with `createdAt` optional | `SET-05` |
-| 23 | How long does a pending rental request hold stock, and is the end date occupied? | Pending counts as reserved and is released automatically after 24 hours (a client-side rule, no server job); the end date is not occupied, so back-to-back rentals are allowed | `RENT-02`, `RENT-03`, `RENT-10`, `CART-04` |
+| 23 | How long does a pending rental request hold stock, and is the end date occupied? | Pending counts as reserved until the company accepts or rejects the request or the customer cancels (no automatic release); the end date is not occupied, so back-to-back rentals are allowed | `RENT-02`, `RENT-03`, `RENT-10`, `CART-04` |
 | 24 | When does sale stock change, and is "sold" stored or calculated? | A stored counter changes when the company confirms the order; sold is calculated from orders | `INV-01`, `INV-02`, `ORD-03`, `ORD-07` |
 | 25 | The payment is embedded in orders and rentals, but `ORD-03` says "write the payment first". Which page saves the records: Checkout (31) or Payment (32)? | Checkout shows the summary; Payment (32) runs the mock payment and saves the orders and rentals, each with an embedded payment block and the shared `checkoutId` | `ORD-03`, `PAY-01`, `PAY-02`, `RENT-06` |
 | 26 | Route paths: the starter code and the notification link examples use different paths | One route table owned by the Starter owner; links between members' pages use it | `SET-06`, `NTF-05`, every cross-page link |
@@ -87,7 +87,7 @@ Page ownership is no longer open. The decisions below are technical and stay ope
 | 29 | Complete packages that combine equipment and services (brief, introduction): where are they stored? | Services keep their own `packages`; a combined package is decided with the team | `SERV-01`, `HOME-01`, `COMP-05` |
 | 30 | Which pages allow comments, replies and reactions? The brief requires them on Product Details; `REV-02` covers more pages than `REV-04` | Comments on products (and services); ratings and reviews on all listed pages | `REV-02`, `REV-04`, `REV-05`, `CMT-01` |
 | 31 | AI is postponed, but the brief presents AI as part of the platform. Is this confirmed with the instructor, and is the starter's `/ai` route, menu link and dev proxy removed until the AI phase? | Confirm with the instructor; remove the live AI scaffold from the starter until the AI phase | Future phase, `SET-06`, `SET-07` |
-| 32 | Starter code that differs from decided items: the extra `service_provider` role, the email-based admin list, the External API and IndexedDB layer, the shared status and model files. Who aligns it, and when? | The owners of those files, after the team approves; nobody edits another member's files | `SET-02` to `SET-06`, `AUTH-02`, `AUTH-03` |
+| 32 | Starter code that differs from decided items: the email-based admin list, the External API and IndexedDB layer, the shared status and model files. Who aligns it, and when? | The owners of those files, after the team approves; nobody edits another member's files | `SET-02` to `SET-06`, `AUTH-02`, `AUTH-03` |
 
 ## Postponed AI features
 
