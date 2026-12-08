@@ -1,0 +1,5 @@
+/* Global styles and design tokens. Owner: Sarah.
+   Pages must use these variables instead of hard-coded colors/spacing. */
+:root {
+  /* TODO: define --color-primary, --space-*, --radius once the UI library is chosen */
+}

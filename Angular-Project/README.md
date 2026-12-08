@@ -26,3 +26,11 @@ features -> core (auth, data, analytics, ai) -> shared
 
 ## Known limits (no backend)
 Roles/permissions are enforced in the browser only; real enforcement needs the External API. User data (orders, bookings...) is stored locally per browser. The AI setup targets a local machine (Ollama/ComfyUI on localhost).
+
+## Run locally (Angular 18, NgModules)
+```bash
+npm install
+npm start          # ng serve -> http://localhost:4200 (proxy.conf.json is already wired)
+npm run build
+```
+Requires Node 18.19+ or 20.11+ / 22. Ollama (`:11434`) and ComfyUI (`:8188`) must be running for AI features.

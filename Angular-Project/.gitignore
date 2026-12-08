@@ -4,3 +4,5 @@ dist/
 .env*
 *.local
 public/ai/embeddings/*.json
+out-tsc/
+.vscode/
