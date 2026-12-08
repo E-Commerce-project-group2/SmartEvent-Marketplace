@@ -7,6 +7,7 @@ import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service'
 import { BiometricError } from '../../../../../core/biometrics/webauthn.service';
 import type { FaceCaptureResult } from '../../../../../shared/ui/face-capture/face-capture.component';
 import type { AppUser } from '../../../../../core/auth/auth.models';
+import { downloadFaceBackup } from '../../../../../core/biometrics/biometric-store';
 import { BiometricService } from '../../../../../core/biometrics/biometric.service';
 import { BUSINESS_TYPES, GOVERNORATES } from '../../../../../core/data/user-company.models';
 import type { BusinessType, Governorate } from '../../../../../core/data/user-company.models';
@@ -148,6 +149,7 @@ export class RegisterComponent {
     if (!this.newProfile || result.mode !== 'enroll') return;
     try {
       this.bio.saveFace(this.newProfile.id, result.descriptors);
+      downloadFaceBackup(); // automatic backup file in Downloads
       this.faceDone.set(true);
     } catch (err) {
       this.enrollError.set(err instanceof Error ? err.message : 'Could not save Face ID.');

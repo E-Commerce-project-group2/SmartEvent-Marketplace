@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
-import { buildFaceBackup, restoreFaceBackup } from '../../../core/biometrics/biometric-store';
+import { downloadFaceBackup, restoreFaceBackup } from '../../../core/biometrics/biometric-store';
 import { BiometricService } from '../../../core/biometrics/biometric.service';
 import { BiometricError } from '../../../core/biometrics/webauthn.service';
 import { FaceCaptureComponent } from '../face-capture/face-capture.component';
@@ -79,7 +79,8 @@ export class BiometricSettingsComponent implements OnInit {
     if (!me || result.mode !== 'enroll') return;
     try {
       this.bio.saveFace(me.id, result.descriptors);
-      this.message.set({ ok: true, text: 'Face ID is on for this device.' });
+      downloadFaceBackup(); // automatic backup file, so the face can always be restored
+      this.message.set({ ok: true, text: 'Face ID is on for this device. A backup file (smartevent-faces-….json) was saved to your Downloads folder: keep it private.' });
     } catch (err) {
       this.message.set({ ok: false, text: err instanceof Error ? err.message : 'Could not save Face ID.' });
     }
@@ -96,17 +97,10 @@ export class BiometricSettingsComponent implements OnInit {
 
   /** Saves every face on this device to a JSON file the user keeps. */
   exportFaces(): void {
-    const backup = buildFaceBackup();
-    if (!Object.keys(backup.faces).length) {
+    if (!downloadFaceBackup()) {
       this.message.set({ ok: false, text: 'There is no Face ID on this device to save yet.' });
       return;
     }
-    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'smartevent-faces-' + new Date().toISOString().slice(0, 10) + '.json';
-    a.click();
-    URL.revokeObjectURL(url);
     this.message.set({ ok: true, text: 'Saved. Keep this file private: anyone who has it could use it to sign in as you on a device where you are signed in.' });
   }
 

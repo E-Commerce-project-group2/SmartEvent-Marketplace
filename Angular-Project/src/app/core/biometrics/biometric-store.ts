@@ -100,6 +100,19 @@ export function buildFaceBackup(): FaceBackupFile {
   return { app: 'smartevent-face-backup', version: 1, exportedAt: new Date().toISOString(), faces };
 }
 
+/** Downloads every face on this device as a JSON file. Returns false when there is nothing to save. */
+export function downloadFaceBackup(): boolean {
+  const backup = buildFaceBackup();
+  if (!Object.keys(backup.faces).length) return false;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'smartevent-faces-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  return true;
+}
+
 const isDescriptor = (d: unknown): d is number[] => Array.isArray(d) && d.length === 128 && d.every((n) => typeof n === 'number' && Number.isFinite(n));
 
 /** Validates a backup file and merges its faces into this device. Returns how many faces were restored. */
