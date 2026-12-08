@@ -4,6 +4,22 @@
 **Size:** **S** small (one component or one small piece of logic), **M** medium (a page or a service with a few cases), **L** large (a page with several states, or logic with many rules), **XL** extra large (a feature spanning several pages or services; it can be split into sub-branches if useful, with team coordination). Size shows complexity, never a deadline. This plan has no dates and no time estimates.
 **Reading a task:** the ID goes in every commit message and pull request title, and an ID never changes even if the task moves to another owner. "Needs `ID`" is a dependency. "(page N)" is the page number from the brief. Rules, ownership, architecture, contracts and business rules are in the [documentation](README.md#documentation).
 
+## Read this first
+
+**Source of truth.** The official project brief decides what the platform must do. This file decides who does what. The documents it links to explain the rules.
+
+**Approved decisions** (the whole team agreed; do not change them without approval):
+- Exactly 14 MockAPI resources, two per member: `users`, `companies` (Tareq), `products`, `categories` (Abdallah), `orders`, `rentals` (Yaqeen), `services`, `bookings` (Dana), `events`, `comments` (Marwa), `carts`, `reviews` (Nada), `notifications`, `contactMessages` (Sara). `comments` and `reviews` are separate. There is no standalone `payments` resource.
+- Four account roles, as in the brief: `customer`, `company` (equipment owner), `service_provider` and `admin`. A guest is a visitor, not a role. Companies and service providers need admin approval before their account is active.
+- MockAPI stores the data. Firebase Authentication is used only for login and registration. Payment is a mock.
+- AI features and the final visual identity are postponed. Quotations and request for quotation (RFQ) are postponed too, until the instructor confirms.
+- Face ID and Fingerprint ID stay with Tareq, if feasible. Biometric data is never stored in MockAPI.
+- Page ownership and resource ownership are fixed. Nobody edits another member's files without approval.
+
+**Not decided yet.** The proposals in [open decisions](docs/BUSINESS-RULES.md#still-open) are suggestions. A task may follow the proposed default, but it is not final until the team approves it.
+
+**Where to read more:** [README](README.md) (overview), [CONTRIBUTING](CONTRIBUTING.md) (rules and Git), [AGENTS](AGENTS.md) (AI coding tools), [architecture and page list](docs/ARCHITECTURE.md), [resources and services](docs/API-CONTRACTS.md), [business rules](docs/BUSINESS-RULES.md), [brief coverage](docs/BRIEF-COVERAGE.md).
+
 ## Table of contents
 
 - [Phase 0: Project Setup & Shared Foundation](#phase-0-project-setup--shared-foundation)
@@ -44,18 +60,18 @@
 
 **Goal:** Sign-in, accounts, companies, roles and the data layer for all 14 MockAPI resources. Every owner creates their own two resources with sample data and publishes their service and interfaces, so other phases can work in parallel.
 
-**Phase is done when:** a customer and a company can register and sign in; a company waits for approval and the admin can approve it; guards block the wrong roles; all 14 resources exist with their interfaces, services and sample data; `NotificationService` is merged; both dashboard layouts exist; the Face ID and Fingerprint ID feasibility decision is written and approved (and implemented or replaced by a recorded fallback).
+**Phase is done when:** a customer, a company and a service provider can register and sign in; companies and service providers wait for approval and the admin can approve them; guards block the wrong roles; all 14 resources exist with their interfaces, services and sample data; `NotificationService` is merged; both dashboard layouts exist; the Face ID and Fingerprint ID feasibility decision is written and approved (and implemented or replaced by a recorded fallback).
 
 | ID | Who | Task | Size |
 |---|---|---|---|
 | `AUTH-01` | Tareq | Firebase Authentication integration: `AuthService` (register, sign in, sign out, password reset email, auth state). Firebase is used for login and registration only. Needs `SET-03` | L |
-| `AUTH-02` | Tareq | `users` interface, `UserService` (including a status-update method used by Manage Users), MockAPI resource and sample data (customers, company owners, one admin). Roles are `customer`, `company`, `admin`; fix the `status` values for everyone. Needs `SET-05` | M |
+| `AUTH-02` | Tareq | `users` interface, `UserService` (including a status-update method used by Manage Users), MockAPI resource and sample data (customers, company owners, service providers, one admin). Roles are `customer`, `company`, `service_provider`, `admin`; fix the `status` values for everyone. Needs `SET-05` | M |
 | `AUTH-03` | Tareq | Session linking: load the `users` profile by `firebaseUid` after sign-in, recover a missing profile, block suspended accounts, expose current user and role. Needs `AUTH-01`, `AUTH-02` | M |
-| `AUTH-04` | Tareq | Login page with validation, clear error messages and redirect by role (customer, company, admin). Biometric buttons stay hidden until `BIO-02` or `BIO-03` is merged. Needs `AUTH-03` (page 36) | M |
-| `AUTH-05` | Tareq | Register page: customer form and company form with validation. A company selects its business activities (equipment, venue, catering, services). Creates `users` and, for companies, a pending `companies` record, then notifies the admins. Needs `AUTH-03`, `COMP-01`, `NTF-02` (page 37) | L |
-| `AUTH-06` | Tareq | Guards for the three account roles (Customer, Company, Admin) and an approved-company guard, wired to `data.roles`; guests are unauthenticated visitors, not a role. Access Denied (403) and Waiting for Approval screens. Client-side only, see section 4. Needs `AUTH-03` (suggested pages 60, 65) | M |
+| `AUTH-04` | Tareq | Login page with validation, clear error messages and redirect by role (customer, company, service provider, admin). Biometric buttons stay hidden until `BIO-02` or `BIO-03` is merged. Needs `AUTH-03` (page 36) | M |
+| `AUTH-05` | Tareq | Register page: the user picks an account type (customer, company or service provider) and fills the matching form with validation. A company or service provider describes its business and selects its business types (equipment, venue, catering, services). Creates `users` and, for companies and service providers, a pending `companies` record, then notifies the admins. Needs `AUTH-03`, `COMP-01`, `NTF-02` (page 37) | L |
+| `AUTH-06` | Tareq | Guards for the four account roles (Customer, Company, Service provider, Admin) and an approved-company guard, wired to `data.roles`; guests are unauthenticated visitors, not a role. Access Denied (403) and Waiting for Approval screens. Client-side only, see section 4. Needs `AUTH-03` (suggested pages 60, 65) | M |
 | `AUTH-07` | Tareq | Reset Password page using the Firebase reset email (suggested page 61) | S |
-| `COMP-01` | Tareq | `companies` interface, `CompanyService`, resource and sample data: approved, pending and rejected companies, selectable business activities (one Company account for equipment owners and service providers), gallery and portfolio arrays | M |
+| `COMP-01` | Tareq | `companies` interface, `CompanyService`, resource and sample data: approved, pending and rejected companies, selectable business types (equipment, venue, catering, services), owned by a company or service provider account, gallery and portfolio arrays | M |
 | `COMP-02` | Tareq | Company approval API in `CompanyService`: statuses pending, approved, rejected, suspended, reason text, approve, reject and suspend methods, helper that hides non-approved companies from public lists. The admin page by Sara calls these methods. Needs `COMP-01` | M |
 | `COMP-03` | Sara | Manage Companies and the company approval UI: review queue, details, approve, reject or suspend with a reason. Consumes `CompanyService`, builds no service of its own. Needs `COMP-02`, `AUTH-06`, `ADM-01` (page 53) | L |
 | `ACC-01` | Sara | Manage Users: list, search, filter by role, suspend and reactivate accounts. Consumes `UserService`. Needs `AUTH-02`, `AUTH-06`, `ADM-01` (page 52) | M |
@@ -63,7 +79,7 @@
 | `BIO-02` | Tareq | Fingerprint ID: implement the option approved in `BIO-01` for enrolment, sign-in and removal, with email and password as fallback. No fingerprint data in MockAPI. If `BIO-01` finds it not feasible, record the reason and the fallback instead. Needs `BIO-01` | L |
 | `BIO-03` | Tareq | Face ID: implement the option approved in `BIO-01` for enrolment and sign-in, state liveness limits, keep the fallback. No facial images or templates in MockAPI. If not feasible, record the reason and the fallback instead. Needs `BIO-01` | XL |
 | `CAT-01` | Abdallah | `categories` interface, `CategoryService` (including create, update and deactivate methods used by the Manage Categories page), resource and sample data: the 7 equipment categories, the service types, venues and catering | M |
-| `PROD-01` | Abdallah | `products` interface, `ProductService`, resource and sample data: sale, rent or both, separate sale and rental stock, rental terms, images, specifications | L |
+| `PROD-01` | Abdallah | `products` interface, `ProductService`, resource and sample data: sale, rent or both, sale price and daily and weekly rental prices, available quantities, availability periods (where they are stored is open decision 28), separate sale and rental stock, rental terms, condition, images, specifications | L |
 | `IMG-01` | Abdallah | Image handling decision (external image URLs or fixed demo images) and an image-URL form field, added to `shared/` with the Starter owner's approval | S |
 | `PROD-02` | Abdallah | `SearchService` contract: text, category, company, price range, offer type, location and sort, with client-side filtering helpers. Needs `PROD-01` | M |
 | `ORD-01` | Yaqeen | `orders` interface, `OrderService`, resource and sample data: items with snapshots, price breakdown, delivery, status history, embedded mock payment | M |
@@ -75,12 +91,12 @@
 | `EVT-01` | Marwa | `events` interface, `EventService`, resource and sample data: requirements, budget, schedule, tasks and team arrays | M |
 | `CMT-01` | Marwa | `comments` interface, `CommentService`, MockAPI resource and sample data | M |
 | `CART-01` | Nada | `carts` interface, resource and sample data: buy lines, rent lines with dates, and the wishlist list if approved (see [open decisions](docs/BUSINESS-RULES.md#still-open)) | M |
-| `REV-01` | Nada | `reviews` interface, `ReviewService` data layer, resource and sample data: ratings, comments, replies, reactions | M |
+| `REV-01` | Nada | `reviews` interface, `ReviewService` data layer, resource and sample data: ratings, written reviews and company replies | M |
 | `CART-02` | Nada | `CartService` logic: add, update, remove, rent lines with dates, guest cart in local storage merged at login, cart count. Needs `CART-01`, `AUTH-03` | L |
 | `NTF-01` | Sara | `notifications` interface, resource and sample data | M |
 | `NTF-02` | Sara | `NotificationService` stub, published first: `notifyUser`, `notifyRole`, `markRead`, `unreadCount`. Others only call it. Needs `NTF-01` | M |
 | `CNT-01` | Sara | `contactMessages` interface, `ContactService`, resource and sample data | S |
-| `DASH-01` | Sara | Company dashboard layout: sidebar entries shown by the selected business activities of the company, router outlet, entries for pages 41 to 50. Needs `AUTH-06`, `COMP-01` | M |
+| `DASH-01` | Sara | Company and service provider dashboard layout: sidebar entries for pages 41 to 50 shown by role (company: equipment pages; service provider: services, bookings and calendar pages), router outlet. Needs `AUTH-06`, `COMP-01` | M |
 | `ADM-01` | Sara | Admin dashboard layout: sidebar, router outlet, entries for pages 51 to 59, admin guard. Needs `AUTH-06` | M |
 
 
@@ -99,8 +115,8 @@
 | `COMP-05` | Tareq | Company Profile: contacts, location, products for sale and rent, services, packages, gallery, past work, reviews slot (stub). Needs `COMP-04`, `PROD-01`, `SERV-01` (page 5) | L |
 | `COMP-06` | Tareq | Company Profile Management: edit name, logo, description, contacts, location, gallery and portfolio (page 50) | M |
 | `SRCH-03` | Tareq | Add companies to Advanced Search as a provider for `SearchService`. Needs `PROD-02` | S |
-| `PROD-03` | Abdallah | Products Listing grid with filters by category, price, location, company, sale or rent, rating, date. Needs `PROD-02` (page 6) | L |
-| `PROD-04` | Abdallah | Product Details: photos, specifications, prices, stock, rental terms, similar products, with slots for reviews (stub), wishlist toggle (stub), add to cart and the rent panel. Needs `PROD-01`, `CART-02` (page 7) | L |
+| `PROD-03` | Abdallah | Products Listing grid (photo, name, company, price, offer type, rating, availability) with filters by category, price, location, company, sale or rent, rating, date. Needs `PROD-02` (page 6) | L |
+| `PROD-04` | Abdallah | Product Details: photos, description, company, condition, specifications, sale and rental prices, stock, rental terms, availability dates, similar products, with slots for reviews and comments (stubs), wishlist toggle (stub), add to cart and the rent panel. Needs `PROD-01`, `CART-02` (page 7) | L |
 | `PROD-05` | Abdallah | Compare Products: side-by-side price, specifications, size, rating, rental price, availability (page 8) | M |
 | `SRCH-01` | Abdallah | Advanced Search for products, services and companies with filters and sort by price, rating, popularity. Needs `PROD-02` (page 10) | L |
 | `CAT-02` | Sara | Admin Manage Categories: add, edit, deactivate product and service categories. Consumes `CategoryService` from `CAT-01`. Needs `CAT-01`, `ADM-01` (page 56) | M |
@@ -113,14 +129,13 @@
 | `CATR-02` | Dana | Catering Details: menu, photos, price per person, minimum order, guest count, packages, dates (page 24) | M |
 | `SERV-04` | Dana | Manage Services: add and edit services, venues and catering, prices, packages, available and blocked dates. Needs `SERV-01`, `DASH-01` (page 45) | XL |
 | `SRCH-02` | Dana | Add services, venues and catering to Advanced Search as a provider for `SearchService`. Needs `PROD-02` | S |
-| `HOME-01` | Nada | Home Page: navigation, search bar, categories, products for sale and rent, venues, services, catering, packages, most requested, featured companies, offers, contact links. The reviews block is a stub and the AI section a static placeholder (see Documented stubs) (page 1) | XL |
-| `HOME-02` | Nada | About Us page: platform overview, goals, user types, how buying and renting works (page 2) | S |
+| `HOME-01` | Nada | Home Page: navigation, platform overview, search bar, categories, products for sale and rent, venues, services, catering, packages, most requested, featured companies, offers, contact links. The reviews block is a stub and the AI section a static placeholder (see Documented stubs) (page 1) | XL |
+| `HOME-02` | Nada | About Us page: platform overview, goals, user types, products and services, how buying and renting works, the role of AI (page 2) | S |
 | `HOME-03` | Nada | Wire the home sections to real data and hide anything from non-approved companies. Needs `HOME-01`, `COMP-02`, `PROD-03` | M |
 | `RENT-03` | Yaqeen | `AvailabilityService`: for every day of a request, stock for rent minus reserved quantity; pending requests count as reserved if approved by the team. Educational client-side check only: it cannot stop two simultaneous requests, so document that in [limitations section](docs/BUSINESS-RULES.md#known-limitations-of-mockapi-educational-validation-only). Pure function with unit tests, no UI. Needs `RENT-01` | L |
 | `RENT-04` | Yaqeen | Rent panel component for Product Details: start date, end date, quantity, live price, availability message. Needs `RENT-02`, `RENT-03` | M |
 | `ORD-02` | Yaqeen | Order and rental status lifecycle: constants, allowed transitions, `statusHistory` helper | S |
 | `EVT-02` | Marwa | Event helpers: event types, budget categories, requirement checklist templates, date helpers | S |
-| `QUO-02` | Marwa | Quotation lifecycle and rules: statuses, who sees what, expiry rule, status helpers. Requires a team decision on where RFQs and offers will be stored. | S |
 | `NTF-03` | Sara | Notification bell and dropdown component with unread count and polling. Needs `NTF-02`, `SET-07` | M |
 | `NTF-04` | Sara | Notifications Center page with filters and mark as read. Needs `NTF-02` (suggested page 62) | M |
 
@@ -134,7 +149,7 @@
 
 | ID | Who | Task | Size |
 |---|---|---|---|
-| `AUTH-08` | Tareq | Role-aware navigation: header menu and account dropdown for a logged-out visitor and for the Customer, Company and Admin roles. Needs `AUTH-06`, `SET-07` | M |
+| `AUTH-08` | Tareq | Role-aware navigation: header menu and account dropdown for a logged-out visitor and for the Customer, Company, Service provider and Admin roles. Needs `AUTH-06`, `SET-07` | M |
 | `ACC-04` | Tareq | Account settings: change password and email through Firebase from My Profile. Needs `ACC-02` | S |
 | `COMP-07` | Tareq | Enforce company status everywhere: suspended companies are hidden from listings and cannot receive new requests; owners of other resources call the helper from `COMP-02` | M |
 | `INV-01` | Abdallah | Inventory Management: available, sold and rented quantities, approved orders never exceed stock. Needs `ORD-01`, `RENT-01`, `INV-02` (page 44) | L |
@@ -179,15 +194,15 @@
 ## Phase 4: Event Management
 
 
-**Goal:** The event workspace: requirements, budget, schedule, tasks, collaboration and quotations, linked to the orders, rentals and bookings built in Phase 3.
+**Goal:** The event workspace: requirements, budget, schedule, tasks and collaboration, linked to the orders, rentals and bookings built in Phase 3.
 
-**Phase is done when:** a customer can plan an event, link items from the catalog to each requirement, see budget spent from linked records, invite collaborators, send a request for quotation and accept an offer.
+**Phase is done when:** a customer can plan an event, link items from the catalog to each requirement, see budget spent from linked records and invite collaborators.
 
 | ID | Who | Task | Size |
 |---|---|---|---|
 | `ACC-05` | Tareq | User lookup by email for inviting event collaborators. Needs `AUTH-02` | S |
-| `COMP-08` | Tareq | Company search by category and city for choosing RFQ recipients. Needs `COMP-02` | S |
-| `PROD-08` | Abdallah | Item picker component: search products and categories inside a dialog, used by event requirements and quotations. Needs `PROD-02` | M |
+| `COMP-08` | Tareq | Company search by category and city, used by Companies Listing and Advanced Search. Needs `COMP-02` | S |
+| `PROD-08` | Abdallah | Item picker component: search products and categories inside a dialog, used by event requirements. Needs `PROD-02` | M |
 | `ORD-08` | Yaqeen | Event linking for orders and rentals: store `eventId`, `getByEvent`, event line in checkout. Needs `EVT-05` | M |
 | `BOOK-07` | Dana | Event linking for bookings: store `eventId`, `getByEvent`, chosen venue becomes the event venue. Needs `EVT-05` | M |
 | `EVT-06` | Marwa | Event Details: facts, venue, rented equipment, services, catering, budget and all linked orders, rentals and bookings. Needs `ORD-08`, `BOOK-07` (page 28) | L |
@@ -197,12 +212,8 @@
 | `EVT-10` | Marwa | Event tasks: checklist with assignee, status and due date. Needs `EVT-06` | M |
 | `EVT-11` | Marwa | Collaboration: invite team members, roles (owner, editor, viewer), permissions, shared view. Needs `ACC-05`, `EVT-10` | L |
 | `EVT-12` | Marwa | Multi-event overview: switch between events and see each event's totals. Needs `EVT-04` | S |
-| `QUO-03` | Marwa | Create a request for quotation from event requirements and send it to several companies. Needs `COMP-08`, `EVT-07`, `QUO-02` (suggested page 66) | L |
-| `QUO-04` | Marwa | Company side: quotation inbox and form to submit an offer, in the company dashboard. Needs `QUO-03`, `DASH-01` | L |
-| `QUO-05` | Marwa | Customer side: compare offers, negotiate notes, accept one and turn it into an order or booking. Needs `QUO-04`, `ORD-03`, `BOOK-03` | L |
-| `QUO-06` | Marwa | Quotation notifications and expiry handling. Needs `NTF-05` | M |
 | `CART-06` | Nada | Add to cart from event requirements, with `eventId` kept on each line. Needs `EVT-07`, `CART-02` | M |
-| `NTF-06` | Sara | Notification triggers for events, collaborator invites and quotations through `NotificationService`. Needs `NTF-05`, `QUO-06` | S |
+| `NTF-06` | Sara | Notification triggers for events and collaborator invites through `NotificationService`. Needs `NTF-05` | S |
 
 
 ## Phase 5: Administration & Customer Experience
@@ -210,7 +221,7 @@
 
 **Goal:** Dashboards and reports for companies and admins, review, rating and comment features, notifications and reminders, the contact page and FAQ.
 
-**Phase is done when:** company and admin dashboards show correct figures from sample data; reviews, ratings, comments, replies and reactions work and update averages; notifications arrive for the agreed events; the contact page and admin inbox work.
+**Phase is done when:** company, service provider and admin dashboards show correct figures from sample data; reviews, ratings, comments, replies and reactions work and update averages; notifications arrive for the agreed events; the contact page and admin inbox work.
 
 | ID | Who | Task | Size |
 |---|---|---|---|
@@ -225,11 +236,11 @@
 | `EVT-13` | Marwa | Event summary report: planned versus actual budget, linked bookings and orders, supplier list. Needs `EVT-08` | M |
 | `REV-02` | Nada | Reviews on product, service, venue, catering and company pages: star rating, written review, verified-buyer mark. Needs `REV-01` | L |
 | `REV-03` | Nada | Rating aggregation: recalculate average and count from all reviews and write them to the product, service or company through the owner's service. Needs `REV-02` | M |
-| `REV-04` | Nada | Comments and replies as threads on product and service pages. Needs `REV-01` | L |
-| `REV-05` | Nada | Likes and reactions on comments. Needs `REV-04` | M |
+| `REV-04` | Nada | Comments and replies as threads on product and service pages. Consumes `CommentService` from `CMT-01` and builds no service of its own. Needs `CMT-01` | L |
+| `REV-05` | Nada | Likes and reactions on comments, saved through `CommentService`. Needs `REV-04` | M |
 | `REV-06` | Nada | My Reviews: view, edit and delete own reviews. Needs `REV-02` (page 40) | M |
 | `REV-07` | Nada | Company reply to a review. Needs `REV-02` | S |
-| `REV-08` | Nada | Moderation API for admin: hide or restore a review or comment | S |
+| `REV-08` | Nada | Moderation API for admin: hide or restore a review, and a comment through `CommentService`. Needs `CMT-01` | S |
 | `DASH-02` | Sara | Company Dashboard Home: total sales, rental revenue, product count, items currently rented, orders, bookings, top products, revenue by period. Needs `ORD-10`, `BOOK-09`, `PROD-09` (page 41) | L |
 | `DASH-03` | Yaqeen | Financial Reports for companies: sales, rental revenue, bookings, overall performance. Consumes `ReportService` and chart components from `DASH-04`, revenue from `ORD-10` and booking statistics from `BOOK-09`. Needs `DASH-04`, `ORD-10`, `BOOK-09` (page 49) | L |
 | `DASH-04` | Sara | `ReportService` and chart and table components shared by company and admin reports (used by Yaqeen's Financial Reports and Sara's admin reports) | M |
@@ -252,12 +263,12 @@
 
 | ID | Who | Task | Size |
 |---|---|---|---|
-| `INT-01` | Tareq | Permission test: every route as a logged-out visitor and as Customer, Company and Admin, across account statuses, including Access Denied and Waiting for Approval. Record in [limitations section](docs/BUSINESS-RULES.md#known-limitations-of-mockapi-educational-validation-only) that guards are client-side only | L |
+| `INT-01` | Tareq | Permission test: every route as a logged-out visitor and as Customer, Company, Service provider and Admin, across account statuses, including Access Denied and Waiting for Approval. Record in [limitations section](docs/BUSINESS-RULES.md#known-limitations-of-mockapi-educational-validation-only) that guards are client-side only | L |
 | `INT-02` | Tareq | Authentication edge cases: orphan Firebase account, suspended user, session expiry, biometric fallback | M |
 | `INT-03` | Abdallah | Catalog end to end with sample data: listing, details, compare, search, pagination, hidden non-approved companies | M |
 | `INT-04` | Yaqeen | Business-logic tests: rental cost, availability, checkout failure and retry, deposit, refund, status lifecycles | L |
 | `INT-05` | Dana | Booking conflict tests and calendar consistency across equipment, services and venues; confirm the limits of client-side checks are documented | M |
-| `INT-06` | Marwa | Event integration: event to requirements to cart or booking to linked records; quotation to order | L |
+| `INT-06` | Marwa | Event integration: event to requirements to cart or booking to linked records | L |
 | `INT-07` | Nada | Cart, wishlist and review integration, including rating recalculation after a new review | M |
 | `INT-08` | Sara | Notification trigger audit across modules and report accuracy against sample data | M |
 | `QA-01` | Tareq | Validation, error handling, empty and loading states on every page you own (dates, email, quantity, required fields, failed requests) | M |
@@ -282,6 +293,14 @@
 **Goal:** document the AI features of the brief without building them yet. AI implementation is postponed and is not assigned to any member. The final visual identity is postponed too.
 
 **Phase is done when:** the team approves the AI scope and assigns owners. Until then do not start these features and do not create tasks for them. The feature list and requirements are in the [postponed AI features](docs/BUSINESS-RULES.md#postponed-ai-features).
+
+**Postponed: quotations and request for quotation (RFQ).** This feature is moved to this phase, pending the instructor's confirmation. There is no `quotations` resource among the 14, and suggested page 66 (Request for Quotation) is not built. Nobody starts these items now. The former tasks keep their IDs and owners for when the feature resumes:
+
+- `QUO-02` (Marwa): Quotation lifecycle and rules: statuses, who sees what, expiry rule, status helpers. Requires a team decision on where RFQs and offers will be stored.
+- `QUO-03` (Marwa): Create a request for quotation from event requirements and send it to several companies. Needs `COMP-08`, `EVT-07`, `QUO-02` (suggested page 66).
+- `QUO-04` (Marwa): Company side: quotation inbox and form to submit an offer, in the company dashboard. Needs `QUO-03`, `DASH-01`.
+- `QUO-05` (Marwa): Customer side: compare offers, negotiate notes, accept one and turn it into an order or booking. Needs `QUO-04`, `ORD-03`, `BOOK-03`.
+- `QUO-06` (Marwa): Quotation notifications and expiry handling. Needs `NTF-05`.
 
 ## Continuous tasks (every phase)
 
