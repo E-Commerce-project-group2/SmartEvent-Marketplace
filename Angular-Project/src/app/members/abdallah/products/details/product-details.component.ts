@@ -3,7 +3,11 @@ import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProductService } from '../../../../core/services/product.service';
 import { CategoryService } from '../../../../core/services/category.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../core/data/company.service';
+import { CartService } from '../../../../core/services/cart.service';
+import { ToastService } from '../../../../shared/components/toast/toast.service';
+import type { CartLine } from '../../../../core/models/cart.model';
 import type { Product } from '../../../../core/models/product.model';
 import type { CompanyRecord } from '../../../../core/data/user-company.models';
 
@@ -19,6 +23,9 @@ export class ProductDetailsComponent {
   private readonly productsApi = inject(ProductService);
   private readonly categoriesApi = inject(CategoryService);
   private readonly companiesApi = inject(CompanyService);
+  private readonly cart = inject(CartService);
+  private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
 
   product: Product | null = null;
   company: CompanyRecord | null = null;
@@ -26,6 +33,14 @@ export class ProductDetailsComponent {
   similar: Product[] = [];
   selectedImage = 0;
   imageFailed = false;
+  readonly today = new Date().toISOString().slice(0, 10);
+  buyQty = 1;
+  rentQty = 1;
+  startDate = '';
+  endDate = '';
+  busy = false;
+  cartMessage = '';
+  cartError = '';
   loading = true;
   notFound = false;
   error = '';
@@ -47,6 +62,9 @@ export class ProductDetailsComponent {
     this.similar = [];
     this.selectedImage = 0;
     this.imageFailed = false;
+    this.cartMessage = this.cartError = '';
+    this.buyQty = this.rentQty = 1;
+    this.startDate = this.endDate = '';
     try {
       if (!id) { this.notFound = true; return; }
       const product = await this.productsApi.getById(id);
@@ -84,5 +102,70 @@ export class ProductDetailsComponent {
     if (this.product.stock.forSale <= 0 && this.product.stock.forRent <= 0) return 'No verified units are currently available.';
     return 'Confirm current stock and dates with the company before ordering.';
   }
+  /** Units for sale are in stock and the product is available. */
+  get canBuy(): boolean {
+    return !!this.product?.sale && this.product.isAvailable && this.product.stock.forSale > 0;
+  }
+
+  get canRent(): boolean {
+    return !!this.product?.rental && this.product.isAvailable && this.product.stock.forRent > 0;
+  }
+
+  /** Days = end date minus start date (the rule the team agreed for rentals). */
+  get rentDays(): number {
+    if (!this.startDate || !this.endDate) return 0;
+    return Math.round((Date.parse(this.endDate) - Date.parse(this.startDate)) / 86400000);
+  }
+
+  get rentTotal(): number {
+    return (this.product?.rental?.dailyPrice ?? 0) * (Number(this.rentQty) || 0) * Math.max(this.rentDays, 0);
+  }
+
+  async addBuy(): Promise<void> {
+    const p = this.product;
+    if (!p?.sale || !this.canBuy) return;
+    const quantity = Number(this.buyQty);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > p.stock.forSale) {
+      this.cartError = `Choose a quantity from 1 to ${p.stock.forSale}.`;
+      return;
+    }
+    await this.addLine({ lineId: `buy-${p.id}`, productId: p.id, mode: 'buy', quantity, rental: null, unitPriceAtAdd: p.sale.price, eventId: null, addedAt: new Date().toISOString() });
+  }
+
+  async addRent(): Promise<void> {
+    const p = this.product;
+    if (!p?.rental || !this.canRent) return;
+    const quantity = Number(this.rentQty);
+    const { minDays, maxDays } = p.rental;
+    if (!this.startDate || !this.endDate) this.cartError = 'Choose the first and the last day of the rental.';
+    else if (this.startDate < this.today) this.cartError = 'The rental cannot start in the past.';
+    else if (this.rentDays < minDays || this.rentDays > maxDays) this.cartError = `This product is rented for ${minDays} to ${maxDays} days.`;
+    else if (!Number.isInteger(quantity) || quantity < 1 || quantity > p.stock.forRent) this.cartError = `Choose a quantity from 1 to ${p.stock.forRent}.`;
+    else {
+      this.cartError = '';
+      await this.addLine({
+        lineId: `rent-${p.id}-${this.startDate}-${this.endDate}`, productId: p.id, mode: 'rent', quantity, rental: { startDate: this.startDate, endDate: this.endDate },
+        unitPriceAtAdd: p.rental.dailyPrice, eventId: null, addedAt: new Date().toISOString(),
+      });
+    }
+  }
+
+  /** Signed-in shoppers use the cart in MockAPI; guests use the cart in the browser (Nada's CartService). */
+  private async addLine(line: CartLine): Promise<void> {
+    this.busy = true;
+    this.cartMessage = this.cartError = '';
+    try {
+      const user = this.auth.user();
+      if (user) await this.cart.add(user.id, line);
+      else this.cart.addAsGuest(line);
+      this.cartMessage = 'Added to your cart.';
+      this.toast.success('Added to your cart');
+    } catch (error) {
+      this.cartError = error instanceof Error ? error.message : 'The item could not be added. Please try again.';
+    } finally {
+      this.busy = false;
+    }
+  }
+
   similarImage(product: Product): string { return product.images[0]?.url ?? ''; }
 }

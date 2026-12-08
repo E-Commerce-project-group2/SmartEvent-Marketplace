@@ -36,12 +36,41 @@
         <p class="rating text-muted" *ngIf="product.rating.count; else noRating">★ {{ product.rating.avg | number:'1.1-1' }} ({{ product.rating.count }} reviews)</p>
         <ng-template #noRating><p class="rating text-muted">No verified ratings yet</p></ng-template>
         <div class="offer-list">
-          <div class="offer" *ngIf="product.sale"><span>Buy for</span><strong>{{ product.sale.price | currency:'JOD' }}</strong><button type="button" class="btn btn-primary" disabled>Add to cart unavailable</button></div>
-          <div class="offer" *ngIf="product.rental"><span>Rent from</span><strong>{{ product.rental.dailyPrice | currency:'JOD' }} <small>/ day</small></strong><p *ngIf="product.rental.weeklyPrice !== null" class="text-muted">{{ product.rental.weeklyPrice | currency:'JOD' }} / week</p><button type="button" class="btn btn-secondary" disabled>Choose rental dates unavailable</button></div>
+          <div class="offer" *ngIf="product.sale">
+            <span>Buy for</span><strong>{{ product.sale.price | currency:'JOD' }}</strong>
+            <ng-container *ngIf="canBuy; else noBuy">
+              <label class="form-group form-label" for="buy-qty">Quantity
+                <input id="buy-qty" class="form-control" type="number" min="1" [max]="product.stock.forSale" [(ngModel)]="buyQty" />
+              </label>
+              <button type="button" class="btn btn-primary" (click)="addBuy()" [disabled]="busy">Add to cart</button>
+            </ng-container>
+            <ng-template #noBuy><button type="button" class="btn btn-primary" disabled>Out of stock</button></ng-template>
+          </div>
+          <div class="offer" *ngIf="product.rental"><span>Rent from</span><strong>{{ product.rental.dailyPrice | currency:'JOD' }} <small>/ day</small></strong><p *ngIf="product.rental.weeklyPrice !== null" class="text-muted">{{ product.rental.weeklyPrice | currency:'JOD' }} / week</p>
+            <ng-container *ngIf="canRent; else noRent">
+              <div class="rent-dates">
+                <label class="form-group form-label" for="rent-start">From
+                  <input id="rent-start" class="form-control" type="date" [min]="today" [(ngModel)]="startDate" />
+                </label>
+                <label class="form-group form-label" for="rent-end">Until
+                  <input id="rent-end" class="form-control" type="date" [min]="startDate || today" [(ngModel)]="endDate" />
+                </label>
+                <label class="form-group form-label" for="rent-qty">Quantity
+                  <input id="rent-qty" class="form-control" type="number" min="1" [max]="product.stock.forRent" [(ngModel)]="rentQty" />
+                </label>
+              </div>
+              <p class="text-muted rent-total" *ngIf="rentDays > 0" role="status">{{ rentDays }} {{ rentDays === 1 ? 'day' : 'days' }} × {{ rentQty || 0 }} × {{ product.rental.dailyPrice | currency:'JOD' }} = <strong>{{ rentTotal | currency:'JOD' }}</strong></p>
+              <p class="text-caption text-muted">Rental from {{ product.rental.minDays }} to {{ product.rental.maxDays }} days.</p>
+              <button type="button" class="btn btn-secondary" (click)="addRent()" [disabled]="busy">Add rental to cart</button>
+            </ng-container>
+            <ng-template #noRent><button type="button" class="btn btn-secondary" disabled>Out of stock</button></ng-template>
+          </div>
         </div>
+        <p class="status-confirmed status-block" *ngIf="cartMessage" role="status">{{ cartMessage }} <a routerLink="/cart">View cart</a></p>
+        <p class="form-error" *ngIf="cartError" role="alert">{{ cartError }}</p>
         <p class="stock-note" role="status">{{ stockMessage }}</p>
-        <p class="text-caption text-muted">Date availability cannot be checked until rental reservations are connected.</p>
-        <button type="button" class="btn btn-link wishlist" disabled>♡ Save to wishlist unavailable</button>
+        <p class="text-caption text-muted">Date availability is confirmed at checkout, when rental reservations are connected.</p>
+        <ensemble-wishlist-toggle type="product" [refId]="product.id"></ensemble-wishlist-toggle>
         <a class="btn btn-secondary" [routerLink]="['/products/compare']" [queryParams]="{ ids: product.id }">Compare this product</a>
       </section>
     </div>
@@ -62,7 +91,7 @@
       </section>
     </div>
 
-    <section class="feedback-section"><h2>Reviews & comments</h2><p class="text-muted">Reviews and comments are not available yet.</p><button type="button" class="btn btn-secondary" disabled>Write a review unavailable</button></section>
+    <ensemble-review-panel [target]="{ targetType: 'product', targetId: product.id, companyId: product.companyId }"></ensemble-review-panel>
 
     <section class="similar-section" *ngIf="similar.length"><h2>Similar products</h2><div class="similar-grid">
       <app-product-card *ngFor="let item of similar" [name]="item.name" [category]="categoryName" [imageUrl]="similarImage(item)" [link]="['/products', item.id]" [price]="item.sale?.price ?? item.rental?.dailyPrice ?? null" [priceSuffix]="item.sale ? '' : '/ day'"></app-product-card>
