@@ -10,6 +10,7 @@
   </aside>
   <section class="panel">
     <div class="card wide">
+      <ng-container *ngIf="step() === 'form'; else enroll">
       <h1>Create your account</h1>
       <p class="sub">Join Ensemble to book venues, rent equipment and hire services.</p>
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -111,6 +112,31 @@
       </form>
       <p class="alt">Already have an account? <a routerLink="/auth/login">Login</a></p>
 
+      </ng-container>
+
+      <ng-template #enroll>
+        <h1>Set up quick sign in</h1>
+        <p class="sub">Your account is created. Finish the steps below, then you can sign in with them from the login page.</p>
+
+        <div class="step" *ngIf="wantFingerprint()">
+          <p class="step-title">Fingerprint <span class="badge ok" *ngIf="fingerprintDone()">Done</span></p>
+          <button type="button" class="btn-secondary" *ngIf="!fingerprintDone()" (click)="setupFingerprint()" [disabled]="busy()">{{ busy() ? 'Waiting for your fingerprint…' : 'Register my fingerprint' }}</button>
+        </div>
+
+        <div class="step" *ngIf="wantFace()">
+          <p class="step-title">Face ID <span class="badge ok" *ngIf="faceDone()">Done</span></p>
+          <ng-container *ngIf="!faceDone()">
+            <app-face-capture *ngIf="faceOpen(); else faceStart" mode="enroll" (done)="onFaceDone($event)" (cancelled)="faceOpen.set(false)"></app-face-capture>
+            <ng-template #faceStart>
+              <button type="button" class="btn-secondary" (click)="startFace()">Register my face</button>
+            </ng-template>
+          </ng-container>
+        </div>
+
+        <p role="alert" *ngIf="enrollError()">{{ enrollError() }}</p>
+        <button type="button" class="btn-primary" [disabled]="!allDone" (click)="finishSetup()">Finish and go to login</button>
+        <p class="alt"><a href="#" (click)="$event.preventDefault(); skipSetup()">Skip for now</a> (you can set it up later in My Profile)</p>
+      </ng-template>
     </div>
   </section>
 </div>

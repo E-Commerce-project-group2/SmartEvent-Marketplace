@@ -88,3 +88,9 @@ legend { padding: 0 var(--space-2); font-size: 14px; line-height: 20px; font-wei
   .card { padding: var(--space-5) var(--space-4); }
   h1 { font-size: 28px; line-height: 36px; }
 }
+
+.step { margin: var(--space-4) 0; padding: var(--space-4); border: 1px solid var(--color-divider); border-radius: var(--radius-card); background: var(--color-ivory); }
+.step-title { margin: 0 0 var(--space-2); font-weight: 600; color: var(--color-navy); }
+.badge.ok { margin-inline-start: var(--space-2); padding: 2px var(--space-2); font-size: 12px; color: var(--status-confirmed); background: var(--status-confirmed-bg); border-radius: 99px; }
+.btn-primary:disabled { color: var(--color-muted); background: var(--color-disabled); border-color: var(--color-disabled); cursor: default; }
+.btn-primary { width: 100%; }

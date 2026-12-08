@@ -4,6 +4,9 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { roleHome, type UserRole } from '../../../../../core/auth/auth.models';
 import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service';
+import { BiometricError } from '../../../../../core/biometrics/webauthn.service';
+import type { FaceCaptureResult } from '../../../../../shared/ui/face-capture/face-capture.component';
+import type { AppUser } from '../../../../../core/auth/auth.models';
 import { BiometricService } from '../../../../../core/biometrics/biometric.service';
 import { BUSINESS_TYPES, GOVERNORATES } from '../../../../../core/data/user-company.models';
 import type { BusinessType, Governorate } from '../../../../../core/data/user-company.models';
@@ -106,6 +109,63 @@ export class RegisterComponent {
     ctrl.markAsTouched();
   }
 
+  // ---- step 2: biometric setup (only when the user ticked fingerprint and/or Face ID) ----
+  readonly step = signal<'form' | 'enroll'>('form');
+  readonly wantFingerprint = signal(false);
+  readonly wantFace = signal(false);
+  readonly fingerprintDone = signal(false);
+  readonly faceDone = signal(false);
+  readonly faceOpen = signal(false);
+  readonly busy = signal(false);
+  readonly enrollError = signal('');
+  private newProfile: AppUser | null = null;
+
+  get allDone(): boolean {
+    return (!this.wantFingerprint() || this.fingerprintDone()) && (!this.wantFace() || this.faceDone());
+  }
+
+  async setupFingerprint(): Promise<void> {
+    if (!this.newProfile) return;
+    this.enrollError.set('');
+    this.busy.set(true);
+    try {
+      await this.bio.enrollFingerprint(this.newProfile);
+      this.fingerprintDone.set(true);
+    } catch (err) {
+      this.enrollError.set(err instanceof BiometricError ? err.message : 'Could not set up the fingerprint. Try again.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  startFace(): void {
+    this.enrollError.set('');
+    this.faceOpen.set(true);
+  }
+
+  onFaceDone(result: FaceCaptureResult): void {
+    this.faceOpen.set(false);
+    if (!this.newProfile || result.mode !== 'enroll') return;
+    try {
+      this.bio.saveFace(this.newProfile.id, result.descriptors);
+      this.faceDone.set(true);
+    } catch (err) {
+      this.enrollError.set(err instanceof Error ? err.message : 'Could not save Face ID.');
+    }
+  }
+
+  /** Everything is set up: lock the new session so the login page can open it with the fingerprint / face. */
+  async finishSetup(): Promise<void> {
+    this.auth.lock();
+    await this.router.navigate(['/auth/login'], { queryParams: { registered: 1 } });
+  }
+
+  /** Leave without (finishing) the biometric setup; the account is already created and signed in. */
+  async skipSetup(): Promise<void> {
+    const p = this.newProfile;
+    await this.router.navigateByUrl(p && p.status === 'active' ? roleHome(p.role) : '/auth/pending');
+  }
+
   async submit(): Promise<void> {
     this.error.set('');
     if (this.form.invalid) {
@@ -131,10 +191,12 @@ export class RegisterComponent {
                 description: v.company.description,
               },
       });
-      // the biometric setup needs the signed-in profile page; everything else goes to the role home or the approval page
-      const enroll = v.quickFace ? 'face' : v.quickFingerprint ? 'fingerprint' : null;
-      if (enroll) {
-        await this.router.navigate(['/account'], { queryParams: { enroll } });
+      // the account exists and the user is signed in: finish the chosen biometric setup right here
+      if (v.quickFace || v.quickFingerprint) {
+        this.wantFingerprint.set(v.quickFingerprint);
+        this.wantFace.set(v.quickFace);
+        this.newProfile = profile;
+        this.step.set('enroll');
         return;
       }
       // pending companies and providers wait for approval on their own page

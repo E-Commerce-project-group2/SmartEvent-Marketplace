@@ -42,7 +42,7 @@ export class LoginComponent {
   });
   readonly loading = signal(false);
   readonly error = signal('');
-  readonly info = signal('');
+  readonly info = signal(this.route.snapshot.queryParamMap.get('registered') ? 'Account created. Use the fingerprint or Face ID button above to sign in.' : '');
 
   get email() {
     return this.form.controls.email;
