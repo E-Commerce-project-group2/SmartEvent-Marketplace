@@ -73,7 +73,7 @@
 | `SERV-01` | Dana | `services` interface, `ServiceCatalogService`, resource and sample data covering all service types, venues (capacity, amenities, address) and catering (menu, price per person, minimum guests) | L |
 | `BOOK-01` | Dana | `bookings` interface, `BookingService`, resource and sample data for venue, catering and service bookings with status history | M |
 | `EVT-01` | Marwa | `events` interface, `EventService`, resource and sample data: requirements, budget, schedule, tasks and team arrays | M |
-| `QUO-01` | Marwa | `quotations` interface, `QuotationService`, resource and sample data: request for quotation, invited companies, submitted offers, statuses | M |
+| `CMT-01` | Marwa | `comments` interface, `CommentService`, MockAPI resource and sample data | M |
 | `CART-01` | Nada | `carts` interface, resource and sample data: buy lines, rent lines with dates, and the wishlist list if approved (see [open decisions](docs/BUSINESS-RULES.md#still-open)) | M |
 | `REV-01` | Nada | `reviews` interface, `ReviewService` data layer, resource and sample data: ratings, comments, replies, reactions | M |
 | `CART-02` | Nada | `CartService` logic: add, update, remove, rent lines with dates, guest cart in local storage merged at login, cart count. Needs `CART-01`, `AUTH-03` | L |
@@ -120,7 +120,7 @@
 | `RENT-04` | Yaqeen | Rent panel component for Product Details: start date, end date, quantity, live price, availability message. Needs `RENT-02`, `RENT-03` | M |
 | `ORD-02` | Yaqeen | Order and rental status lifecycle: constants, allowed transitions, `statusHistory` helper | S |
 | `EVT-02` | Marwa | Event helpers: event types, budget categories, requirement checklist templates, date helpers | S |
-| `QUO-02` | Marwa | Quotation lifecycle and rules: statuses, who sees what, expiry rule, status helpers. Needs `QUO-01` | S |
+| `QUO-02` | Marwa | Quotation lifecycle and rules: statuses, who sees what, expiry rule, status helpers. Requires a team decision on where RFQs and offers will be stored. | S |
 | `NTF-03` | Sara | Notification bell and dropdown component with unread count and polling. Needs `NTF-02`, `SET-07` | M |
 | `NTF-04` | Sara | Notifications Center page with filters and mark as read. Needs `NTF-02` (suggested page 62) | M |
 
