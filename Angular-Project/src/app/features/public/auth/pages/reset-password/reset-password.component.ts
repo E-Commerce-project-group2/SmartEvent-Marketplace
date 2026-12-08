@@ -8,7 +8,7 @@ import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service'
   selector: 'app-reset-password',
   standalone: false,
   templateUrl: './reset-password.component.html',
-  styleUrls: ['./reset-password.component.css'],
+  styleUrls: ['../../auth-shell.css', './reset-password.component.css'],
 })
 export class ResetPasswordComponent {
   private readonly auth = inject(AuthService);

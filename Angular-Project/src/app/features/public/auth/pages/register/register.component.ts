@@ -29,7 +29,7 @@ const BUSINESS_LABELS: Record<BusinessType, string> = {
   selector: 'app-register',
   standalone: false,
   templateUrl: './register.component.html',
-  styleUrls: ['./register.component.css'],
+  styleUrls: ['../../auth-shell.css', './register.component.css'],
 })
 export class RegisterComponent {
   private readonly auth = inject(AuthService);

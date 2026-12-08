@@ -11,7 +11,7 @@ import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service'
   selector: 'app-login',
   standalone: false,
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.css'],
+  styleUrls: ['../../auth-shell.css', './login.component.css'],
 })
 export class LoginComponent {
   private readonly auth = inject(AuthService);
