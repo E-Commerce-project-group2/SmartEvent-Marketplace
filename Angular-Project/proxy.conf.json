@@ -1,0 +1,4 @@
+{
+  "/ollama": { "target": "http://localhost:11434", "pathRewrite": { "^/ollama": "" }, "changeOrigin": true },
+  "/comfy":  { "target": "http://localhost:8188",  "pathRewrite": { "^/comfy": "" },  "changeOrigin": true }
+}

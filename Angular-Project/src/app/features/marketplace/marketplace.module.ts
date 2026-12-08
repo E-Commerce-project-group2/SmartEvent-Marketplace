@@ -1,0 +1,30 @@
+import { NgModule } from '@angular/core';
+import { RouterModule } from '@angular/router';
+import type { Routes } from '@angular/router';
+import { SharedModule } from '../../shared/shared.module';
+import { authGuard } from '../../core/auth/auth.guards';
+import { ProductsListingComponent } from './pages/products-listing/products-listing.component';
+import { CompareProductsComponent } from './pages/compare-products/compare-products.component';
+import { WishlistComponent } from './pages/wishlist/wishlist.component';
+import { AdvancedSearchComponent } from './pages/advanced-search/advanced-search.component';
+import { ProductDetailsComponent } from './pages/product-details/product-details.component';
+
+const routes: Routes = [
+  { path: '', component: ProductsListingComponent },
+  { path: 'compare', component: CompareProductsComponent },
+  { path: 'wishlist', component: WishlistComponent, canActivate: [authGuard] },
+  { path: 'search', component: AdvancedSearchComponent },
+  { path: ':id', component: ProductDetailsComponent },
+];
+
+@NgModule({
+  declarations: [
+    ProductsListingComponent,
+    CompareProductsComponent,
+    WishlistComponent,
+    AdvancedSearchComponent,
+    ProductDetailsComponent,
+  ],
+  imports: [SharedModule, RouterModule.forChild(routes)],
+})
+export class MarketplaceModule {}

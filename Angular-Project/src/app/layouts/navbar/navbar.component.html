@@ -1,0 +1,16 @@
+<nav>
+  <a routerLink="/">Home</a>
+  <a routerLink="/products">Products</a>
+  <a routerLink="/services">Services</a>
+  <a routerLink="/venues">Venues</a>
+  <a routerLink="/catering">Catering</a>
+  <a routerLink="/companies">Companies</a>
+  <a routerLink="/ai">AI</a>
+  <ng-container *ngIf="user() as u; else guest">
+    <a routerLink="/account">{{ u.email }}</a>
+  </ng-container>
+  <ng-template #guest>
+    <a routerLink="/auth/login">Login</a>
+    <a routerLink="/auth/register">Sign up</a>
+  </ng-template>
+</nav>

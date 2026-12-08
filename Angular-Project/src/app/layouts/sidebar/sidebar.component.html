@@ -1,0 +1,8 @@
+<aside>
+  <ng-container *ngIf="user()?.role === 'admin'; else seller">
+    <a routerLink="/dashboard/admin">Admin Home</a>
+  </ng-container>
+  <ng-template #seller>
+    <a routerLink="/dashboard/company">Dashboard</a>
+  </ng-template>
+</aside>
