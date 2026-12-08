@@ -51,7 +51,7 @@
               <span *ngIf="p.sale">Sale {{ p.stock.forSale }}</span>
               <span *ngIf="p.sale && p.rental"> · </span>
               <span *ngIf="p.rental">Rent {{ p.stock.forRent }}</span>
-              <span class="badge badge-warning low" *ngIf="isLow(p)">Low</span>
+              <span class="badge badge-warning low" *ngIf="isLow(p)">{{ p.stock.forSale + p.stock.forRent === 0 ? "Out" : "Low" }}</span>
             </td>
             <td><span [ngClass]="statusClass(p)">{{ p.status | titlecase }}</span></td>
             <td>
