@@ -10,7 +10,7 @@ export type FaceCaptureResult =
 
 const SAMPLES = 3;
 const TIMEOUT_MS = 25000;
-const MAX_MISMATCHES = 4;
+const MAX_MISMATCHES = 8;
 
 /**
  * Camera panel for Face ID. mode "enroll" records 3 samples; mode "verify" compares with `enrolled`.
@@ -98,9 +98,12 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
     }
     try {
       this.face.closeCamera(this.stream);
+      // camera and models start together (the models are usually already preloaded)
+      const lib = this.face.load();
+      lib.catch(() => undefined);
       this.stream = await this.face.openCamera(this.videoRef.nativeElement);
       this.message.set('Loading face recognition…');
-      const api = await this.face.load();
+      const api = await lib;
       if (id !== this.run) return;
       // detection runs outside Angular so every frame does not trigger change detection
       await this.zone.runOutsideAngular(() => this.loop(api, id));
@@ -121,7 +124,9 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
 
   private async loop(api: typeof import('@vladmandic/face-api'), id: number): Promise<void> {
     const video = this.videoRef.nativeElement;
-    const options = new api.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.4 });
+    // small input while looking for the blink (fast frames), bigger input for the descriptor that is compared
+    const fast = new api.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 });
+    const precise = new api.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 });
     const started = Date.now();
     let baseline = 0;
     let sawClosed = false;
@@ -133,11 +138,14 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
 
     while (id === this.run) {
       if (Date.now() - started > TIMEOUT_MS) throw new BiometricError('failed', 'We could not see your face clearly. Try again with better light.');
-      const det = await api.detectSingleFace(video, options).withFaceLandmarks(true).withFaceDescriptor();
+      // the descriptor network is the slow part, so it only runs after the blink
+      const det = blinked
+        ? await api.detectSingleFace(video, precise).withFaceLandmarks(true).withFaceDescriptor()
+        : await api.detectSingleFace(video, fast).withFaceLandmarks(true);
       if (id !== this.run) return;
       if (!det) {
         this.say(blinked ? 'capture' : 'blink', 'No face found. Look straight at the camera with good light.');
-        await new Promise((r) => setTimeout(r, 120));
+        await new Promise((r) => setTimeout(r, 0));
         continue;
       }
       const ear = this.face.eyeAspectRatio(api, det.landmarks);
@@ -151,7 +159,7 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
         }
         continue;
       }
-      const descriptor = Array.from(det.descriptor);
+      const descriptor = Array.from((det as unknown as { descriptor: Float32Array }).descriptor);
       if (this.mode === 'enroll') {
         if (Date.now() - lastSample < 600) continue;
         lastSample = Date.now();
@@ -168,7 +176,6 @@ export class FaceCaptureComponent implements OnInit, OnDestroy {
           return;
         }
         if (++mismatches >= MAX_MISMATCHES) throw new BiometricError('failed', 'This face does not match. Use your password instead.');
-        await new Promise((r) => setTimeout(r, 250));
       }
     }
   }

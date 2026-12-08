@@ -37,12 +37,26 @@ export class FaceService {
         faceapi.nets.faceLandmark68TinyNet.loadFromUri(base),
         faceapi.nets.faceRecognitionNet.loadFromUri(base),
       ]);
+      // warm up: the first run compiles the GPU programs, which would make the first real scan slow
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 160;
+        await faceapi.detectSingleFace(c, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 })).withFaceLandmarks(true);
+        await faceapi.computeFaceDescriptor(c);
+      } catch {
+        /* warm up only */
+      }
       return faceapi;
     })().catch((err) => {
       this.api = null; // allow a retry
       throw new BiometricError('failed', 'Could not load the face recognition models. Check your connection and try again.');
     });
     return this.api;
+  }
+
+  /** Starts loading the library and models in the background (call when a face sign in is likely). */
+  preload(): void {
+    this.load().catch(() => undefined);
   }
 
   async openCamera(video: HTMLVideoElement): Promise<MediaStream> {

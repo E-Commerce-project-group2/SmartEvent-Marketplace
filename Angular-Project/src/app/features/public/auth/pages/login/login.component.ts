@@ -3,6 +3,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { emailValidator } from '../../../../../shared/validators';
 import { roleHome } from '../../../../../core/auth/auth.models';
+import { FaceService } from '../../../../../core/biometrics/face.service';
 import { BiometricService } from '../../../../../core/biometrics/biometric.service';
 import { BiometricError } from '../../../../../core/biometrics/webauthn.service';
 import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service';
@@ -18,6 +19,7 @@ export class LoginComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly bio = inject(BiometricService);
+  private readonly face = inject(FaceService);
 
   /** Account locked on this device (shown with fingerprint / Face ID buttons). */
   readonly locked = this.auth.lockedAccount;
@@ -73,6 +75,8 @@ export class LoginComponent {
   }
 
   constructor() {
+    // warm up Face ID while the user types, so the scan starts instantly
+    if (this.faceSupported && this.locked() && this.methods().face) this.face.preload();
     void this.bio.isFingerprintSupported().then((ok) => this.fingerprintSupported.set(ok));
   }
 
