@@ -126,17 +126,17 @@
       </label>
       <div *ngIf="draft.offerType !== 'rent'">
         <label class="form-group form-label" for="pf-sale">Sale price (JOD)
-          <input id="pf-sale" name="salePrice" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.salePrice" />
+          <input id="pf-sale" name="salePrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.salePrice" />
         </label>
         <p class="form-error" *ngIf="errors['salePrice']" role="alert">{{ errors['salePrice'] }}</p>
       </div>
       <div *ngIf="draft.offerType !== 'sale'">
         <div class="two-cols">
           <label class="form-group form-label" for="pf-daily">Daily rental price (JOD)
-            <input id="pf-daily" name="dailyPrice" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.dailyPrice" />
+            <input id="pf-daily" name="dailyPrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.dailyPrice" />
           </label>
           <label class="form-group form-label" for="pf-weekly">Weekly rental price (JOD, optional)
-            <input id="pf-weekly" name="weeklyPrice" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.weeklyPrice" />
+            <input id="pf-weekly" name="weeklyPrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.weeklyPrice" />
           </label>
         </div>
         <p class="form-error" *ngIf="errors['dailyPrice']" role="alert">{{ errors['dailyPrice'] }}</p>
@@ -153,12 +153,14 @@
         <p class="form-error" *ngIf="errors['maxDays']" role="alert">{{ errors['maxDays'] }}</p>
         <div class="two-cols">
           <label class="form-group form-label" for="pf-deposit">Deposit (JOD)
-            <input id="pf-deposit" name="deposit" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.deposit" />
+            <input id="pf-deposit" name="deposit" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.deposit" />
           </label>
           <label class="form-group form-label" for="pf-delivery">Delivery fee (JOD)
-            <input id="pf-delivery" name="deliveryFee" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.deliveryFee" />
+            <input id="pf-delivery" name="deliveryFee" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.deliveryFee" />
           </label>
         </div>
+        <p class="form-error" *ngIf="errors['deposit']" role="alert">{{ errors['deposit'] }}</p>
+        <p class="form-error" *ngIf="errors['deliveryFee']" role="alert">{{ errors['deliveryFee'] }}</p>
         <label class="form-group form-label" for="pf-terms">Rental terms (one per line, optional)
           <textarea id="pf-terms" name="rentalTerms" class="form-control" rows="2" [(ngModel)]="draft.rentalTerms"></textarea>
         </label>

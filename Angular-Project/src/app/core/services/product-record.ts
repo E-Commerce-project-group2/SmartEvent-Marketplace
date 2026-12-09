@@ -33,6 +33,10 @@ export interface ProductDraft {
 }
 
 export const MAX_IMAGES = 8;
+/** Upper limits that keep typing mistakes (an extra zero) out of the catalog. */
+export const MAX_PRICE = 100_000;
+export const MAX_STOCK = 10_000;
+export const MAX_RENTAL_DAYS = 365;
 
 export function emptyDraft(): ProductDraft {
   return {
@@ -59,6 +63,8 @@ export function toDraft(p: Product): ProductDraft {
 
 const isUrl = (value: string): boolean => /^https?:\/\/\S+\.\S+/.test(value.trim());
 const isCount = (value: number): boolean => Number.isInteger(value) && value >= 0;
+/** A JOD price: above 0, up to the limit, at most 3 decimals (fils). */
+const isPrice = (value: number | null): boolean => value != null && Number.isFinite(value) && value > 0 && value <= MAX_PRICE && Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6;
 
 /** Returns one message per invalid field. An empty object means the draft can be saved. */
 export function validateDraft(d: ProductDraft): Record<string, string> {
@@ -66,17 +72,21 @@ export function validateDraft(d: ProductDraft): Record<string, string> {
   const sells = d.offerType !== 'rent';
   const rents = d.offerType !== 'sale';
   if (d.name.trim().length < 3 || d.name.trim().length > 80) errors['name'] = 'Enter a name of 3 to 80 characters.';
-  if (d.description.trim().length < 10) errors['description'] = 'Describe the product in at least 10 characters.';
+  if (d.description.trim().length < 10 || d.description.trim().length > 2000) errors['description'] = 'Describe the product in 10 to 2000 characters.';
+  if (d.nameAr.trim().length > 80) errors['nameAr'] = 'The Arabic name can have at most 80 characters.';
   if (!d.categoryId) errors['categoryId'] = 'Choose a category.';
-  if (sells && !(d.salePrice != null && d.salePrice > 0)) errors['salePrice'] = 'Enter a sale price above 0.';
-  if (rents && !(d.dailyPrice != null && d.dailyPrice > 0)) errors['dailyPrice'] = 'Enter a daily rental price above 0.';
-  if (rents && d.weeklyPrice != null && !(d.weeklyPrice > 0)) errors['weeklyPrice'] = 'The weekly price must be above 0, or leave it empty.';
+  if (sells && !isPrice(d.salePrice)) errors['salePrice'] = `Enter a sale price above 0 and up to ${MAX_PRICE}, with at most 3 decimals.`;
+  if (rents && !isPrice(d.dailyPrice)) errors['dailyPrice'] = `Enter a daily rental price above 0 and up to ${MAX_PRICE}, with at most 3 decimals.`;
+  if (rents && d.weeklyPrice != null) {
+    if (!isPrice(d.weeklyPrice)) errors['weeklyPrice'] = 'The weekly price must be above 0 (at most 3 decimals), or leave it empty.';
+    else if (isPrice(d.dailyPrice) && d.weeklyPrice >= (d.dailyPrice as number) * 7) errors['weeklyPrice'] = 'The weekly price must be lower than 7 days at the daily price, or the weekly rate gives no discount.';
+  }
   if (rents && (!isCount(d.minDays) || d.minDays < 1)) errors['minDays'] = 'The minimum rental is at least 1 day.';
-  if (rents && (!isCount(d.maxDays) || d.maxDays < d.minDays)) errors['maxDays'] = 'The maximum cannot be below the minimum.';
-  if (rents && !(d.deposit >= 0)) errors['deposit'] = 'The deposit cannot be negative.';
-  if (rents && !(d.deliveryFee >= 0)) errors['deliveryFee'] = 'The delivery fee cannot be negative.';
-  if (sells && !isCount(d.stockForSale)) errors['stockForSale'] = 'Enter a whole number, 0 or more.';
-  if (rents && !isCount(d.stockForRent)) errors['stockForRent'] = 'Enter a whole number, 0 or more.';
+  if (rents && (!isCount(d.maxDays) || d.maxDays < d.minDays || d.maxDays > MAX_RENTAL_DAYS)) errors['maxDays'] = `The maximum must be a whole number from the minimum up to ${MAX_RENTAL_DAYS} days.`;
+  if (rents && !(d.deposit >= 0 && d.deposit <= MAX_PRICE)) errors['deposit'] = 'The deposit must be 0 or more.';
+  if (rents && !(d.deliveryFee >= 0 && d.deliveryFee <= MAX_PRICE)) errors['deliveryFee'] = 'The delivery fee must be 0 or more.';
+  if (sells && !(isCount(d.stockForSale) && d.stockForSale <= MAX_STOCK)) errors['stockForSale'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
+  if (rents && !(isCount(d.stockForRent) && d.stockForRent <= MAX_STOCK)) errors['stockForRent'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
   if (d.images.length > MAX_IMAGES) errors['images'] = `Use at most ${MAX_IMAGES} photos.`;
   else if (d.images.some((image) => !isUrl(image.url))) errors['images'] = 'Every photo needs a valid link that starts with http:// or https://.';
   if ([d.width, d.depth, d.height].some((n) => !(n >= 0))) errors['size'] = 'Sizes cannot be negative.';
