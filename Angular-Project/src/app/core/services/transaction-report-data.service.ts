@@ -33,7 +33,7 @@ export class TransactionReportDataService {
   async salesReport(companyId?: string): Promise<ReportSale[]> {
     if (companyId === undefined) return (await this.adminOrders()).map(toSale);
     await this.requireSellerCompany(companyId);
-    return (await this.orders.getByCompany(companyId)).map(toSale);
+    return this.orders.companySalesReport(companyId);
   }
 
   async rentalReport(companyId?: string): Promise<ReportRental[]> {
@@ -62,9 +62,12 @@ type PaymentSnapshot = NonNullable<OrderRecord['payment']> & { paidAt?: string; 
 function paidRevenue(payment: PaymentSnapshot | null | undefined, deposit = 0): number {
   if (!payment || payment.currency !== 'JOD' || !['paid', 'partially_refunded'].includes(payment.status) ||
       !Number.isFinite(payment.amount)) return 0;
-  const refunds = (payment.refunds ?? []).reduce((total, refund) => total + (Number.isFinite(refund.amount) ? refund.amount : 0), 0);
+  const amount = Math.round(payment.amount * 1000);
+  const excludedDeposit = Math.round(Math.max(0, deposit) * 1000);
+  const refunds = (payment.refunds ?? []).reduce((total, refund) =>
+    Number.isFinite(refund.amount) && refund.amount > 0 ? total + Math.round(refund.amount * 1000) : total, 0);
   // A released deposit can also appear as a refund. Cap revenue at both net cash and the deposit-free amount.
-  return Math.max(0, Math.min(payment.amount - deposit, payment.amount - refunds));
+  return Math.max(0, amount - Math.max(excludedDeposit, refunds)) / 1000;
 }
 
 function toSale(order: OrderRecord): ReportSale {

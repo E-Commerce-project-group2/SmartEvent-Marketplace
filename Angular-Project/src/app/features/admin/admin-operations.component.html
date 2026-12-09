@@ -1,7 +1,9 @@
 <p class="notice" *ngIf="!connected">This page is waiting for its marketplace data source.</p>
 <ng-container *ngIf="connected">
   <div class="filters">
-    <label>Search by reference, name or company <input type="search" [(ngModel)]="query"></label>
+    <label>{{ view === 'catalog' ? 'Search by reference, name or company' : 'Search by reference, event ID or name' }}
+      <input type="search" [(ngModel)]="query">
+    </label>
     <label>Type <select [(ngModel)]="kind">
       <option value="">All types</option><option *ngFor="let item of kinds" [value]="item">{{ item }}</option>
     </select></label>
@@ -23,18 +25,19 @@
         <h2>{{ row.label }}</h2>
         <span class="record-status" [attr.data-status]="row.status">{{ row.status }}</span>
       </header>
-      <p class="record-meta">{{ row.kind }} · #{{ row.id }}</p>
+      <p class="record-meta">{{ row.kind }} · {{ row.reference || '#' + row.id }}</p>
       <p>{{ row.company }} <ng-container *ngIf="row.customer">· {{ row.customer }}</ng-container></p>
-      <p *ngIf="row.date">{{ row.date | date:'mediumDate' }}</p>
-      <details *ngIf="row.endDate || row.deliveryDate || row.returnDate || row.quantity !== undefined ||
+      <p *ngIf="row.date">{{ row.date | date:'mediumDate' }} <ng-container *ngIf="row.time">· {{ row.time }}</ng-container></p>
+      <details *ngIf="row.eventId || row.endDate || row.deliveryDate || row.returnDate || row.quantity !== undefined ||
         row.total !== undefined || row.location || row.paymentStatus || row.notes">
         <summary>Details</summary>
         <dl>
+          <ng-container *ngIf="row.eventId"><dt>Linked event ID</dt><dd>{{ row.eventId }}</dd></ng-container>
           <ng-container *ngIf="row.endDate"><dt>End date</dt><dd>{{ row.endDate | date:'mediumDate' }}</dd></ng-container>
           <ng-container *ngIf="row.deliveryDate"><dt>Delivery date</dt><dd>{{ row.deliveryDate | date:'mediumDate' }}</dd></ng-container>
           <ng-container *ngIf="row.returnDate"><dt>Return date</dt><dd>{{ row.returnDate | date:'mediumDate' }}</dd></ng-container>
-          <ng-container *ngIf="row.quantity !== undefined"><dt>Quantity</dt><dd>{{ row.quantity | number }}</dd></ng-container>
-          <ng-container *ngIf="row.total !== undefined"><dt>Total</dt><dd>{{ row.total | currency:'JOD' }}</dd></ng-container>
+          <ng-container *ngIf="row.quantity !== undefined"><dt>{{ row.quantityLabel || 'Quantity' }}</dt><dd>{{ row.quantity | number }}</dd></ng-container>
+          <ng-container *ngIf="row.total !== undefined"><dt>{{ row.amountLabel || 'Total' }}</dt><dd>{{ row.total | currency:'JOD' }}</dd></ng-container>
           <ng-container *ngIf="row.paymentStatus"><dt>Payment status</dt><dd>{{ row.paymentStatus }}</dd></ng-container>
           <ng-container *ngIf="row.location"><dt>Location</dt><dd>{{ row.location }}</dd></ng-container>
           <ng-container *ngIf="row.notes"><dt>Notes</dt><dd>{{ row.notes }}</dd></ng-container>

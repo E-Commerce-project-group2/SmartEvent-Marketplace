@@ -5,6 +5,7 @@ import { UserService } from '../../../../core/data/user.service';
 import { rentalDays } from '../../../customer/rentals/rental-estimate';
 import { RentalService } from '../../../customer/rentals/rental.service';
 import type { RentalRecord, RentalAction } from '../../../customer/rentals/rental.service';
+import { calculateReturnSettlement, returnDateInJordan } from '../../../customer/rentals/rental-return-settlement';
 
 @Component({
   selector: 'app-company-manage-rentals',
@@ -23,6 +24,7 @@ export class CompanyManageRentalsComponent implements OnInit {
   conditions = ['Like new', 'Good', 'Fair', 'Damaged'];
   returnCondition: Record<string, string> = {};
   returnNotes: Record<string, string> = {};
+  damageCharges: Record<string, number | null> = {};
 
   constructor(
     private auth: AuthService,
@@ -79,6 +81,14 @@ export class CompanyManageRentalsComponent implements OnInit {
     return rentalDays(rental.period.startDate, rental.period.endDate);
   }
 
+  returnPreview(rental: RentalRecord) {
+    return calculateReturnSettlement(rental, returnDateInJordan(), this.enteredDamage(rental));
+  }
+
+  enteredDamage(rental: RentalRecord): number {
+    return this.returnCondition[rental.id] === 'Damaged' ? this.damageCharges[rental.id] ?? 0 : 0;
+  }
+
   async update(rental: RentalRecord, status: RentalAction): Promise<void> {
     const actor = this.auth.user();
     if (!actor?.companyId || actor.role !== 'company' || this.savingId) return;
@@ -88,7 +98,7 @@ export class CompanyManageRentalsComponent implements OnInit {
     try {
       const updated = await this.rentals.updateCompanyStatus(
         rental.id, actor.companyId, actor.id, status, this.route.snapshot.queryParamMap.get('demo') === '1',
-        this.returnCondition[rental.id], this.returnNotes[rental.id],
+        this.returnCondition[rental.id], this.returnNotes[rental.id], this.enteredDamage(rental),
       );
       this.rentalsList = this.rentalsList.map(item => item.id === updated.id ? updated : item);
       this.selectedRental = updated;

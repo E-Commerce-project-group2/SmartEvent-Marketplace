@@ -2,6 +2,8 @@ import { Injectable, InjectionToken, inject } from '@angular/core';
 import { CompanyService } from '../data/company.service';
 import { UserService } from '../data/user.service';
 import { ProductService } from './product.service';
+import { BookingService } from './booking.service';
+import { ServiceCatalogService } from './service-catalog.service';
 import { TransactionReportDataService } from './transaction-report-data.service';
 
 export interface ReportMetric {
@@ -47,6 +49,8 @@ export class ReportService {
   private readonly products = inject(ProductService);
   private readonly activity = inject(REPORT_ACTIVITY, { optional: true });
   private readonly transactions = inject(TransactionReportDataService);
+  private readonly services = inject(ServiceCatalogService);
+  private readonly bookings = inject(BookingService);
 
   async platform(): Promise<DashboardReport> {
     const [users, companies, products, activity] = await Promise.allSettled([
@@ -101,10 +105,12 @@ export class ReportService {
 
   private async activityFor(companyId?: string) {
     const [services, orders, rentals, bookings] = await Promise.allSettled([
-      this.activity?.serviceCount?.(companyId),
+      this.activity?.serviceCount?.(companyId) ?? (companyId === undefined
+        ? this.services.listAll() : this.services.listByCompany(companyId)).then((rows) => rows.length),
       this.activity?.orders?.(companyId) ?? this.transactions.salesReport(companyId),
       this.activity?.rentals?.(companyId) ?? this.transactions.rentalReport(companyId),
-      this.activity?.bookingCount?.(companyId),
+      this.activity?.bookingCount?.(companyId) ?? (companyId === undefined
+        ? this.bookings.list() : this.bookings.listByCompany(companyId)).then((rows) => rows.length),
     ]);
     return summarizeActivity(fulfilled(services), fulfilled(orders), fulfilled(rentals), fulfilled(bookings));
   }

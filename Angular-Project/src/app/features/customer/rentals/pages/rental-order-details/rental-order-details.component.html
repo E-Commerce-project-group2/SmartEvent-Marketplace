@@ -21,6 +21,13 @@
         <h3>Equipment and rental period</h3>
         <p>{{ order.productSnapshot.name }} &times; {{ order.quantity }}</p>
         <p>{{ order.period.startDate | date:'mediumDate' }} &ndash; {{ order.period.endDate | date:'mediumDate' }}</p>
+        <p *ngIf="order.status === 'cancelled'" class="status-info status-block" role="status">This rental was cancelled.</p>
+        <p *ngIf="actionError" class="form-error" role="alert">{{ actionError }}</p>
+        <button *ngIf="cancellationAvailable" type="button" class="btn btn-danger" [disabled]="cancelling"
+          (click)="confirmCancellation = true">{{ cancelling ? 'Cancelling...' : 'Cancel rental' }}</button>
+        <p *ngIf="!cancellationAvailable && (order.status === 'pending' || order.status === 'approved')" class="text-muted">
+          Online cancellation is available until 72 hours before pickup or delivery.
+        </p>
       </div>
     </section>
 
@@ -58,7 +65,19 @@
         <dd>{{ (order.delivery.returnDate | date:'mediumDate') || 'Not scheduled' }}</dd>
         <dt>Actual return</dt>
         <dd>{{ (order.delivery.actualReturnDate | date:'mediumDate') || 'Not recorded' }}</dd>
+        <ng-container *ngIf="order.returnCheck?.settlement as settlement">
+          <dt>Late fee</dt><dd>{{ settlement.lateFee | currency:'JOD':'code' }}</dd>
+          <dt>Damage charge</dt><dd>{{ settlement.damageCharge | currency:'JOD':'code' }}</dd>
+          <dt>Deposit refunded</dt><dd>{{ settlement.depositRefund | currency:'JOD':'code' }}</dd>
+          <dt *ngIf="settlement.balanceDue > 0">Uncollected balance</dt>
+          <dd *ngIf="settlement.balanceDue > 0">{{ settlement.balanceDue | currency:'JOD':'code' }}</dd>
+        </ng-container>
       </dl>
     </section>
   </ng-container>
 </section>
+<app-confirm-dialog [open]="confirmCancellation" title="Cancel rental?"
+  message="This releases the reserved equipment and refunds any remaining mock payment."
+  confirmText="Cancel rental" cancelText="Keep rental" [danger]="true"
+  (confirmed)="cancelRental()" (cancelled)="confirmCancellation = false">
+</app-confirm-dialog>

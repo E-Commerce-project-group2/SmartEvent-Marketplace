@@ -1,0 +1,61 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import type { BookingRecord, BookingStatus } from '../models/booking.model';
+import { filterBookingsByEvent } from './booking-event-links';
+
+const BOOKINGS_URL = 'https://6b18444a024dcaf4a4c13288.mockapi.io/api/v1/bookings';
+
+@Injectable({ providedIn: 'root' })
+export class BookingService {
+  private readonly http = inject(HttpClient);
+
+  async list(): Promise<BookingRecord[]> {
+    return (await firstValueFrom(this.http.get<BookingRecord[]>(BOOKINGS_URL))) ?? [];
+  }
+
+  async listByCustomer(customerId: string): Promise<BookingRecord[]> {
+    return (await this.list()).filter((booking) => booking.customerId === customerId);
+  }
+
+  async listByCompany(companyId: string): Promise<BookingRecord[]> {
+    return (await this.list()).filter((booking) => booking.companyId === companyId);
+  }
+
+  async getByEvent(eventId: string): Promise<BookingRecord[]> {
+    if (!eventId) return [];
+    try {
+      const records = await firstValueFrom(this.http.get<BookingRecord[]>(BOOKINGS_URL, { params: { eventId } }));
+      return filterBookingsByEvent(records ?? [], eventId);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return [];
+      throw error;
+    }
+  }
+
+  async create(record: Omit<BookingRecord, 'id' | 'bookingNumber' | 'createdAt' | 'statusHistory'>): Promise<BookingRecord> {
+    const now = new Date().toISOString();
+    const created: Omit<BookingRecord, 'id'> = {
+      ...record,
+      bookingNumber: `BKG-${new Date().getFullYear()}-${Date.now()}`,
+      createdAt: now,
+      statusHistory: [{ status: record.status, at: now, byUserId: record.customerId, note: '' }],
+    };
+    return firstValueFrom(this.http.post<BookingRecord>(BOOKINGS_URL, created));
+  }
+
+  async updateStatus(id: string, status: BookingStatus, byUserId: string, note = ''): Promise<BookingRecord | null> {
+    const encodedId = encodeURIComponent(id);
+    try {
+      const current = await firstValueFrom(this.http.get<BookingRecord>(`${BOOKINGS_URL}/${encodedId}`));
+      if (current.status === status) return null;
+      return await firstValueFrom(this.http.patch<BookingRecord>(`${BOOKINGS_URL}/${encodedId}`, {
+        status,
+        statusHistory: [...(current.statusHistory ?? []), { status, at: new Date().toISOString(), byUserId, note }],
+      }));
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return null;
+      throw error;
+    }
+  }
+}

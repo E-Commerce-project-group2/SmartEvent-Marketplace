@@ -8,6 +8,8 @@ import type { Address } from '../../../core/data/user-company.models';
 import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../rentals/rental-estimate';
 import { RentalService } from '../rentals/rental.service';
 import { OrderService } from './order.service';
+import { EventService } from '../events/services/event.service';
+import { verifyCheckoutEvents } from './checkout-events';
 
 interface CheckoutLine {
   item: CartLine;
@@ -26,6 +28,7 @@ interface CheckoutDraft {
   address: Address;
   quoteKey: string;
   lines: CheckoutLine[];
+  eventIds?: Record<string, string | null>;
   total: number;
   paymentMethod?: string;
   paidAt?: string;
@@ -42,6 +45,7 @@ export class CartCheckoutService {
     private users: UserService,
     private orders: OrderService,
     private rentals: RentalService,
+    private events: EventService,
   ) {}
 
   async quote(customerId: string, checkoutId?: string) {
@@ -88,15 +92,16 @@ export class CartCheckoutService {
     }
 
     const key = JSON.stringify(lines.map(({ item, product, unitPrice, subtotal, deliveryFee, deposit }) =>
-      [item.lineId, item.productId, item.mode, item.quantity, item.rental?.startDate, item.rental?.endDate,
-        product.companyId, unitPrice, subtotal, deliveryFee, deposit],
+      [item.lineId, item.productId, item.mode, item.quantity, item.rental?.startDate, item.rental?.endDate, item.eventId ?? null,
+        product.companyId, unitPrice, subtotal, deliveryFee, deposit, item.mode === 'rent' ? product.rental?.lateFeePerDay : null],
     ));
     return { lines, key, total: money(lines.reduce((sum, line) => sum + line.total, 0)) };
   }
 
-  start(customerId: string, address: Address, quote: Awaited<ReturnType<CartCheckoutService['quote']>>): string {
+  start(customerId: string, address: Address, quote: Awaited<ReturnType<CartCheckoutService['quote']>>,
+    eventIds: Record<string, string | null> = {}): string {
     const draft: CheckoutDraft = {
-      id: crypto.randomUUID(), customerId, address, quoteKey: quote.key, lines: quote.lines, total: quote.total,
+      id: crypto.randomUUID(), customerId, address, quoteKey: quote.key, lines: quote.lines, total: quote.total, eventIds,
     };
     this.save(draft);
     return draft.id;
@@ -117,11 +122,19 @@ export class CartCheckoutService {
 
   async pay(draft: CheckoutDraft, method: string): Promise<string | null> {
     const { customerId, id, address } = draft;
-    const groups = new Map<string, CheckoutLine[]>();
+    const eventFor = (line: CheckoutLine): string | null => {
+      const selected = draft.eventIds?.[line.item.lineId];
+      return selected === undefined ? line.item.eventId ?? null : selected;
+    };
+    const groups = new Map<string, { companyId: string; eventId: string | null; lines: CheckoutLine[] }>();
     const rentalLines = draft.lines.filter(line => line.item.mode === 'rent');
     for (const line of draft.lines.filter(entry => entry.item.mode === 'buy')) {
       const companyId = line.product.companyId;
-      groups.set(companyId, [...(groups.get(companyId) ?? []), line]);
+      const eventId = eventFor(line);
+      const key = JSON.stringify([companyId, eventId]);
+      const group = groups.get(key) ?? { companyId, eventId, lines: [] };
+      group.lines.push(line);
+      groups.set(key, group);
     }
 
     const [existingOrders, existingRentals] = await Promise.all([
@@ -129,10 +142,10 @@ export class CartCheckoutService {
     ]);
     const savedOrders = existingOrders.filter(order => order.checkoutId === id);
     let confirmationId = savedOrders[0]?.id ?? null;
-    const doneOrders = new Set(savedOrders.map(order => order.companyId));
+    const doneOrders = new Set(savedOrders.map(order => JSON.stringify([order.companyId, order.eventId ?? null])));
     const doneRentals = new Set(existingRentals.filter(rental => rental.checkoutId === id).map(rental => rental.rentalNumber));
     const rentalNumber = (index: number) => `RNT-${id.slice(-8).toUpperCase()}-${index + 1}`;
-    const missingOrders = [...groups.keys()].some(companyId => !doneOrders.has(companyId));
+    const missingOrders = [...groups.keys()].some(key => !doneOrders.has(key));
     const missingRentals = rentalLines.some((_, index) => !doneRentals.has(rentalNumber(index)));
 
     if (missingOrders || missingRentals) {
@@ -142,6 +155,8 @@ export class CartCheckoutService {
           JSON.stringify(currentAddress) !== JSON.stringify(address)) {
         throw new Error('The cart, prices or address changed. Review checkout again before paying.');
       }
+
+      await verifyCheckoutEvents(this.events, customerId, draft.lines.map(eventFor));
 
       draft.paymentMethod ??= method;
       draft.paidAt ??= new Date().toISOString();
@@ -154,12 +169,12 @@ export class CartCheckoutService {
       });
 
       let index = 0;
-      for (const [companyId, lines] of groups) {
+      for (const [key, { companyId, eventId, lines }] of groups) {
         index++;
-        if (doneOrders.has(companyId)) continue;
+        if (doneOrders.has(key)) continue;
         const total = money(lines.reduce((sum, line) => sum + line.total, 0));
         const order = await this.orders.create({
-          orderNumber: `ORD-${id.slice(-8).toUpperCase()}-${index}`, customerId, companyId, eventId: null,
+          orderNumber: `ORD-${id.slice(-8).toUpperCase()}-${index}`, customerId, companyId, eventId,
           items: lines.map(({ item, product, unitPrice, subtotal }) => ({
             productId: product.id, nameSnapshot: product.name, imageSnapshot: product.images[0]?.url ?? '',
             quantity: item.quantity, unitPrice, lineTotal: subtotal,
@@ -178,11 +193,11 @@ export class CartCheckoutService {
         const { item, product, unitPrice, subtotal, deliveryFee, deposit, total, days } = line;
         const period = item.rental!;
         await this.rentals.create({
-          rentalNumber: number, customerId, companyId: product.companyId, productId: product.id, eventId: null,
+          rentalNumber: number, customerId, companyId: product.companyId, productId: product.id, eventId: eventFor(line),
           productSnapshot: { name: product.name, imageUrl: product.images[0]?.url ?? '' }, quantity: item.quantity,
           period: { ...period, days },
           pricing: { unitPricePerDay: unitPrice, subtotal, deliveryFee, deposit, total, extraFees: [],
-            depositStatus: deposit > 0 ? 'held' : null, currency: 'JOD' },
+            depositStatus: deposit > 0 ? 'held' : null, lateFeePerDay: product.rental?.lateFeePerDay, currency: 'JOD' },
           delivery: { method: 'delivery', address, deliveryDate: period.startDate,
             returnDate: period.endDate, actualReturnDate: null },
           status: 'pending', statusHistory: [{ status: 'pending', at: paidAt, byUserId: customerId, note: '' }],

@@ -1,3 +1,25 @@
-:host {
-  display: block;
-}
+:host { display: block; }
+.catalog-page { max-width: var(--container-max); margin: 0 auto; padding: var(--space-7) var(--space-5); }
+.page-heading { margin-bottom: var(--space-6); }
+.page-heading h1 { margin: var(--space-2) 0; color: var(--text-primary); }
+.page-heading p:last-child { color: var(--text-muted); }
+.eyebrow { color: var(--gold); font-weight: 700; }
+.catalog-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: var(--space-6); }
+.catalog-filters label { display: grid; gap: var(--space-2); color: var(--text-primary); font-weight: 600; }
+.catalog-filters input { min-height: var(--control-height); padding: var(--space-3); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; }
+.catalog-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--grid-gap); }
+.catalog-card { overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); }
+.catalog-cover { display: grid; min-height: 180px; place-items: center; background: var(--selected-bg); }
+.catalog-cover span { padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); background: var(--surface); color: var(--primary); font-weight: 700; }
+.catalog-card__body { padding: var(--space-4); }
+.meta { display: flex; justify-content: space-between; gap: var(--space-3); color: var(--text-muted); font-size: .875rem; }
+.catalog-card h2 { margin: var(--space-3) 0; color: var(--text-primary); font-size: 1.2rem; }
+.catalog-card p { color: var(--text-muted); }
+.amenities { min-height: 2.5em; }
+.catalog-card strong { display: block; margin: var(--space-3) 0; color: var(--text-primary); }
+.catalog-card a, .empty-state { color: var(--primary); font-weight: 700; }
+.catalog-card a { text-decoration: none; }
+.empty-state { padding: var(--space-6); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); }
+.empty-state p { color: var(--text-muted); font-weight: 400; }
+@media (max-width: 900px) { .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 650px) { .catalog-page { padding: var(--space-5) var(--space-4); } .catalog-filters, .catalog-grid { grid-template-columns: 1fr; } }

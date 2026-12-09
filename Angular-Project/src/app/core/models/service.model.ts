@@ -1,0 +1,21 @@
+export type ServiceType = 'service' | 'venue' | 'catering';
+
+export interface ServiceRecord {
+  id: string;
+  companyId: string;
+  categoryId: string;
+  serviceType: ServiceType;
+  name: string;
+  description: string;
+  images: { url: string; alt?: string }[];
+  pricing: { model: 'per_hour' | 'per_person' | 'fixed' | string; amount: number; currency: string; minOrder?: number };
+  packages: { id: string; name: string; price: number; includes: string[] }[];
+  coverage: { cities: string[]; notes?: string };
+  availability: { leadTimeDays: number; blockedDates: string[]; openingHours?: { from: string; to: string } };
+  venue?: { capacity: { min: number; max: number }; areaM2?: number; amenities: string[]; address: string; city: string; lat?: number; lng?: number; rules: string[] } | null;
+  catering?: { pricePerPerson: number; minGuests: number; maxGuests: number; menu: { id: string; name: string; section: string; pricePerPerson: number; dietary: string[] }[]; staffIncluded: boolean } | null;
+  bookingTerms: string[];
+  rating: { avg: number; count: number };
+  status: 'published' | 'suspended' | string;
+  createdAt: string;
+}

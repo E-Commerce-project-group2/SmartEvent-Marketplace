@@ -6,6 +6,7 @@ import { UserService } from '../../../../../core/data/user.service';
 import type { Address } from '../../../../../core/data/user-company.models';
 import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../../rental-estimate';
 import { RentalService } from '../../rental.service';
+import { CheckoutEventSelectorComponent } from '../../../cart/checkout-event-selector.component';
 
 @Component({
   selector: 'app-rental-checkout',
@@ -14,6 +15,9 @@ import { RentalService } from '../../rental.service';
   styleUrls: ['./rental-checkout.component.css'],
 })
 export class RentalCheckoutComponent implements OnInit {
+  readonly eventSelector = CheckoutEventSelectorComponent;
+  eventId: string | null = null;
+  readonly setEvent = (eventId: string | null): void => { this.eventId = eventId; };
   checkoutId: string = crypto.randomUUID();
   productId = '';
   productName = '';
@@ -58,6 +62,7 @@ export class RentalCheckoutComponent implements OnInit {
     const params = this.route.snapshot.queryParamMap;
     this.checkoutId = params.get('checkoutId') ?? this.checkoutId;
     this.productId = params.get('productId') ?? '';
+    this.eventId = params.get('eventId');
     this.startDate = params.get('startDate') ?? '';
     this.endDate = params.get('endDate') ?? '';
     this.quantity = Number(params.get('quantity'));

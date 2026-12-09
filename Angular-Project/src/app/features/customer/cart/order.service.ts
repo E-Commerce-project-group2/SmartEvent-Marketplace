@@ -1,13 +1,19 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 import { firstValueFrom } from 'rxjs';
 import { ProductService } from '../../../core/services/product.service';
 import { StockService } from '../../../core/services/stock.service';
+import type { ReportSale } from '../../../core/services/report.service';
+import { refundMockPayment } from './mock-refund';
+import type { MockRefund } from './mock-refund';
+import { OrderRentalAlerts } from './order-rental-alerts';
 
 export interface OrderRecord {
   id: string;
   orderNumber: string;
   checkoutId?: string;
+  eventId?: string | null;
   customerId: string;
   companyId: string;
   createdAt: string;
@@ -26,6 +32,9 @@ export interface OrderRecord {
     amount: number;
     currency: string;
     transactionRef: string;
+    paidAt?: string;
+    provider?: string;
+    refunds?: MockRefund[];
   } | null;
   statusHistory: { status: string; at: string; byUserId?: string; note?: string }[];
 }
@@ -43,6 +52,8 @@ export function orderActions(status: string, method: string): OrderAction[] {
 
 @Injectable({ providedIn: 'root' })
 export class OrderService {
+  private readonly auth = inject(AuthService);
+  private readonly alerts = inject(OrderRentalAlerts);
   private readonly url = 'https://6b150741aa93651fbc3617a0.mockapi.io/api/v1/my-store/orders';
 
   constructor(
@@ -51,8 +62,10 @@ export class OrderService {
     private stock: StockService,
   ) {}
 
-  create(body: object): Promise<OrderRecord> {
-    return firstValueFrom(this.http.post<OrderRecord>(this.url, body));
+  async create(body: object): Promise<OrderRecord> {
+    const saved = await firstValueFrom(this.http.post<OrderRecord>(this.url, body));
+    this.alerts.orderPlaced(saved);
+    return saved;
   }
 
   async getById(id: string, customerId: string): Promise<OrderRecord | null> {
@@ -122,8 +135,14 @@ export class OrderService {
         statusHistory: [...order.statusHistory, { status, at, byUserId: actorId, note: '' }],
       };
       if (status === 'delivered') patch.delivery = { ...order.delivery, deliveredAt: at };
+      if (status === 'cancelled') {
+        const payment = refundMockPayment(order.payment, 'order', order.id, 'Cancelled by company', at);
+        if (payment) patch.payment = payment;
+      }
       writingOrder = true;
-      return await firstValueFrom(this.http.put<OrderRecord>(url, patch));
+      const saved = await firstValueFrom(this.http.put<OrderRecord>(url, patch));
+      this.alerts.orderChanged(order, saved);
+      return saved;
     } catch (error) {
       if (changed.length && writingOrder) {
         const latest = await firstValueFrom(this.http.get<OrderRecord>(url)).catch(() => null);
@@ -142,6 +161,50 @@ export class OrderService {
     }
   }
 
+
+  async companySalesReport(companyId: string): Promise<ReportSale[]> {
+    const orders = await this.getByCompany(companyId);
+    return orders.map(order => {
+      const payment = order.payment;
+      const cancelled = order.status === 'cancelled';
+      let revenue = 0;
+      if (!cancelled && payment?.currency === 'JOD' && ['paid', 'partially_refunded'].includes(payment.status) &&
+          Number.isFinite(payment.amount)) {
+        const refunded = (payment.refunds ?? []).reduce((total, refund) =>
+          Number.isFinite(refund.amount) && refund.amount > 0 ? total + Math.round(refund.amount * 1000) : total, 0);
+        revenue = Math.max(0, Math.round(payment.amount * 1000) - refunded) / 1000;
+      }
+
+      return {
+        month: revenue > 0 ? (payment?.paidAt ?? order.createdAt).slice(0, 7) : '',
+        revenue,
+        items: order.items.map(item => ({
+          productId: item.productId,
+          name: item.nameSnapshot,
+          revenue: revenue > 0 ? item.lineTotal : 0,
+          requestedQuantity: cancelled ? 0 : item.quantity,
+        })),
+      };
+    });
+  }
+
+
+  async getByEvent(eventId: string): Promise<OrderRecord[]> {
+    const customer = this.auth.user();
+    if (!customer || customer.role !== 'customer' || !eventId) return [];
+    const customerId = customer.id;
+
+    try {
+      const records = await firstValueFrom(
+        this.http.get<OrderRecord[]>(this.url, { params: { eventId, customerId } }),
+      );
+      if (this.auth.user()?.id !== customerId) return [];
+      return records.filter(record => record.eventId === eventId && record.customerId === customerId);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return [];
+      throw error;
+    }
+  }
 
   async getByCustomer(customerId: string): Promise<OrderRecord[]> {
     try {

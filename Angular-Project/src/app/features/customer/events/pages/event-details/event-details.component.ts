@@ -3,6 +3,7 @@ import type { OnInit } from '@angular/core';
 import type { NgForm } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
+import { NotificationService } from '../../../../../core/data/notification.service';
 import { UserService } from '../../../../../core/data/user.service';
 import { EVENT_BUDGET_CATEGORIES, exceedsPlannedBudget, getEventRole, isValidEventDate, isValidEventTimeRange } from '../../event.helpers';
 import type { EventBudget, EventModel, EventScheduleItem, EventTask, EventTeamMember } from '../../models/event.model';
@@ -20,6 +21,7 @@ export class EventDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   private readonly users = inject(UserService);
+  private readonly notifications = inject(NotificationService);
   private readonly eventService = inject(EventService);
 
   private readonly linksSource = inject(EVENT_LINKS_SOURCE, { optional: true });
@@ -43,6 +45,12 @@ export class EventDetailsComponent implements OnInit {
   tasksSaved = false;
 
   links: EventLinks | null = null;
+
+  get bookedVenueAddress(): string | undefined {
+    const venues = this.links?.bookings.filter(booking => booking.venueAddress) ?? [];
+    return venues.find(booking => booking.id === this.event?.venue.bookingId)?.venueAddress
+      ?? (venues.length === 1 ? venues[0].venueAddress : undefined);
+  }
   linksLoading = false;
   linksError = '';
 
@@ -324,7 +332,7 @@ export class EventDetailsComponent implements OnInit {
         this.teamSaving = false;
         return;
       }
-      this.saveTeam([...event.team, { userId: user.id, role }], 'Collaborator added.');
+      this.saveTeam([...event.team, { userId: user.id, role }], 'Collaborator added.', user.id);
     } catch {
       this.teamSaving = false;
       this.teamError = 'Could not look up that email. Please try again.';
@@ -340,18 +348,30 @@ export class EventDetailsComponent implements OnInit {
     this.saveTeam(team, 'Role updated.');
   }
 
-  private saveTeam(team: EventTeamMember[], message: string): void {
+  private saveTeam(team: EventTeamMember[], message: string, invitedUserId?: string): void {
     if (!this.event) return;
 
     this.teamSaving = true;
     this.teamError = '';
     this.teamMessage = '';
     this.eventService.updateEvent({ ...this.event, team }).subscribe({
-      next: (event) => {
-        this.event = event;
-        this.teamSaving = false;
+      next: async (savedEvent) => {
+        this.event = savedEvent;
         this.inviteEmail = '';
         this.teamMessage = message;
+
+        if (invitedUserId && savedEvent.team.some((member) => member.userId === invitedUserId)) {
+          try {
+            const sent = await this.notifications.notifyCollaboratorAdded(
+              invitedUserId, savedEvent.id, savedEvent.name,
+            );
+            if (!sent) this.teamError = 'Collaborator added, but the invitation notification could not be saved.';
+          } catch {
+            this.teamError = 'Collaborator added, but the invitation notification could not be saved.';
+          }
+        }
+
+        this.teamSaving = false;
       },
       error: () => {
         this.teamSaving = false;

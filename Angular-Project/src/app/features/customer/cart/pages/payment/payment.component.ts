@@ -6,6 +6,8 @@ import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../.
 import { RentalService } from '../../../rentals/rental.service';
 
 import { CartCheckoutService } from '../../cart-checkout.service';
+import { verifyCheckoutEvents } from '../../checkout-events';
+import { EventService } from '../../../events/services/event.service';
 
 @Component({
   selector: 'app-payment',
@@ -31,6 +33,7 @@ export class PaymentComponent {
     private users: UserService,
     private rentals: RentalService,
     private cartCheckout: CartCheckoutService,
+    private events: EventService,
   ) {}
 
   get params() {
@@ -74,6 +77,7 @@ export class PaymentComponent {
 
     const { productId, startDate, endDate, method, addressId, checkoutId } = this.params;
     const quantity = Number(this.params['quantity']);
+    const eventId = this.route.snapshot.queryParamMap.get('eventId');
     this.message = '';
     if (!productId || !checkoutId || !Number.isSafeInteger(quantity) || quantity < 1 ||
         (method !== 'delivery' && method !== 'pickup')) {
@@ -123,18 +127,19 @@ export class PaymentComponent {
         return;
       }
 
+      await verifyCheckoutEvents(this.events, customer.id, [eventId]);
       const now = new Date().toISOString();
       const rental = await this.rentals.create({
         rentalNumber: `RNT-${checkoutId.slice(-8).toUpperCase()}`,
         customerId: customer.id,
         companyId: product.companyId,
         productId: product.id,
-        eventId: null,
+        eventId,
         productSnapshot: { name: product.name },
         quantity,
         period: { startDate, endDate, days },
         pricing: { ...cost, currency: 'JOD', unitPricePerDay: product.rental.dailyPrice, extraFees: [],
-          depositStatus: cost.deposit > 0 ? 'held' : null },
+          depositStatus: cost.deposit > 0 ? 'held' : null, lateFeePerDay: product.rental.lateFeePerDay },
         delivery: { method, address, deliveryDate: startDate, returnDate: endDate, actualReturnDate: null },
         status: 'pending',
         statusHistory: [{ status: 'pending', at: now, byUserId: customer.id, note: '' }],
