@@ -38,6 +38,7 @@ const { calculateReturnSettlement } = load(new URL('rentals/rental-return-settle
 const { RentalOrderDetailsComponent } = load(new URL(
   'rentals/pages/rental-order-details/rental-order-details.component.ts', customer,
 ));
+const { OrderShipmentService } = load(new URL('cart/order-shipment.service.ts', customer));
 const { MasterOrderService } = load(new URL('cart/master-order.service.ts', customer));
 const { CartCheckoutService } = load(new URL('cart/cart-checkout.service.ts', customer));
 
@@ -194,4 +195,32 @@ test('links purchase and rental records to one master order across checkout retr
     if (oldStorage) Object.defineProperty(globalThis, 'sessionStorage', oldStorage);
     else delete globalThis.sessionStorage;
   }
+});
+
+test('matches sale deliveries and both rental legs by the supplier and exact record ID', async () => {
+  const shipment = { recordType: 'shipment', status: 'pending', supplierCompanyId: 1 };
+  const rows = [
+    { ...shipment, id: 'sale', orderId: 8, legType: 'delivery' },
+    { ...shipment, id: 'outbound', rentalId: '11', legType: 'delivery' },
+    { ...shipment, id: 'return', rentalId: 11, legType: 'return' },
+    { ...shipment, id: 'ambiguous', orderId: 8, rentalId: 11, legType: 'delivery' },
+    { ...shipment, id: 'different-company', supplierCompanyId: 2, orderId: 8, legType: 'delivery' },
+    { ...shipment, id: 'contract', recordType: 'contract', orderId: 8, legType: 'delivery' },
+  ];
+  let params;
+  let requests = 0;
+  const service = new OrderShipmentService({
+    get: async (_url, options) => {
+      requests++;
+      params = options.params;
+      return rows;
+    },
+  }, { user: () => ({ id: 'seller', role: 'company', companyId: '1' }) });
+
+  assert.deepEqual((await service.getLinked('order', '8', '1')).map(row => row.id), ['sale']);
+  assert.deepEqual(params, { recordType: 'shipment', supplierCompanyId: '1', orderId: '8' });
+  assert.deepEqual((await service.getLinked('rental', '11', '1')).map(row => row.id), ['outbound', 'return']);
+  assert.deepEqual(params, { recordType: 'shipment', supplierCompanyId: '1', rentalId: '11' });
+  assert.deepEqual(await service.getLinked('order', '8', '2'), []);
+  assert.equal(requests, 2);
 });

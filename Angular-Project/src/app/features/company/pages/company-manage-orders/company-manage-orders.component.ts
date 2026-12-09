@@ -1,5 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { OrderShipmentService } from '../../../customer/cart/order-shipment.service';
+import type { LinkedShipment } from '../../../customer/cart/order-shipment.service';
 import { UserService } from '../../../../core/data/user.service';
 import { OrderService, orderActions } from '../../../customer/cart/order.service';
 import type { OrderAction, OrderRecord } from '../../../customer/cart/order.service';
@@ -14,6 +16,10 @@ export class CompanyManageOrdersComponent implements OnInit {
   orders: OrderRecord[] = [];
   customerNames: Record<string, string> = {};
   selectedOrder: OrderRecord | null = null;
+  shipments: LinkedShipment[] = [];
+  loadingShipments = false;
+  shipmentError = '';
+  private shipmentRequest = 0;
   loading = false;
   saving = false;
   errorMessage = '';
@@ -27,6 +33,7 @@ export class CompanyManageOrdersComponent implements OnInit {
     private auth: AuthService,
     private orderService: OrderService,
     private users: UserService,
+    private shipmentService: OrderShipmentService,
   ) {}
 
   ngOnInit(): void {
@@ -57,6 +64,26 @@ export class CompanyManageOrdersComponent implements OnInit {
   open(order: OrderRecord): void {
     this.actionError = '';
     this.selectedOrder = order;
+    void this.loadShipments();
+  }
+
+  async loadShipments(): Promise<void> {
+    const order = this.selectedOrder;
+    const request = ++this.shipmentRequest;
+    this.shipments = [];
+    this.shipmentError = '';
+    this.loadingShipments = false;
+    if (!order || order.delivery.method !== 'delivery') return;
+
+    this.loadingShipments = true;
+    try {
+      const shipments = await this.shipmentService.getLinked('order', order.id, order.companyId);
+      if (request === this.shipmentRequest) this.shipments = shipments;
+    } catch {
+      if (request === this.shipmentRequest) this.shipmentError = 'Could not load shipments.';
+    } finally {
+      if (request === this.shipmentRequest) this.loadingShipments = false;
+    }
   }
 
   close(): void {
