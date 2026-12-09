@@ -8,6 +8,11 @@ import type { Category } from '../../../../core/models/category.model';
 import type { Product, ProductCondition, ProductOfferType } from '../../../../core/models/product.model';
 import { filterProducts, ofApprovedCompanies } from '../../../../core/services/product-search';
 import { RentalService } from '../../../../features/customer/rentals/rental.service';
+import { AiService } from '../../../../core/ai/services/ai.service';
+import { prepareImage } from '../../../../core/ai/utils/media';
+import { checkAvailability } from '../../ai/ai-availability';
+import { aiErrorMessage } from '../../ai/ai-suggestions';
+import { searchByMeaning, searchByPhoto } from '../../ai/semantic-search';
 import { rentableOnDate } from '../product-rules';
 import type { RentalReservation } from '../product-rules';
 import type { ProductSort } from '../../../../core/services/product-search';
@@ -25,6 +30,7 @@ export class ProductsListingComponent implements OnInit {
   private readonly companiesApi = inject(CompanyService);
   private readonly route = inject(ActivatedRoute);
   private readonly rentalsApi = inject(RentalService);
+  private readonly ai = inject(AiService);
   /** Signed-in shoppers get Nada's wishlist toggle on every card. */
   readonly user = inject(AuthService).user;
 
@@ -64,6 +70,16 @@ export class ProductsListingComponent implements OnInit {
   private reservations: (RentalReservation & { productId: string })[] | null = null;
   sort = 'newest';
   compareIds: string[] = [];
+
+  // ---- AI-PROD-05: search by meaning and by photo. A suggestion layer: the normal search and filters keep working without AI. ----
+  aiOn = false;
+  aiBusy = false;
+  aiNotice = '';
+  /** What the vision model saw in the shopper's photo. */
+  aiSeen = '';
+  /** Match score per product id while a meaning or photo search is active; null otherwise. */
+  aiScores: Map<string, number> | null = null;
+  private aiAbort: AbortController | null = null;
 
   toggleCompare(id: string): void {
     this.compareIds = this.compareIds.includes(id) ? this.compareIds.filter((item) => item !== id)
@@ -115,13 +131,122 @@ export class ProductsListingComponent implements OnInit {
 
   apply(): void {
     const date = this.selectedDate;
+    const scores = this.aiScores;
     const found = filterProducts(this.products, {
-      text: this.query, categoryId: this.categoryId, companyId: this.companyId, location: this.location, offerType: this.offerType as ProductOfferType | '',
+      text: scores ? '' : this.query, categoryId: this.categoryId, companyId: this.companyId, location: this.location, offerType: this.offerType as ProductOfferType | '',
       condition: this.condition as ProductCondition | '', minPrice: this.minPrice, maxPrice: this.maxPrice, minRating: this.minRating,
       inStockOnly: this.availability === 'in-stock', sort: this.sort as ProductSort,
     });
-    this.results = date && this.reservations ? found.filter((product) => rentableOnDate(product, date, this.reservations!.filter((r) => r.productId === product.id))) : found;
+    const dated = date && this.reservations ? found.filter((product) => rentableOnDate(product, date, this.reservations!.filter((r) => r.productId === product.id))) : found;
+    // with an AI search the products that matched by meaning stay, best match first; every other filter still applies
+    this.results = scores ? dated.filter((p) => scores.has(p.id)).sort((a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0)) : dated;
     this.limit = this.pageSize;
+  }
+
+  /** Typing in the search box: while AI search is on, the old ranking no longer matches the text, so the normal search shows until Search is pressed. */
+  onQueryChange(): void {
+    if (this.aiScores && !this.aiSeen) this.aiScores = null;
+    this.aiNotice = '';
+    this.apply();
+  }
+
+  async toggleAi(event?: Event): Promise<void> {
+    const box = event?.target as HTMLInputElement | undefined;
+    try {
+      await this.switchAi();
+    } finally {
+      if (box) box.checked = this.aiOn; // the box shows what is really on, also when AI could not be switched on
+    }
+  }
+
+  private async switchAi(): Promise<void> {
+    if (this.aiOn) {
+      this.aiOn = false;
+      this.stopAi();
+      if (!this.aiSeen) this.aiScores = null;
+      this.aiNotice = '';
+      this.apply();
+      return;
+    }
+    const status = await checkAvailability(this.ai, 'embedding');
+    if (!status.ok) {
+      this.aiNotice = `AI search is not available. ${status.reason}`;
+      return;
+    }
+    this.aiOn = true;
+    this.aiNotice = '';
+    if (this.query.trim()) await this.runAiSearch();
+  }
+
+  /** Ranks the products by the meaning of the search text. On any AI problem the normal search is shown with a notice. */
+  async runAiSearch(): Promise<void> {
+    if (!this.query.trim()) return;
+    this.aiSeen = '';
+    await this.aiJob(async (signal) => {
+      const matches = await searchByMeaning(this.ai, this.query, this.products, this.categories, signal);
+      return { scores: new Map(matches.map((m) => [m.product.id, m.score])), seen: '' };
+    });
+  }
+
+  /** A photo becomes a description (vision model), which is matched by meaning. The photo is not stored or sent anywhere but the local model. */
+  async onPhoto(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const status = await checkAvailability(this.ai, 'vision');
+    const search = status.ok ? await checkAvailability(this.ai, 'embedding') : status;
+    if (!search.ok) {
+      this.aiNotice = `Search by photo is not available. ${search.reason}`;
+      return;
+    }
+    await this.aiJob(async (signal) => {
+      const image = await prepareImage(file);
+      const found = await searchByPhoto(this.ai, image.base64, this.products, this.categories, signal);
+      return { scores: new Map(found.matches.map((m) => [m.product.id, m.score])), seen: found.seen };
+    });
+  }
+
+  clearAi(): void {
+    this.stopAi();
+    this.aiScores = null;
+    this.aiSeen = '';
+    this.aiNotice = '';
+    this.apply();
+  }
+
+  aiPercent(p: Product): number | null {
+    const score = this.aiScores?.get(p.id);
+    return score === undefined ? null : Math.round(score * 100);
+  }
+
+  private stopAi(): void {
+    this.aiAbort?.abort();
+    this.aiAbort = null;
+    this.aiBusy = false;
+  }
+
+  private async aiJob(job: (signal: AbortSignal) => Promise<{ scores: Map<string, number>; seen: string }>): Promise<void> {
+    this.stopAi();
+    const abort = new AbortController();
+    this.aiAbort = abort;
+    this.aiBusy = true;
+    this.aiNotice = '';
+    try {
+      const result = await job(abort.signal);
+      if (abort.signal.aborted) return;
+      this.aiScores = result.scores;
+      this.aiSeen = result.seen;
+      if (!result.scores.size) this.aiNotice = 'Nothing matched closely enough. Try other words or remove some filters.';
+    } catch (error) {
+      if (abort.signal.aborted) return;
+      this.aiScores = null;
+      this.aiSeen = '';
+      this.aiNotice = `${aiErrorMessage(error)} Showing the normal search instead.`;
+    } finally {
+      if (this.aiAbort === abort) { this.aiBusy = false; this.aiAbort = null; }
+      this.apply();
+    }
   }
 
   get shown(): Product[] {
@@ -143,7 +268,8 @@ export class ProductsListingComponent implements OnInit {
     this.minPrice = this.maxPrice = null;
     this.minRating = 0;
     this.sort = 'newest';
-    this.apply();
+    this.clearAi();
+    this.aiOn = false;
   }
 
   /** Name in the language of the page: Arabic when the page is Arabic and the record has an Arabic name. */
