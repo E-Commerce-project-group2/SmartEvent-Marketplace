@@ -1,0 +1,50 @@
+<p class="notice" *ngIf="!connected">This page is waiting for its marketplace data source.</p>
+<ng-container *ngIf="connected">
+  <div class="filters">
+    <label>Search by reference, name or company <input type="search" [(ngModel)]="query"></label>
+    <label>Type <select [(ngModel)]="kind">
+      <option value="">All types</option><option *ngFor="let item of kinds" [value]="item">{{ item }}</option>
+    </select></label>
+    <label>Status <select [(ngModel)]="status">
+      <option value="">All statuses</option><option *ngFor="let item of statuses" [value]="item">{{ item }}</option>
+    </select></label>
+    <ng-container *ngIf="view !== 'catalog'">
+      <label>From date <input type="date" [(ngModel)]="from"></label>
+      <label>To date <input type="date" [(ngModel)]="to"></label>
+    </ng-container>
+  </div>
+  <p *ngIf="records.loading" role="status">Loading records…</p>
+  <p *ngIf="records.error" class="error" role="alert">{{ records.error }} <button class="btn" (click)="load()">Reload</button></p>
+  <p *ngIf="invalidDates" class="error" role="alert">The start date must be on or before the end date.</p>
+  <p class="notice" *ngIf="!invalidDates && !records.loading && !records.error && !visible.length">No records match these filters.</p>
+  <div class="records">
+    <article class="record" *ngFor="let row of visible">
+      <header class="record-heading">
+        <h2>{{ row.label }}</h2>
+        <span class="record-status" [attr.data-status]="row.status">{{ row.status }}</span>
+      </header>
+      <p class="record-meta">{{ row.kind }} · #{{ row.id }}</p>
+      <p>{{ row.company }} <ng-container *ngIf="row.customer">· {{ row.customer }}</ng-container></p>
+      <p *ngIf="row.date">{{ row.date | date:'mediumDate' }}</p>
+      <details *ngIf="row.endDate || row.deliveryDate || row.returnDate || row.quantity !== undefined ||
+        row.total !== undefined || row.location || row.paymentStatus || row.notes">
+        <summary>Details</summary>
+        <dl>
+          <ng-container *ngIf="row.endDate"><dt>End date</dt><dd>{{ row.endDate | date:'mediumDate' }}</dd></ng-container>
+          <ng-container *ngIf="row.deliveryDate"><dt>Delivery date</dt><dd>{{ row.deliveryDate | date:'mediumDate' }}</dd></ng-container>
+          <ng-container *ngIf="row.returnDate"><dt>Return date</dt><dd>{{ row.returnDate | date:'mediumDate' }}</dd></ng-container>
+          <ng-container *ngIf="row.quantity !== undefined"><dt>Quantity</dt><dd>{{ row.quantity | number }}</dd></ng-container>
+          <ng-container *ngIf="row.total !== undefined"><dt>Total</dt><dd>{{ row.total | currency:'JOD' }}</dd></ng-container>
+          <ng-container *ngIf="row.paymentStatus"><dt>Payment status</dt><dd>{{ row.paymentStatus }}</dd></ng-container>
+          <ng-container *ngIf="row.location"><dt>Location</dt><dd>{{ row.location }}</dd></ng-container>
+          <ng-container *ngIf="row.notes"><dt>Notes</dt><dd>{{ row.notes }}</dd></ng-container>
+        </dl>
+      </details>
+      <button *ngIf="view === 'catalog' && (row.status === 'published' || row.status === 'suspended')"
+        class="btn" [class.btn-danger]="row.status === 'published'" [class.btn-secondary]="row.status === 'suspended'"
+        [disabled]="records.saving" (click)="change(row)">
+        {{ row.status === 'published' ? 'Suspend' : 'Restore' }}
+      </button>
+    </article>
+  </div>
+</ng-container>

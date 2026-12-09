@@ -1,0 +1,99 @@
+import { CommonModule } from '@angular/common';
+import { Component, Input, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { InjectionToken } from '@angular/core';
+import { AdminRecords } from './admin-records';
+
+export type AdminOperationsView = 'catalog' | 'transactions' | 'bookings';
+
+/** Display fields mapped by the service that owns the resource. */
+export interface AdminOperationRow {
+  id: string;
+  label: string;
+  kind: string;
+  status: string;
+  company: string;
+  customer?: string;
+  date?: string;
+  endDate?: string;
+  deliveryDate?: string;
+  returnDate?: string;
+  quantity?: number;
+  total?: number;
+  paymentStatus?: string;
+  location?: string;
+  notes?: string;
+}
+
+export const ADMIN_SERVICE_CATALOG = new InjectionToken<{
+  list(): Promise<AdminOperationRow[]>;
+  setStatus(id: string, status: 'suspended' | 'published'): Promise<AdminOperationRow>;
+}>('Admin service catalog');
+
+export const ADMIN_TRANSACTIONS = new InjectionToken<{
+  list(): Promise<AdminOperationRow[]>;
+}>('Admin order and rental monitoring');
+
+export const ADMIN_BOOKINGS = new InjectionToken<{
+  list(): Promise<AdminOperationRow[]>;
+}>('Admin booking monitoring');
+
+@Component({
+  selector: 'app-admin-operations',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './admin-operations.component.html',
+  styleUrls: ['./admin-page.css'],
+})
+export class AdminOperationsComponent {
+  @Input({ required: true }) view!: AdminOperationsView;
+  private readonly catalog = inject(ADMIN_SERVICE_CATALOG, { optional: true });
+  private readonly transactions = inject(ADMIN_TRANSACTIONS, { optional: true });
+  private readonly bookings = inject(ADMIN_BOOKINGS, { optional: true });
+  readonly records = new AdminRecords<AdminOperationRow>();
+  query = '';
+  kind = '';
+  status = '';
+  from = '';
+  to = '';
+
+  ngOnInit(): void { void this.load(); }
+
+  private get source() {
+    if (this.view === 'catalog') return this.catalog;
+    if (this.view === 'bookings') return this.bookings;
+    return this.transactions;
+  }
+
+  get connected(): boolean { return this.source !== null; }
+  get statuses(): string[] { return [...new Set(this.records.rows.map((row) => row.status))].sort(); }
+  get kinds(): string[] { return [...new Set(this.records.rows.map((row) => row.kind))].sort(); }
+  get invalidDates(): boolean { return !!this.from && !!this.to && this.from > this.to; }
+
+  load(): Promise<void> | undefined {
+    const source = this.source;
+    if (source) return this.records.load(() => source.list());
+    return undefined;
+  }
+
+  get visible(): AdminOperationRow[] {
+    if (this.invalidDates) return [];
+    const text = this.query.trim().toLowerCase();
+    return this.records.rows.filter((row) => (!this.status || row.status === this.status) &&
+      (!this.kind || row.kind === this.kind) &&
+      this.includesDate(row) &&
+      `${row.label} ${row.id} ${row.company} ${row.customer ?? ''}`.toLowerCase().includes(text));
+  }
+
+  private includesDate(row: AdminOperationRow): boolean {
+    if (this.view === 'catalog' || (!this.from && !this.to)) return true;
+    const day = row.date?.slice(0, 10);
+    return !!day && (!this.from || day >= this.from) && (!this.to || day <= this.to);
+  }
+
+  change(row: AdminOperationRow): void {
+    const source = this.catalog;
+    if (this.view !== 'catalog' || !source || !['published', 'suspended'].includes(row.status)) return;
+    void this.records.save(() => source.setStatus(row.id, row.status === 'suspended' ? 'published' : 'suspended'));
+  }
+}

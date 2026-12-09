@@ -1,0 +1,15 @@
+[
+  {
+    "id": "sample-invite",
+    "recipientUserId": "sample-customer",
+    "recipientRole": null,
+    "type": "event_collaborator_invited",
+    "title": "Event invitation",
+    "message": "You were added to the planning workshop.",
+    "link": "/events/sample-event",
+    "relatedRef": { "type": "event", "refId": "sample-event" },
+    "contact": null,
+    "isRead": false,
+    "createdAt": "2026-12-09T09:00:00.000Z"
+  }
+]

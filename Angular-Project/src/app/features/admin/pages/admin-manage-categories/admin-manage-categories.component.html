@@ -1,1 +1,37 @@
-<h1>Manage Categories</h1>
+<app-page-header title="Manage categories">
+  <button page-actions class="btn btn-primary" [disabled]="records.loading || records.saving" (click)="edit()">Add category</button>
+</app-page-header>
+<p *ngIf="records.loading" role="status">Loading categories…</p>
+<p *ngIf="records.error" class="error" role="alert">{{ records.error }} <button class="btn" (click)="load()">Reload</button></p>
+<form *ngIf="editing" class="record" (ngSubmit)="save()">
+  <h2>{{ editId ? 'Edit category' : 'New category' }}</h2>
+  <div class="filters">
+    <label>Name <input name="name" [(ngModel)]="draft.name" required maxlength="100"></label>
+    <label>Arabic name <input name="nameAr" [(ngModel)]="draft.nameAr" maxlength="100" dir="auto"></label>
+    <label>Type <select name="kind" [(ngModel)]="draft.kind"><option *ngFor="let kind of kinds" [value]="kind">{{ kind }}</option></select></label>
+    <label>Sort order <input name="sortOrder" type="number" min="0" step="1" [(ngModel)]="draft.sortOrder" required></label>
+  </div>
+  <label>Description <textarea name="description" [(ngModel)]="draft.description" maxlength="500"></textarea></label>
+  <p *ngIf="validation" class="error" role="alert">{{ validation }}</p>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit" [disabled]="records.saving">Save</button>
+    <button class="btn btn-secondary" type="button" (click)="editing = false" [disabled]="records.saving">Cancel</button>
+  </div>
+</form>
+<div class="filters"><label>Search categories <input type="search" [(ngModel)]="query"></label></div>
+<p *ngIf="!records.loading && !records.error && !visible.length">No categories match this search.</p>
+<div class="records">
+  <article class="record" *ngFor="let category of visible">
+    <header class="record-heading">
+      <h2>{{ category.name }}</h2>
+      <span class="record-status" [attr.data-status]="category.isActive ? 'active' : 'inactive'">
+        {{ category.isActive ? 'Active' : 'Inactive' }}
+      </span>
+    </header>
+    <p class="record-meta">{{ category.kind }}</p>
+    <div class="actions">
+      <button class="btn btn-primary" [disabled]="records.saving" (click)="edit(category)">Edit</button>
+      <button class="btn btn-secondary" [disabled]="records.saving" (click)="toggle(category)">{{ category.isActive ? 'Deactivate' : 'Reactivate' }}</button>
+    </div>
+  </article>
+</div>

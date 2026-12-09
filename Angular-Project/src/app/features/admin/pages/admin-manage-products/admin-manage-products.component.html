@@ -1,1 +1,36 @@
-<h1>Manage Products</h1>
+<app-page-header title="Manage products"></app-page-header>
+<div class="filters">
+  <label>Search products <input type="search" [(ngModel)]="query"></label>
+  <label>Status <select [(ngModel)]="status">
+    <option value="">All statuses</option>
+    <option value="published">Published</option>
+    <option value="suspended">Suspended</option>
+    <option value="draft">Draft</option>
+    <option value="pending">Pending</option>
+    <option value="archived">Archived</option>
+  </select></label>
+</div>
+<p *ngIf="records.loading" role="status">Loading products…</p>
+<p *ngIf="records.error" class="error" role="alert">{{ records.error }} <button class="btn" (click)="load()">Reload</button></p>
+<p *ngIf="!records.loading && !records.error && !visible.length">No products match these filters.</p>
+<div class="records">
+  <article class="record" *ngFor="let product of visible">
+    <header class="record-heading">
+      <h2>{{ product.name }}</h2>
+      <span class="record-status" [attr.data-status]="product.status">{{ product.status }}</span>
+    </header>
+    <p class="record-meta">{{ product.offerType === 'both' ? 'Sale and rental' : product.offerType }}</p>
+    <p>{{ product.description }}</p>
+    <dl class="record-facts" *ngIf="product.sale || product.rental">
+      <div *ngIf="product.sale as sale"><dt>Sale</dt><dd>{{ sale.price | currency:'JOD' }}</dd></div>
+      <div *ngIf="product.rental as rental"><dt>Daily rental</dt><dd>{{ rental.dailyPrice | currency:'JOD' }}</dd></div>
+    </dl>
+    <div class="actions" *ngIf="product.status === 'published' || product.status === 'suspended'">
+      <a class="btn btn-secondary" *ngIf="product.status === 'published'" [routerLink]="['/products', product.id]">View listing</a>
+      <button class="btn" [class.btn-danger]="product.status === 'published'" [class.btn-secondary]="product.status === 'suspended'"
+        [disabled]="records.saving" (click)="change(product)">
+        {{ product.status === 'suspended' ? 'Restore' : 'Suspend' }}
+      </button>
+    </div>
+  </article>
+</div>

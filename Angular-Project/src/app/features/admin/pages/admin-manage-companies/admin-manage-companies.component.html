@@ -1,1 +1,34 @@
-<h1>Manage Companies</h1>
+<app-page-header title="Manage companies"></app-page-header>
+<div class="filters">
+  <label>Search companies <input type="search" [(ngModel)]="query"></label>
+  <label>Status <select [(ngModel)]="status">
+    <option value="">All statuses</option>
+    <option *ngFor="let option of statuses" [value]="option">{{ option }}</option>
+  </select></label>
+</div>
+<p *ngIf="records.loading" role="status">Loading companies…</p>
+<p *ngIf="records.error" class="error" role="alert">{{ records.error }} <button class="btn" (click)="load()">Reload</button></p>
+<p *ngIf="!records.loading && !records.error && !visible.length">No companies match these filters.</p>
+<div class="records">
+  <article class="record" *ngFor="let company of visible">
+    <header class="record-heading">
+      <h2>{{ company.name }}</h2>
+      <span class="record-status" [attr.data-status]="company.status">{{ company.status }}</span>
+    </header>
+    <p class="record-meta">{{ company.businessTypes.join(', ') }}</p>
+    <p *ngIf="company.statusReason">{{ company.statusReason }}</p>
+    <details>
+      <summary>Company details</summary>
+      <p *ngIf="company.description">{{ company.description }}</p>
+      <p>{{ company.address.city }} {{ company.address.governorate }}</p>
+      <p>{{ company.contact.email }} {{ company.contact.phone }}</p>
+      <p *ngFor="let entry of company.statusHistory">{{ entry.at | date:'mediumDate' }} · {{ entry.status }} {{ entry.reason }}</p>
+    </details>
+    <label>Reason for rejection or suspension <input [(ngModel)]="reasons[company.id]" maxlength="250"></label>
+    <div class="actions">
+      <button class="btn btn-primary" *ngIf="company.status !== 'approved'" [disabled]="records.saving" (click)="change(company, 'approved')">Approve</button>
+      <button class="btn btn-danger" *ngIf="company.status === 'pending'" [disabled]="records.saving || !reasons[company.id]?.trim()" (click)="change(company, 'rejected')">Reject</button>
+      <button class="btn btn-danger" *ngIf="company.status === 'approved'" [disabled]="records.saving || !reasons[company.id]?.trim()" (click)="change(company, 'suspended')">Suspend</button>
+    </div>
+  </article>
+</div>
