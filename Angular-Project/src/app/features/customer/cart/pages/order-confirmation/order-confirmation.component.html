@@ -15,6 +15,31 @@
       {{ orders.length === 1 ? 'Your order was placed successfully.' : 'Your orders were placed successfully.' }}
     </p>
 
+    <article *ngIf="masterOrder as master" class="card order-card">
+      <div class="card-body">
+        <h2>Checkout {{ master.orderNumber }}</h2>
+        <p>{{ master.status | titlecase }}</p>
+        <ng-container *ngIf="master.totals as totals">
+          <p>Order total {{ totals.total | currency:totals.currency:'code' }}</p>
+          <p *ngIf="totals.deposit > 0">Refundable deposit {{ totals.deposit | currency:totals.currency:'code' }}</p>
+        </ng-container>
+      </div>
+    </article>
+
+    <p *ngIf="checkoutDetailsUnavailable" role="status">
+      Some checkout details are temporarily unavailable.
+      <button type="button" class="btn btn-secondary" (click)="load()">Try again</button>
+    </p>
+
+    <article *ngFor="let rental of rentals" class="card order-card">
+      <div class="card-body">
+        <h2>{{ rental.rentalNumber }}</h2>
+        <p>{{ rental.productSnapshot.name }} &times; {{ rental.quantity }}</p>
+        <p>{{ rental.status | titlecase }}</p>
+        <a class="btn btn-secondary" [routerLink]="['/rentals/order', rental.id]">View rental details</a>
+      </div>
+    </article>
+
     <article *ngFor="let order of orders" class="card order-card">
       <div class="card-header">
         <h2>{{ order.orderNumber }}</h2>
