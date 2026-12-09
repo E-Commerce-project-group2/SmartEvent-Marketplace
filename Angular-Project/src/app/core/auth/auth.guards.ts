@@ -13,15 +13,17 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   await auth.whenReady();
   await auth.revalidate(); // a suspension or role change made since sign in takes effect here
   if (!auth.isLoggedIn()) return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
-  return auth.needsEnrollment() ? router.createUrlTree(['/auth/enroll']) : true;
+  // the page that was asked for is kept through enrollment, so a new customer still ends up at checkout
+  return auth.needsEnrollment() ? router.createUrlTree(['/auth/enroll'], { queryParams: { returnUrl: state.url } }) : true;
 };
 
 /** The enrollment page itself: signed in, but without the "finish enrollment" redirect. */
-export const enrollGuard: CanActivateFn = async () => {
+export const enrollGuard: CanActivateFn = async (route) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   await auth.whenReady();
-  return auth.isLoggedIn() ? true : router.createUrlTree(['/auth/login']);
+  const returnUrl = route.queryParamMap?.get('returnUrl');
+  return auth.isLoggedIn() ? true : router.createUrlTree(['/auth/login'], returnUrl ? { queryParams: { returnUrl } } : {});
 };
 
 export const roleGuard =
@@ -31,7 +33,7 @@ export const roleGuard =
     const router = inject(Router);
     await auth.whenReady();
     await auth.revalidate();
-    if (auth.needsEnrollment()) return router.createUrlTree(['/auth/enroll']);
+    if (auth.needsEnrollment()) return router.createUrlTree(['/auth/enroll'], { queryParams: { returnUrl: state.url } });
     if (auth.hasRole(roles)) {
       // administrator and business routes need a recent confirmation from the API: if it is unreachable they stay closed
       return roles.every((r) => r === 'customer') || auth.verifiedRecently() ? true : router.createUrlTree(['/auth/forbidden']);

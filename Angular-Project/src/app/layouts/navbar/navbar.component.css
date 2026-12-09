@@ -10,6 +10,11 @@ a { color: var(--on-primary); font-size: var(--label-size); line-height: var(--l
 a:hover { color: var(--gold-hover); text-decoration: underline; }
 a.active { color: var(--gold); }
 a.brand { font-family: var(--font-heading); font-size: var(--h3-size); line-height: var(--h3-line); font-weight: 600; }
+a.cart-link { display: inline-flex; align-items: center; gap: var(--space-1); }
+.cart-count {
+  min-width: 20px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: var(--caption-size); font-weight: 700; line-height: 1; color: var(--primary); background: var(--gold); border-radius: 999px;
+}
 a.brand:hover { color: var(--on-primary); text-decoration: none; }
 
 .end { margin-inline-start: auto; display: flex; align-items: center; gap: var(--space-4); }
@@ -42,7 +47,9 @@ a.brand:hover { color: var(--on-primary); text-decoration: none; }
 /* Tablet and mobile: links collapse behind the menu button */
 @media (max-width: 1023px) {
   .toggle { display: inline-flex; }
-  nav:not(.open) > a:not(.brand), nav:not(.open) > .end { display: none; }
+  nav:not(.open) > a:not(.brand):not(.cart-link), nav:not(.open) > .end { display: none; }
+  /* the cart and its count stay visible on a phone, next to the menu button */
+  nav:not(.open) > a.cart-link .cart-label { display: none; }
   nav.open > a:not(.brand) { flex: 1 1 100%; display: flex; align-items: center; min-height: var(--control-height); }
   nav.open > .end { flex: 1 1 100%; flex-wrap: wrap; margin-inline-start: 0; padding: var(--space-3) 0; border-top: 1px solid var(--primary-hover); }
   .dropdown { position: static; margin-top: var(--space-2); }

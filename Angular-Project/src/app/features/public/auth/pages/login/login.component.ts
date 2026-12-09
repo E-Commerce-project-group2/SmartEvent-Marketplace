@@ -64,6 +64,11 @@ export class LoginComponent {
     if (this.bio.canSignIn('face')) this.face.preload();
   }
 
+  /** The page the visitor asked for before signing in; kept when they choose to create an account instead. */
+  get returnUrl(): string | null {
+    return this.route.snapshot.queryParamMap.get('returnUrl');
+  }
+
   available(method: BiometricMethod): boolean {
     return !!this.supported()?.[method] && this.bio.canSignIn(method);
   }

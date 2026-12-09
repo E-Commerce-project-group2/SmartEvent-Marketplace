@@ -1552,4 +1552,9 @@ export const MESSAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "msg-sig.3": { en: "The signature picture is too large. Clear it and draw a simpler signature.", ar: "صورة التوقيع كبيرة جدًا. امسحها وارسم توقيعًا أبسط." },
   "msg-sig.4": { en: "The contract terms changed after the supplier signed. Ask the supplier to propose it again.", ar: "تغيّرت شروط العقد بعد توقيع المورّد. اطلب من المورّد اقتراحه من جديد." },
   "msg-sig.5": { en: "Contract signed and proposed. It becomes active when the provider signs and accepts.", ar: "تم توقيع العقد واقتراحه. يصبح فعّالًا عندما يوقّع مزوّد التوصيل ويقبل." },
+  "msg-guest.1": { en: "Only customer accounts can add items to a cart. Sign in with a customer account.", ar: "يمكن لحسابات العملاء فقط إضافة عناصر إلى السلة. سجّل الدخول بحساب عميل." },
+  "msg-guest.2": { en: "Your cart could not be saved on this device. Free some browser storage and try again.", ar: "تعذّر حفظ سلتك على هذا الجهاز. حرّر بعض مساحة التخزين في المتصفح وحاول مرة أخرى." },
+  "msg-guest.3": { en: "Sign in with a customer account to check out.", ar: "سجّل الدخول بحساب عميل لإتمام الشراء." },
+  "msg-guest.4": { en: "Supplier not approved:", ar: "المورّد غير معتمد:" },
+  "msg-guest.5": { en: "This supplier is not available right now.", ar: "هذا المورّد غير متاح حاليًا." },
 };

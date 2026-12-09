@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import type { Subscription } from 'rxjs';
 import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service';
 import { SERVICE_CATEGORY_SLUGS } from '../../../../../core/auth/authorization.models';
@@ -108,6 +108,7 @@ type AnswerControl = FormControl<string | number | string[] | null>;
 export class RegisterComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly categoryApi = inject(CategoryService);
   private sub: Subscription | null = null;
 
@@ -383,6 +384,11 @@ export class RegisterComponent implements OnInit, OnDestroy {
     };
   }
 
+  /** The page the visitor asked for before signing up (checkout, for example); kept through enrollment. */
+  get returnUrl(): string | null {
+    return this.route.snapshot.queryParamMap.get('returnUrl');
+  }
+
   /** Same shared rules AuthService applies, used here to stop early and point at the right step. */
   issues() {
     const req = this.buildRequest();
@@ -406,7 +412,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
       await this.auth.register(request);
       this.clearDraft();
       // the account exists and the person is signed in: the sign-in method step comes next, then approval or home
-      await this.router.navigateByUrl('/auth/enroll');
+      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+      await this.router.navigateByUrl('/auth/enroll' + (returnUrl ? '?returnUrl=' + encodeURIComponent(returnUrl) : ''));
     } catch (err) {
       if (err instanceof AuthFailure) {
         this.error.set(err.message);

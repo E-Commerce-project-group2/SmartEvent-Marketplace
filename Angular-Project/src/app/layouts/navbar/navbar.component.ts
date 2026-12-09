@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 import { roleHome } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { BiometricService } from '../../core/auth/biometric.service';
+import { CartService } from '../../core/services/cart.service';
 
 interface MenuLink {
   label: string;
@@ -27,6 +28,12 @@ export class NavbarComponent {
   /** Same compact bell as the dashboards (one NotificationCenterComponent, one NotificationService). */
   readonly notificationBell = NotificationCenterComponent;
   readonly notificationBellInputs = { compact: true };
+  /** Guest shopping: visitors and customers have a cart; a company, provider or admin does not. */
+  readonly showCart = computed(() => {
+    const p = this.auth.user();
+    return !p || p.role === 'customer';
+  });
+  readonly cartCount = inject(CartService).count;
   readonly menuOpen = signal(false);
   /** Mobile and tablet: the links collapse behind a menu button. */
   readonly mobileOpen = signal(false);

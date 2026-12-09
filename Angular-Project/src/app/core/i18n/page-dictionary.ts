@@ -1915,4 +1915,11 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.home-ranked-as-of": { en: "Ranked by units requested for purchase and rental as of", ar: "مرتّبة حسب عدد الوحدات المطلوبة للشراء والإيجار حتى" },
   "ui.home-units-requested": { en: "units requested", ar: "وحدة مطلوبة" },
   "ui.home-verified-transaction": { en: "Verified transaction", ar: "معاملة موثّقة" },
+  "ui.guest-cart-note": { en: "You are not signed in. Your cart is kept on this device. Sign in or create an account when you check out and your items will be added to your account.", ar: "لم تسجّل الدخول. سلتك محفوظة على هذا الجهاز. سجّل الدخول أو أنشئ حسابًا عند الدفع وستُضاف عناصرك إلى حسابك." },
+  "ui.guest-sign-in-checkout": { en: "Sign in to check out", ar: "سجّل الدخول لإتمام الشراء" },
+  "ui.guest-merge-added": { en: "The items from your guest cart are now in your cart.", ar: "أصبحت عناصر سلة الزائر الآن في سلتك." },
+  "ui.guest-merge-combined": { en: "Matching items were added together:", ar: "تم جمع العناصر المتطابقة معًا:" },
+  "ui.guest-merge-check": { en: "Check the quantities below. If a total is more than is available, lower it before you check out.", ar: "راجع الكميات أدناه. إذا كان المجموع أكبر من المتاح فخفّضه قبل الدفع." },
+  "ui.guest-add-note": { en: "You are not signed in. Your cart is kept on this device, and you sign in only when you check out.", ar: "لم تسجّل الدخول. سلتك محفوظة على هذا الجهاز ولن تحتاج إلى تسجيل الدخول إلا عند الدفع." },
+  "ui.cart-items": { en: "items", ar: "عناصر" },
 };
