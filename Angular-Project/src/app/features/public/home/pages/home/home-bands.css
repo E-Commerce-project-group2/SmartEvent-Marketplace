@@ -1,0 +1,33 @@
+.home-section{padding-block:clamp(44px,6.2vw,88px)}
+.home-band{background:var(--background)}
+.home-band-dark{background:linear-gradient(115deg,var(--primary),#172640);color:#f7f4ed}
+.home-band-dark .public-title,.home-band-dark .section-heading a:not(.public-action){color:inherit}
+.home-band-dark .public-copy,.home-band-dark .request-strip p{color:#d6dfec}
+.home-band-dark .request-strip{border-color:#f7f4ed30;margin-top:32px}
+.home-band-dark .public-action.outline{border-color:#d6b77e80}
+.home-band-dark .public-action.outline:hover{background:#ffffff10;border-color:var(--gold-hover)}
+.home-band-dark .public-card{color:var(--primary);border-color:#f7f4ed32}
+.home-band-dark .company-card{background:#1d304b;color:#f7f4ed}
+.home-band-dark .company-card h3,.home-band-dark .request-strip h3{color:#f7f4ed}
+.home-band-dark .company-card p{color:#d6dfec}
+.company-card:hover{border-color:var(--gold-hover)}
+.company-initial{background:#f7f4ed;color:#111d35}
+.section-heading > div{position:relative;padding-top:14px}
+.section-heading > div::before,.home-contact-inner::before{
+  content:"";position:absolute;inset:0 auto auto 0;width:48px;height:1px;background:var(--gold)
+}
+.planning-card{background:#eae2d2;border-color:#d9c8a8}
+.planning-card .request-actions{margin-top:18px}
+.home-notes{align-items:start}
+.home-notes .public-card{padding:clamp(20px,3.3vw,38px)}
+.home-notes h2{font-size:clamp(1.5rem,2.7vw,2rem)}
+.home-contact{padding-block:clamp(32px,6vw,68px);border-bottom:1px solid #d9c8a8}
+.home-contact-inner{position:relative;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding-top:18px}
+.home-contact h2{font-size:clamp(1.45rem,3.1vw,2.15rem)}
+.company-arrow{color:var(--gold-hover)}
+
+.equipment-grid .equipment-card{border-radius:14px;box-shadow:0 12px 32px #070d1e28}
+.home-band-dark .catalog-cards .public-card{background:#f7f4ed;border-top:2px solid #c6a366}
+.home-band-dark .company-card{border-color:#d6b77e4d}
+.customer-reviews{background:#fff;border-inline-start:2px solid #c6a366}
+.home-contact{background:#f7f4ed;border-top:1px solid #dcd8cd}

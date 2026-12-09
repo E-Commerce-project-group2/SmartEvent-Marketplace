@@ -1,27 +1,45 @@
-<div class="public-wrap brand-line">
-  <a class="brand-mark" routerLink="/"><img class="brand-emblem" src="/ensemble-public/ensemble-emblem.webp" width="60" height="58" alt="">Ensemble</a>
-  <nav class="brand-links" aria-label="Ensemble pages"><a href="#explore">Explore</a><a routerLink="/about">About us</a><a routerLink="/contact">Contact</a></nav>
-</div>
 <section class="home-hero" aria-labelledby="home-title">
-  <img class="hero-image" src="/ensemble-public/reception.webp" fetchpriority="high" alt="An evening event set in a limestone hall">
-  <div class="hero-inner">
-    <h1 class="public-title" id="home-title">Where every event comes together.</h1>
-    <div class="hero-actions"><a class="public-action gold" routerLink="/events/create">Plan an event <span aria-hidden="true">↗</span></a><a class="public-action outline" href="#explore">Explore the marketplace</a></div>
+  <div class="public-wrap hero-layout">
+    <div class="hero-inner">
+      <h1 class="public-title" id="home-title">Where every event<br class="hero-break"> comes together.</h1>
+      <p class="hero-description">Find a venue, buy or rent equipment, and book the people who bring it all together.</p>
+      <div class="hero-actions">
+        <a class="public-action gold" routerLink="/events/create">Plan an event <span aria-hidden="true">↗</span></a>
+        <a class="hero-explore" href="#explore">Explore the marketplace <span aria-hidden="true">↓</span></a>
+      </div>
+    </div>
+    <div class="hero-portrait">
+      <img src="/ensemble-public/reception.webp" fetchpriority="high" alt="">
+    </div>
   </div>
 </section>
 <div class="public-wrap">
-  <form class="home-search" role="search" (ngSubmit)="search()">
-    <label class="search-field"><span class="search-label">What are you looking for?</span><input name="query" [(ngModel)]="query" type="search" [placeholder]="searchScope === 'companies' ? 'Search by company name' : 'Try chairs, lighting or a stage'"></label>
-    <select aria-label="Search category" name="scope" [(ngModel)]="searchScope"><option value="equipment">Equipment</option><option value="companies">Companies</option></select>
-    <button class="public-action" type="submit">Search <span aria-hidden="true">→</span></button>
+  <form class="home-search" aria-label="Search the marketplace" role="search" (ngSubmit)="search()">
+    <label class="search-field"><span class="search-label">Search the marketplace</span><input name="query" [(ngModel)]="query" type="search" placeholder="Try banquet chairs or catering"></label>
+    <select aria-label="Search category" name="scope" [(ngModel)]="searchScope">
+      <option value="all">All listings</option><option value="equipment">Equipment</option><option value="venue">Venues</option>
+      <option value="service">Services</option><option value="catering">Catering</option><option value="packages">Packages</option><option value="companies">Companies</option>
+    </select>
+    <button class="public-action" type="submit" [disabled]="catalogLoading()">{{ catalogLoading() ? 'Loading listings…' : 'Search' }} <span aria-hidden='true'>→</span></button>
   </form>
+  @if (searchResults(); as results) {
+    <section class="search-results" aria-label="Search results">
+      <div class="section-heading"><h2 class="public-title">Search results</h2><button class="public-action outline" type="button" (click)="searchResults.set(null)">Close results</button></div>
+      @if (catalogPartial()) { <p class="public-copy" role="status">Some listings could not be loaded.</p> }
+      <div class="public-grid three">
+        @for (result of results; track result.key) {
+          <a class="public-card public-card-body catalog-link" [routerLink]="result.route"><small>{{ result.detail | titlecase }}</small><h3>{{ result.name }}</h3></a>
+        } @empty { <p class="public-copy" role="status">No matching listings. Try a different name or category.</p> }
+      </div>
+    </section>
+  }
   <section class="public-section home-section" id="explore">
     <div class="section-heading" data-reveal><div><h2 class="public-title">Explore the marketplace</h2><p class="public-copy">Start with the space, the equipment or the people you need.</p></div></div>
-    <div class="public-grid four">
+    <div class="explore-layout">
       @for (category of categories; track category.path; let index = $index) {
         <a class="public-card explore-card" [routerLink]="category.path" data-reveal [style.--delay]="(index * 60) + 'ms'">
           <div class="tile-media"><img class="card-image" [src]="category.image" alt="" loading="lazy" width="768" height="512"></div>
-          <div class="public-card-body"><h3>{{ category.name }}</h3><span aria-hidden="true">↗</span></div>
+          <div class="public-card-body"><div><h3>{{ category.name }}</h3><p>{{ category.description }}</p></div><span aria-hidden="true">↗</span></div>
         </a>
       }
     </div>
@@ -36,12 +54,21 @@
       </nav>
     }
   </section>
-  <section class="public-section home-section" aria-labelledby="equipment-title">
+</div>
+<section class="home-band home-band-dark" aria-labelledby="equipment-title">
+  <div class="public-wrap public-section home-section">
     <div class="section-heading" data-reveal>
       <div><h2 class="public-title" id="equipment-title">Equipment, your way</h2><p class="public-copy">Buy for future events or rent for the dates you need.</p></div>
       <a routerLink="/products">View all equipment <span aria-hidden="true">→</span></a>
     </div>
-    <div class="public-grid two" data-reveal>
+    @if (equipmentCategories().length) {
+      <nav class="equipment-categories" aria-label="Equipment categories">
+        @for (category of equipmentCategories(); track category.id) {
+          <a class="public-action outline" routerLink="/products" [queryParams]="{category: category.id}">{{ category.name }}</a>
+        }
+      </nav>
+    }
+    <div class="public-grid two equipment-grid" data-reveal>
       @if (equipment().length) {
         @for (product of equipment(); track product.id) {
           <a class="public-card equipment-card" [routerLink]="['/products', product.id]">
@@ -70,16 +97,62 @@
         <a class="public-card public-card-body" routerLink="/products" [queryParams]="{offer:'sale'}"><h3>Equipment for sale</h3><p>Browse furniture, lighting and sound equipment.</p></a>
       }
     </div>
-    <div class="request-strip" data-reveal><div><h3>Most requested equipment</h3><p>Request rankings are not available yet. You can browse by offer type.</p></div><div class="request-actions"><a class="public-action outline" routerLink="/products" [queryParams]="{offer:'rent'}">Browse rentals</a><a class="public-action outline" routerLink="/products" [queryParams]="{offer:'sale'}">Browse for sale</a></div></div>
-  </section>
-  <section class="public-section home-section" data-reveal>
-    <div class="photo-banner">
-      <img class="banner-image" src="/ensemble-public/gala-editorial.webp" alt="" loading="lazy">
-      <div><h2 class="public-title">Packages &amp; offers</h2><p>Explore providers that bundle equipment, setup or event services in one offer.</p><a class="public-action gold" routerLink="/services">Explore provider offers <span aria-hidden="true">↗</span></a></div>
+    <div class="request-strip" data-reveal>
+      <div><h3>Most requested equipment</h3><p>Ranked by units requested for purchase and rental as of {{ rankingDate | date:'mediumDate' }}.</p></div>
+      <div class="request-actions"><a class="public-action outline" routerLink="/products" [queryParams]="{offer:'rent'}">Browse rentals</a><a class="public-action outline" routerLink="/products" [queryParams]="{offer:'sale'}">Browse for sale</a></div>
     </div>
-  </section>
-  <section class="public-section home-section">
-    <div class="section-heading" data-reveal><div><h2 class="public-title">Find your event team</h2><p class="public-copy">Explore venues, equipment suppliers and service providers.</p></div><a routerLink="/companies">Browse companies <span aria-hidden="true">→</span></a></div>
+    <div class="public-grid three catalog-cards" data-reveal>
+      @for (row of mostRequested; track row.product.id) {
+        <a class="public-card public-card-body catalog-link" [routerLink]="['/products', row.product.id]">
+          <h3>{{ row.product.name }}</h3><small>{{ row.unitsRequested | number }} units requested</small>
+        </a>
+      } @empty {
+        @if (!catalogLoading()) { <p class="public-copy">No ranked equipment is currently listed.</p> }
+      }
+    </div>
+  </div>
+</section>
+<section class="home-band" aria-labelledby="packages-title">
+  <div class="public-wrap public-section home-section">
+    <div class="section-heading" data-reveal>
+      <div><h2 class="public-title" id="packages-title">Packages &amp; offers</h2><p class="public-copy">Book a provider package or compare weekly equipment rates.</p></div>
+    </div>
+    <div class="offers-showcase">
+      <div class="package-feature" data-reveal>
+        <img src="/ensemble-public/gala-editorial.webp" alt="" loading="lazy">
+        <div class="package-copy">
+          <h3>Provider packages</h3>
+          @for (pkg of packages.slice(0, 3); track pkg.key) {
+            <a class="package-row" [routerLink]="pkg.route">
+              <small>{{ pkg.service.name }}</small>
+              <strong>{{ pkg.name }} <span aria-hidden="true">↗</span></strong>
+              @if (pkg.includes.length) { <span>{{ pkg.includes.slice(0, 3).join(' · ') }}</span> }
+              <b>{{ pkg.price | currency:pkg.service.pricing.currency:'code':'1.2-3' }}</b>
+            </a>
+          } @empty {
+            <p>{{ catalogLoading() ? 'Loading packages…' : 'No packages available to feature right now.' }}</p>
+          }
+        </div>
+      </div>
+      <div class="offers-list" data-reveal style="--delay:90ms">
+        <h3>Weekly equipment rates</h3>
+        @for (offer of weeklyOffers; track offer.product.id) {
+          <a class="offer-row" [routerLink]="['/products', offer.product.id]">
+            <span>{{ offer.product.name }}</span>
+            <strong>{{ offer.price | currency:'JOD':'code':'1.2-3' }} / week <span aria-hidden="true">↗</span></strong>
+          </a>
+        } @empty {
+          <p class="public-copy" role="status">{{ catalogLoading() ? 'Loading rental rates…' : 'No weekly rates available to feature right now.' }}</p>
+        }
+        @if (catalogPartial()) { <p class="public-copy" role="status">Some listings could not be loaded.</p> }
+        <a class="offers-link" routerLink="/products">Browse equipment <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="home-band home-band-dark" aria-labelledby="companies-title">
+  <div class="public-wrap public-section home-section">
+    <div class="section-heading" data-reveal><div><h2 class="public-title" id="companies-title">Find your event team</h2><p class="public-copy">Explore venues, equipment suppliers and service providers.</p></div><a routerLink="/companies">Browse companies <span aria-hidden="true">→</span></a></div>
     <div class="public-grid three company-list" data-reveal>
       @for (company of featured(); track company.id) {
         <a class="public-card public-card-body company-card" [routerLink]="['/companies', company.slug || company.id]">
@@ -87,10 +160,21 @@
         </a>
       } @empty { <p class="public-copy">Find approved providers in the company directory.</p> }
     </div>
-  </section>
-  <section class="public-section home-section home-notes public-grid two" aria-label="Marketplace information">
-    <div class="public-card public-card-body" data-reveal><h2 class="public-title">Customer reviews</h2><p>Look for customer feedback on the listings you’re comparing.</p></div>
-    <div class="public-card public-card-body" data-reveal style="--delay:75ms">
+  </div>
+</section>
+<section class="home-band" aria-label="Marketplace information">
+  <div class="public-wrap public-section home-section home-notes public-grid two">
+    <div class="public-card public-card-body customer-reviews" data-reveal>
+      <h2 class="public-title">Customer reviews</h2>
+      @for (entry of featuredReviews(); track entry.review.id) {
+        <article class="review-preview">
+          <small>{{ entry.review.rating }} / 5 @if (entry.review.verified) { · Verified transaction }</small>
+          <h3>{{ entry.review.title }}</h3><p>{{ entry.review.body }}</p>
+          <a [routerLink]="entry.route">{{ entry.name }}</a>
+        </article>
+      } @empty { <p>Browse listings to see their customer reviews.</p> }
+    </div>
+    <div class="public-card public-card-body planning-card" data-reveal style="--delay:75ms">
       <h2 class="public-title">Plan with a little help</h2>
       <p>Describe your event to get help exploring equipment, layout ideas and your planning budget.</p>
       <div class="request-actions">
@@ -99,18 +183,23 @@
         <a class="public-action outline" routerLink="/ai/feasibility-analyzer">Check what’s missing</a>
       </div>
     </div>
-  </section>
-</div>
-<section class="public-section journey" id="event-journey" aria-labelledby="journey-title" data-reveal>
+  </div>
+</section>
+<section class="public-section journey home-band home-band-dark" id="event-journey" aria-labelledby="journey-title">
   <div class="public-wrap journey-grid">
-    <div><h2 class="public-title" id="journey-title">See Ensemble in action.</h2><p>Follow a customer from creating an event to checking delivery and booking status.</p>
+    <div data-reveal><h2 class="public-title" id="journey-title">See Ensemble in action.</h2><p>Follow a customer from creating an event to checking delivery and booking status.</p>
       <details class="transcript"><summary>Read the English transcript</summary><ol>@for (line of journeyTranscript; track line) { <li>{{ line }}</li> }</ol></details>
-      <a class="journey-contact" routerLink="/contact">Questions? Contact us <span aria-hidden="true">↗</span></a>
     </div>
-    <video controls playsinline preload="none" poster="/ensemble-public/journey-motion-poster.webp" aria-label="The Ensemble event journey, in English">
-      <source src="/ensemble-public/event-walkthrough.mp4" type="video/mp4">
-      <track kind="captions" src="/ensemble-public/event-journey.en.vtt" srclang="en" label="English" default>
+    <div class="journey-frame" data-reveal style="--delay:100ms"><video controls playsinline preload="none" poster="/ensemble-public/ensemble-showcase-poster.webp" aria-label="The Ensemble event journey, in English">
+      <source src="/ensemble-public/ensemble-showcase.mp4" type="video/mp4">
+      <track kind="captions" src="/ensemble-public/ensemble-showcase.en.vtt" srclang="en" label="English" default>
       Your browser cannot play the video. The English transcript is available above.
-    </video>
+    </video></div>
+  </div>
+</section>
+<section class="home-contact home-band" aria-labelledby="home-contact-title">
+  <div class="public-wrap home-contact-inner" data-reveal>
+    <h2 class="public-title" id="home-contact-title">Need help with your event?</h2>
+    <a class="public-action outline" routerLink="/contact">Contact Us <span aria-hidden="true">↗</span></a>
   </div>
 </section>

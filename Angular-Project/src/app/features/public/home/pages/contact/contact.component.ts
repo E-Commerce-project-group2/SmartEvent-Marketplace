@@ -1,4 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
 import { ContactService } from '../../../../../core/services/contact.service';
 import { emailValidator } from '../../../../../shared/validators';
@@ -14,6 +16,9 @@ import { ENSEMBLE_CONTACT } from '../../../../../members/nada/team-integrations'
 export class ContactComponent {
   private readonly forms = inject(NonNullableFormBuilder);
   private readonly contact = inject(ENSEMBLE_CONTACT);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroy = inject(DestroyRef);
+  private readonly faqPanel = viewChild.required<ElementRef<HTMLElement>>('faqPanel');
   sending = false;
   sent = false;
   error = '';
@@ -28,6 +33,17 @@ export class ContactComponent {
     { question: 'Where do I enter rental dates?', answer: 'Choose your dates on the equipment page before adding it to your cart.' },
     { question: 'Where can I find my reviews?', answer: 'Sign in and open My Reviews from your account.' },
   ];
+
+  constructor() {
+    afterNextRender(() => {
+      this.route.fragment.pipe(takeUntilDestroyed(this.destroy)).subscribe(fragment => {
+        if (fragment !== 'faq') return;
+        const panel = this.faqPanel().nativeElement;
+        panel.scrollIntoView({ block: 'start' });
+        panel.focus({ preventScroll: true });
+      });
+    });
+  }
 
   async submit(): Promise<void> {
     if (this.sending) return;
