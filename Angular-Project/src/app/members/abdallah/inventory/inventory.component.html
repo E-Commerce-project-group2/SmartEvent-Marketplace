@@ -32,6 +32,7 @@
       </select>
     </div>
 
+    <p class="form-error" *ngIf="conditionError" role="alert">{{ conditionError }}</p>
     <p class="text-muted" *ngIf="archivedCount">{{ archivedCount }} archived {{ archivedCount === 1 ? 'product is' : 'products are' }} not listed here. Restore them in <a routerLink="/dashboard/company/products">Manage products</a>.</p>
 
     <app-empty-state *ngIf="!visible.length" title="No products match" message="Try a different search or stock level."></app-empty-state>
@@ -55,6 +56,10 @@
               <span class="status-confirmed" *ngIf="hasStock(p) && !isLow(p)">In stock</span>
               <span class="stock-flag" *ngFor="let c of conflictsOf(p)" [ngClass]="c.level === 'error' ? 'status-error' : 'status-pending'" role="status">{{ c.message }}</span>
               <span class="status-pending stock-flag" *ngIf="countsReady && p.sale && waiting(p) && !conflictsOf(p).length" role="status">{{ waiting(p) }} waiting to be confirmed</span>
+              <ng-container *ngIf="conditionOf(p) as c">
+                <span class="status-pending stock-flag" role="status">Returned {{ label(c.found).toLowerCase() }} on {{ c.returnedOn }}; the listing says {{ label(c.current).toLowerCase() }}.</span>
+                <button type="button" class="btn btn-link" (click)="updateCondition(p)" [disabled]="!!conditionBusy" [attr.aria-label]="'Set the condition of ' + p.name + ' to ' + label(c.proposed)">{{ conditionBusy === p.id ? 'Saving…' : 'Set the listing to ' + label(c.proposed).toLowerCase() }}</button>
+              </ng-container>
             </td>
             <td data-label="Actions"><button type="button" class="btn btn-link" (click)="openEdit(p)" [attr.aria-label]="'Update stock of ' + p.name">Update stock</button></td>
           </tr>
@@ -78,7 +83,7 @@
     </section>
     <p class="text-caption text-muted note" *ngIf="!countsReady" role="alert">Sold, rented and reserved counts could not be loaded.
       <button type="button" class="btn btn-link" (click)="load()">Try again</button></p>
-    <p class="text-caption text-muted note">Sale stock and rental stock are separate. Sold, rented and reserved counts come from your orders and rentals. Rental stock cannot be set below the units your active rentals need at the same time. Stock changes are checked against the latest saved number; if two people edit at the same time, the last save wins.</p>
+    <p class="text-caption text-muted note">Sale stock and rental stock are separate. Sold, rented and reserved counts come from your orders and rentals. Rental stock cannot be set below the units your active rentals need at the same time. Stock changes are checked against the latest saved number; if two people edit at the same time, the last save wins. When a rental came back in worse shape than the listing says, you can update the listing's condition here; a damaged unit is shown as fair, and its units leave stock through a stock correction.</p>
   </ng-container>
 </div>
 

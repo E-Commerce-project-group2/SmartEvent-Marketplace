@@ -6,6 +6,8 @@ import { StockService } from '../../../core/services/stock.service';
 import { buildProductStats, topRequested } from '../../../core/services/product-stats';
 import type { ProductStat } from '../../../core/services/product-stats';
 import { todayInAmman, unitsRentedOut, unitsReserved, unitsSold, unitsWaiting } from '../../../core/services/stock-rules';
+import { conditionLabel, conditionSuggestion, normalizeCondition } from '../../../core/services/condition';
+import type { ConditionSuggestion } from '../../../core/services/condition';
 import { inventoryConflicts, saleCountWarning } from '../../../core/services/inventory-conflicts';
 import type { InventoryConflict } from '../../../core/services/inventory-conflicts';
 import { OrderService } from '../../../features/customer/cart/order.service';
@@ -54,6 +56,9 @@ export class InventoryComponent implements OnInit {
   forRent: number | null = 0;
   stockError = '';
   saving = false;
+  /** INV-06: the product whose condition is being updated after a worse return. */
+  conditionBusy = '';
+  conditionError = '';
 
   ngOnInit(): void {
     void this.load();
@@ -101,6 +106,39 @@ export class InventoryComponent implements OnInit {
    */
   conflictsOf(p: Product): InventoryConflict[] {
     return this.countsReady ? inventoryConflicts(p, this.orders, this.rentals, todayInAmman()) : [];
+  }
+
+  /**
+   * INV-06: the latest return (last 30 days) that left the equipment worse than the listing says. Read from the rentals already
+   * loaded; empty while they could not be read.
+   */
+  conditionOf(p: Product): ConditionSuggestion | null {
+    return this.countsReady ? conditionSuggestion(p, this.rentals, todayInAmman()) : null;
+  }
+
+  label = conditionLabel;
+
+  /** The company confirms: the listing's condition becomes the proposed grade. Nothing else on the product changes. */
+  async updateCondition(p: Product): Promise<void> {
+    const suggestion = this.conditionOf(p);
+    if (!suggestion || p.companyId !== this.companyId || this.conditionBusy) return;
+    this.conditionBusy = p.id;
+    this.conditionError = '';
+    try {
+      const latest = await this.productsApi.getById(p.id); // read again: the listing may have changed meanwhile
+      if (!latest || latest.companyId !== this.companyId) throw new Error('This product is no longer available.');
+      if (normalizeCondition(latest.condition) !== suggestion.current) {
+        this.products = await this.productsApi.listByCompany(this.companyId);
+        throw new Error('The condition of this product changed meanwhile. Check the list and try again.');
+      }
+      await this.productsApi.update(p.id, { condition: suggestion.proposed });
+      this.toast.success(`Condition set to ${conditionLabel(suggestion.proposed)}`);
+      this.products = await this.productsApi.listByCompany(this.companyId);
+    } catch (error) {
+      this.conditionError = error instanceof Error ? error.message : 'The condition could not be updated. Please try again.';
+    } finally {
+      this.conditionBusy = '';
+    }
   }
 
   get conflictCount(): number {

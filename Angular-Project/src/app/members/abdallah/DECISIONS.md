@@ -62,10 +62,10 @@ Written for the team after the end-to-end verification of 9 Dec 2026. Each decis
 1. One vocabulary: `core/services/condition.ts` reads every spelling and compares before with after. **Done and tested.**
 2. When the company marks a rental `delivered`, the form pre-fills the product's condition and the company confirms it. It is saved in the existing `returnCheck.conditionBefore`, so **no schema change**. (Yaqeen's screen.)
 3. The return screen shows before next to after and flags "worse" (Yaqeen's screen; the charge rule stays his, `RENT-11`).
-4. After a worse return, a one-click "Update the product's condition" in Manage Products (mine, small). A product is never set to `damaged`; a damaged unit leaves stock through a stock correction.
+4. After a worse return, a one-click "Update the product's condition". **Done (9 Dec 2026), on the Inventory page**, which already reads the company's rentals: it uses only existing fields (`rentals.returnCheck.conditionAfter`, `delivery.actualReturnDate`, `products.condition`), so no contract changes. Only the latest return of the last 30 days counts (an older one may have been repaired since), and only when it is strictly worse than the listing; "Damaged" is proposed as `fair`, never `damaged`; the product is read again before the one-field write; once accepted the flag disappears. It writes nothing until the company clicks.
 5. Photos are later and follow `IMG-01`.
 
-**Approvals.** Team (the app fills `conditionBefore`); Yaqeen for steps 2 and 3. **Mine after approval:** step 4, about half a day.
+**Approvals.** Team (the app fills `conditionBefore`); Yaqeen for steps 2 and 3. Step 4 is mine and done. Without step 2 the flag compares the *listing* with the return, not the hand-over with the return, which is what the proposal said it would do.
 
 ## 4. `IMG-01`: shared image component
 

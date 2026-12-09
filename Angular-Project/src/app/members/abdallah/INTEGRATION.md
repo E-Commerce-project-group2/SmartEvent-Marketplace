@@ -55,6 +55,10 @@ const best = topRequested(rows, 5);
 - **Stale update guard (`O13`).** Manage Products re-reads the product before saving. If a field the form edits (stock after an order was confirmed, a suspension, an edit in another tab) changed since the form opened, the save is refused until the seller clicks "Load the latest version". The newest copy is the base of the saved record. MockAPI cannot reject a stale update itself, so two saves in the same instant can still collide.
 - **Compare with dates (`PROD-05`).** Compare Products takes an optional start date, end date and quantity and adds availability (`AvailabilityService.availableUnits`) and the cost (`rentalCost`, with delivery and deposit, as the cart checkout charges it). Nothing is written.
 
+## Condition after a worse return (`INV-06` step 4)
+
+Inventory shows, on a product whose latest return (last 30 days) was recorded worse than the listing's condition, "Returned fair on <date>; the listing says like new" and a button that sets the listing's `condition` to that grade ("Damaged" becomes fair). It reads Yaqeen's `returnCheck.conditionAfter` and `delivery.actualReturnDate` and changes none of his files or fields. `conditionBefore` stays unfilled until step 2 (his screen).
+
 ## AI in the product pages (`AI-PROD-01` to `AI-PROD-05`)
 
 Price advice, meaning and photo search, the seller assistant, the condition checker and the image enhancer are built on the shared `AiService` (nothing in `core/ai` or `features/ai` changed) and live in `ai/`; see [ai/README.md](ai/README.md). For other owners: nothing is required and no shared file was changed; the pages that use AI are Manage Products and the Products listing, both mine. AI suggestions change a form only on the seller's click, and Search by meaning can be used by guests. AI runs only where Ollama and ComfyUI run (the developer's computer).
