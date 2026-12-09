@@ -1,3 +1,154 @@
-:host {
-  display: block;
+.create-event {
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  padding: var(--space-7) var(--space-4);
+}
+
+.event-content {
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
+.back-link {
+  color: var(--color-navy);
+  text-decoration: underline;
+}
+
+h1 {
+  color: var(--color-navy);
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  line-height: 4rem;
+  margin: var(--space-3) 0 var(--space-6);
+}
+
+.event-form {
+  background: var(--color-white);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  padding: var(--space-6);
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+legend {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 2rem;
+  margin-bottom: var(--space-5);
+  padding: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+label {
+  display: grid;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+.back-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+button {
+  margin-top: var(--space-5);
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-navy);
+  color: var(--color-white);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--color-navy-hover);
+}
+
+button:disabled {
+  background: var(--color-disabled);
+  color: var(--color-muted);
+  cursor: wait;
+}
+
+.form-message {
+  border-radius: var(--radius-control);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+}
+
+.error {
+  background: var(--status-error-bg);
+  color: var(--status-error);
+}
+
+.success {
+  background: var(--status-confirmed-bg);
+  color: var(--status-confirmed);
+}
+
+@media (max-width: 40rem) {
+  .create-event {
+    padding-block: var(--space-5);
+  }
+
+  h1 {
+    font-size: 2.25rem;
+    line-height: 2.75rem;
+  }
+
+  .event-form {
+    padding: var(--space-4);
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  button {
+    width: 100%;
+  }
 }

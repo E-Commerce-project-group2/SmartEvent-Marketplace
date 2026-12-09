@@ -1,3 +1,123 @@
-:host {
-  display: block;
+.my-events {
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  padding: var(--space-7) var(--space-4);
 }
+
+.events-content { max-width: 68rem; margin-inline: auto; }
+
+.events-header,
+.card-heading,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.events-header,
+.card-heading { justify-content: space-between; }
+
+h1, h2, legend { font-family: var(--font-display); color: var(--color-navy); }
+
+h1 { font-size: 3.5rem; line-height: 4rem; margin: 0; }
+h2, legend { font-size: 1.5rem; line-height: 2rem; margin: 0; }
+
+.events-grid,
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.events-grid, .edit-form { margin-top: var(--space-5); }
+
+.panel {
+  background: var(--color-white);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  padding: var(--space-5);
+  min-width: 0;
+}
+
+.event-card h2, dd { overflow-wrap: anywhere; }
+.event-meta, dt { color: var(--color-muted); }
+
+dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+dt { font-size: 0.875rem; }
+dd { margin: 0; }
+
+.status, .message { border-radius: var(--radius-control); }
+
+.status {
+  color: var(--status-pending);
+  background: var(--status-pending-bg);
+  padding: var(--space-1) var(--space-2);
+}
+
+.message { padding: var(--space-3); }
+
+.confirmed, .success { color: var(--status-confirmed); background: var(--status-confirmed-bg); }
+.cancelled, .error { color: var(--status-error); background: var(--status-error-bg); }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-navy);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary { background: var(--color-navy); color: var(--color-white); }
+.primary:hover { background: var(--color-navy-hover); }
+.delete { color: var(--status-error); border-color: var(--status-error); }
+.button:disabled { background: var(--color-disabled); color: var(--color-muted); cursor: default; }
+
+fieldset { border: 0; padding: 0; margin: 0 0 var(--space-4); min-width: 0; }
+legend { padding: 0; margin-bottom: var(--space-4); }
+label { display: grid; gap: var(--space-2); font-weight: 600; }
+.full-width { grid-column: 1 / -1; }
+
+input, select, textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-height);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+textarea { resize: vertical; }
+
+:where(input, select, textarea, a, button):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 40rem) {
+  .my-events { padding-block: var(--space-5); }
+  h1 { font-size: 2.25rem; line-height: 2.75rem; }
+  .events-grid, .form-grid { grid-template-columns: 1fr; }
+  .panel { padding: var(--space-4); }
+}
+
+.event-overview { margin-top: var(--space-5); }
+.event-overview select { width: auto; max-width: 100%; }
+.overview-totals { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); margin-bottom: 0; }
+.overview-totals dd { font-size: 1.125rem; font-weight: 600; }

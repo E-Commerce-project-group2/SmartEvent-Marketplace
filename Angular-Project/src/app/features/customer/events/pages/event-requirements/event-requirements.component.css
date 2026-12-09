@@ -1,3 +1,67 @@
-:host {
-  display: block;
+.requirements-page {
+  padding: var(--space-7) var(--space-4);
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+}
+
+.requirements-content { max-width: 68rem; margin-inline: auto; }
+a { color: var(--color-navy); text-decoration: underline; }
+
+h1, legend { color: var(--color-navy); font-family: var(--font-display); }
+h1 { margin: var(--space-4) 0; font-size: 3.5rem; line-height: 4rem; }
+legend { padding: 0; margin-bottom: var(--space-3); font-size: 1.5rem; }
+fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.panel, .link-picker {
+  background: var(--color-white);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-card);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.panel .actions, .link-picker .actions { margin-top: var(--space-3); }
+label { display: grid; gap: var(--space-2); }
+.checkbox { display: flex; align-items: center; align-self: center; }
+
+input:not([type='checkbox']), select, button {
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+}
+
+input:not([type='checkbox']) { width: 100%; }
+button { cursor: pointer; }
+button:disabled { cursor: default; background: var(--color-disabled); }
+.primary { margin-top: var(--space-4); background: var(--color-navy); color: var(--color-white); }
+.delete { color: var(--status-error); }
+.message { padding: var(--space-3); border-radius: var(--radius-control); }
+.error { color: var(--status-error); background: var(--status-error-bg); }
+.success { color: var(--status-confirmed); background: var(--status-confirmed-bg); }
+
+:where(a, input, select, button):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+@media (max-width: 40rem) {
+  h1 { font-size: 2.25rem; line-height: 2.75rem; }
+  .requirements-page { padding-block: var(--space-5); }
+  .fields { grid-template-columns: 1fr; }
 }
