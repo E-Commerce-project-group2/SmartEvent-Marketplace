@@ -4,15 +4,17 @@ import { resolve } from 'node:path';
 import { build } from 'esbuild';
 
 const output = 'node_modules/.cache/dana-booking-availability';
+const specs = ['booking-availability-rules', 'service-package-rules'];
 await mkdir(output, { recursive: true });
 await build({
-  entryPoints: ['src/app/core/services/booking-availability-rules.spec.ts'],
-  outfile: `${output}/booking-availability-rules.spec.mjs`,
+  entryPoints: specs.map((name) => `src/app/core/services/${name}.spec.ts`),
+  outdir: output,
   bundle: true,
   platform: 'node',
   format: 'esm',
+  outExtension: { '.js': '.mjs' },
   logLevel: 'warning',
 });
-const testFile = resolve(output, 'booking-availability-rules.spec.mjs');
-const result = spawnSync(process.execPath, ['--test', testFile], { stdio: 'inherit' });
+const testFiles = specs.map((name) => resolve(output, `${name}.spec.mjs`));
+const result = spawnSync(process.execPath, ['--test', ...testFiles], { stdio: 'inherit' });
 process.exit(result.status ?? 1);

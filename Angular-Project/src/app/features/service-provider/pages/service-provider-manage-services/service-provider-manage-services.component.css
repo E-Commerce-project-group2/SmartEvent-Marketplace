@@ -10,6 +10,11 @@
 .form-grid label { display: grid; gap: var(--space-2); color: var(--text-primary); font-weight: 600; }
 .form-grid input, .form-grid select, .form-grid textarea { min-height: var(--control-height); padding: var(--space-3); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; }
 .form-grid .wide { grid-column: 1 / -1; }
+.packages-editor { display: grid; gap: var(--space-4); margin-top: var(--space-5); }
+.packages-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.packages-heading h3 { margin: 0 0 var(--space-1); color: var(--text-primary); }
+.packages-heading p, .packages-empty { margin: 0; color: var(--text-muted); }
+.package-draft { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
 .form-actions, .row-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
 .primary-button, .secondary-button { min-height: var(--control-height); padding: var(--space-2) var(--space-4); border-radius: var(--radius-control); font: inherit; font-weight: 700; cursor: pointer; }
 .primary-button { border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary); }

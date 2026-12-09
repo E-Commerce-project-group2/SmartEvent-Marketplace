@@ -13,15 +13,25 @@
       <label *ngIf="draft.serviceType === 'venue'">Venue address<input name="address" [(ngModel)]="draft.address" maxlength="160" /></label>
       <label>Minimum guests<input name="minCapacity" type="number" min="1" [(ngModel)]="draft.minCapacity" /></label>
       <label>Maximum guests<input name="maxCapacity" type="number" min="1" [(ngModel)]="draft.maxCapacity" /></label>
-      <label>Package name (optional)<input name="packageName" [(ngModel)]="draft.packageName" maxlength="100" /></label>
-      <label>Package price<input name="packagePrice" type="number" min="0" [(ngModel)]="draft.packagePrice" /></label>
       <label>Booking lead time (days)<input name="leadTimeDays" type="number" min="0" [(ngModel)]="draft.leadTimeDays" /></label>
       <label>Available from<input name="openingFrom" type="time" [(ngModel)]="draft.openingFrom" /></label>
       <label>Available until<input name="openingTo" type="time" [(ngModel)]="draft.openingTo" /></label>
       <label class="wide">Blocked dates (YYYY-MM-DD, comma-separated)<input name="blockedDates" [(ngModel)]="draft.blockedDates" placeholder="2027-03-20, 2027-03-21" /></label>
       <label class="wide">Description<textarea name="description" [(ngModel)]="draft.description" rows="3" maxlength="600"></textarea></label>
     </div>
-    <div class="form-actions"><button class="primary-button" type="submit">{{ editingId ? 'Save changes' : 'Add preview offer' }}</button><button *ngIf="editingId" class="secondary-button" type="button" (click)="cancelEdit()">Cancel edit</button></div>
+    <section class="packages-editor" aria-labelledby="packages-title">
+      <div class="packages-heading"><div><h3 id="packages-title">Service packages</h3><p>Create more than one option; package changes are saved with this service.</p></div><button class="secondary-button" type="button" (click)="addPackage()">Add package</button></div>
+      <article class="package-draft" *ngFor="let item of draft.packages; let i = index">
+        <div class="form-grid">
+          <label>Package name<input [name]="'packageName' + i" [(ngModel)]="item.name" required maxlength="100" /></label>
+          <label>Package price (JOD)<input [name]="'packagePrice' + i" type="number" min="0" step="0.01" [(ngModel)]="item.price" required /></label>
+          <label class="wide">Included items, separated by commas or new lines<textarea [name]="'packageIncludes' + i" [(ngModel)]="item.includes" rows="2" maxlength="800"></textarea></label>
+        </div>
+        <button class="secondary-button" type="button" (click)="removePackage(i)">Remove package</button>
+      </article>
+      <p *ngIf="!draft.packages.length" class="packages-empty">No packages added.</p>
+    </section>
+    <div class="form-actions"><button class="primary-button" type="submit">{{ editingId ? 'Save changes' : 'Add service' }}</button><button *ngIf="editingId" class="secondary-button" type="button" (click)="cancelEdit()">Cancel edit</button></div>
   </form>
   <section class="service-list"><h2>Your offers</h2>
     <article class="service-row" *ngFor="let item of services">
