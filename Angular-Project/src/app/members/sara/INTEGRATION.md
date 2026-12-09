@@ -44,6 +44,10 @@ The admin report matched eleven independently calculated figures from a read-onl
 
 **Review moderation (AD19).** The dashboard links to `/dashboard/admin/reviews`. The page uses Nada's `ReviewService.byUser` to read published and hidden reviews for accounts still in the customer directory, and `setVisibility` to hide or restore a review. Public score refresh depends on the shared `ENSEMBLE_REVIEW_LINKS` provider. The AI helper uses only rating metadata and redacted notes typed by the admin.
 
+**Provider category dashboard (DASH-05).** The admin dashboard links to `/dashboard/admin/provider-categories`. Counts use the company’s current assigned category and the existing service bookings feed. Unassigned accounts are listed separately. The Delivery option follows the shared catalogue and shows its setup state until the category has an active record. Contracted shipment totals still depend on the delivery feed.
+
+**Checkout links (AD25).** Manage orders and rentals shows the stored checkout ID and supports an exact filter to view child sales and rentals from a checkout. Comparison with master-order totals requires a master-order read method authorized for admins.
+
 ## Local admin AI review
 
 The **AI status** shortcut on the admin dashboard checks installed Ollama models and the optional ComfyUI checkpoint. It shows the last check time and directs admins to manual review when required models are unavailable.

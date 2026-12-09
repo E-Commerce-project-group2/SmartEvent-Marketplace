@@ -1,4 +1,7 @@
 import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { map } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../core/data/company.service';
 import { COMPANY_STATUSES } from '../../../../core/data/user-company.models';
@@ -16,7 +19,11 @@ export class AdminManageCompaniesComponent {
   private readonly auth = inject(AuthService);
   readonly records = new AdminRecords<CompanyRecord>();
   readonly statuses = COMPANY_STATUSES;
-  status = 'pending';
+  private readonly route = inject(ActivatedRoute);
+  readonly categoryId = toSignal(this.route.queryParamMap.pipe(map((params) => params.get('categoryId') ?? '')), {
+    initialValue: this.route.snapshot.queryParamMap.get('categoryId') ?? '',
+  });
+  status = this.categoryId() ? '' : 'pending';
   query = '';
   reasons: Partial<Record<string, string>> = {};
 
@@ -28,7 +35,9 @@ export class AdminManageCompaniesComponent {
 
   get visible(): CompanyRecord[] {
     const text = this.query.trim().toLowerCase();
+    const categoryId = this.categoryId();
     return this.records.rows.filter((company) =>
+      (!categoryId || (company.companyType === 'service_provider' && company.serviceCategoryId === categoryId)) &&
       (!this.status || company.status === this.status) && company.name.toLowerCase().includes(text),
     ).sort((a, b) => a.name.localeCompare(b.name));
   }

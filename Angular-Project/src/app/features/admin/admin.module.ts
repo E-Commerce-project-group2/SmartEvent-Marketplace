@@ -20,6 +20,7 @@ import { AdminAiReviewComponent } from './admin-ai-review.component';
 import { AdminAiStatusComponent } from './admin-ai-status.component';
 import { AdminInventoryReviewComponent } from './admin-inventory-review.component';
 import { AdminReviewModerationComponent } from './admin-review-moderation.component';
+import { AdminProviderCategoriesComponent } from './admin-provider-categories.component';
 
 const routes: Routes = [
   { path: '', component: AdminHomeComponent },
@@ -30,6 +31,7 @@ const routes: Routes = [
   { path: 'reviews', component: AdminReviewModerationComponent },
   { path: 'services-venues', component: AdminManageServicesVenuesComponent },
   { path: 'categories', component: AdminManageCategoriesComponent },
+  { path: 'provider-categories', component: AdminProviderCategoriesComponent },
   { path: 'orders-rentals', component: AdminManageOrdersRentalsComponent },
   { path: 'bookings', component: AdminManageBookingsComponent },
   { path: 'reports', component: AdminReportsAnalyticsComponent },

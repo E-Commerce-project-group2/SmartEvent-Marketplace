@@ -4,6 +4,9 @@
     <label>{{ view === 'catalog' ? 'Search by reference, name or company' : 'Search by reference, event ID or name' }}
       <input type="search" [(ngModel)]="query">
     </label>
+    <label *ngIf="view === 'transactions'">Checkout ID
+      <input type="search" [(ngModel)]="checkout" placeholder="Match a checkout ID">
+    </label>
     <label>Type <select [(ngModel)]="kind">
       <option value="">All types</option><option *ngFor="let item of kinds" [value]="item">{{ item }}</option>
     </select></label>
@@ -32,10 +35,11 @@
       <p class="record-meta">{{ row.kind }} · {{ row.reference || '#' + row.id }}</p>
       <p>{{ row.company }} <ng-container *ngIf="row.customer">· {{ row.customer }}</ng-container></p>
       <p *ngIf="row.date">{{ row.date | date:'mediumDate' }} <ng-container *ngIf="row.time">· {{ row.time }}</ng-container></p>
-      <details *ngIf="row.eventId || row.endDate || row.deliveryDate || row.returnDate || row.quantity !== undefined ||
+      <details *ngIf="row.checkoutId || row.eventId || row.endDate || row.deliveryDate || row.returnDate || row.quantity !== undefined ||
         row.total !== undefined || row.location || row.paymentStatus || row.notes">
         <summary>Details</summary>
         <dl>
+          <ng-container *ngIf="row.checkoutId"><dt>Checkout ID</dt><dd>{{ row.checkoutId }}</dd></ng-container>
           <ng-container *ngIf="row.eventId"><dt>Linked event ID</dt><dd>{{ row.eventId }}</dd></ng-container>
           <ng-container *ngIf="row.endDate"><dt>End date</dt><dd>{{ row.endDate | date:'mediumDate' }}</dd></ng-container>
           <ng-container *ngIf="row.deliveryDate"><dt>Delivery date</dt><dd>{{ row.deliveryDate | date:'mediumDate' }}</dd></ng-container>

@@ -22,6 +22,7 @@ export class AdminTransactionsService {
     const rows: AdminOperationRow[] = [
       ...orders.map((order) => ({
         id: order.id,
+        checkoutId: order.checkoutId,
         eventId: order.eventId,
         label: order.orderNumber || order.id,
         kind: 'order',
@@ -37,6 +38,7 @@ export class AdminTransactionsService {
       })),
       ...rentals.map((rental) => ({
         id: rental.id,
+        checkoutId: rental.checkoutId,
         eventId: rental.eventId,
         label: rental.rentalNumber || rental.id,
         kind: 'rental',
