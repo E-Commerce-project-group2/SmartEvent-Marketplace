@@ -31,7 +31,7 @@ import { businessTypesFor, registrationErrorCode, validateRegistration } from '.
 import type { RegisterInput, RegistrationIssue } from './registration.models';
 import type { Address, CompanyRecord, CompanyStatus, UserRecord } from '../data/user-company.models';
 import { effectiveAccountStatus } from './account-lifecycle';
-import { biometricStore } from './biometric-store';
+import { FACE_SIGN_IN_ENABLED, biometricStore } from './biometric-store';
 import type { LockRecord } from './biometric-store';
 import { isValidUserRecord } from '../data/user-company.models';
 import type { AccountStatus, AppUser, UserRole } from './auth.models';
@@ -662,8 +662,8 @@ export class AuthService {
   async signOut(full = false): Promise<void> {
     const me = this.user();
     if (!full && me) {
-      // only a device passkey can unlock a saved session; a saved face never can (it is not trusted to open an account)
-      if (biometricStore.get(me.firebaseUid)) {
+      // a device passkey, or a saved face while camera Face ID is on, can unlock the saved session (a convenience lock)
+      if (biometricStore.get(me.firebaseUid) || (FACE_SIGN_IN_ENABLED && biometricStore.getFace(me.firebaseUid))) {
         this.lock();
         return;
       }

@@ -9,7 +9,7 @@
       <app-biometric-visual [method]="scanIcon()" [state]="scanState()" [size]="132"></app-biometric-visual>
       <h1 class="page-title">{{ (scanState() === 'success' ? 'Verified' : scanState() === 'error' ? 'Not verified' : 'Verifying it’s you') | tr }}</h1>
       <p class="page-description" *ngIf="scanState() === 'scanning'">
-        {{ (method === 'face' ? 'Opening your account…' : bio.mode === 'provider' ? 'Follow the prompt from your passkey provider.' : 'Look at your camera or touch the fingerprint sensor when your device asks. It may offer its PIN instead.') | tr }}
+        {{ (method === 'face' ? 'Opening your account…' : bio.mode === 'provider' ? 'Follow the prompt from your passkey provider.' : 'Touch the fingerprint sensor when your device asks. It may offer its PIN instead.') | tr }}
       </p>
       <ng-container *ngIf="scanState() === 'error'">
         <p class="form-error" role="alert">{{ scanError() | tr }}</p>
@@ -32,11 +32,9 @@
         <small class="method-hint">{{ m.hintKey | t }}</small>
       </button>
     </div>
-    <p class="form-hint" *ngIf="bio.mode === 'device' && supported()?.fingerprint">{{ bio.deviceHintKey | t }}. {{ 'bio.device-decides' | t }}</p>
-    <p class="form-hint" *ngIf="supported() && !supported()?.fingerprint">{{ 'ui.this-device-has-no-built-in-unlock' | t }}</p>
-    <p class="form-hint" *ngIf="supported()?.fingerprint && !available('fingerprint')">
-      {{ 'ui.to-use-device-unlock-sign-in-with' | t }}
-    </p>
+    <p class="form-hint" *ngIf="supported() && !available('face') && !available('fingerprint')">{{ 'ui.to-use-device-unlock-sign-in-with' | t }}</p>
+    <p class="form-hint" *ngIf="available('face')">{{ 'bio.face-id-login-note' | t }}</p>
+    <p class="form-hint" *ngIf="bio.mode === 'device' && available('fingerprint')">{{ bio.deviceHintKey | t }}. {{ 'bio.device-decides' | t }}</p>
 
     <p class="or">{{ 'login.or' | t }}</p>
 

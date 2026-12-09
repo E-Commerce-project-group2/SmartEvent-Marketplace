@@ -5,7 +5,7 @@ import { landingUrl } from '../../../../../core/auth/auth.models';
 import type { AppUser } from '../../../../../core/auth/auth.models';
 import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service';
 import type { BiometricMethod } from '../../../../../core/auth/biometric-store';
-import { BiometricService } from '../../../../../core/auth/biometric.service';
+import { BiometricService, FACE_SIGN_IN_ENABLED } from '../../../../../core/auth/biometric.service';
 import { FaceService } from '../../../../../core/auth/face.service';
 import { BiometricError } from '../../../../../core/auth/webauthn.service';
 import type { ScanState } from '../../../../../shared/ui/biometric-visual/biometric-visual.component';
@@ -29,17 +29,16 @@ export class LoginComponent {
   /** Account whose session is waiting on this device (device mode). */
   readonly locked = this.auth.lockedAccount;
   /**
-   * Face ID and Fingerprint are two buttons (the member's choice) that make the SAME device passkey check: the device
-   * decides whether it reads the face, the finger or asks for its PIN, and the page cannot force either. The old
-   * browser-camera face matcher is switched off (no liveness check, see FACE_SIGN_IN_ENABLED), so it is not offered here.
+   * Face ID: the browser camera compares the face with the one saved for the account waiting on this device (no liveness
+   * check, see FACE_SIGN_IN_ENABLED). Fingerprint: the device passkey; the device decides whether it checks the finger,
+   * the face or its PIN. Both only unlock the session saved here; the password always works.
    */
-  readonly methods: { method: BiometricMethod; titleKey: string; hintKey: string; icon: BiometricMethod }[] =
+  readonly methods: { method: BiometricMethod; titleKey: string; hintKey: string; icon: BiometricMethod }[] = [
+    ...(FACE_SIGN_IN_ENABLED ? [{ method: 'face' as const, titleKey: 'bio.face-id', hintKey: 'bio.face-id-camera-hint', icon: 'face' as const }] : []),
     this.bio.mode === 'provider'
-      ? [{ method: 'fingerprint', titleKey: 'bio.passkey', hintKey: 'bio.passkey-hint', icon: 'fingerprint' }]
-      : [
-          { method: 'fingerprint', titleKey: 'bio.face-id', hintKey: 'bio.face-id-hint', icon: 'face' },
-          { method: 'fingerprint', titleKey: 'bio.fingerprint', hintKey: 'bio.fingerprint-hint', icon: 'fingerprint' },
-        ];
+      ? { method: 'fingerprint', titleKey: 'bio.passkey', hintKey: 'bio.passkey-hint', icon: 'fingerprint' }
+      : { method: 'fingerprint', titleKey: 'bio.fingerprint', hintKey: 'bio.fingerprint-hint', icon: 'fingerprint' },
+  ];
   /** Picture of the button that started the scan. */
   readonly scanIcon = signal<BiometricMethod>('fingerprint');
   readonly supported = signal<Record<BiometricMethod, boolean> | null>(null);

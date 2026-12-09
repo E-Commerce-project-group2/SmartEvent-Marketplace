@@ -8,21 +8,26 @@
     <p class="hint text-muted text-caption">{{ c.hintKey | t }}</p>
 
     <ng-container *ngIf="bio.enrolled().includes(c.method); else off">
-      <span class="badge badge-success" *ngIf="c.method !== 'face'">{{ 'ui.on-2' | t }}<ng-container *ngIf="since(c.method) as d"> {{ 'ui.since' | t }} {{ d }}</ng-container></span>
-      <span class="badge" *ngIf="c.method === 'face'">{{ 'ui.saved-earlier-not-used-to-sign-in' | t }}</span>
+      <span class="badge badge-success" *ngIf="c.method !== 'face' || !faceOff">{{ 'ui.on-2' | t }}<ng-container *ngIf="since(c.method) as d"> {{ 'ui.since' | t }} {{ d }}</ng-container></span>
+      <span class="badge" *ngIf="c.method === 'face' && faceOff">{{ 'ui.saved-earlier-not-used-to-sign-in' | t }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" *ngIf="c.method === 'face' && !faceOff" (click)="saveFaceFile()">{{ 'bio.save-face-file' | t }}</button>
       <button type="button" class="btn btn-link remove" (click)="disable(c.method)" [attr.aria-label]="('Remove ' | tr) + (c.titleKey | t)">{{ 'ui.remove' | t }}</button>
     </ng-container>
     <ng-template #off>
       <button type="button" class="btn btn-primary btn-block" (click)="enable(c.method)" [disabled]="(c.method === 'face' && faceOff) || !supported()?.[c.method] || state() === 'scanning'">
         {{ (c.method === 'face' && faceOff ? 'Not available' : stateOf(c.method) === 'scanning' ? 'Waiting for your device…' : stateOf(c.method) === 'error' ? 'Try again' : 'Set up') | tr }}
       </button>
+      <ng-container *ngIf="c.method === 'face' && !faceOff">
+        <button type="button" class="btn btn-link" (click)="pickFaceFile(faceFile)">{{ 'bio.load-face-file' | t }}</button>
+        <input #faceFile type="file" accept=".json,application/json" hidden (change)="loadFaceFile($any($event.target).files?.[0])" />
+      </ng-container>
     </ng-template>
   </article>
 </div>
 
 <form class="confirm" *ngIf="ask()" (submit)="$event.preventDefault(); confirm(pw.value); pw.value = ''" [attr.aria-label]="'ui.confirm-your-password' | t">
   <label class="form-group form-label">
-    {{ 'ui.confirm-your-password-to' | t }} {{ ask()?.action === 'enable' ? 'turn this on' : 'remove this' }}
+    {{ 'ui.confirm-your-password-to' | t }} {{ (ask()?.action === 'enable' ? 'turn this on' : ask()?.action === 'load' ? 'load your face file' : 'remove this') | tr }}
     <input #pw class="form-control" type="password" autocomplete="current-password" />
   </label>
   <button type="submit" class="btn btn-primary" [disabled]="confirming()">{{ (confirming() ? 'Checking…' : 'Confirm') | tr }}</button>
@@ -34,8 +39,7 @@
 <p class="status-pending status-block" *ngIf="supported() && !supported()?.fingerprint" role="status">
   {{ 'ui.this-device-or-browser-has-no-built' | t }}
 </p>
-<p class="foot text-muted text-caption" *ngIf="bio.mode === 'device'"><strong>{{ bio.deviceHintKey | t }}.</strong> {{ 'bio.same-passkey-note' | t }}</p>
-<p class="foot text-muted text-caption">
-  {{ (bio.mode === 'provider' ? 'ui.device-unlock-lets-your-device-check-it' : 'bio.face-or-fingerprint-foot') | t }}
-</p>
+<p class="foot text-muted text-caption" *ngIf="!faceOff">{{ 'bio.face-id-limits' | t }}</p>
+<p class="foot text-muted text-caption" *ngIf="bio.mode === 'device'"><strong>{{ bio.deviceHintKey | t }}.</strong> {{ 'bio.fingerprint-device-note' | t }}</p>
+<p class="foot text-muted text-caption" *ngIf="bio.mode === 'provider'">{{ 'ui.device-unlock-lets-your-device-check-it' | t }}</p>
 <p class="foot text-muted text-caption" *ngIf="faceOff && bio.enrolled().includes('face')">{{ faceReason | tr }}</p>

@@ -1,14 +1,14 @@
 # Face and fingerprint sign-in: decision (BIO-01)
 
-Owner: Tareq. Status: **Phase 05 assessment done; Face ID and fingerprint through the device passkey implemented; the browser-camera face matcher stays switched off; real biometric login blocked** (see the table below). TASKS.md still asks the team to approve this decision.
+Owner: Tareq. Status: **Phase 05 assessment done; Face ID with the browser camera switched ON by the owner (team approval still pending); Fingerprint through the device passkey implemented; real server-verified biometric login blocked** (see the table below). TASKS.md still asks the team to approve this decision.
 
 ## 0. Phase 05 result (read this first)
 
 | Task | Status | What is true |
 | --- | --- | --- |
 | BIO-01 Feasibility | **Done** (assessment) | Section 2 and this table. |
-| BIO-02 Fingerprint | **Partial: enrolment, settings, cancel, fallback and revoke done; secure login BLOCKED** | The page cannot ask for a fingerprint, only for "the device verifies the user" (fingerprint, face or PIN, the device decides), so it is called **Device unlock**. It is verified in the browser against a locally stored public key and then unlocks a Firebase session that is already saved in this browser. That is a convenience lock, not server-verified authentication. A new Firebase session from a passkey needs a trusted verifier (provider mode: an OpenID Connect provider with passkeys, behind Firebase Identity Platform). None is configured, so this is **blocked on external infrastructure**. |
-| BIO-03 Face | **Face through the device: implemented, not verified on a real device. Browser-camera matcher: switched off (blocked)** | **Device face (Face ID, Windows Hello face, Android face unlock)** is the same WebAuthn passkey as fingerprint. By the member's choice, login, the enrolment step after registration and My Profile show **two buttons, Face ID and Fingerprint**, but both make the same passkey call: **neither button forces a face or a finger**. The device decides whether it checks the face, the finger or its PIN, and the screens say so. One passkey per account and device covers both (a second passkey for the same account would replace the first on most devices), so turning on one turns on both and removing one removes both. A line under the buttons names the device's check (Apple: Face ID or Touch ID; Windows: Windows Hello face, fingerprint or PIN; Android: face unlock or fingerprint); the name comes from the user agent and is only a label. No face or fingerprint data reaches the page. The browser face matcher has no liveness check (a photo passes), keeps numeric templates in localStorage and is verified only by the page. It must never open an account, so `FACE_SIGN_IN_ENABLED = false`: no new face is stored, the camera is never opened, the login page does not offer it. Older saved face data is shown as "saved earlier, not used" and can be removed (that card only appears while such data exists). A WebAuthn credential cannot be forced to be a face. Enabling it needs an external verification service with liveness. No general AI vision model is used for identity. |
+| BIO-02 Fingerprint | **Partial: enrolment, settings, cancel, fallback and revoke done; secure login BLOCKED** | The page cannot ask for a fingerprint, only for "the device verifies the user" (fingerprint, face or PIN, the device decides), so the **Fingerprint** button says the device may check the finger, the face or its PIN. It is verified in the browser against a locally stored public key and then unlocks a Firebase session that is already saved in this browser. That is a convenience lock, not server-verified authentication. A new Firebase session from a passkey needs a trusted verifier (provider mode: an OpenID Connect provider with passkeys, behind Firebase Identity Platform). None is configured, so this is **blocked on external infrastructure**. |
+| BIO-03 Face | **Switched on by the owner (Tareq), team approval pending; not verified on a real camera** | **Face ID = the browser camera** (`@vladmandic/face-api`), `FACE_SIGN_IN_ENABLED = true` in `core/auth/biometric-store.ts`. Set up (My Profile or the enrolment step after registration, after the password is confirmed): the camera takes 9 samples in three head positions and keeps only 128-number descriptors, never a picture, in `localStorage` and in a JSON file the person saves on their own computer (`smartevent-face-local.face.json`, Chrome/Edge overwrite the chosen file, other browsers download it). *Load from file* puts it back for the same account only (password confirmed first), so the face is not lost when browser storage is cleared. Login: the *Face ID* button opens the camera and compares only with the account whose session is waiting on this device, then unlocks it through the same path as Fingerprint (account status, company approval and role re-checked). **Limits, shown on screen:** no liveness check, so a photo or video can pass; it is a convenience lock checked by the page alone, not server-side security; it never signs in on a new device or after a full sign out; the password always works. Nothing goes to MockAPI or the project (`*.face.json` is in `.gitignore`). Set the switch to `false` to turn it off again. |
 | BIO-04 Settings | **Done** | My Profile and the enrolment step: availability check, status with date, turn on, remove, password confirmation (last 5 minutes) before turning on or removing, password fallback always available, no raw biometric ever handled. |
 
 Rules that always hold: the password always works; unlock re-checks Firebase, the account status, the company approval and the role (the same `applyIdentity` path as a password login); a suspended, rejected or pending account cannot turn it on and is refused on unlock; nothing biometric goes to MockAPI.
@@ -70,7 +70,7 @@ Face data an older version saved stays in these keys until removed in My Profile
 
 ## 6. Limits
 
-- **Face is off** because it can be fooled by a photo or video.
+- **Face ID can be fooled by a photo or video** (no liveness check). It is on by the owner's choice, pending team approval.
 - **Unlocking a saved session is a convenience lock, not server-side security.** The Firebase session stays in the browser while locked, so someone with developer tools on this browser profile can get past the lock. Use *Sign out completely* on shared computers.
 - Removing a method in the app does not delete the passkey from the device's own password manager.
 - Passkeys are tied to the host name: one made on `localhost` does not work on another domain.
@@ -91,8 +91,9 @@ Face data an older version saved stays in these keys until removed in My Profile
 
 ## 8. Hand test (needs a real device)
 
-1. On `http://localhost:4200`, register a test account and press *Face ID* or *Fingerprint* on the enrolment step (Windows Hello face, Face ID, Touch ID or a fingerprint sensor must be set up on the device first).
-2. Choose *Logout*, then press *Face ID* on the login page and look at the camera, then repeat with *Fingerprint* (the device may show the same prompt for both). Cancel the prompt once: nothing must open.
-3. Lock again, type a wrong password, reload: you must still be signed out.
-4. In My Profile remove both methods; the next *Logout* is a full sign out.
-5. Provider mode: enrol, *Sign out completely*, then sign in with a card without typing anything.
+1. On `http://localhost:4200`, register a test account and press *Set up* on the *Face ID* card of the enrolment step: confirm the password, press *Set up* again, allow the camera, follow the three head positions and save the face file.
+2. Choose *Logout*, then press *Face ID* on the login page and look at the camera. Also try with another person: it must be refused.
+3. In My Profile remove Face ID, then *Load from file* with the saved file: Face ID works again. A file from another account must be refused.
+4. Lock again, type a wrong password, reload: you must still be signed out.
+5. In My Profile remove both methods; the next *Logout* is a full sign out.
+6. Provider mode: enrol, *Sign out completely*, then sign in with a card without typing anything.

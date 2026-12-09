@@ -347,7 +347,7 @@ One status per task, from what was actually run. "Not Fully Verified" means buil
 | `ACC-06` | Account and company notifications | Completed and Verified | Notifications are MockAPI records; account rejection has no notification type (Sara's contract). |
 | `BIO-01` | Biometric feasibility study | Completed and Verified | None. |
 | `BIO-02` | Fingerprint ID | Partially Implemented | Device unlock and fallback work; secure biometric login needs a server that verifies passkeys. |
-| `BIO-03` | Face ID | Implemented but Not Fully Verified | Face through the device (Face ID, Windows Hello face) works through the device passkey, together with fingerprint; not tested on a real device. The browser-camera matcher stays switched off (no liveness check). |
+| `BIO-03` | Face ID | Implemented but Not Fully Verified | Browser camera Face ID switched on by Tareq (team approval still pending), with a local JSON face file. No liveness check: a photo can pass; it only unlocks the session saved on this device. Not tested on a real camera. |
 | `BIO-04` | Biometric settings | Implemented but Not Fully Verified | Needs a real device and a signed-in account. |
 | `SEC-01` | Ownership and isolation | Blocked by External Dependency | Browser-level only; real isolation needs an API that checks the caller. |
 | `SEC-02` | AI permission context | Completed and Verified | Browser-level, not server-side. |
