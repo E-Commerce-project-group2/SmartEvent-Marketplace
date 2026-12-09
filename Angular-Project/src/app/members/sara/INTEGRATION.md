@@ -40,6 +40,10 @@ Account and company decisions call Sara's service after a successful data update
 
 The admin report matched eleven independently calculated figures from a read-only MockAPI sample: users, customers, companies, products, orders, rentals, sales, rental revenue, units currently rented, services and bookings. All orders and rentals in that sample were covered by the existing customer and company lookups. The audit used an isolated admin test session and blocked API writes.
 
+**Admin inventory review and report export (AD22, AD44).** Manage products links to a read-only stock review that compares current products against the existing admin order and rental feeds with Abdallah's conflict rules. Unavailable records are reported before any findings are shown. AI review can explain the computed findings. Reports and analytics exports the loaded aggregate report and top product labels as a CSV, with unavailable values marked explicitly.
+
+**Review moderation (AD19).** The dashboard links to `/dashboard/admin/reviews`. The page uses Nada's `ReviewService.byUser` to read published and hidden reviews for accounts still in the customer directory, and `setVisibility` to hide or restore a review. Public score refresh depends on the shared `ENSEMBLE_REVIEW_LINKS` provider. The AI helper uses only rating metadata and redacted notes typed by the admin.
+
 ## Local admin AI review
 
 The **AI status** shortcut on the admin dashboard checks installed Ollama models and the optional ComfyUI checkpoint. It shows the last check time and directs admins to manual review when required models are unavailable.
