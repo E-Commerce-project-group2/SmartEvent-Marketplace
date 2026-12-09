@@ -98,3 +98,37 @@ test('PROD-01: the late fee and the early-return policy are edited in the form a
   assert.equal(toDraft(chair({ rental: { ...(chair().rental as object), lateFeePerDay: 2, earlyReturnPolicy: 'prorated' } } as never)).earlyReturnPolicy, 'prorated');
   assert.equal(toDraft(chair()).lateFeePerDay, 0);
 });
+
+// ---- completeness: everything PROD-01 lists, saved and read back unchanged ----
+import type { Product } from '../../../core/models/product.model';
+
+test('PROD-01: a fully filled form saves every field the task lists and reads back to the same form', () => {
+  const full: ProductDraft = {
+    ...emptyDraft(), name: 'Gold chair', nameAr: 'كرسي ذهبي', description: 'Gold banquet chair for events', descriptionAr: 'كرسي ذهبي للمناسبات', categoryId: '8',
+    offerType: 'both', status: 'published', condition: 'like_new', conditionNote: 'Two light scratches on one leg',
+    salePrice: 30, dailyPrice: 2.5, weeklyPrice: 13.75, minDays: 2, maxDays: 14, deposit: 5, deliveryFee: 3, lateFeePerDay: 1.5, earlyReturnPolicy: 'prorated',
+    rentalTerms: 'Return clean\nNo outdoor use', stockForSale: 6, stockForRent: 12, images: [{ url: 'https://a.com/1.jpg', alt: 'Front' }, { url: 'https://a.com/2.jpg', alt: 'Side' }],
+    brand: 'Chiavari', material: 'steel', color: 'gold', width: 45, depth: 48, height: 92, weightKg: 4.5, city: 'Amman', tags: 'chair, gold',
+    availFrom: '2026-12-15', availTo: '2027-03-31', blocked: [{ from: '2027-01-10', to: '2027-01-12', reason: 'Maintenance' }], bufferDays: 2,
+    trackingPrefix: 'GC', trackingCount: 12,
+  };
+  assert.deepEqual(validateDraft(full), {});
+  const record = buildRecord(full, '1') as Record<string, any>;
+  // offer type, prices, stock pools, terms, condition, images, specifications, availability periods: all on the record
+  assert.equal(record['offerType'], 'both');
+  assert.deepEqual([record['sale'].price, record['rental'].dailyPrice, record['rental'].weeklyPrice], [30, 2.5, 13.75]);
+  assert.deepEqual(record['stock'], { forSale: 6, forRent: 12 });
+  assert.deepEqual([record['rental'].minDays, record['rental'].maxDays, record['rental'].deposit, record['rental'].deliveryFee, record['rental'].lateFeePerDay, record['rental'].earlyReturnPolicy],
+    [2, 14, 5, 3, 1.5, 'prorated']);
+  assert.deepEqual(record['rental'].terms, ['Return clean', 'No outdoor use']);
+  assert.deepEqual([record['condition'], record['conditionNote']], ['like_new', 'Two light scratches on one leg']);
+  assert.equal(record['images'].length, 2);
+  assert.deepEqual(record['specs'].dimensions, { width: 45, depth: 48, height: 92, unit: 'cm' });
+  assert.deepEqual(record['specs'].weight, { value: 4.5, unit: 'kg' });
+  assert.deepEqual(record['availability'], { from: '2026-12-15', to: '2027-03-31', blocked: [{ from: '2027-01-10', to: '2027-01-12', reason: 'Maintenance' }], bufferDays: 2 });
+  assert.deepEqual(record['tracking'], { prefix: 'GC', first: 1, count: 12 });
+  // the flat fields agree with the nested ones (the live contract keeps both)
+  assert.deepEqual([record['salePrice'], record['dailyRentalPrice'], record['weeklyRentalPrice'], record['quantity']], [30, 2.5, 13.75, 18]);
+  // saved, then opened for editing again: the form shows exactly what was typed
+  assert.deepEqual(toDraft(record as unknown as Product), full);
+});

@@ -1,0 +1,114 @@
+diff --git a/Angular-Project/src/app/features/company/company.module.ts b/Angular-Project/src/app/features/company/company.module.ts
+index 0f5b08d..9549c0d 100644
+--- a/Angular-Project/src/app/features/company/company.module.ts
++++ b/Angular-Project/src/app/features/company/company.module.ts
+@@ -6,6 +6,7 @@ import { NgModule } from '@angular/core';
+ import { RouterModule } from '@angular/router';
+ import type { Routes } from '@angular/router';
+ import { SharedModule } from '../../shared/shared.module';
++import { ImageUrlFieldComponent } from '../../shared/components/image-url-field/image-url-field.component';
+ import { DeliveryContractsComponent } from '../../core/integration/delivery-contracts.component';
+ import { CompanyHomeComponent } from './pages/company-home/company-home.component';
+ import { CompanyManageProductsComponent } from './pages/company-manage-products/company-manage-products.component';
+@@ -39,6 +40,6 @@ const routes: Routes = [
+     CompanyManageOrdersComponent,
+     CompanyFinancialReportsComponent,
+   ],
+-  imports: [SharedModule, CompanyProfileEditComponent, RouterModule.forChild(routes)],
++  imports: [SharedModule, ImageUrlFieldComponent, CompanyProfileEditComponent, RouterModule.forChild(routes)],
+ })
+ export class CompanyModule {}
+diff --git a/Angular-Project/src/app/features/public/marketplace/marketplace.module.ts b/Angular-Project/src/app/features/public/marketplace/marketplace.module.ts
+index cfe1d07..8c48cb4 100644
+--- a/Angular-Project/src/app/features/public/marketplace/marketplace.module.ts
++++ b/Angular-Project/src/app/features/public/marketplace/marketplace.module.ts
+@@ -9,7 +9,7 @@ import { CompareProductsComponent } from './pages/compare-products/compare-produ
+ import { WishlistComponent } from './pages/wishlist/wishlist.component';
+ import { AdvancedSearchComponent } from './pages/advanced-search/advanced-search.component';
+ import { ProductDetailsComponent } from './pages/product-details/product-details.component';
+-import { SafeImageComponent } from '../../../members/abdallah/images/safe-image.component';
++import { SafeImageComponent } from '../../../shared/components/safe-image/safe-image.component';
+ import { PackageDetailsComponent } from '../../../members/abdallah/products/package-details/package-details.component';
+ import { PackageCustomizeComponent } from '../../../core/integration/package-customize.component';
+ import { ProductSearchSectionComponent } from '../../../members/abdallah/search/product-search-section.component';
+diff --git a/Angular-Project/src/app/members/abdallah/products/manage/manage-products.component.html b/Angular-Project/src/app/members/abdallah/products/manage/manage-products.component.html
+index b046ea5..2026b89 100644
+--- a/Angular-Project/src/app/members/abdallah/products/manage/manage-products.component.html
++++ b/Angular-Project/src/app/members/abdallah/products/manage/manage-products.component.html
+@@ -300,15 +300,8 @@
+     <fieldset class="form-section">
+       <legend>{{ 'ui.photos' | t }}</legend>
+       <p class="form-hint">{{ 'ui.paste-the-link-of-each-photo-https' | t }} {{ maxImages }} {{ 'ui.photos-2' | t }}</p>
+-      <div class="photo-row" *ngFor="let image of draft.images; let i = index">
+-        <img class="photo-preview" *ngIf="image.url" [src]="image.url" alt="" loading="lazy" />
+-        <span class="photo-preview empty" *ngIf="!image.url" aria-hidden="true"></span>
+-        <input class="form-control" [name]="'imageUrl' + i" [(ngModel)]="image.url" [placeholder]="'ui.https' | t" [attr.aria-label]="('Photo ' | tr) + (i + 1) + ' link'" />
+-        <input class="form-control" [name]="'imageAlt' + i" [(ngModel)]="image.alt" [placeholder]="'ui.short-description' | t" [attr.aria-label]="('Photo ' | tr) + (i + 1) + ' description'" />
+-        <button type="button" class="btn btn-secondary" (click)="removeImage(i)" [attr.aria-label]="('Remove photo ' | tr) + (i + 1)">{{ 'ui.remove' | t }}</button>
+-      </div>
++      <app-image-url-field idPrefix="pf-img" [links]="draft.images" [max]="maxImages" [showErrors]="false" (linksChange)="setImages($event)"></app-image-url-field>
+       <p class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] }}</p>
+-      <div><button type="button" class="btn btn-secondary" (click)="addImage()" [disabled]="draft.images.length >= maxImages">{{ 'ui.add-photo' | t }}</button></div>
+           <div class="ai-block">
+         <h3 class="ai-title">{{ 'ui.enhance-a-photo-with-ai' | t }}</h3>
+         <p class="text-caption text-muted">{{ 'ui.makes-a-photo-brighter-larger-and-sharper' | t }}</p>
+diff --git a/Angular-Project/src/app/members/abdallah/products/manage/manage-products.component.ts b/Angular-Project/src/app/members/abdallah/products/manage/manage-products.component.ts
+index 8cefb6d..2064558 100644
+--- a/Angular-Project/src/app/members/abdallah/products/manage/manage-products.component.ts
++++ b/Angular-Project/src/app/members/abdallah/products/manage/manage-products.component.ts
+@@ -391,12 +391,10 @@ export class ManageProductsComponent implements OnInit {
+     this.revalidate();
+   }
+ 
+-  addImage(): void {
+-    if (this.draft.images.length < MAX_IMAGES) this.draft.images.push({ url: '', alt: '' });
+-  }
+-
+-  removeImage(index: number): void {
+-    this.draft.images.splice(index, 1);
++  /** The photo links, edited by the shared image field (app-image-url-field). */
++  setImages(links: { url: string; alt: string }[]): void {
++    this.draft.images = links.slice(0, MAX_IMAGES);
++    this.revalidate();
+   }
+ 
+   /** After a failed save, keep the messages in step with what the user types. */
+diff --git a/Angular-Project/src/app/members/abdallah/images/image-url-field.component.ts b/Angular-Project/src/app/shared/components/image-url-field/image-url-field.component.ts
+similarity index 93%
+rename from Angular-Project/src/app/members/abdallah/images/image-url-field.component.ts
+rename to Angular-Project/src/app/shared/components/image-url-field/image-url-field.component.ts
+index 2830096..8b0e05e 100644
+--- a/Angular-Project/src/app/members/abdallah/images/image-url-field.component.ts
++++ b/Angular-Project/src/app/shared/components/image-url-field/image-url-field.component.ts
+@@ -4,12 +4,12 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
+ import { FormsModule } from '@angular/forms';
+ import { MAX_IMAGE_LINKS, imageLinksError } from '../../../core/services/image-links';
+ import type { ImageLink } from '../../../core/services/image-links';
+-import { SafeImageComponent } from './safe-image.component';
++import { SafeImageComponent } from '../safe-image/safe-image.component';
+ 
+ /**
+  * IMG-01: an editable list of photo links with a preview, the shared validation and the shared form-error style. It edits a copy
+- * and emits the whole list on every change, so the page keeps the one source of truth. Proposed for `shared/` (Starter owner);
+- * Manage Products adopts it once it is imported by the module that declares that page (see PROPOSALS.md).
++ * and emits the whole list on every change, so the page keeps the one source of truth. Standalone: a module that declares a page using
++ * it imports it (CompanyModule does, for Manage Products).
+  */
+ @Component({
+   selector: 'app-image-url-field',
+diff --git a/Angular-Project/src/app/members/abdallah/images/safe-image.component.ts b/Angular-Project/src/app/shared/components/safe-image/safe-image.component.ts
+similarity index 96%
+rename from Angular-Project/src/app/members/abdallah/images/safe-image.component.ts
+rename to Angular-Project/src/app/shared/components/safe-image/safe-image.component.ts
+index 3d1fe81..debe1e0 100644
+--- a/Angular-Project/src/app/members/abdallah/images/safe-image.component.ts
++++ b/Angular-Project/src/app/shared/components/safe-image/safe-image.component.ts
+@@ -5,7 +5,7 @@ import { TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
+ /**
+  * IMG-01: one way to show a photo that is an external link. Lazy loading, no referrer sent to the image host, and a placeholder
+  * (with the text you give it) when the link is empty or the photo does not load, so a broken link never shows a broken image.
+- * Reusable by any page: standalone, no services, design-system variables only. It is proposed for `shared/` (Starter owner).
++ * Reusable by any page: standalone, no services, design-system variables only.
+  */
+ @Component({
+   selector: 'app-safe-image',

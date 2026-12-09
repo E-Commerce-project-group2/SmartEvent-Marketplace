@@ -63,3 +63,17 @@ test('provider categories: the proposed sample row is a valid delivery category 
   assert.equal(added.slug, DELIVERY_CATEGORY_SLUG);
   assert.equal(providerCategories(file).length, PROVIDER_CATEGORY_COUNT);
 });
+
+import { DELIVERY_CATEGORY_SLUG as AUTH_DELIVERY_SLUG } from '../../../core/auth/authorization.models';
+
+test('CAT-03: the slug my helper looks for is the one the auth, company and delivery code look for, and it finds the live row', () => {
+  assert.equal(DELIVERY_CATEGORY_SLUG, AUTH_DELIVERY_SLUG, 'one slug everywhere');
+  const file = JSON.parse(readFileSync('../docs/sample-data/categories.json', 'utf8')) as CategoryRow[];
+  const found = deliveryCategory(file);
+  assert.equal(found?.id, '15');
+  assert.equal(found?.kind, 'service', 'Delivery stays a service category');
+  // delivery-cycle.service.ts finds the row with providerCategories(...).find((c) => c.slug === 'delivery')
+  assert.equal(providerCategories(file).find((c) => c.slug === 'delivery')?.id, '15');
+  assert.equal(providerCategories(file).length, PROVIDER_CATEGORY_COUNT);
+  assert.ok(isDeliveryCategory(found as CategoryRow));
+});

@@ -115,6 +115,8 @@ The record stores no price, stock or rating. Status reuses the product values (`
 
 ## Exact patches for other owners' files (not applied; full-scope pass, 9 Dec 2026)
 
+**Superseded by real patch files:** [INTEGRATION-MESSAGES.md](INTEGRATION-MESSAGES.md) and `patches/*.patch` (built and checked in a scratch copy: type-check, production build and i18n check pass). The snippets below are kept for reference.
+
 Each patch is small and is written so its owner can paste it. Nothing here is applied by Abdallah.
 
 ### Yaqeen, `INV-06` (condition at hand-over) and `INV-05` (unit codes)
