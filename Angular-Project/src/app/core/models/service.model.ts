@@ -5,6 +5,8 @@ export interface ServiceRecord {
   companyId: string;
   categoryId: string;
   serviceType: ServiceType;
+  /** Optional category-specific facts entered and verified by the service provider. */
+  providerDetails?: Record<string, string | number | boolean | string[]>;
   name: string;
   description: string;
   images: { url: string; alt?: string }[];
