@@ -9,10 +9,13 @@ import type { AiLike } from './ai-types';
  * description by the vision model, then matched the same way (images are never compared to images). The results are suggestions:
  * the normal search and filters stay as they are, and if AI is unavailable the page falls back to them.
  *
- * The cut-off is the engine's own for knowledge search (0.42). It is a starting value that must be checked against the real
- * models; see the README in this folder.
+ * Two cut-offs decide what counts as a match. They were measured with the real BGE-M3 model on the 35 real products (README in this
+ * folder): relevant products score about 0.55 to 0.75 and unrelated ones 0.35 to 0.50, so the scores are close together. A product must
+ * score at least MIN_MATCH, and at most RELATIVE_BAND below the best product, so a question with one clear answer ("a tent") shows that
+ * answer and not the whole catalog, and a question nothing fits ("fireworks") shows nothing.
  */
-export const MIN_MATCH = 0.42;
+export const MIN_MATCH = 0.5;
+export const RELATIVE_BAND = 0.12;
 export const MAX_RESULTS = 60;
 const MAX_QUERY = 300;
 
@@ -42,9 +45,10 @@ export async function searchByMeaning(
   const question = ai.security.clean(query, MAX_QUERY);
   if (!question || !products.length) return [];
   const ranked = await ai.rag.rank(question, products, (p) => productSearchText(p, categories), signal);
-  return ranked
-    .filter((r) => r.score >= MIN_MATCH)
-    .sort((a, b) => b.score - a.score)
+  const sorted = [...ranked].sort((a, b) => b.score - a.score);
+  const best = sorted[0]?.score ?? 0;
+  return sorted
+    .filter((r) => r.score >= MIN_MATCH && r.score >= best - RELATIVE_BAND)
     .slice(0, MAX_RESULTS)
     .map((r) => ({ product: r.item, score: r.score, percent: Math.round(r.score * 100) }));
 }

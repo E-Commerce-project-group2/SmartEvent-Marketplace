@@ -50,6 +50,10 @@ const best = topRequested(rows, 5);
 - **For Yaqeen:** `updateCompanyStatus` and `RentalService.updateStatus` already re-check stock before confirming or approving; nothing is needed from you. These helpers only read your orders and rentals.
 - **Live data today:** product 5 "Reception Desk" (sale only) has active rentals and 20 units waiting against no stock, so it shows both errors. That is test data, not a code fault.
 
+## AI in the product pages (`AI-PROD-01` to `AI-PROD-05`)
+
+Price advice, meaning and photo search, the seller assistant, the condition checker and the image enhancer are built on the shared `AiService` (nothing in `core/ai` or `features/ai` changed) and live in `ai/`; see [ai/README.md](ai/README.md). For other owners: nothing is required and no shared file was changed; the pages that use AI are Manage Products and the Products listing, both mine. AI suggestions change a form only on the seller's click, and Search by meaning can be used by guests. AI runs only where Ollama and ComfyUI run (the developer's computer).
+
 ## Equipment packages (`PROD-12`, engine only)
 
 `products/package-rules.ts` prices and checks a package (a list of `{ productId, quantity }`) with the same rules as single products: `checkPackageBuy`, `checkPackageRent`, `packageCargo`, `packageCartLines`. A package becomes ordinary cart lines, one per component, so **Nada's cart and Yaqeen's checkout need no change**, and there is no package discount (they price per component). Where a package is stored is a proposal: see [PROPOSALS.md](PROPOSALS.md#prod-12-equipment-packages). Until it is approved nothing in the running app uses the engine.

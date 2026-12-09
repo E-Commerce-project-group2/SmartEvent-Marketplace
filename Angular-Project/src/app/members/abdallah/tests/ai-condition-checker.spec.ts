@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AiError } from '../../../core/ai/models/ai.models';
 import { emptyDraft } from '../../../core/services/product-record';
+import type { ProductDraft } from '../../../core/services/product-record';
 import { applySuggestion } from '../ai/ai-suggestions';
 import { buildNote, checkCondition, cleanReport, conditionSuggestions, gradeFor, MAX_PHOTOS } from '../ai/condition-checker';
 import type { Finding } from '../ai/condition-checker';
@@ -10,7 +11,7 @@ const finding = (changes: Partial<Finding> = {}): Finding => ({ issue: 'Scratch'
 const raw = (overall: string, findings: Finding[] = [], cannotJudge: string[] = []) => ({ overall, findings, cannotJudge });
 const seen = { schema: undefined as unknown, task: '', images: [] as string[] };
 const fakeAi = (answer: unknown, fail?: Error) => ({
-  security: { clean: (t: string, max = 4000) => String(t ?? '').slice(0, max).trim() },
+  security: { clean: (t: string, max = 4000) => String(t ?? '').slice(0, max).trim(), untrusted: (l: string, c: string) => `<data source="${l}">${c}</data>` },
   vision: async <T>(task: string, images: string[], schema: unknown) => { seen.task = task; seen.images = images; seen.schema = schema; if (fail) throw fail; return answer as T; },
 });
 const review = (overall: string, findings: Finding[], cannotJudge: string[] = []) => cleanReport(raw(overall, findings, cannotJudge) as never);
@@ -96,7 +97,7 @@ test('suggestions: using them fills only condition and conditionNote, through th
   const r = review('minor wear', [finding()]);
   const items = conditionSuggestions({ ...emptyDraft(), condition: 'new', conditionNote: 'Old note' }, r, new Set([0]), true).items;
   assert.deepEqual(items.map((s) => s.current), ['new', 'Old note']);
-  let form = { ...emptyDraft(), condition: 'new' as const, conditionNote: 'Old note' };
+  let form: ProductDraft = { ...emptyDraft(), condition: 'new', conditionNote: 'Old note' };
   for (const s of items) { const result = applySuggestion(form, s, []); assert.equal(result.error, '', s.field); form = result.draft; }
   assert.deepEqual([form.condition, form.conditionNote.startsWith('Checked from photos')], ['good', true]);
   assert.deepEqual([form.name, form.salePrice, form.weightKg, form.status], ['', null, null, 'published']);

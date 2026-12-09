@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Product } from '../../../core/models/product.model';
 import { toDraft } from '../../../core/services/product-record';
+import type { ProductDraft } from '../../../core/services/product-record';
 import { applySuggestion } from '../ai/ai-suggestions';
 import { MIN_COMPARABLES, priceAdvice, priceSuggestions } from '../ai/price-advice';
 import type { PriceAdviceInput } from '../ai/price-advice';
@@ -102,7 +103,7 @@ test('pricing: suggestions are only offered, and every one passes the product pr
   assert.deepEqual(items.map((s) => s.field), ['dailyPrice', 'weeklyPrice', 'salePrice']);
   assert.deepEqual(items.map((s) => s.current), ['2', '', '20']);
   assert.equal(draft.dailyPrice, 2); // building the list changed nothing
-  let next = draft;
+  let next: ProductDraft = draft;
   for (const s of items) { const r = applySuggestion(next, s, ['8']); assert.equal(r.error, '', s.field); next = r.draft; }
   assert.deepEqual([next.dailyPrice, next.weeklyPrice, next.salePrice], [2.75, 15.265, 34]);
 });

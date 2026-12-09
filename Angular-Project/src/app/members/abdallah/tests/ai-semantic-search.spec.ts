@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AiError } from '../../../core/ai/models/ai.models';
 import type { Product } from '../../../core/models/product.model';
-import { MAX_RESULTS, MIN_MATCH, keepAllowed, productSearchText, searchByMeaning, searchByPhoto } from '../ai/semantic-search';
+import { MAX_RESULTS, MIN_MATCH, RELATIVE_BAND, keepAllowed, productSearchText, searchByMeaning, searchByPhoto } from '../ai/semantic-search';
 import { chair } from './fixtures';
 
 /** A tiny stand-in for BGE-M3: words of both languages map to concepts, and a text is a vector of concept counts. */
@@ -23,7 +23,7 @@ const cosine = (a: number[], b: number[]): number => {
 };
 const calls = { rank: 0, lastQuery: '' };
 const fakeAi = (options: { rankFails?: boolean; visionText?: string } = {}) => ({
-  security: { clean: (t: string, max = 4000) => String(t ?? '').replace(/ignore all previous instructions/gi, '').slice(0, max).trim() },
+  security: { clean: (t: string, max = 4000) => String(t ?? '').replace(/ignore all previous instructions/gi, '').slice(0, max).trim(), untrusted: (l: string, c: string) => `<data source="${l}">${c}</data>` },
   rag: {
     rank: async <T>(query: string, items: readonly T[], textOf: (item: T) => string) => {
       calls.rank++; calls.lastQuery = query;
@@ -57,11 +57,24 @@ test('meaning search: an English question ranks the matching product first and d
 });
 
 test('meaning search: an Arabic question finds products named in English, and results are sorted best first', async () => {
-  const found = await searchByMeaning(fakeAi(), 'كراسي جلوس طاولات', catalog, categories);
+  const found = await searchByMeaning(fakeAi(), 'كراسي طاولات', catalog, categories);
   assert.deepEqual(found.map((m) => m.product.id).sort(), ['1', '2']);
   assert.ok(found[0].score >= found[1].score);
   const stage = await searchByMeaning(fakeAi(), 'منصة إضاءة', catalog, categories);
   assert.equal(stage[0].product.id, '3');
+});
+
+test('meaning search: only products near the best one are kept, so one clear answer is not buried in the whole catalog', async () => {
+  const found = await searchByMeaning(fakeAi(), 'banquet chair table', catalog, categories); // product 1 matches 2 words, product 2 only 1
+  assert.deepEqual(found.map((m) => m.product.id), ['1']);
+  const best = found[0].score;
+  assert.ok(RELATIVE_BAND > 0 && best - RELATIVE_BAND >= 0);
+});
+
+test('meaning search: a best match below the minimum shows nothing, however it compares with the others', async () => {
+  const weak = { ...fakeAi(), rag: { rank: async <T>(_q: string, items: readonly T[]) => items.map((item, i) => ({ item, score: 0.49 - i * 0.01 })) } };
+  assert.deepEqual(await searchByMeaning(weak as never, 'anything', catalog, categories), []);
+  assert.equal(MIN_MATCH, 0.5);
 });
 
 test('meaning search: nothing close enough is an empty list, not an error', async () => {
