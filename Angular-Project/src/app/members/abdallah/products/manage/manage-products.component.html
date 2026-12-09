@@ -77,6 +77,23 @@
 
     <fieldset class="form-section">
       <legend>Basics</legend>
+      <div class="ai-block">
+        <h3 class="ai-title">AI assistant</h3>
+        <p class="text-caption text-muted">Suggests the name, description, category and tags in English and Arabic from a photo or a few facts. You review every suggestion. Optional.</p>
+        <label class="form-group form-label" for="ai-photo">Photo (optional, stays on your computer)
+          <input id="ai-photo" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onSellerPhoto($event)" />
+        </label>
+        <label class="form-group form-label" for="ai-notes">Facts you know (optional)
+          <textarea id="ai-notes" name="aiNotes" class="form-control" rows="2" maxlength="1000" placeholder="Brand, size, material, how many…" [(ngModel)]="sellerNotes"></textarea>
+        </label>
+        <div class="ai-row">
+          <button type="button" class="btn btn-secondary" (click)="getListingSuggestions()" [disabled]="sellerPanel.busy">Suggest with AI</button>
+        </div>
+        <p class="text-caption" *ngIf="sellerPanel.unavailable" role="status">{{ sellerPanel.unavailable }} You can still fill in the form yourself.</p>
+        <ng-container *ngIf="sellerPanel.busy || sellerPanel.error || sellerPanel.items.length || sellerPanel.facts.length">
+          <ng-container *ngTemplateOutlet="aiReview; context: { panel: sellerPanel }"></ng-container>
+        </ng-container>
+      </div>
       <label class="form-group form-label" for="pf-name">Name
         <input id="pf-name" name="name" class="form-control" [(ngModel)]="draft.name" maxlength="80" />
       </label>

@@ -10,7 +10,11 @@ import type { ProductDraft } from '../../../../core/services/product-record';
 import { ProductService } from '../../../../core/services/product.service';
 import { StockService } from '../../../../core/services/stock.service';
 import { cargoGapText, unitCargo } from '../../../../core/services/cargo';
+import { AiService } from '../../../../core/ai/services/ai.service';
+import { prepareImage } from '../../../../core/ai/utils/media';
+import { checkAvailability } from '../../ai/ai-availability';
 import { applySuggestion, SuggestionPanel } from '../../ai/ai-suggestions';
+import { suggestListing } from '../../ai/seller-assistant';
 import type { Suggestion } from '../../ai/ai-suggestions';
 import { priceAdvice, priceSuggestions } from '../../ai/price-advice';
 import { offerChangeError } from '../../../../core/services/inventory-conflicts';
@@ -40,6 +44,7 @@ export class ManageProductsComponent implements OnInit {
   private readonly productsApi = inject(ProductService);
   private readonly categoriesApi = inject(CategoryService);
   private readonly stock = inject(StockService);
+  private readonly ai = inject(AiService);
   private readonly ordersApi = inject(OrderService);
   private readonly rentalsApi = inject(RentalService);
   private readonly reviewsApi = inject(ReviewService);
@@ -75,6 +80,10 @@ export class ManageProductsComponent implements OnInit {
   deleting: Product | null = null;
   /** AI-PROD-04: price advice for the form. It only suggests; the seller clicks Use to put a price in the form. */
   readonly pricePanel = new SuggestionPanel();
+  /** AI-PROD-01: listing suggestions from a photo or facts. The photo stays in the browser. */
+  readonly sellerPanel = new SuggestionPanel();
+  sellerPhoto: File | null = null;
+  sellerNotes = '';
   archiving: { product: Product; message: string } | null = null;
   restoring: Product | null = null;
   /** True while the orders, rentals and reviews of a product are being read. */
@@ -153,7 +162,7 @@ export class ManageProductsComponent implements OnInit {
 
   // ---------- add and edit ----------
   openAdd(): void {
-    this.pricePanel.clear();
+    this.resetAi();
     this.editing = null;
     this.draft = emptyDraft();
     this.errors = {};
@@ -163,7 +172,7 @@ export class ManageProductsComponent implements OnInit {
 
   openEdit(p: Product): void {
     if (p.companyId !== this.companyId || p.status === 'archived') return; // an archived product is restored first
-    this.pricePanel.clear();
+    this.resetAi();
     this.editing = p;
     this.draft = toDraft(p);
     this.errors = {};
@@ -173,8 +182,33 @@ export class ManageProductsComponent implements OnInit {
 
   closeForm(): void {
     if (this.saving) return;
-    this.pricePanel.clear();
+    this.resetAi();
     this.formOpen = false;
+  }
+
+  private resetAi(): void {
+    this.pricePanel.clear();
+    this.sellerPanel.clear();
+    this.sellerPanel.unavailable = '';
+    this.sellerPhoto = null;
+    this.sellerNotes = '';
+  }
+
+  onSellerPhoto(event: Event): void {
+    this.sellerPhoto = (event.target as HTMLInputElement).files?.[0] ?? null;
+  }
+
+  /** AI-PROD-01: asks the shared AI engine for a listing draft. Nothing changes in the form until the seller clicks Use. */
+  async getListingSuggestions(): Promise<void> {
+    const photo = this.sellerPhoto;
+    const status = await checkAvailability(this.ai, photo ? 'vision' : 'agent');
+    this.sellerPanel.unavailable = status.ok ? '' : status.reason;
+    if (!status.ok) { this.sellerPanel.clear(); return; }
+    await this.sellerPanel.run(async (signal, setStatus) => {
+      setStatus('Asking AI… the first answer can take a minute while the model loads.');
+      const prepared = photo ? await prepareImage(photo) : null;
+      return suggestListing(this.ai, { photoBase64: prepared?.base64, notes: this.sellerNotes }, this.draft, this.categories, signal);
+    });
   }
 
   /** AI-PROD-04: price advice from the real catalog and this product's rentals. Calculated, not generated. */

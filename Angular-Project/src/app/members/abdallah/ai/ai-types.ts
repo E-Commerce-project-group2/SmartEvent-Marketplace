@@ -6,6 +6,6 @@ import type { AiService } from '../../../core/ai/services/ai.service';
  * computer, reached through the dev proxy). There is no second engine, backend or database.
  */
 export type AiLike = Pick<AiService, 'structured' | 'vision' | 'generate' | 'health'> & {
-  security: Pick<AiService['security'], 'clean'>;
+  security: Pick<AiService['security'], 'clean' | 'untrusted'>;
   rag: Pick<AiService['rag'], 'rank'>;
 };
