@@ -1,6 +1,8 @@
 /* Layout only. Table, form fields, buttons, badges, statuses, modal and dialogs come from the design system. */
 .data-table td.wrap { white-space: normal; min-width: 120px; }
-.low, .cargo-flag { margin-inline-start: var(--space-2); }
+.low { margin-inline-start: var(--space-2); }
+.cargo-flag { display: inline-block; margin-top: var(--space-1); }
+.data-table td { white-space: normal; }
 .danger { color: var(--danger); }
 .two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-4); }
 .three-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 var(--space-4); }
@@ -12,8 +14,8 @@
   .photo-row .form-control:nth-of-type(2), .photo-row .btn { grid-column: 1 / -1; }
 }
 
-/* Phones and tablets: each table row becomes a card, so the action buttons are never off-screen (the shared table scrolls sideways). */
-@media (max-width: 1023px) {
+/* Phones, tablets and small laptops: each table row becomes a card, so the action buttons are never off-screen (the shared table scrolls sideways). */
+@media (max-width: 1199px) {
   .table-container { overflow: visible; background: transparent; border: 0; }
   .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; }
   .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -25,7 +27,7 @@
   .data-table td:last-child { border-bottom: 0; justify-content: flex-start; flex-wrap: wrap; }
   .data-table td.wrap { min-width: 0; }
 }
-@media (min-width: 640px) and (max-width: 1023px) {
+@media (min-width: 640px) and (max-width: 1199px) {
   .data-table tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
   .data-table tbody tr { margin-bottom: 0; }
 }

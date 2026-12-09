@@ -42,7 +42,7 @@
         <tbody>
           <tr *ngFor="let p of visible">
             <td><a [routerLink]="['/products', p.id]">{{ p.name }}</a>
-              <span class="badge badge-warning cargo-flag" *ngIf="p.status !== 'archived' && cargoIncomplete(p)" title="Weight or a size of one unit is missing, so delivery is assessed manually. Edit the product to add it.">Delivery details missing</span></td>
+              <span class="badge badge-warning cargo-flag" *ngIf="p.status !== 'archived' && cargoIncomplete(p)" title="The weight or a size of one unit is missing, so delivery is assessed manually. Edit the product to add it.">No cargo info</span></td>
             <td class="wrap" data-label="Category">{{ categoryName(p.categoryId) }}</td>
             <td data-label="Offer"><span class="badge">{{ offerLabel(p) }}</span></td>
             <td class="wrap" data-label="Price">

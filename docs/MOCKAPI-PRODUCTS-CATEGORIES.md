@@ -37,7 +37,7 @@ Every record carries prices, stock and rating twice: as nested contract fields a
 
 - **Per unit, stored.** `specs.weight` is `{ value, unit: 'kg' }` and `specs.dimensions` is `{ width, depth, height, unit: 'cm' }`. `depth` is the **length** (front to back); the name is kept so nothing existing changes. Units are fixed: kilograms and centimetres. A weight is above 0, at most 5 000 kg, with at most 3 decimals. Each side is 0 (not entered) up to 1 500 cm; either all three sides are entered or none.
 - **Optional.** Records saved before this task have no `specs.weight` and some have a size of 0. They still load and save. Nothing is invented for them: all 35 live products have no weight, and one has a size of 0 × 0 × 0.
-- **Incomplete means manual.** A product with no weight, or a side that is 0, is *incomplete*. Delivery treats it as needing a **manual assessment**: `cargoFor` returns `null` totals and `needsManualAssessment: true`. Manage Products shows a "Delivery details missing" flag on those products.
+- **Incomplete means manual.** A product with no weight, or a side that is 0, is *incomplete*. Delivery treats it as needing a **manual assessment**: `cargoFor` returns `null` totals and `needsManualAssessment: true`. Manage Products shows a "No cargo info" flag on those products.
 - **Per unit versus shipment.** The product only stores one unit. A shipment's totals are **calculated** from the quantity on the order or rental line (not from the stock): total weight, total volume (the sum of the unit boxes, an upper bound that does not pack or stack), the heaviest piece (the weight of one unit) and the longest side of any single piece. They are never stored on the product.
 
 ### Archiving (`PROD-10`)

@@ -1,6 +1,6 @@
 <div class="page-container details-page">
   <nav class="breadcrumbs text-caption" aria-label="Breadcrumb">
-    <a routerLink="/products">Products</a><span aria-hidden="true">/</span><span *ngIf="product">{{ product.name }}</span><span *ngIf="!product">Product details</span>
+    <a routerLink="/products">Products</a><span aria-hidden="true">/</span><span *ngIf="product">{{ title }}</span><span *ngIf="!product">Product details</span>
   </nav>
 
   <app-loading *ngIf="loading" label="Loading product details…"></app-loading>
@@ -26,9 +26,9 @@
       </section>
 
       <section class="summary" aria-label="Product summary">
-        <p class="text-caption category">{{ categoryName }}</p>
-        <h1>{{ product.name }}</h1>
-        <p class="text-muted">{{ product.description }}</p>
+        <p class="text-caption category">{{ categoryLabel }}</p>
+        <h1>{{ title }}</h1>
+        <p class="text-muted">{{ blurb }}</p>
         <div class="identity-row">
           <a [routerLink]="['/companies', company.id]">{{ company.name }}</a>
           <span class="text-muted" *ngIf="product.location.city">{{ product.location.city }}</span>

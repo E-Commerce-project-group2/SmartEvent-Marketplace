@@ -22,7 +22,7 @@
 .offer p { margin:0; }
 .offer .btn { margin-top:auto; }
 .stock-note { background:var(--warning-bg); color:var(--warning); border-radius:var(--radius-control); padding:var(--space-3) var(--space-4); margin:var(--space-5) 0 var(--space-2); }
-.wishlist { padding-left:0; }
+.wishlist { padding-inline-start:0; }
 .information-grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-5); margin-top:var(--space-7); }
 .details-card h2,.feedback-section h2,.similar-section h2 { color:var(--primary); font-family:var(--font-heading); margin-bottom:var(--space-5); }
 .details-card dl { margin:0; }

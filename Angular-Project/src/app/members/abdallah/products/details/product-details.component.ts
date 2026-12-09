@@ -10,6 +10,7 @@ import { ToastService } from '../../../../shared/components/toast/toast.service'
 import { RentalService } from '../../../../features/customer/rentals/rental.service';
 import { todayInAmman } from '../../../../core/services/stock-rules';
 import { unitCargo } from '../../../../core/services/cargo';
+import { isArabicPage, pickText } from '../../../../core/services/product-text';
 import { buyLineId, checkBuy, checkRent, rentLineId } from '../product-rules';
 import type { BuyCheck, RentCheck, RentalReservation } from '../product-rules';
 import type { CartLine } from '../../../../core/models/cart.model';
@@ -36,6 +37,7 @@ export class ProductDetailsComponent {
   product: Product | null = null;
   company: CompanyRecord | null = null;
   categoryName = '';
+  categoryNameAr = '';
   similar: Product[] = [];
   selectedImage = 0;
   imageFailed = false;
@@ -90,7 +92,9 @@ export class ProductDetailsComponent {
       void this.loadAvailability(product, request);
       const [categories, products] = await Promise.all([this.categoriesApi.listProducts(), this.productsApi.list()]);
       if (request !== this.requestId) return;
-      this.categoryName = categories.find((category) => category.id === product.categoryId)?.name ?? 'Equipment';
+      const category = categories.find((item) => item.id === product.categoryId);
+      this.categoryName = category?.name ?? 'Equipment';
+      this.categoryNameAr = category?.nameAr ?? '';
       this.similar = products.filter((item) => item.id !== id && item.companyId === company.id &&
         item.categoryId === product.categoryId && item.status === 'published' && item.isActive).slice(0, 4);
     } catch {
@@ -115,6 +119,10 @@ export class ProductDetailsComponent {
     const weight = this.product ? unitCargo(this.product).weightKg : null;
     return { weight: weight !== null ? `${weight} kg` : '' };
   }
+  /** Name, description and category in the language of the page (Arabic when the page is Arabic and the record has it). */
+  get title(): string { return this.product ? pickText(this.product.name, this.product.nameAr, isArabicPage()) : ''; }
+  get blurb(): string { return this.product ? pickText(this.product.description, this.product.descriptionAr, isArabicPage()) : ''; }
+  get categoryLabel(): string { return pickText(this.categoryName, this.categoryNameAr, isArabicPage()); }
   get stockMessage(): string {
     const p = this.product;
     if (!p) return '';
