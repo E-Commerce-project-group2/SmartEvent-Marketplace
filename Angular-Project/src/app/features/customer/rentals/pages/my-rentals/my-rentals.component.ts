@@ -10,6 +10,7 @@ import { RentalRecord, RentalService } from '../../rental.service';
 })
 export class MyRentalsComponent implements OnInit {
   rentals: RentalRecord[] = [];
+  historyRental: RentalRecord | null = null;
   loading = false;
   errorMessage = '';
 

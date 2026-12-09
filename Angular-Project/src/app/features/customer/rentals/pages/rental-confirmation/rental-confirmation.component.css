@@ -1,13 +1,18 @@
-.confirmation {
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: 1rem;
+.confirmation-links {
+  margin-block-start: var(--space-4);
 }
 
-dt {
+.rental-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-2) var(--space-4);
+}
+
+.rental-summary dt {
   font-weight: 600;
 }
 
-dd {
-  margin: 0 0 0.75rem;
+.rental-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }

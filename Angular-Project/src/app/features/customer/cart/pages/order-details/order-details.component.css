@@ -1,18 +1,18 @@
-.order-details {
-  max-width: 52rem;
-  margin: 0 auto;
-  padding: 1rem;
+.order-section {
+  margin-block-end: var(--space-4);
   overflow-wrap: anywhere;
 }
 
-dt {
+.order-section dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-2) var(--space-4);
+}
+
+.order-section dt {
   font-weight: 600;
 }
 
-dd {
-  margin: 0 0 0.5rem;
-}
-
-li {
-  margin-bottom: 0.5rem;
+.order-section dd {
+  margin: 0;
 }

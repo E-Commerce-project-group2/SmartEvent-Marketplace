@@ -5,6 +5,8 @@ import { UserService } from '../../../../../core/data/user.service';
 import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../../../rentals/rental-estimate';
 import { RentalService } from '../../../rentals/rental.service';
 
+import { CartCheckoutService } from '../../cart-checkout.service';
+
 @Component({
   selector: 'app-payment',
   standalone: false,
@@ -20,6 +22,7 @@ export class PaymentComponent {
   simulateFailure = false;
   busy = false;
   message = '';
+  cartPaid = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -27,13 +30,21 @@ export class PaymentComponent {
     private auth: AuthService,
     private users: UserService,
     private rentals: RentalService,
+    private cartCheckout: CartCheckoutService,
   ) {}
 
   get params() {
     return this.route.snapshot.queryParams;
   }
 
+  get cartDraft() {
+    const customerId = this.auth.user()?.id;
+    const id = this.params['cartCheckout'];
+    return customerId && id ? this.cartCheckout.get(id, customerId) : null;
+  }
+
   get amount(): number {
+    if (this.params['cartCheckout']) return this.cartDraft?.total ?? 0;
     return Number(this.params['amount']);
   }
 
@@ -55,6 +66,11 @@ export class PaymentComponent {
   async pay(): Promise<void> {
     const customer = this.auth.user();
     if (!customer || this.busy) return;
+
+    if (this.params['cartCheckout']) {
+      await this.payCart();
+      return;
+    }
 
     const { productId, startDate, endDate, method, addressId, checkoutId } = this.params;
     const quantity = Number(this.params['quantity']);
@@ -132,6 +148,39 @@ export class PaymentComponent {
       await this.router.navigate(['/rentals/confirmation', rental.id]);
     } catch {
       this.message = 'Could not finish checkout. Please try again.';
+    } finally {
+      this.cardNumber = '';
+      this.cvc = '';
+      this.busy = false;
+    }
+  }
+
+  private async payCart(): Promise<void> {
+    const draft = this.cartDraft;
+    this.message = '';
+    if (!draft) {
+      this.message = 'Return to checkout and review your cart.';
+      return;
+    }
+
+    if (!draft.paymentMethod) {
+      if (this.method === 'card') {
+        this.message = this.testCardError();
+        if (this.message) return;
+      }
+      if (this.simulateFailure) {
+        this.message = 'Mock payment declined. Uncheck the simulation option to retry.';
+        return;
+      }
+    }
+
+    this.busy = true;
+    try {
+      const confirmationId = await this.cartCheckout.pay(draft, this.method);
+      if (confirmationId && await this.router.navigate(['/cart/confirmation', confirmationId])) return;
+      this.cartPaid = true;
+    } catch (error) {
+      this.message = error instanceof Error ? error.message : 'Could not finish checkout. Please try again.';
     } finally {
       this.cardNumber = '';
       this.cvc = '';

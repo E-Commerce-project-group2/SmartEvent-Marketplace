@@ -1,82 +1,94 @@
-<section class="order-details">
-  <a routerLink="/cart/orders">Back to My Orders</a>
-  <h1>Order Details</h1>
+<section class="page-container">
+  <app-page-header title="Order Details">
+    <a page-actions class="btn btn-secondary" routerLink="/cart/orders">Back to My Orders</a>
+  </app-page-header>
 
-  <p *ngIf="loading" role="status">Loading order...</p>
-  <div *ngIf="errorMessage" role="alert">
-    <p>{{ errorMessage }}</p>
-    <button type="button" (click)="loadOrder()">Try again</button>
+  <app-loading *ngIf="loading" label="Loading order..."></app-loading>
+  <div *ngIf="errorMessage" class="card card-body">
+    <p class="form-error" role="alert">{{ errorMessage }}</p>
+    <button type="button" class="btn btn-secondary" (click)="loadOrder()">Try again</button>
   </div>
-  <p *ngIf="!loading && !errorMessage && !order">Order not found.</p>
+  <app-empty-state *ngIf="!loading && !errorMessage && !order" title="Order not found"
+    message="Check My Orders for purchases placed with your account."></app-empty-state>
 
   <ng-container *ngIf="!loading && !errorMessage && order as purchase">
-    <p>{{ purchase.orderNumber }} · {{ purchase.status | titlecase }}</p>
+    <section class="card order-section">
+      <header class="card-header">
+        <h2>{{ purchase.orderNumber }}</h2>
+        <span class="badge">{{ purchase.status | titlecase }}</span>
+      </header>
+      <div class="card-body">
+        <h3>Selling company</h3>
+        <ng-container *ngIf="company as seller; else noCompany">
+          <p>{{ seller.name }}</p>
+          <p>{{ seller.address.line1 }}, {{ seller.address.city }}</p>
+          <p *ngIf="seller.contact.phone">{{ seller.contact.phone }}</p>
+        </ng-container>
+        <ng-template #noCompany><p>Company details are unavailable.</p></ng-template>
+      </div>
+    </section>
 
-    <h2>Selling company</h2>
-    <ng-container *ngIf="company as seller; else noCompany">
-      <p>{{ seller.name }}</p>
-      <p>{{ seller.address.line1 }}, {{ seller.address.city }}</p>
-      <p *ngIf="seller.contact.phone">{{ seller.contact.phone }}</p>
-    </ng-container>
-    <ng-template #noCompany><p>Company details are unavailable.</p></ng-template>
+    <section class="card card-body order-section">
+      <h3>Products</h3>
+      <div class="table-container" role="region" aria-label="Order products" tabindex="0">
+        <table class="data-table">
+          <thead><tr><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Unit price</th><th scope="col">Total</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let item of purchase.items">
+              <th scope="row">{{ item.nameSnapshot }}</th>
+              <td>{{ item.quantity }}</td>
+              <td>{{ item.unitPrice | currency:purchase.pricing.currency:'code' }}</td>
+              <td>{{ item.lineTotal | currency:purchase.pricing.currency:'code' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <dl>
+        <dt>Subtotal</dt><dd>{{ purchase.pricing.subtotal | currency:purchase.pricing.currency:'code' }}</dd>
+        <dt>Delivery fee</dt><dd>{{ purchase.pricing.deliveryFee | currency:purchase.pricing.currency:'code' }}</dd>
+        <ng-container *ngIf="purchase.pricing.discount > 0">
+          <dt>Discount</dt><dd>{{ purchase.pricing.discount | currency:purchase.pricing.currency:'code' }}</dd>
+        </ng-container>
+        <dt>Total</dt><dd>{{ purchase.pricing.total | currency:purchase.pricing.currency:'code' }}</dd>
+      </dl>
+    </section>
 
-    <h2>Products</h2>
-    <ul>
-      <li *ngFor="let item of purchase.items">
-        {{ item.nameSnapshot }} —
-        {{ item.quantity }} × {{ item.unitPrice | currency:purchase.pricing.currency:'code' }}
-        = {{ item.lineTotal | currency:purchase.pricing.currency:'code' }}
-      </li>
-    </ul>
-    <dl>
-      <dt>Subtotal</dt>
-      <dd>{{ purchase.pricing.subtotal | currency:purchase.pricing.currency:'code' }}</dd>
-      <dt>Delivery fee</dt>
-      <dd>{{ purchase.pricing.deliveryFee | currency:purchase.pricing.currency:'code' }}</dd>
-      <ng-container *ngIf="purchase.pricing.discount > 0">
-        <dt>Discount</dt>
-        <dd>{{ purchase.pricing.discount | currency:purchase.pricing.currency:'code' }}</dd>
-      </ng-container>
-      <dt>Total</dt>
-      <dd>{{ purchase.pricing.total | currency:purchase.pricing.currency:'code' }}</dd>
-    </dl>
+    <section class="card card-body order-section">
+      <h3>Payment</h3>
+      <dl *ngIf="purchase.payment as payment; else noPayment">
+        <dt>Status</dt><dd>{{ payment.status.replace('_', ' ') | titlecase }}</dd>
+        <dt>Method</dt><dd>{{ payment.method | titlecase }}</dd>
+        <dt>Amount</dt><dd>{{ payment.amount | currency:payment.currency:'code' }}</dd>
+        <dt>Transaction reference</dt><dd>{{ payment.transactionRef || 'Unavailable' }}</dd>
+      </dl>
+      <ng-template #noPayment><p>Payment details are unavailable.</p></ng-template>
+    </section>
 
-    <h2>Payment</h2>
-    <dl *ngIf="purchase.payment as payment; else noPayment">
-      <dt>Status</dt>
-      <dd>{{ payment.status.replace('_', ' ') | titlecase }}</dd>
-      <dt>Method</dt>
-      <dd>{{ payment.method | titlecase }}</dd>
-      <dt>Amount</dt>
-      <dd>{{ payment.amount | currency:payment.currency:'code' }}</dd>
-      <dt>Transaction reference</dt>
-      <dd>{{ payment.transactionRef || 'Unavailable' }}</dd>
-    </dl>
-    <ng-template #noPayment><p>Payment details are unavailable.</p></ng-template>
+    <section class="card card-body order-section">
+      <h3>Delivery</h3>
+      <dl>
+        <dt>Method</dt><dd>{{ purchase.delivery.method | titlecase }}</dd>
+        <ng-container *ngIf="purchase.delivery.address as address">
+          <dt>Address</dt><dd>{{ address.line1 }}, {{ address.city }}</dd>
+        </ng-container>
+        <dt>{{ purchase.delivery.method === 'pickup' ? 'Expected pickup' : 'Expected delivery' }}</dt>
+        <dd>{{ (purchase.delivery.expectedDate | date:'mediumDate') || 'Not scheduled' }}</dd>
+        <ng-container *ngIf="purchase.delivery.deliveredAt as deliveredAt">
+          <dt>{{ purchase.delivery.method === 'pickup' ? 'Picked up on' : 'Delivered on' }}</dt>
+          <dd>{{ deliveredAt | date:'mediumDate' }}</dd>
+        </ng-container>
+      </dl>
+    </section>
 
-    <h2>Delivery</h2>
-    <dl>
-      <dt>Method</dt>
-      <dd>{{ purchase.delivery.method | titlecase }}</dd>
-      <ng-container *ngIf="purchase.delivery.address as address">
-        <dt>Address</dt>
-        <dd>{{ address.line1 }}, {{ address.city }}</dd>
-      </ng-container>
-      <dt>{{ purchase.delivery.method === 'pickup' ? 'Expected pickup' : 'Expected delivery' }}</dt>
-      <dd>{{ (purchase.delivery.expectedDate | date:'mediumDate') || 'Not scheduled' }}</dd>
-      <ng-container *ngIf="purchase.delivery.deliveredAt as deliveredAt">
-        <dt>{{ purchase.delivery.method === 'pickup' ? 'Picked up on' : 'Delivered on' }}</dt>
-        <dd>{{ deliveredAt | date:'mediumDate' }}</dd>
-      </ng-container>
-    </dl>
-
-    <h2>Status history</h2>
-    <p *ngIf="!purchase.statusHistory.length">No status updates yet.</p>
-    <ol>
-      <li *ngFor="let entry of purchase.statusHistory">
-        {{ entry.status | titlecase }} · {{ entry.at | date:'medium' }}
-        <span *ngIf="entry.note"> · {{ entry.note }}</span>
-      </li>
-    </ol>
+    <section class="card card-body order-section">
+      <h3>Status history</h3>
+      <p *ngIf="!purchase.statusHistory.length">No status updates yet.</p>
+      <ol *ngIf="purchase.statusHistory.length">
+        <li *ngFor="let entry of purchase.statusHistory">
+          {{ entry.status | titlecase }} &middot; {{ entry.at | date:'medium' }}
+          <span *ngIf="entry.note"> &middot; {{ entry.note }}</span>
+        </li>
+      </ol>
+    </section>
   </ng-container>
 </section>

@@ -1,73 +1,14 @@
-.manage-rentals {
-  max-width: 56rem;
-  margin: 0 auto;
-  padding: 1rem;
+.rental-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-2) var(--space-4);
 }
 
-article {
-  border: 1px solid var(--border-color, currentColor);
-  background: var(--surface, Canvas);
-  border-radius: var(--radius-card, 0.75rem);
-  margin-bottom: var(--space-4, 1rem);
-  padding: 1rem;
-}
-
-dt {
+.rental-details dt {
   font-weight: 600;
 }
 
-dd {
-  margin: 0 0 0.5rem;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.75rem;
-}
-
-.actions label {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.rental-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-2, 0.5rem);
-}
-
-.rental-heading h2,
-.rental-heading p {
+.rental-details dd {
   margin: 0;
-}
-
-.rental-heading p {
-  color: var(--text-muted, inherit);
-}
-
-.rental-status {
-  padding: var(--space-1, 0.25rem) var(--space-2, 0.5rem);
-  border-radius: var(--radius-pill, 1rem);
-  color: var(--info, inherit);
-  background: var(--info-bg, transparent);
-  font-weight: 600;
-}
-
-.rental-status.pending {
-  color: var(--warning, inherit);
-  background: var(--warning-bg, transparent);
-}
-
-article dl {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-2, 0.5rem);
-}
-
-article dd {
-  margin: 0;
+  overflow-wrap: anywhere;
 }
