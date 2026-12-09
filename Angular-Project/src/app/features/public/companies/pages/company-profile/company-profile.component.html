@@ -19,7 +19,12 @@
         <div>
           <h1>{{ c.name }}</h1>
           <p class="tag text-muted" *ngIf="c.tagline">{{ c.tagline }}</p>
-          <div class="types"><span class="badge" *ngFor="let t of c.businessTypes">{{ typeLabels[t] }}</span></div>
+          <div class="types">
+            <span class="badge kind">{{ kindLabels[kind()!] }}</span>
+            <span class="badge" *ngIf="categoryName()">{{ categoryName() }}</span>
+            <span class="badge" *ngIf="activity()">{{ activity() }}</span>
+            <span class="badge" *ngFor="let t of c.businessTypes">{{ typeLabels[t] }}</span>
+          </div>
           <p class="meta">📍 {{ c.address.city }}, {{ c.address.governorate }} ·
             <ng-container *ngIf="c.reviewCount; else none">★ {{ c.rating | number: '1.1-1' }} ({{ c.reviewCount }} reviews)</ng-container>
             <ng-template #none>No reviews yet</ng-template>
@@ -39,6 +44,17 @@
           <h2 class="section-title">About</h2>
           <p *ngIf="c.description; else noDesc">{{ c.description }}</p>
           <ng-template #noDesc><p class="text-muted">This company has not added a description yet.</p></ng-template>
+
+          <ng-container *ngIf="c.serviceScope">
+            <h2 class="section-title">Service scope</h2>
+            <p>{{ c.serviceScope }}</p>
+          </ng-container>
+          <ng-container *ngIf="profileRows().length">
+            <h2 class="section-title">{{ categoryName() }} details</h2>
+            <dl class="facts">
+              <ng-container *ngFor="let r of profileRows()"><dt>{{ r.label }}</dt><dd>{{ r.value }}</dd></ng-container>
+            </dl>
+          </ng-container>
 
           <h2 class="section-title">Gallery</h2>
           <div class="gallery" *ngIf="c.gallery.length; else noGallery">
@@ -81,14 +97,48 @@
         </div>
       </div>
 
-      <div *ngIf="tab() === 'products'" class="text-muted">
-        <p>The products, rentals and services of this company will be listed here when the catalog is connected.</p>
-        <p><a [routerLink]="['/products']" [queryParams]="{ company: c.id }">Browse products</a> · <a routerLink="/services">Browse services</a></p>
+      <div *ngIf="tab() === 'products'">
+        <p class="form-error" role="alert" *ngIf="catalogError()">The catalog could not be loaded right now. Please try again later.</p>
+
+        <ng-container *ngIf="kind() === 'equipment_company'">
+          <p class="text-muted" *ngIf="!catalogError() && !products().length">This company has no published products yet.</p>
+          <div class="card-grid">
+            <a class="item card card-body" *ngFor="let p of products()" [routerLink]="['/products', p.id]">
+              <img *ngIf="p.images[0]?.url" [src]="p.images[0].url" [alt]="p.images[0].alt || p.name" loading="lazy" />
+              <h3>{{ p.name }}</h3>
+              <p class="text-muted">
+                <ng-container *ngIf="p.sale">Sale {{ p.sale.price | number: '1.0-2' }} JOD</ng-container>
+                <ng-container *ngIf="p.sale && p.rental"> · </ng-container>
+                <ng-container *ngIf="p.rental">Rent {{ p.rental.dailyPrice | number: '1.0-2' }} JOD/day</ng-container>
+              </p>
+            </a>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="kind() === 'service_provider'">
+          <p class="text-muted" *ngIf="!catalogError() && !services().length">This provider has no published services yet.</p>
+          <div class="card-grid">
+            <a class="item card card-body" *ngFor="let s of services()" [routerLink]="serviceLink(s)">
+              <img *ngIf="s.images[0]?.url" [src]="s.images[0].url" [alt]="s.images[0].alt || s.name" loading="lazy" />
+              <h3>{{ s.name }}</h3>
+              <p class="text-muted">{{ s.pricing.amount | number: '1.0-2' }} {{ s.pricing.currency }} · {{ s.pricing.model.replace('_', ' ') }}</p>
+              <ul class="info" *ngIf="s.packages.length">
+                <li *ngFor="let pk of s.packages">Package: {{ pk.name }} — {{ pk.price | number: '1.0-2' }} {{ s.pricing.currency }}</li>
+              </ul>
+            </a>
+          </div>
+        </ng-container>
       </div>
 
-      <div *ngIf="tab() === 'reviews'" class="text-muted">
-        <p *ngIf="!c.reviewCount">No reviews yet.</p>
-        <p *ngIf="c.reviewCount">Average rating {{ c.rating | number: '1.1-1' }} from {{ c.reviewCount }} reviews. Individual reviews will appear here when the reviews feature is connected.</p>
+      <div *ngIf="tab() === 'reviews'">
+        <p class="text-muted" *ngIf="c.reviewCount">Average rating {{ c.rating | number: '1.1-1' }} from {{ c.reviewCount }} reviews.</p>
+        <p class="form-error" role="alert" *ngIf="reviewsError()">Reviews could not be loaded right now.</p>
+        <p class="text-muted" *ngIf="!reviewsError() && !reviews().length">{{ c.reviewCount ? "No written reviews are published to show here." : "No reviews yet." }}</p>
+        <article class="card card-body review" *ngFor="let r of reviews()">
+          <p><strong>★ {{ r.rating }}</strong> <span *ngIf="r.title">— {{ r.title }}</span> <span class="badge" *ngIf="r.verified">Verified</span></p>
+          <p *ngIf="r.body">{{ r.body }}</p>
+          <p class="text-muted" *ngIf="r.reply">Reply from the company: {{ r.reply.body }}</p>
+        </article>
       </div>
     </ng-container>
   </ng-container>

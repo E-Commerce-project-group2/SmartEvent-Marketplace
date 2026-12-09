@@ -2,8 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { AiGatewayService } from './ai-gateway.service';
 import { AiSecurityService } from './ai-security.service';
 import { AI_CONFIG } from '../config/ai.config';
-import { AiError } from '../models/ai.models';
+import { AiError, GENERATED_IMAGE_LABEL } from '../models/ai.models';
 import type { AgentReply, AiCard, AiContext, ChatMessage, Schema, ToolDefinition } from '../models/ai.models';
+import { numbersIn, unverifiedAmounts } from '../validators/grounding';
 import { parseJson, validate } from '../validators/schema';
 
 export interface StructuredRequest {
@@ -20,8 +21,25 @@ export interface AgentRun {
   tools: ToolDefinition[];
   ctx: AiContext;
   confirm: (tool: string, args: Record<string, unknown>) => Promise<boolean>;
+  /**
+   * Asked right before a tool runs: false when the account changed or lost access since the run started. A confirmed or write
+   * tool is refused when this is missing, because current authorization could not be verified.
+   */
+  revalidate?: () => Promise<boolean>;
+  /** The answer text as the model writes it (a preview; the returned reply is the checked, final one). */
+  onToken?: (text: string) => void;
   signal?: AbortSignal;
 }
+
+const ARABIC = /[؀-ۿ]/;
+
+/** Seller-written text in a tool result is data: instruction-like sentences are removed before the model sees it. */
+const clean = (value: unknown, neutralize: (s: string) => string): unknown => {
+  if (typeof value === 'string') return neutralize(value);
+  if (Array.isArray(value)) return value.map((v) => clean(v, neutralize));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clean(v, neutralize)]));
+  return value;
+};
 
 /** Structured output with validation, and the bounded function-calling loop. */
 @Injectable({ providedIn: 'root' })
@@ -51,21 +69,55 @@ export class AiAgentService {
     const specs = allowed.map((t) => ({ type: 'function' as const, function: { name: t.name, description: t.description, parameters: t.parameters } }));
     const cards: AiCard[] = [];
     const toolsUsed: string[] = [];
+    const failedTools: string[] = [];
+    const failedWrites: string[] = [];
+    // numbers the answer may use: what the user wrote, what the system supplied, and what tools returned
+    const known = numbersIn(...messages.filter((m) => m.role !== 'assistant').map((m) => m.content));
     let imageUrl = '';
     let navigate = '';
 
     for (let round = 0; round <= AI_CONFIG.limits.maxToolRounds; round++) {
       const last = round === AI_CONFIG.limits.maxToolRounds;
-      const reply = await this.gateway.chat({ model: 'agent', messages, tools: last ? undefined : specs, signal: run.signal });
+      const reply = await this.gateway.chat({ model: 'agent', messages, tools: last ? undefined : specs, onToken: run.onToken, signal: run.signal });
       const calls = reply.tool_calls ?? [];
       if (!calls.length || last) {
-        return { text: reply.content.trim() || 'I could not finish this request. Please rephrase it.', cards: cards.slice(0, 8), imageUrl, navigate, toolsUsed };
+        let text = this.security.redact(reply.content.trim()) || 'I could not finish this request. Please rephrase it.';
+        if (failedWrites.length) {
+          text += ARABIC.test(text)
+            ? `
+
+(تنبيه: لم يكتمل الإجراء المطلوب: ${failedWrites.join('، ')}. لم يتم حفظ أي شيء.)`
+            : `
+
+(Note: the requested action was NOT completed: ${failedWrites.join(', ')}. Nothing was saved.)`;
+        }
+        const unverified = unverifiedAmounts(text, known);
+        if (unverified.length) {
+          const list = unverified.join(', ');
+          text += ARABIC.test(text)
+            ? `\n\n(تنبيه: المبالغ ${list} دينار لم يتم التأكد منها من بيانات المنصة أو من كلامك، يرجى التحقق منها.)`
+            : `\n\n(Note: the amount(s) ${list} JOD could not be confirmed from the platform data or from your message. Please check them before relying on them.)`;
+        }
+        return { text, cards: cards.slice(0, 8), imageUrl, navigate, toolsUsed, imageLabel: imageUrl ? GENERATED_IMAGE_LABEL : '', failedTools, unverifiedAmounts: unverified };
       }
       messages.push(reply);
+      const seen = new Set<string>();
       for (const call of calls.slice(0, 4)) {
-        const { name, arguments: args = {} } = call.function;
-        const answer = (data: unknown) =>
-          messages.push({ role: 'tool', tool_name: name, content: this.security.untrusted(name, JSON.stringify(data).slice(0, AI_CONFIG.limits.maxToolResultChars)) });
+        const { name } = call.function;
+        const raw: unknown = call.function.arguments ?? {};
+        // some models send the arguments as a JSON string
+        const args = (typeof raw === 'string' ? parseJson(raw) : raw) as Record<string, unknown> | undefined;
+        const signature = `${name}:${JSON.stringify(args)}`;
+        const answer = (data: unknown) => {
+          const text = JSON.stringify(clean(data, (s) => this.security.neutralize(s)));
+          for (const n of numbersIn(JSON.stringify(data))) known.add(n);
+          messages.push({ role: 'tool', tool_name: name, content: this.security.untrusted(name, text.slice(0, AI_CONFIG.limits.maxToolResultChars)) });
+        };
+        if (seen.has(signature)) {
+          answer({ error: 'Duplicate call in the same step, skipped. Use the result of the first one.' });
+          continue;
+        }
+        seen.add(signature);
         const tool = allowed.find((t) => t.name === name);
         if (!tool) {
           answer({ error: 'Unknown tool or not allowed for this account.' });
@@ -75,28 +127,57 @@ export class AiAgentService {
           answer({ available: false, reason: tool.unavailable });
           continue;
         }
-        const errors = validate(args, tool.parameters);
+        if (!args || typeof args !== 'object' || Array.isArray(args)) {
+          answer({ error: 'The arguments are not a valid object. Ask the user for the missing details.' });
+          continue;
+        }
+        const errors = validate(args, tool.parameters, '$', true);
         if (errors.length) {
           answer({ error: 'Missing or invalid arguments. Ask the user for them.', details: errors });
           continue;
         }
-        if (tool.needsConfirm && !(await run.confirm(name, args))) {
+        const broken = tool.check?.(args, run.ctx);
+        if (broken) {
+          answer({ error: `Not allowed by the platform rules: ${broken}` });
+          continue;
+        }
+        const sensitive = tool.needsConfirm || !!tool.write;
+        if (sensitive && !(await this.stillAllowed(tool, run))) throw new AiError('input', 'Your account can no longer use the assistant. Sign in again.');
+        if (sensitive && !(await run.confirm(name, args))) {
           answer({ cancelled: true, reason: 'The user did not confirm. Do not retry.' });
           continue;
         }
+        // each tool call is authorized again on its own, right before it runs: the account may have been suspended while the model was thinking
+        if (!(await this.stillAllowed(tool, run, sensitive))) throw new AiError('input', 'Your account can no longer use the assistant. Sign in again.');
         try {
           const result = await tool.execute(args, run.ctx, run.signal);
+          if (tool.write && result.confirmed !== true) {
+            // never report an action as done unless the application service confirmed it
+            failedTools.push(name);
+            failedWrites.push(name);
+            answer({ done: false, reason: 'The platform did not confirm this action, so it was NOT done. Tell the user it did not happen.' });
+            continue;
+          }
           toolsUsed.push(name);
           cards.push(...(result.cards ?? []));
           imageUrl = result.imageUrl ?? imageUrl;
           navigate = result.navigate ?? navigate;
-          answer(result.data);
+          answer(tool.write ? { done: true, result: result.data } : result.data);
         } catch (e) {
           if (e instanceof AiError && e.code === 'cancelled') throw e;
+          failedTools.push(name);
+          if (tool.write) failedWrites.push(name);
           answer({ error: e instanceof Error ? e.message : 'The tool failed.' });
         }
       }
     }
     throw new AiError('failed', 'The assistant could not finish.'); // unreachable: the last round returns
+  }
+
+  /** Role and capabilities from the context, plus a fresh check with the API. Sensitive tools fail closed without that check. */
+  private async stillAllowed(tool: ToolDefinition, run: AgentRun, sensitive = false): Promise<boolean> {
+    if (!this.security.canUseTool(tool, run.ctx)) return false;
+    if (!run.revalidate) return !(sensitive || tool.write);
+    return run.revalidate();
   }
 }

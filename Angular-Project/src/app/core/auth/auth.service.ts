@@ -24,14 +24,22 @@ import { environment } from '../../../environments/environment';
 import { ApiError } from '../data/mock-api.service';
 import { CompanyService } from '../data/company.service';
 import { UserService } from '../data/user.service';
-import type { BusinessType, CompanyRecord, Governorate, UserRecord } from '../data/user-company.models';
+import { NotificationService } from '../data/notification.service';
+import { CategoryService } from '../services/category.service';
+import { businessTypesFor, registrationErrorCode, validateRegistration } from './registration.models';
+import type { RegisterInput, RegistrationIssue } from './registration.models';
+import type { Address, CompanyRecord, CompanyStatus, UserRecord } from '../data/user-company.models';
+import { effectiveAccountStatus } from './account-lifecycle';
 import { biometricStore } from './biometric-store';
 import type { LockRecord } from './biometric-store';
-import type { AppUser, UserRole } from './auth.models';
+import { isValidUserRecord } from '../data/user-company.models';
+import type { AccountStatus, AppUser, UserRole } from './auth.models';
 
 export interface FirebaseIdentity {
   uid: string;
   email: string | null;
+  /** Firebase's own verification flag. Needed before an existing profile may be linked to this account by email. */
+  emailVerified: boolean;
 }
 
 /** Error with a Firebase code and a message that is safe to show to the user. */
@@ -39,21 +47,14 @@ export class AuthFailure extends Error {
   constructor(
     readonly code: string,
     message: string,
+    /** Field-by-field problems when a registration request was refused (frontend validation). */
+    readonly issues: RegistrationIssue[] = [],
   ) {
     super(message);
   }
 }
 
-export interface RegisterInput {
-  accountType: Exclude<UserRole, 'admin'>;
-  name: string;
-  email: string;
-  /** Already normalised, '+9627XXXXXXXX'. */
-  phone: string;
-  password: string;
-  /** Required for company and service_provider accounts. */
-  company?: { name: string; businessTypes: BusinessType[]; governorate: Governorate; description?: string };
-}
+export type { RegisterInput } from './registration.models';
 
 const MESSAGES: Record<string, string> = {
   'auth/invalid-email': 'The email address is not valid.',
@@ -76,6 +77,17 @@ const MESSAGES: Record<string, string> = {
   'auth/unauthorized-domain': 'This web address is not authorised in Firebase.',
   'auth/credential-already-in-use': 'This passkey identity is already linked to another account.',
   'auth/account-exists-with-different-credential': 'Sign in with your password, then turn on this method in My Profile.',
+  'auth/profile-invalid': 'This account is not set up correctly. Contact the administrator.',
+  'auth/profile-unverified': 'Verify your email address first, then sign in again.',
+  'auth/profile-conflict': 'This email already belongs to another SmartEvent account. Contact the administrator.',
+  'auth/rejected': 'This account was not approved. Contact the administrator.',
+  'auth/suspended': 'This account has been suspended. Contact the administrator.',
+  'auth/company-missing': 'The company of this account could not be found. Contact the administrator.',
+  'auth/invalid-account-type': 'This account type cannot be registered here.',
+  'auth/invalid-category': 'Choose one valid service category.',
+  'auth/invalid-registration': 'Please check the highlighted fields and try again.',
+  'auth/registration-in-progress': 'Your registration is already being submitted. Please wait.',
+  'auth/missing-company': 'Business details are required for this account type.',
   'auth/passkey-not-linked': 'This passkey is not linked to a SmartEvent account. Sign in with your password and turn it on first.',
 };
 
@@ -87,6 +99,19 @@ function toFailure(err: unknown): AuthFailure {
   const code = (err as { code?: string })?.code ?? 'auth/unknown';
   return new AuthFailure(code, MESSAGES[code] ?? 'Something went wrong. Please try again.');
 }
+
+/** A signed-in account is re-checked against the API at most this often. */
+const REVALIDATE_MS = 60_000;
+/** Without a successful check this recent, an administrator or business route is refused (the API may be down). */
+const VERIFIED_FOR_MS = 5 * 60_000;
+
+/** A profile with the status of the company it owns (sellers only). */
+interface LoadedProfile {
+  profile: AppUser;
+  companyStatus: CompanyStatus | null;
+}
+
+const isSeller = (role: UserRole): boolean => role === 'company' || role === 'service_provider';
 
 const toAppUser = (u: UserRecord): AppUser => ({
   id: u.id,
@@ -100,6 +125,7 @@ const toAppUser = (u: UserRecord): AppUser => ({
   statusReason: u.statusReason,
   companyId: u.companyId,
   emailVerified: u.emailVerified,
+  serviceCategoryId: u.serviceCategoryId ?? null,
 });
 
 /**
@@ -111,6 +137,8 @@ export class AuthService {
   private readonly zone = inject(NgZone);
   private readonly users = inject(UserService);
   private readonly companies = inject(CompanyService);
+  private readonly categories = inject(CategoryService);
+  private readonly notifications = inject(NotificationService);
   // null until the Firebase config is pasted into the environment files
   private readonly auth: Auth | null = environment.firebase.apiKey
     ? getAuth(getApps().length ? getApp() : initializeApp(environment.firebase))
@@ -122,7 +150,7 @@ export class AuthService {
   /** While a provider popup runs, signInWithProvider() decides whether the account is acceptable. */
   private federating = false;
   /** One profile load per uid at a time (sign in fires the listener and signIn() together). */
-  private inflight: { uid: string; promise: Promise<AppUser> } | null = null;
+  private inflight: { uid: string; promise: Promise<LoadedProfile> } | null = null;
 
   /** Firebase identity (null when signed out). */
   readonly firebaseUser = signal<FirebaseIdentity | null>(null);
@@ -132,6 +160,16 @@ export class AuthService {
   readonly ready = signal(false);
   /** Set while this device holds a biometric-locked session (login page offers fingerprint / Face ID). */
   readonly lockedAccount = signal<LockRecord | null>(biometricStore.getLock());
+  /** Why the saved session could not be restored or was ended by a status change (the login page shows it). */
+  readonly sessionNotice = signal('');
+  /** Status of the signed-in seller's company, read from the API with the profile (null for customers and admins). */
+  readonly companyStatus = signal<CompanyStatus | null>(null);
+  private lastChecked = 0;
+  /** When the API last confirmed this account. Without a recent confirmation sensitive routes stay closed. */
+  private lastVerified = 0;
+  /** When the password was last typed on this page load (sign in, register, confirm). Biometric changes need it. */
+  private passwordAt = 0;
+  private revalidating: Promise<void> | null = null;
   /** Sign-in providers linked to the signed-in Firebase UID ('password', 'oidc.…'). */
   readonly linkedProviders = signal<string[]>([]);
 
@@ -157,10 +195,11 @@ export class AuthService {
       }
       void this.zone.run(async () => {
         try {
-          await this.applyIdentity(u ? { uid: u.uid, email: u.email } : null);
+          await this.applyIdentity(u ? { uid: u.uid, email: u.email, emailVerified: u.emailVerified } : null);
         } catch (err) {
           // suspended account or profile service down: stay signed out, the login page explains on the next try
           console.warn('Could not restore the session:', err instanceof Error ? err.message : err);
+          this.sessionNotice.set(err instanceof AuthFailure ? err.message : 'We could not restore your session. Please sign in again.');
         } finally {
           this.readyResolve();
         }
@@ -172,6 +211,7 @@ export class AuthService {
   private async applyIdentity(identity: FirebaseIdentity | null): Promise<AppUser | null> {
     if (!identity) {
       this.firebaseUser.set(null);
+      this.companyStatus.set(null);
       this.user.set(null);
       return null;
     }
@@ -183,8 +223,9 @@ export class AuthService {
       throw toFailure({ code: 'auth/passkey-not-linked' });
     }
     let profile: AppUser;
+    let companyStatus: CompanyStatus | null;
     try {
-      profile = await this.loadProfile(identity);
+      ({ profile, companyStatus } = await this.loadProfile(identity));
     } catch (err) {
       await this.dropSession();
       throw toFailure(err);
@@ -194,10 +235,30 @@ export class AuthService {
       const why = profile.statusReason ? ` Reason: ${profile.statusReason}` : '';
       throw new AuthFailure('auth/suspended', `This account has been suspended. Contact the administrator.${why}`);
     }
+    // A rejected seller may sign in to read the decision on the status page (no permissions). A rejected customer may not.
+    if (profile.status === 'rejected' && !isSeller(profile.role)) {
+      await this.dropSession();
+      const why = profile.statusReason ? ` Reason: ${profile.statusReason}` : '';
+      throw new AuthFailure('auth/rejected', `${MESSAGES['auth/rejected']}${why}`);
+    }
     this.syncProviders();
     this.firebaseUser.set(identity);
+    this.companyStatus.set(companyStatus);
     this.user.set(profile);
+    this.sessionNotice.set('');
+    this.lastChecked = this.lastVerified = Date.now();
     return profile;
+  }
+
+  /** A profile whose role or company link is wrong never becomes a session (the API is not trusted blindly). */
+  private async assertUsableProfile(record: UserRecord): Promise<CompanyStatus | null> {
+    if (!isValidUserRecord(record)) throw new AuthFailure('auth/profile-invalid', MESSAGES['auth/profile-invalid']);
+    if (record.role === 'company' || record.role === 'service_provider') {
+      const company = record.companyId ? await this.companies.getById(record.companyId) : null;
+      if (!company || company.ownerUserId !== record.id) throw new AuthFailure('auth/company-missing', MESSAGES['auth/company-missing']);
+      return company.status;
+    }
+    return null;
   }
 
   private syncProviders(): void {
@@ -209,7 +270,9 @@ export class AuthService {
     this.lockedAccount.set(null);
     if (this.auth) await signOut(this.auth).catch(() => undefined);
     this.firebaseUser.set(null);
+    this.companyStatus.set(null);
     this.user.set(null);
+    this.passwordAt = 0;
   }
 
   /** 'prompt=login': the provider must verify the user again, never reuse a session it still has in this browser. */
@@ -260,7 +323,7 @@ export class AuthService {
       }
       biometricStore.clearLock();
       this.lockedAccount.set(null);
-      const profile = (await this.applyIdentity({ uid: result.user.uid, email: result.user.email })) as AppUser;
+      const profile = (await this.applyIdentity({ uid: result.user.uid, email: result.user.email, emailVerified: result.user.emailVerified })) as AppUser;
       this.recordLogin(profile, result.user);
       return profile;
     } catch (err) {
@@ -268,6 +331,12 @@ export class AuthService {
     } finally {
       this.federating = false;
     }
+  }
+
+  /** True when someone is signed in with a Firebase account whose email address is not verified yet. */
+  needsEmailVerification(): boolean {
+    const me = this.firebaseUser();
+    return !!me && !me.emailVerified;
   }
 
   /** True while a freshly registered account on this device still has to finish the enrollment step. */
@@ -289,7 +358,9 @@ export class AuthService {
     biometricStore.setLock(record);
     this.lockedAccount.set(record);
     this.firebaseUser.set(null);
+    this.companyStatus.set(null);
     this.user.set(null);
+    this.passwordAt = 0;
   }
 
   /** Finishes a biometric sign in: loads the profile of the locked session. Call only after the biometric check passed. */
@@ -310,12 +381,12 @@ export class AuthService {
     }
     biometricStore.clearLock();
     this.lockedAccount.set(null);
-    const profile = await this.applyIdentity({ uid: fb.uid, email: fb.email });
+    const profile = await this.applyIdentity({ uid: fb.uid, email: fb.email, emailVerified: fb.emailVerified });
     if (!profile) throw new AuthFailure('auth/session-expired', 'Your session expired. Please sign in with your password.');
     return profile;
   }
 
-  private loadProfile(identity: FirebaseIdentity): Promise<AppUser> {
+  private loadProfile(identity: FirebaseIdentity): Promise<LoadedProfile> {
     if (this.inflight?.uid === identity.uid) return this.inflight.promise;
     const promise = this.resolveProfile(identity).finally(() => {
       if (this.inflight?.promise === promise) this.inflight = null;
@@ -325,18 +396,24 @@ export class AuthService {
   }
 
   /** Finds the profile by firebaseUid; recovers a missing one by email, then as a new customer (AUTH-03). */
-  private async resolveProfile(identity: FirebaseIdentity): Promise<AppUser> {
+  private async resolveProfile(identity: FirebaseIdentity): Promise<LoadedProfile> {
     let record = await this.users.findByFirebaseUid(identity.uid);
     if (!record && identity.email) {
-      const byEmail = await this.users.findByEmail(identity.email);
-      if (byEmail) record = await this.users.update(byEmail.id, { firebaseUid: identity.uid });
+      // A profile with this email exists but is linked to a DIFFERENT Firebase login (or none we can trust). Matching
+      // email alone must never hand a profile, its role or its company to a new login, so this fails safely.
+      // Re-linking needs a trusted check we do not have (an administrator or a server): docs/AUTHORIZATION.md.
+      if (await this.users.findByEmail(identity.email)) throw new AuthFailure('auth/profile-conflict', MESSAGES['auth/profile-conflict']);
     }
-    // the email was changed in Firebase (ACC-04): keep the profile in step
+    // the email was changed in Firebase (ACC-04): keep the profile in step, but only for a verified email nobody else uses
     const fbEmail = (identity.email ?? '').toLowerCase();
-    if (record && fbEmail && record.email.toLowerCase() !== fbEmail) {
+    if (record && fbEmail && identity.emailVerified && record.email.toLowerCase() !== fbEmail) {
+      const taken = await this.users.findByEmail(fbEmail);
+      if (taken && taken.id !== record.id) throw new AuthFailure('auth/profile-conflict', MESSAGES['auth/profile-conflict']);
       record = await this.users.update(record.id, { email: fbEmail, emailVerified: true });
     }
     if (!record) {
+      // An orphan Firebase account (no profile) is recovered as a plain customer only, and only after the email is verified.
+      if (!identity.emailVerified) throw new AuthFailure('auth/profile-unverified', MESSAGES['auth/profile-unverified']);
       const email = (identity.email ?? '').toLowerCase();
       record = await this.users.create({
         firebaseUid: identity.uid,
@@ -346,7 +423,8 @@ export class AuthService {
         status: 'active',
       });
     }
-    return toAppUser(record);
+    const companyStatus = await this.assertUsableProfile(record);
+    return { profile: toAppUser(record), companyStatus };
   }
 
   /** Resolves after Firebase restored the session (needed by guards on page refresh). */
@@ -365,62 +443,112 @@ export class AuthService {
 
   hasRole(roles: UserRole[]): boolean {
     const u = this.user();
-    return u !== null && u.status === 'active' && roles.includes(u.role);
-  }
-
-  /** True for a company or provider account that is not active yet (pending approval). */
-  isAwaitingApproval(): boolean {
-    const u = this.user();
-    return u !== null && u.status === 'pending' && (u.role === 'company' || u.role === 'service_provider');
+    return u !== null && this.effectiveStatus() === 'active' && roles.includes(u.role);
   }
 
   /**
-   * Creates the Firebase account, the `users` profile and, for sellers, a pending `companies` record.
-   * If any step fails everything created so far is removed again, so no half-made account is left behind.
+   * The status that counts for access: the person's, and for a seller also the company's, the most restrictive of the
+   * two. A suspended or rejected company has no access even though its owner's account is still active. Null when
+   * signed out. Client-side only: it decides what the app shows and allows, not what the API would accept.
+   */
+  effectiveStatus(): AccountStatus | null {
+    const u = this.user();
+    return u ? effectiveAccountStatus(u.role, u.status, isSeller(u.role) ? this.companyStatus() : null) : null;
+  }
+
+  /** False when the API has not confirmed this account recently (it was unreachable): sensitive routes stay closed. */
+  verifiedRecently(): boolean {
+    return Date.now() - this.lastVerified < VERIFIED_FOR_MS;
+  }
+
+  /** True for a company or provider account without access yet: pending approval, or rejected (the status page explains). */
+  isAwaitingApproval(): boolean {
+    const status = this.effectiveStatus();
+    const u = this.user();
+    return u !== null && isSeller(u.role) && (status === 'pending' || status === 'rejected' || status === 'suspended');
+  }
+
+  isRejected(): boolean {
+    return this.effectiveStatus() === 'rejected';
+  }
+
+  /**
+   * Creates the Firebase account, the `users` profile and, for business accounts, a pending `companies` record.
+   * The request is validated in full first (the wizard already checked each step: this is the authoritative copy).
+   * If any step fails everything created so far is removed again, so no half-made account is left behind, and the
+   * caller gets an error instead of a success. Only one registration can run at a time.
    */
   async register(input: RegisterInput): Promise<AppUser> {
+    if (this.registering) throw new AuthFailure('auth/registration-in-progress', MESSAGES['auth/registration-in-progress']);
     const auth = this.requireAuth();
-    const email = input.email.trim().toLowerCase();
-    const isSeller = input.accountType !== 'customer';
-    if (isSeller && !input.company) {
-      throw new AuthFailure('auth/missing-company', 'Company details are required for this account type.');
-    }
     this.registering = true;
     let fbUser: User | null = null;
     let userRecord: UserRecord | null = null;
     let company: CompanyRecord | null = null;
     try {
+      // 1. validate everything against the shared category catalog. A failure creates nothing anywhere.
+      const catalog = { categories: input.accountType === 'customer' ? [] : await this.categories.list() };
+      const issues = validateRegistration(input, catalog);
+      if (issues.length) throw new AuthFailure(registrationErrorCode(issues), issues[0]!.message, issues);
+
+      const email = input.email.trim().toLowerCase();
+      const isSeller = input.accountType !== 'customer';
+      const biz = input.company;
+      const slug = biz?.serviceCategoryId ? catalog.categories.find((c) => c.id === biz.serviceCategoryId)?.slug : undefined;
+
+      // 2. never link or overwrite: an email that already has a profile is refused before Firebase is touched
       if (await this.users.findByEmail(email)) throw new AuthFailure('auth/email-already-in-use', MESSAGES['auth/email-already-in-use']);
       fbUser = (await createUserWithEmailAndPassword(auth, email, input.password)).user;
+      const name = input.name.trim();
+      const addresses: Address[] | undefined = input.address
+        ? [{ id: 'addr-1', label: 'Home', recipientName: name, phone: input.phone, line1: input.address.line1.trim(), line2: '', city: input.address.city.trim(), governorate: input.address.governorate, postalCode: '', country: 'Jordan', notes: '', isDefault: true }]
+        : undefined;
+      // 3. role, status and category are decided HERE from the validated account type, never taken from the request
       userRecord = await this.users.create({
         firebaseUid: fbUser.uid,
         email,
-        name: input.name,
+        name,
         phone: input.phone,
         role: input.accountType,
         status: isSeller ? 'pending' : 'active',
         emailVerified: false,
+        serviceCategoryId: input.accountType === 'service_provider' ? biz?.serviceCategoryId ?? null : null,
+        ...(input.avatar && { avatar: input.avatar }),
+        ...(addresses && { addresses }),
       });
-      if (isSeller && input.company) {
+      if (isSeller && biz) {
+        const isProvider = input.accountType === 'service_provider';
         company = await this.companies.create({
           ownerUserId: userRecord.id,
           ownerFirebaseUid: fbUser.uid,
-          name: input.company.name,
-          businessTypes: input.company.businessTypes,
-          governorate: input.company.governorate,
-          description: input.company.description,
-          contact: { email, phone: input.phone },
+          name: biz.name,
+          businessTypes: businessTypesFor(input.accountType, isProvider ? (slug as never) : null),
+          governorate: biz.governorate,
+          city: biz.city,
+          addressLine: biz.address,
+          description: biz.description,
+          logo: biz.logo,
+          cover: biz.cover,
+          contact: { email: biz.email.trim().toLowerCase(), phone: biz.phone },
+          companyType: isProvider ? 'service_provider' : 'equipment_company',
+          serviceCategoryId: isProvider ? biz.serviceCategoryId ?? null : null,
+          equipmentActivity: isProvider ? null : biz.equipmentActivity ?? null,
+          ...(isProvider
+            ? { serviceAreas: biz.coveredLocations, serviceScope: biz.serviceScope, categoryProfile: biz.categoryAnswers as Record<string, string | number | string[]> }
+            : { specializationCategoryIds: biz.specializationCategoryIds }),
         });
         userRecord = await this.users.update(userRecord.id, { companyId: company.id });
       }
-      await sendEmailVerification(fbUser).catch(() => undefined); // best effort: not blocking
+      await sendEmailVerification(fbUser).catch(() => undefined); // best effort: the verification page can send it again
       const profile = toAppUser(userRecord);
       biometricStore.clearLock(); // the new account replaced any locked session
       this.lockedAccount.set(null);
       biometricStore.requireEnrollment(fbUser.uid);
+      this.passwordAt = Date.now(); // the password was just typed
       this.syncProviders();
-      this.firebaseUser.set({ uid: fbUser.uid, email: fbUser.email });
+      this.firebaseUser.set({ uid: fbUser.uid, email: fbUser.email, emailVerified: fbUser.emailVerified });
       this.user.set(profile);
+      if (company) this.announceApplication(company, profile);
       return profile;
     } catch (err) {
       await this.rollbackRegistration(fbUser, userRecord, company);
@@ -428,6 +556,17 @@ export class AuthService {
     } finally {
       this.registering = false;
     }
+  }
+
+  /** Tells the admins a business applied. Best effort: a missing notification never undoes a finished registration. */
+  private announceApplication(company: CompanyRecord, owner: AppUser): void {
+    const kind = company.companyType === 'service_provider' ? 'service provider' : 'equipment company';
+    void Promise.resolve()
+      .then(() =>
+        this.notifications.notifyRole('admin', 'account_review', 'New business application', `${company.name} applied as a ${kind} and is waiting for approval.`, '/dashboard/admin/companies', { type: 'company', refId: company.id }),
+      )
+      .catch(() => undefined);
+    void owner;
   }
 
   private async rollbackRegistration(fbUser: User | null, user: UserRecord | null, company: CompanyRecord | null): Promise<void> {
@@ -448,7 +587,8 @@ export class AuthService {
     }
     biometricStore.clearLock(); // the password was right: it replaces any locked session
     this.lockedAccount.set(null);
-    const profile = (await this.applyIdentity({ uid: fbUser.uid, email: fbUser.email })) as AppUser;
+    this.passwordAt = Date.now();
+    const profile = (await this.applyIdentity({ uid: fbUser.uid, email: fbUser.email, emailVerified: fbUser.emailVerified })) as AppUser;
     this.recordLogin(profile, fbUser);
     return profile;
   }
@@ -465,14 +605,48 @@ export class AuthService {
     const current = this.user();
     if (!current) return null;
     const record = await this.users.getById(current.id);
-    if (!record) return current;
-    if (record.status === 'suspended') {
+    // the profile was deleted or now belongs to another login: this session is no longer valid
+    if (!record || record.firebaseUid !== current.firebaseUid) {
       await this.dropSession();
+      this.sessionNotice.set('Your session ended because this account changed. Please sign in again.');
       return null;
     }
+    if (record.status === 'suspended' || (record.status === 'rejected' && !isSeller(record.role))) {
+      await this.dropSession();
+      this.sessionNotice.set(record.status === 'suspended' ? MESSAGES['auth/suspended'] : MESSAGES['auth/rejected']);
+      return null;
+    }
+    let companyStatus: CompanyStatus | null = null;
+    if (isSeller(record.role)) {
+      const company = record.companyId ? await this.companies.getById(record.companyId) : null;
+      if (!company || company.ownerUserId !== record.id) {
+        await this.dropSession();
+        this.sessionNotice.set(MESSAGES['auth/company-missing']);
+        return null;
+      }
+      companyStatus = company.status; // a suspension or rejection of the business applies even though the person is active
+    }
     const profile = toAppUser(record);
+    this.companyStatus.set(companyStatus);
     this.user.set(profile);
+    this.lastChecked = this.lastVerified = Date.now();
     return profile;
+  }
+
+  /**
+   * Re-reads the account at most once a minute (guards call it), so a suspension, rejection or role change made by
+   * the administrator reaches a session that is already open. A network or API problem keeps the session as it is.
+   */
+  revalidate(): Promise<void> {
+    if (!this.user() || Date.now() - this.lastChecked < REVALIDATE_MS) return Promise.resolve();
+    this.lastChecked = Date.now(); // a failing API is not asked again on every navigation
+    this.revalidating ??= this.refreshProfile().then(
+      () => undefined,
+      () => undefined,
+    ).finally(() => {
+      this.revalidating = null;
+    });
+    return this.revalidating;
   }
 
   /**
@@ -482,7 +656,8 @@ export class AuthService {
   async signOut(full = false): Promise<void> {
     const me = this.user();
     if (!full && me) {
-      if (biometricStore.get(me.firebaseUid) || biometricStore.getFace(me.firebaseUid)) {
+      // only a device passkey can unlock a saved session; a saved face never can (it is not trusted to open an account)
+      if (biometricStore.get(me.firebaseUid)) {
         this.lock();
         return;
       }
@@ -495,6 +670,7 @@ export class AuthService {
     if (currentPassword === newPassword) throw new AuthFailure('auth/same-password', MESSAGES['auth/same-password']);
     try {
       await this.reauthenticate(currentPassword);
+      this.passwordAt = Date.now();
       await updatePassword(this.requireAuth().currentUser!, newPassword);
     } catch (err) {
       throw toFailure(err);
@@ -507,6 +683,8 @@ export class AuthService {
    */
   async requestEmailChange(currentPassword: string, newEmail: string): Promise<void> {
     const email = newEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new AuthFailure('auth/invalid-email', MESSAGES['auth/invalid-email']);
+    if (email === this.user()?.email.toLowerCase()) throw new AuthFailure('auth/same-email', 'That is already your email address.');
     try {
       await this.reauthenticate(currentPassword);
       if (await this.users.findByEmail(email)) throw new AuthFailure('auth/email-already-in-use', MESSAGES['auth/email-already-in-use']);
@@ -514,6 +692,50 @@ export class AuthService {
     } catch (err) {
       throw toFailure(err);
     }
+  }
+
+  /** Re-reads the Firebase user and copies the verification state into the profile (separate from admin approval). */
+  async refreshEmailVerification(): Promise<boolean> {
+    const fb = this.requireAuth().currentUser;
+    const me = this.user();
+    if (!fb || !me) return false;
+    try {
+      await fb.reload();
+      const id = this.firebaseUser();
+      if (id && id.emailVerified !== fb.emailVerified) this.firebaseUser.set({ ...id, emailVerified: fb.emailVerified });
+      if (fb.emailVerified !== me.emailVerified) {
+        await this.users.update(me.id, { emailVerified: fb.emailVerified });
+        this.user.set({ ...me, emailVerified: fb.emailVerified });
+      }
+      return fb.emailVerified;
+    } catch (err) {
+      throw toFailure(err);
+    }
+  }
+
+  async resendVerificationEmail(): Promise<void> {
+    const fb = this.requireAuth().currentUser;
+    if (!fb) throw new AuthFailure('auth/requires-recent-login', MESSAGES['auth/requires-recent-login']);
+    try {
+      await sendEmailVerification(fb);
+    } catch (err) {
+      throw toFailure(err);
+    }
+  }
+
+  /** Confirms the password again before a sensitive change. */
+  async confirmPassword(password: string): Promise<void> {
+    try {
+      await this.reauthenticate(password);
+      this.passwordAt = Date.now();
+    } catch (err) {
+      throw toFailure(err);
+    }
+  }
+
+  /** True when the password was confirmed in the last 5 minutes: required before changing a biometric credential. */
+  recentlyConfirmed(): boolean {
+    return !!this.user() && Date.now() - this.passwordAt < 5 * 60_000;
   }
 
   private async reauthenticate(password: string): Promise<void> {
@@ -526,6 +748,8 @@ export class AuthService {
     try {
       await sendPasswordResetEmail(this.requireAuth(), email.trim());
     } catch (err) {
+      // Customer DFD 04: never reveal whether an email is registered.
+      if ((err as { code?: string })?.code === 'auth/user-not-found') return;
       throw toFailure(err);
     }
   }

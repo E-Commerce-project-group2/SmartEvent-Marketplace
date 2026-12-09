@@ -56,7 +56,7 @@
     }
   },
   "decode": {
-    "class_type": "VAEDecodeTiled",
+    "class_type": "VAEDecode",
     "inputs": {
       "samples": [
         "sample",
@@ -101,7 +101,7 @@
     }
   },
   "encode": {
-    "class_type": "VAEEncodeTiled",
+    "class_type": "VAEEncode",
     "inputs": {
       "pixels": [
         "scale",

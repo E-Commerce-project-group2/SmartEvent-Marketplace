@@ -4,10 +4,12 @@ import type { Routes } from '@angular/router';
 import { SharedModule } from '../../../shared/shared.module';
 import { CompanyCardComponent } from '../../../shared/ui/company-card/company-card.component';
 import { CompaniesListingComponent } from './pages/companies-listing/companies-listing.component';
+import { DeliveryPartnersComponent } from './pages/delivery-partners/delivery-partners.component';
 import { CompanyProfileComponent } from './pages/company-profile/company-profile.component';
 
 const routes: Routes = [
   { path: '', component: CompaniesListingComponent },
+  { path: 'delivery-partners', component: DeliveryPartnersComponent },
   { path: ':id', component: CompanyProfileComponent },
 ];
 
@@ -15,6 +17,7 @@ const routes: Routes = [
   declarations: [
     CompaniesListingComponent,
     CompanyProfileComponent,
+    DeliveryPartnersComponent,
   ],
   imports: [SharedModule, CompanyCardComponent, RouterModule.forChild(routes)],
 })

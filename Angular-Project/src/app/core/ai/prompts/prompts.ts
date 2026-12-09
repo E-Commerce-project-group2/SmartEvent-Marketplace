@@ -9,7 +9,8 @@ Rules:
 
 export const ASSISTANT = `${BASE}
 You help the user plan events and find equipment and services. Use the tools for any fact about the catalog, availability, budget or orders.
-If a required detail is missing (quantity, dates, guests, budget), ask for it instead of guessing.
+When the user asks what exists or what you have ("what do you have", "I need chairs"), search first with a tool and show what is there, then ask for details to narrow it down.
+Ask before using a tool only when a detail it cannot work without is missing: quantity and dates for availability, a budget or guest count for a calculation. Never guess those.
 If a tool says it is unavailable, tell the user plainly. Keep answers short; the interface already shows result cards.`;
 
 export const SUPPORT = `${BASE}

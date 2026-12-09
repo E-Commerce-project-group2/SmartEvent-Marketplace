@@ -1,134 +1,513 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { AbstractControl, FormControl, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import type { UserRole } from '../../../../../core/auth/auth.models';
+import type { Subscription } from 'rxjs';
 import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service';
-import { BUSINESS_TYPES, GOVERNORATES } from '../../../../../core/data/user-company.models';
-import type { BusinessType, Governorate } from '../../../../../core/data/user-company.models';
+import { SERVICE_CATEGORY_SLUGS } from '../../../../../core/auth/authorization.models';
+import type { ServiceCategorySlug } from '../../../../../core/auth/authorization.models';
+import {
+  CATEGORY_FIELDS,
+  CATEGORY_LABELS,
+  EQUIPMENT_ACTIVITIES,
+  EQUIPMENT_ACTIVITY_LABELS,
+  isBusinessPhone,
+  isImageReference,
+  normalizeJordanNumber,
+  sanitizeDraft,
+  serviceRowFor,
+  validateRegistration,
+} from '../../../../../core/auth/registration.models';
+import type {
+  CatalogCategory,
+  CategoryAnswers,
+  CategoryField,
+  PublicAccountType,
+  RegisterInput,
+  RegistrationBusiness,
+} from '../../../../../core/auth/registration.models';
+import { CategoryService } from '../../../../../core/services/category.service';
+import { GOVERNORATES } from '../../../../../core/data/user-company.models';
+import type { EquipmentActivity, Governorate } from '../../../../../core/data/user-company.models';
 import {
   emailValidator,
   jordanPhoneValidator,
-  normalizeJordanPhone,
   passwordsMatchValidator,
   personNameValidator,
   strongPasswordValidator,
 } from '../../../../../shared/validators';
 
-type AccountType = Exclude<UserRole, 'admin'>;
+export type StepId = 'type' | 'account' | 'extras' | 'business' | 'equipment' | 'category' | 'details' | 'review';
 
-const BUSINESS_LABELS: Record<BusinessType, string> = {
-  equipment: 'Equipment (sale / rental)',
-  venue: 'Venues',
-  catering: 'Catering',
-  services: 'Event services',
+interface StepInfo {
+  id: StepId;
+  label: string;
+}
+
+const STEPS: Record<PublicAccountType, StepInfo[]> = {
+  customer: [
+    { id: 'type', label: 'Account type' },
+    { id: 'account', label: 'Your details' },
+    { id: 'extras', label: 'Profile' },
+    { id: 'review', label: 'Review' },
+  ],
+  company: [
+    { id: 'type', label: 'Account type' },
+    { id: 'account', label: 'Your details' },
+    { id: 'business', label: 'Business' },
+    { id: 'equipment', label: 'Equipment' },
+    { id: 'review', label: 'Review' },
+  ],
+  service_provider: [
+    { id: 'type', label: 'Account type' },
+    { id: 'account', label: 'Your details' },
+    { id: 'category', label: 'Category' },
+    { id: 'business', label: 'Business' },
+    { id: 'details', label: 'Services' },
+    { id: 'review', label: 'Review' },
+  ],
 };
 
+const DRAFT_KEY = 'se.register.draft.v1';
+
+const bizPhoneValidator: ValidatorFn = (c: AbstractControl): ValidationErrors | null => {
+  const v = String(c.value ?? '').trim();
+  return !v || isBusinessPhone(v) ? null : { bizPhone: true };
+};
+const imageValidator: ValidatorFn = (c: AbstractControl): ValidationErrors | null =>
+  isImageReference(String(c.value ?? '').trim()) ? null : { image: true };
+/** Length of the trimmed text (spaces do not count); an empty value is left to `required`. */
+const lengthBetween =
+  (min: number, max: number): ValidatorFn =>
+  (c: AbstractControl): ValidationErrors | null => {
+    const n = String(c.value ?? '').trim().length;
+    if (n === 0) return null;
+    if (n < min) return { minlength: { requiredLength: min } };
+    return n > max ? { maxlength: { requiredLength: max } } : null;
+  };
+const pickOne: ValidatorFn = (c: AbstractControl): ValidationErrors | null => (Array.isArray(c.value) && c.value.length > 0 ? null : { pick: true });
+const addressAllOrNone: ValidatorFn = (g: AbstractControl): ValidationErrors | null => {
+  const line = String(g.get('line1')?.value ?? '').trim();
+  const city = String(g.get('city')?.value ?? '').trim();
+  return (line || city) && !(line.length >= 5 && city.length >= 2) ? { addressPartial: true } : null;
+};
+
+type AnswerControl = FormControl<string | number | string[] | null>;
+
+/**
+ * Registration wizard for the three public account types (customer, equipment company, service provider).
+ * Steps are checked one at a time, and the whole request is checked again by AuthService.register() before anything
+ * is created. That is frontend validation: MockAPI does not check anything (docs/REGISTRATION.md).
+ * Passwords are never written to the draft kept in sessionStorage.
+ */
 @Component({
   selector: 'app-register',
   standalone: false,
   templateUrl: './register.component.html',
   styleUrls: ['../../auth-shell.css', './register.component.css'],
 })
-export class RegisterComponent {
+export class RegisterComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly categoryApi = inject(CategoryService);
+  private sub: Subscription | null = null;
 
-  readonly accountTypes: { value: AccountType; label: string; hint: string }[] = [
-    { value: 'customer', label: 'Customer', hint: 'Book and rent' },
-    { value: 'company', label: 'Company', hint: 'Equipment, venues, catering' },
-    { value: 'service_provider', label: 'Service provider', hint: 'Event services' },
-  ];
-  readonly businessTypes = BUSINESS_TYPES.map((value) => ({ value, label: BUSINESS_LABELS[value] }));
   readonly governorates: Governorate[] = GOVERNORATES;
+  readonly activities = EQUIPMENT_ACTIVITIES.map((value) => ({ value, label: EQUIPMENT_ACTIVITY_LABELS[value] }));
+  readonly accountTypes: { value: PublicAccountType; label: string; hint: string; points: string[] }[] = [
+    { value: 'customer', label: 'Customer', hint: 'Plan events, book venues and rent equipment.', points: ['Quick sign-up', 'No approval needed'] },
+    { value: 'company', label: 'Equipment company', hint: 'List equipment for sale or rental.', points: ['Sale, rental or both', 'Admin approval'] },
+    { value: 'service_provider', label: 'Service provider', hint: 'Offer one specialised event service.', points: ['One of 8 categories', 'Admin approval'] },
+  ];
 
-  readonly company = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required, personNameValidator, Validators.maxLength(80)] }),
-    businessTypes: new FormControl<BusinessType[]>([], { nonNullable: true, validators: [Validators.required] }),
-    governorate: new FormControl<Governorate>('Amman', { nonNullable: true, validators: [Validators.required] }),
-    description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(500)] }),
-  });
-
-  readonly form = new FormGroup(
+  // ---------- forms ----------
+  readonly type = new FormControl<PublicAccountType | null>(null, { validators: [Validators.required] });
+  readonly account = new FormGroup(
     {
-      accountType: new FormControl<AccountType>('customer', { nonNullable: true }),
       name: new FormControl('', { nonNullable: true, validators: [Validators.required, personNameValidator] }),
-      email: new FormControl('', { nonNullable: true, validators: [Validators.required, emailValidator] }),
+      email: new FormControl('', { nonNullable: true, validators: [Validators.required, emailValidator, Validators.maxLength(120)] }),
       phone: new FormControl('', { nonNullable: true, validators: [Validators.required, jordanPhoneValidator] }),
-      password: new FormControl('', { nonNullable: true, validators: [Validators.required, strongPasswordValidator] }),
+      password: new FormControl('', { nonNullable: true, validators: [Validators.required, strongPasswordValidator, Validators.maxLength(128)] }),
       confirm: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-      acceptTerms: new FormControl(false, { nonNullable: true, validators: [Validators.requiredTrue] }),
-      company: this.company,
     },
     { validators: [passwordsMatchValidator] },
   );
+  readonly extras = new FormGroup(
+    {
+      avatar: new FormControl('', { nonNullable: true, validators: [imageValidator] }),
+      line1: new FormControl('', { nonNullable: true, validators: [lengthBetween(5, 120)] }),
+      city: new FormControl('', { nonNullable: true, validators: [lengthBetween(2, 60)] }),
+      governorate: new FormControl<Governorate>('Amman', { nonNullable: true }),
+    },
+    { validators: [addressAllOrNone] },
+  );
+  readonly business = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required, lengthBetween(2, 80)] }),
+    email: new FormControl('', { nonNullable: true, validators: [Validators.required, emailValidator, Validators.maxLength(120)] }),
+    phone: new FormControl('', { nonNullable: true, validators: [Validators.required, bizPhoneValidator] }),
+    governorate: new FormControl<Governorate>('Amman', { nonNullable: true, validators: [Validators.required] }),
+    city: new FormControl('', { nonNullable: true, validators: [Validators.required, lengthBetween(2, 60)] }),
+    address: new FormControl('', { nonNullable: true, validators: [Validators.required, lengthBetween(5, 120)] }),
+    description: new FormControl('', { nonNullable: true, validators: [Validators.required, lengthBetween(20, 500)] }),
+    logo: new FormControl('', { nonNullable: true, validators: [Validators.required, imageValidator] }),
+    cover: new FormControl('', { nonNullable: true, validators: [imageValidator] }),
+  });
+  readonly equipment = new FormGroup({
+    activity: new FormControl<EquipmentActivity | null>(null, { validators: [Validators.required] }),
+    categoryIds: new FormControl<string[]>([], { nonNullable: true, validators: [Validators.maxLength(10)] }),
+  });
+  readonly category = new FormControl<string | null>(null, { validators: [Validators.required] });
+  readonly answers = new FormGroup<Record<string, AnswerControl>>({});
+  readonly details = new FormGroup({
+    scope: new FormControl('', { nonNullable: true, validators: [Validators.required, lengthBetween(10, 300)] }),
+    locations: new FormControl<Governorate[]>([], { nonNullable: true, validators: [pickOne] }),
+    answers: this.answers,
+  });
+  readonly terms = new FormControl(false, { nonNullable: true, validators: [Validators.requiredTrue] });
 
+  // ---------- state ----------
+  readonly step = signal<StepId>('type');
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly catalog = signal<CatalogCategory[]>([]);
+  readonly catalogState = signal<'loading' | 'ready' | 'failed'>('loading');
+  readonly accountType = signal<PublicAccountType | null>(null);
+  /** True when the form was refilled from a saved draft; the password is never in a draft, so it must be typed again. */
+  readonly restored = signal(false);
 
-  constructor() {
-    this.company.disable(); // customers have no company details
-    this.form.controls.accountType.valueChanges.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((type) => {
-      if (type === 'customer') {
-        this.company.disable();
-        return;
+  readonly steps = computed<StepInfo[]>(() => STEPS[this.accountType() ?? 'customer']);
+  readonly stepIndex = computed(() => Math.max(0, this.steps().findIndex((s) => s.id === this.step())));
+  readonly isSeller = computed(() => this.accountType() === 'company' || this.accountType() === 'service_provider');
+  readonly isLast = computed(() => this.step() === 'review');
+
+  /** The eight categories. A category with no usable row in the shared catalog is shown as unavailable and cannot be chosen. */
+  readonly providerCategories = computed(() =>
+    SERVICE_CATEGORY_SLUGS.map((slug, i) => {
+      const row = serviceRowFor({ categories: this.catalog() }, slug);
+      return { slug, label: CATEGORY_LABELS[slug], id: row?.id ?? null, available: row !== null, number: i + 1 };
+    }),
+  );
+  readonly productCategories = computed(() => this.catalog().filter((c) => c.kind === 'product' && c.isActive));
+  readonly selectedSlug = signal<ServiceCategorySlug | null>(null);
+  readonly categoryFields = computed<readonly CategoryField[]>(() => (this.selectedSlug() ? CATEGORY_FIELDS[this.selectedSlug()!] : []));
+  readonly categoryLabel = computed(() => (this.selectedSlug() ? CATEGORY_LABELS[this.selectedSlug()!] : ''));
+
+  ngOnInit(): void {
+    // choosing a type decides which steps exist and which groups are checked
+    this.sub = this.type.valueChanges.subscribe((t) => this.accountType.set(t));
+    this.restoreDraft();
+    void this.loadCatalog();
+  }
+
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+  }
+
+  async loadCatalog(): Promise<void> {
+    this.catalogState.set('loading');
+    try {
+      this.catalog.set(await this.categoryApi.list());
+      this.catalogState.set('ready');
+      const id = this.category.value;
+      if (id) this.chooseCategory(id, this.pendingAnswers);
+    } catch {
+      this.catalogState.set('failed');
+    }
+  }
+
+  // ---------- navigation ----------
+  private groupFor(id: StepId): AbstractControl {
+    switch (id) {
+      case 'type': return this.type;
+      case 'account': return this.account;
+      case 'extras': return this.extras;
+      case 'business': return this.business;
+      case 'equipment': return this.equipment;
+      case 'category': return this.category;
+      case 'details': return this.details;
+      default: return this.terms;
+    }
+  }
+
+  /** True when the step can be left. The category step also needs a category that really exists in the API. */
+  stepValid(id: StepId): boolean {
+    if (id === 'category') return this.category.valid && this.providerCategories().some((c) => c.id === this.category.value);
+    return this.groupFor(id).valid;
+  }
+
+  next(): void {
+    this.error.set('');
+    const current = this.step();
+    const group = this.groupFor(current);
+    group.markAllAsTouched();
+    if (!this.stepValid(current)) {
+      this.focusFirstInvalid();
+      return;
+    }
+    const i = this.stepIndex();
+    if (i < this.steps().length - 1) this.go(this.steps()[i + 1]!.id);
+  }
+
+  back(): void {
+    this.error.set('');
+    const i = this.stepIndex();
+    if (i > 0) this.go(this.steps()[i - 1]!.id);
+  }
+
+  /** Jump to an earlier step (progress bar or the Edit links); a step ahead can only be reached with Continue. */
+  goTo(id: StepId): void {
+    const target = this.steps().findIndex((s) => s.id === id);
+    if (target >= 0 && target < this.stepIndex()) this.go(id);
+  }
+
+  private go(id: StepId): void {
+    this.step.set(id);
+    this.saveDraft();
+    if (typeof document === 'undefined') return;
+    setTimeout(() => {
+      document.querySelector('.steps')?.scrollIntoView?.({ block: 'start' }); // keep the progress bar in view after a step change
+      (document.getElementById('step-title') as HTMLElement | null)?.focus({ preventScroll: true });
+    }, 0);
+  }
+
+  private focusFirstInvalid(): void {
+    if (typeof document === 'undefined') return;
+    setTimeout(() => (document.querySelector('.wizard .ng-invalid:not(form):not(fieldset):not(div)') as HTMLElement | null)?.focus(), 0);
+  }
+
+  // ---------- selection helpers ----------
+  chooseType(t: PublicAccountType): void {
+    this.type.setValue(t);
+    this.type.markAsDirty();
+    this.error.set('');
+  }
+
+  chooseCategory(id: string, restored: CategoryAnswers = {}): void {
+    const row = this.providerCategories().find((c) => c.id === id);
+    if (!row?.available) return; // unavailable (for example Delivery before CAT-03): never selectable
+    const changed = this.category.value !== id || this.selectedSlug() !== row.slug;
+    this.category.setValue(id);
+    this.category.markAsDirty();
+    this.selectedSlug.set(row.slug);
+    if (!changed && Object.keys(this.answers.controls).length) return;
+    for (const key of Object.keys(this.answers.controls)) (this.answers as FormGroup).removeControl(key);
+    for (const f of CATEGORY_FIELDS[row.slug]) {
+      const validators: ValidatorFn[] = [];
+      if (f.kind === 'multi') {
+        if (f.required) validators.push(pickOne);
+        this.answers.addControl(f.key, new FormControl<string | number | string[] | null>(Array.isArray(restored[f.key]) ? (restored[f.key] as string[]) : [], { validators }));
+        continue;
       }
-      this.company.enable();
-      if (this.company.controls.businessTypes.pristine) {
-        this.company.controls.businessTypes.setValue(type === 'company' ? ['equipment'] : ['services']);
-      }
-    });
+      if (f.required) validators.push(Validators.required);
+      if (f.kind === 'number') validators.push(Validators.min(f.min ?? 1), Validators.max(f.max ?? 100000));
+      if (f.kind === 'textarea' || f.kind === 'text') validators.push(lengthBetween(2, f.max ?? 300));
+      const r = restored[f.key];
+      this.answers.addControl(f.key, new FormControl<string | number | string[] | null>(r !== undefined && !Array.isArray(r) ? r : f.kind === 'number' ? null : '', { validators }));
+    }
+    this.pendingAnswers = {};
+  }
+  private pendingAnswers: CategoryAnswers = {};
+
+  answer(key: string): AnswerControl {
+    return this.answers.controls[key]!;
   }
 
-  get isSeller(): boolean {
-    return this.form.controls.accountType.value !== 'customer';
-  }
-  get c() {
-    return this.form.controls;
+  isChecked(ctrl: AbstractControl | null, option: string): boolean {
+    return Array.isArray(ctrl?.value) && (ctrl!.value as string[]).includes(option);
   }
 
-  hasBusinessType(t: BusinessType): boolean {
-    return this.company.controls.businessTypes.value.includes(t);
-  }
-
-  toggleBusinessType(t: BusinessType, checked: boolean): void {
-    const ctrl = this.company.controls.businessTypes;
-    ctrl.setValue(checked ? [...ctrl.value, t] : ctrl.value.filter((x) => x !== t));
+  toggle(ctrl: AbstractControl | null, option: string, checked: boolean): void {
+    if (!ctrl) return;
+    const now = (Array.isArray(ctrl.value) ? ctrl.value : []) as string[];
+    ctrl.setValue(checked ? [...now.filter((x) => x !== option), option] : now.filter((x) => x !== option));
     ctrl.markAsDirty();
     ctrl.markAsTouched();
   }
 
+  /** The text shown under a field. Empty until the person has touched it. */
+  msg(c: AbstractControl | null | undefined, label: string): string {
+    if (!c || !c.touched || !c.errors) return '';
+    const e = c.errors;
+    if (e['required'] || e['pick']) return e['pick'] ? `Choose at least one option for ${label.toLowerCase()}.` : `${label} is required.`;
+    if (e['email']) return 'Enter a valid email address, for example name@example.com.';
+    if (e['phone']) return 'Enter a Jordanian mobile number, for example 079 123 4567.';
+    if (e['bizPhone']) return 'Enter a Jordanian phone number, for example 06 123 4567 or 079 123 4567.';
+    if (e['name']) return `${label} must be 2 to 60 characters.`;
+    if (e['weakPassword']) return 'Use at least 8 characters with a letter and a number.';
+    if (e['image']) return 'Use an image address that starts with https://.';
+    if (e['minlength']) return `${label} needs at least ${e['minlength'].requiredLength} characters.`;
+    if (e['maxlength']) return `${label} can have at most ${e['maxlength'].requiredLength} characters.`;
+    if (e['min'] || e['max']) return `${label} must be a whole number between ${e['min']?.min ?? 1} and ${e['max']?.max ?? 100000}.`;
+    return `${label} is not valid.`;
+  }
+
+  // ---------- request ----------
+  /** The one request sent to AuthService.register(). Nothing privileged (role override, status, owner) is in it. */
+  buildRequest(): RegisterInput | null {
+    const type = this.type.value;
+    if (!type) return null;
+    const a = this.account.getRawValue();
+    const base = { accountType: type, name: a.name.trim(), email: a.email.trim(), phone: normalizeJordanNumber(a.phone), password: a.password };
+    if (type === 'customer') {
+      const x = this.extras.getRawValue();
+      return {
+        ...base,
+        ...(x.avatar.trim() && { avatar: x.avatar.trim() }),
+        ...(x.line1.trim() && { address: { line1: x.line1.trim(), city: x.city.trim(), governorate: x.governorate } }),
+      };
+    }
+    const b = this.business.getRawValue();
+    const company: RegistrationBusiness = {
+      name: b.name.trim(),
+      email: b.email.trim(),
+      phone: normalizeJordanNumber(b.phone),
+      governorate: b.governorate,
+      city: b.city.trim(),
+      address: b.address.trim(),
+      description: b.description.trim(),
+      logo: b.logo.trim(),
+      cover: b.cover.trim(),
+    };
+    if (type === 'company') {
+      const e = this.equipment.getRawValue();
+      return { ...base, company: { ...company, equipmentActivity: e.activity ?? undefined, specializationCategoryIds: e.categoryIds } };
+    }
+    const d = this.details.getRawValue();
+    const cleaned: CategoryAnswers = {};
+    for (const [key, v] of Object.entries(d.answers)) {
+      if (v === null || v === '' || (Array.isArray(v) && v.length === 0)) continue;
+      cleaned[key] = typeof v === 'string' ? v.trim() : v;
+    }
+    return {
+      ...base,
+      company: { ...company, serviceCategoryId: this.category.value ?? undefined, serviceScope: d.scope.trim(), coveredLocations: d.locations, categoryAnswers: cleaned },
+    };
+  }
+
+  /** Same shared rules AuthService applies, used here to stop early and point at the right step. */
+  issues() {
+    const req = this.buildRequest();
+    return req ? validateRegistration(req, { categories: this.catalog() }) : [{ field: 'accountType', message: 'Choose an account type.' }];
+  }
+
   async submit(): Promise<void> {
+    if (this.loading()) return; // one request at a time: a double click never creates a second account
     this.error.set('');
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    this.terms.markAsTouched();
+    if (this.terms.invalid) return;
+    const request = this.buildRequest();
+    const problems = this.issues();
+    if (!request || problems.length) {
+      this.error.set(problems[0]?.message ?? 'Please complete every step.');
+      this.goToFirstProblem(problems[0]?.field ?? '');
       return;
     }
     this.loading.set(true);
     try {
-      const v = this.form.getRawValue();
-      await this.auth.register({
-        accountType: v.accountType,
-        name: v.name.trim(),
-        email: v.email.trim(),
-        phone: normalizeJordanPhone(v.phone),
-        password: v.password,
-        company:
-          v.accountType === 'customer'
-            ? undefined
-            : {
-                name: v.company.name.trim(),
-                businessTypes: v.company.businessTypes,
-                governorate: v.company.governorate,
-                description: v.company.description,
-              },
-      });
-      // the account exists and the user is signed in: the dedicated enrollment step comes next
-      await this.router.navigateByUrl('/auth/enroll');
+      await this.auth.register(request);
+      this.clearDraft();
+      // the account exists and the person is signed in: email verification always comes next, approval after it
+      await this.router.navigateByUrl('/auth/verify-email');
     } catch (err) {
-      this.error.set(err instanceof AuthFailure ? err.message : 'Something went wrong. Please try again.');
+      if (err instanceof AuthFailure) {
+        this.error.set(err.message);
+        if (err.code === 'auth/email-already-in-use') this.go('account');
+        else if (err.code === 'auth/invalid-category') this.go('category');
+        else if (err.issues.length) this.goToFirstProblem(err.issues[0]!.field);
+      } else {
+        this.error.set('Something went wrong. Please try again.');
+      }
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private goToFirstProblem(field: string): void {
+    const f = field.split('.');
+    const target: StepId = f[0] === 'company' ? (f[1] === 'serviceCategoryId' ? 'category' : f[1] === 'equipmentActivity' || f[1] === 'specializationCategoryIds' ? 'equipment' : ['serviceScope', 'coveredLocations', 'categoryAnswers'].includes(f[1] ?? '') ? 'details' : 'business')
+      : f[0] === 'avatar' || f[0] === 'address' ? 'extras' : f[0] === 'accountType' ? 'type' : 'account';
+    if (this.steps().some((s) => s.id === target)) this.go(target);
+  }
+
+  // ---------- draft (never contains a password) ----------
+  saveDraft(): void {
+    try {
+      if (typeof sessionStorage === 'undefined') return;
+      const draft = sanitizeDraft({
+        type: this.type.value,
+        step: this.step(),
+        account: this.account.getRawValue(),
+        extras: this.extras.getRawValue(),
+        business: this.business.getRawValue(),
+        equipment: this.equipment.getRawValue(),
+        category: this.category.value,
+        details: this.details.getRawValue(),
+      });
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      /* storage is optional */
+    }
+  }
+
+  private restoreDraft(): void {
+    try {
+      if (typeof sessionStorage === 'undefined') return;
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw) as Record<string, any>;
+      if (!['customer', 'company', 'service_provider'].includes(d['type'])) return;
+      this.type.setValue(d['type']);
+      this.accountType.set(d['type']);
+      const { password: _p, confirm: _c, ...account } = d['account'] ?? {};
+      this.account.patchValue(account);
+      this.extras.patchValue(d['extras'] ?? {});
+      this.business.patchValue(d['business'] ?? {});
+      this.equipment.patchValue(d['equipment'] ?? {});
+      const { answers, ...details } = d['details'] ?? {};
+      this.details.patchValue(details);
+      this.pendingAnswers = answers && typeof answers === 'object' ? answers : {};
+      this.category.setValue(d['category'] ?? null);
+      const step = d['step'] as StepId;
+      // the password is never saved, so a restored wizard goes back to the account step to ask for it again
+      this.restored.set(true);
+      if (step === 'type' || !this.steps().some((s) => s.id === step)) return;
+      this.step.set(this.steps().findIndex((x) => x.id === step) > 1 ? 'account' : step);
+    } catch {
+      /* a broken draft is ignored */
+    }
+  }
+
+  clearDraft(): void {
+    try {
+      if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* storage is optional */
+    }
+  }
+
+  onSubmit(event: Event): void {
+    event.preventDefault();
+    if (this.isLast()) void this.submit();
+    else this.next();
+  }
+
+  // ---------- review text ----------
+  accountTypeLabel(): string {
+    return this.accountTypes.find((t) => t.value === this.type.value)?.label ?? '';
+  }
+
+  activityLabel(): string {
+    const a = this.equipment.controls.activity.value;
+    return a ? EQUIPMENT_ACTIVITY_LABELS[a] : '';
+  }
+
+  productCategoryNames(): string {
+    const ids = this.equipment.controls.categoryIds.value;
+    const names = this.productCategories().filter((c) => ids.includes(c.id)).map((c) => c.name ?? c.slug);
+    return names.length ? names.join(', ') : 'None selected';
+  }
+
+  answerText(f: CategoryField): string {
+    const v = this.answers.controls[f.key]?.value;
+    return Array.isArray(v) ? (v.length ? v.join(', ') : '—') : v === null || v === '' || v === undefined ? '—' : String(v);
   }
 }

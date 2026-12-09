@@ -1,17 +1,26 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, OnInit, Output, inject, signal } from '@angular/core';
-import { AuthFailure } from '../../../core/auth/auth.service';
+import { Component, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { AuthFailure, AuthService } from '../../../core/auth/auth.service';
 import type { BiometricMethod } from '../../../core/auth/biometric-store';
-import { BiometricService } from '../../../core/auth/biometric.service';
+import { BiometricService, FACE_DISABLED_REASON, FACE_SIGN_IN_ENABLED } from '../../../core/auth/biometric.service';
 import { BiometricError } from '../../../core/auth/webauthn.service';
 import { BiometricVisualComponent } from '../biometric-visual/biometric-visual.component';
 import type { ScanState } from '../biometric-visual/biometric-visual.component';
 import { FaceCaptureComponent } from '../face-capture/face-capture.component';
 import type { FaceCaptureResult } from '../face-capture/face-capture.component';
 
+interface Card {
+  method: BiometricMethod;
+  title: string;
+  hint: string;
+}
+
 /**
- * Face and fingerprint cards: turn on, remove and set up again (BIO-04).
- * Used by the enrollment step after registration and by My Profile.
+ * Device unlock settings (BIO-04): check availability, turn on, see the status, remove. Turning on or removing needs the
+ * password to be confirmed first. Used by the enrollment step after registration and by My Profile.
+ *
+ * Honest labels: a passkey asks the DEVICE to verify the user (fingerprint, face or screen lock, the device decides), so
+ * the card is called "Device unlock", not "Fingerprint". Face sign-in is switched off (see FACE_SIGN_IN_ENABLED).
  */
 @Component({
   selector: 'app-biometric-settings',
@@ -22,15 +31,20 @@ import type { FaceCaptureResult } from '../face-capture/face-capture.component';
 })
 export class BiometricSettingsComponent implements OnInit {
   readonly bio = inject(BiometricService);
+  private readonly auth = inject(AuthService);
   /** Emitted each time setting up a method fails. */
   @Output() readonly failed = new EventEmitter<void>();
   /** Emitted once the support check is done. */
   @Output() readonly checked = new EventEmitter<boolean>();
 
-  readonly cards: { method: BiometricMethod; title: string; hint: string }[] = [
-    { method: 'face', title: 'Face', hint: 'Your camera, no PIN' },
-    { method: 'fingerprint', title: 'Fingerprint', hint: 'Your device sensor' },
-  ];
+  readonly faceOff = !FACE_SIGN_IN_ENABLED;
+  readonly faceReason = FACE_DISABLED_REASON;
+  readonly cards = computed<Card[]>(() => [
+    { method: 'face', title: 'Face', hint: this.faceOff ? 'Switched off' : 'Your camera, no PIN' },
+    this.bio.mode === 'provider'
+      ? { method: 'fingerprint', title: 'Passkey', hint: 'Sign in with your passkey provider' }
+      : { method: 'fingerprint', title: 'Device unlock', hint: 'Your device checks it is you: fingerprint, face or screen lock' },
+  ]);
   /** null while checking */
   readonly supported = signal<Record<BiometricMethod, boolean> | null>(null);
   /** The camera panel is open for enrolment. */
@@ -38,6 +52,9 @@ export class BiometricSettingsComponent implements OnInit {
   readonly active = signal<BiometricMethod | null>(null);
   readonly state = signal<ScanState>('idle');
   readonly message = signal<{ ok: boolean; text: string } | null>(null);
+  /** Set while the password has to be confirmed before turning a method on or removing it. */
+  readonly ask = signal<{ method: BiometricMethod; action: 'enable' | 'remove' } | null>(null);
+  readonly confirming = signal(false);
 
   async ngOnInit(): Promise<void> {
     const can = await this.bio.support();
@@ -49,27 +66,37 @@ export class BiometricSettingsComponent implements OnInit {
     return this.active() === method ? this.state() : 'idle';
   }
 
+  /** When a method was turned on, as a short date, or ''. */
+  since(method: BiometricMethod): string {
+    const at = this.bio.enrolledSince(method);
+    return at ? new Date(at).toLocaleDateString() : '';
+  }
+
   async enable(method: BiometricMethod): Promise<void> {
     this.message.set(null);
-    this.active.set(method);
     if (method === 'face') {
-      this.state.set('idle');
-      this.capturing.set(true);
+      this.message.set({ ok: false, text: FACE_DISABLED_REASON });
       return;
     }
+    if (!this.auth.recentlyConfirmed()) {
+      this.ask.set({ method, action: 'enable' });
+      return;
+    }
+    this.active.set(method);
     this.state.set('scanning');
     try {
       await this.bio.enrollFingerprint();
       this.succeed(
         this.bio.mode === 'provider'
           ? 'Passkey linked. You can now sign in without your password.'
-          : 'Fingerprint is on. After you log out on this device, use it on the login page.',
+          : 'Device unlock is on. After you log out on this device, use it on the login page. Your password still works.',
       );
     } catch (err) {
       this.fail(err);
     }
   }
 
+  /** Face capture is only reachable when face sign-in is on; the service refuses to store anything otherwise. */
   onFaceDone(result: FaceCaptureResult): void {
     this.capturing.set(false);
     if (result.mode !== 'enroll') return;
@@ -83,14 +110,46 @@ export class BiometricSettingsComponent implements OnInit {
 
   async disable(method: BiometricMethod): Promise<void> {
     this.message.set(null);
+    if (method !== 'face' && !this.auth.recentlyConfirmed()) {
+      this.ask.set({ method, action: 'remove' });
+      return;
+    }
     this.active.set(null);
     this.state.set('idle');
     try {
       await this.bio.remove(method);
-      this.message.set({ ok: true, text: method === 'face' ? 'Face ID removed from this device.' : 'Fingerprint removed.' });
+      this.message.set({
+        ok: true,
+        text: method === 'face' ? 'Saved face data removed from this browser.' : 'Device unlock removed from this account on this device. Your device may still list the passkey in its own settings.',
+      });
     } catch (err) {
       this.message.set({ ok: false, text: this.reason(err) });
     }
+  }
+
+  /** Checks the password with Firebase. The action itself is a separate click, so the browser still sees a user gesture. */
+  async confirm(password: string): Promise<void> {
+    const pending = this.ask();
+    if (!pending || this.confirming()) return;
+    if (!password) {
+      this.message.set({ ok: false, text: 'Enter your password.' });
+      return;
+    }
+    this.confirming.set(true);
+    try {
+      await this.auth.confirmPassword(password);
+      this.ask.set(null);
+      this.message.set({ ok: true, text: `Password confirmed. Press ${pending.action === 'enable' ? 'Set up' : 'Remove'} again.` });
+    } catch (err) {
+      this.message.set({ ok: false, text: this.reason(err) });
+    } finally {
+      this.confirming.set(false);
+    }
+  }
+
+  cancelAsk(): void {
+    this.ask.set(null);
+    this.message.set(null);
   }
 
   private succeed(text: string): void {

@@ -134,7 +134,10 @@
     "reviewedAt": "2026-11-02T09:00:00.000Z",
     "featured": true,
     "rating": 4.6,
-    "reviewCount": 18
+    "reviewCount": 18,
+    "companyType": "equipment_company",
+    "serviceCategoryId": null,
+    "equipmentActivity": "both"
   },
   {
     "id": "2",
@@ -270,7 +273,10 @@
     "reviewedAt": "2026-11-02T09:00:00.000Z",
     "featured": true,
     "rating": 4.8,
-    "reviewCount": 31
+    "reviewCount": 31,
+    "companyType": "equipment_company",
+    "serviceCategoryId": null,
+    "equipmentActivity": null
   },
   {
     "id": "3",
@@ -381,7 +387,10 @@
     "reviewedAt": null,
     "featured": false,
     "rating": 0,
-    "reviewCount": 0
+    "reviewCount": 0,
+    "companyType": "equipment_company",
+    "serviceCategoryId": null,
+    "equipmentActivity": null
   },
   {
     "id": "4",
@@ -519,7 +528,10 @@
     "reviewedAt": "2026-11-02T09:00:00.000Z",
     "featured": true,
     "rating": 4.9,
-    "reviewCount": 22
+    "reviewCount": 22,
+    "companyType": "service_provider",
+    "serviceCategoryId": null,
+    "equipmentActivity": null
   },
   {
     "id": "5",
@@ -646,7 +658,10 @@
     "reviewedAt": "2026-11-22T08:00:00.000Z",
     "featured": false,
     "rating": 3.4,
-    "reviewCount": 9
+    "reviewCount": 9,
+    "companyType": "service_provider",
+    "serviceCategoryId": "2",
+    "equipmentActivity": null
   },
   {
     "id": "6",
@@ -762,6 +777,9 @@
     "reviewedAt": "2026-11-26T11:00:00.000Z",
     "featured": false,
     "rating": 0,
-    "reviewCount": 0
+    "reviewCount": 0,
+    "companyType": "service_provider",
+    "serviceCategoryId": "5",
+    "equipmentActivity": null
   }
 ]

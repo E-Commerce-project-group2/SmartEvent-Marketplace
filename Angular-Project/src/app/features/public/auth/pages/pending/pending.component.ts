@@ -31,7 +31,7 @@ export class PendingComponent implements OnInit {
     this.error.set('');
     try {
       const profile = await this.auth.refreshProfile();
-      if (profile?.status === 'active') {
+      if (profile && this.auth.effectiveStatus() === 'active') {
         await this.router.navigateByUrl(roleHome(profile.role)); // approved in the meantime
         return;
       }

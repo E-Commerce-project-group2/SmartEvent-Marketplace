@@ -68,3 +68,29 @@ export async function videoFrames(file: File, count = 4): Promise<PreparedImage[
     URL.revokeObjectURL(url);
   }
 }
+
+const SIGNATURES: [string, number[]][] = [
+  ['image/jpeg', [0xff, 0xd8, 0xff]],
+  ['image/png', [0x89, 0x50, 0x4e, 0x47]],
+  ['image/webp', [0x52, 0x49, 0x46, 0x46]],
+];
+
+/** The images a vision call receives: base64 of a real JPEG, PNG or WEBP, within the size limits. */
+export function checkBase64Images(images: readonly string[]): void {
+  if (!images.length) throw new AiError('input', 'Add at least one image.');
+  if (images.length > AI_CONFIG.limits.maxImagesPerRequest) throw new AiError('input', `Use at most ${AI_CONFIG.limits.maxImagesPerRequest} images at a time.`);
+  for (const image of images) {
+    if (typeof image !== 'string' || !image || image.length > AI_CONFIG.limits.maxImageBase64Chars || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) {
+      throw new AiError('input', 'One of the images is empty, too large or not valid image data.');
+    }
+    const head = atob(image.slice(0, 16));
+    const bytes = [...head].map((c) => c.charCodeAt(0));
+    if (!SIGNATURES.some(([, sig]) => sig.every((b, i) => bytes[i] === b))) throw new AiError('input', 'One of the files is not a JPG, PNG or WEBP image.');
+  }
+}
+
+/** A Blob sent to the image workflows: a real image type and the upload size limit. */
+export function checkImageBlob(blob: Blob): void {
+  if (!IMAGE_TYPES.includes(blob.type)) throw new AiError('input', 'Use a JPG, PNG or WEBP image.');
+  if (blob.size < 100 || blob.size > AI_CONFIG.limits.maxUploadBytes) throw new AiError('input', 'The image is empty or larger than 10 MB.');
+}

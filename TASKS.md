@@ -65,17 +65,17 @@
 | ID | Who | Task | Size |
 |---|---|---|---|
 | `AUTH-01` | Tareq | Firebase Authentication integration: `AuthService` (register, sign in, sign out, password reset email, auth state). Firebase is used for login and registration only. Needs `SET-03` | L |
-| `AUTH-02` | Tareq | `users` interface, `UserService` (including a status-update method used by Manage Users), MockAPI resource and sample data (customers, company owners, service providers, one admin). Roles are `customer`, `company`, `service_provider`, `admin`; fix the `status` values for everyone. Needs `SET-05` | M |
+| ~~`AUTH-02`~~ (done) | Tareq | `users` interface, `UserService` (including a status-update method used by Manage Users), MockAPI resource and sample data (customers, company owners, service providers, one admin). Roles are `customer`, `company`, `service_provider`, `admin`; fix the `status` values for everyone. Needs `SET-05` | M |
 | `AUTH-03` | Tareq | Session linking: load the `users` profile by `firebaseUid` after sign-in, recover a missing profile, block suspended accounts, expose current user and role. Needs `AUTH-01`, `AUTH-02` | M |
 | `AUTH-04` | Tareq | Login page with validation, clear error messages and redirect by role (customer, company, service provider, admin). Biometric buttons stay hidden until `BIO-02` or `BIO-03` is merged. Needs `AUTH-03` (page 36) | M |
 | `AUTH-05` | Tareq | Register page: the user picks an account type (customer, company or service provider) and fills the matching form with validation. A company or service provider describes its business and selects its business types (equipment, venue, catering, services). Creates `users` and, for companies and service providers, a pending `companies` record, then notifies the admins. Needs `AUTH-03`, `COMP-01`, `NTF-02` (page 37) | L |
 | `AUTH-06` | Tareq | Guards for the four account roles (Customer, Company, Service provider, Admin) and an approved-company guard, wired to `data.roles`; guests are unauthenticated visitors, not a role. Access Denied (403) and Waiting for Approval screens. Client-side only, see section 4. Needs `AUTH-03` (suggested pages 60, 65) | M |
 | `AUTH-07` | Tareq | Reset Password page using the Firebase reset email (suggested page 61) | S |
-| `COMP-01` | Tareq | `companies` interface, `CompanyService`, resource and sample data: approved, pending and rejected companies, selectable business types (equipment, venue, catering, services), owned by a company or service provider account, gallery and portfolio arrays | M |
+| ~~`COMP-01`~~ (done) | Tareq | `companies` interface, `CompanyService`, resource and sample data: approved, pending and rejected companies, selectable business types (equipment, venue, catering, services), owned by a company or service provider account, gallery and portfolio arrays | M |
 | `COMP-02` | Tareq | Company approval API in `CompanyService`: statuses pending, approved, rejected, suspended, reason text, approve, reject and suspend methods, helper that hides non-approved companies from public lists. The admin page by Sara calls these methods. Needs `COMP-01` | M |
 | `COMP-03` | Sara | Manage Companies and the company approval UI: review queue, details, approve, reject or suspend with a reason. Consumes `CompanyService`, builds no service of its own. Needs `COMP-02`, `AUTH-06`, `ADM-01` (page 53) | L |
 | `ACC-01` | Sara | Manage Users: list, search, filter by role, suspend and reactivate accounts. Consumes `UserService`. Needs `AUTH-02`, `AUTH-06`, `ADM-01` (page 52) | M |
-| `BIO-01` | Tareq | Feasibility study for Face ID and Fingerprint ID. Firebase Authentication is not assumed to support them. Cover: WebAuthn passkeys, in-browser face recognition, how a biometric login maps to the Firebase uid, where data is kept, privacy, device support, fallback. Rule: raw fingerprints, facial images, biometric templates and any sensitive enrolment data are never stored in MockAPI; the decision states exactly what, if anything, is stored. Deliver a short written decision and a working prototype, approved by the team before `BIO-02` and `BIO-03` start | M |
+| ~~`BIO-01`~~ (done) | Tareq | Feasibility study for Face ID and Fingerprint ID. Firebase Authentication is not assumed to support them. Cover: WebAuthn passkeys, in-browser face recognition, how a biometric login maps to the Firebase uid, where data is kept, privacy, device support, fallback. Rule: raw fingerprints, facial images, biometric templates and any sensitive enrolment data are never stored in MockAPI; the decision states exactly what, if anything, is stored. Deliver a short written decision and a working prototype, approved by the team before `BIO-02` and `BIO-03` start | M |
 | `BIO-02` | Tareq | Fingerprint ID: implement the option approved in `BIO-01` for enrolment, sign-in and removal, with email and password as fallback. No fingerprint data in MockAPI. If `BIO-01` finds it not feasible, record the reason and the fallback instead. Needs `BIO-01` | L |
 | `BIO-03` | Tareq | Face ID: implement the option approved in `BIO-01` for enrolment and sign-in, state liveness limits, keep the fallback. No facial images or templates in MockAPI. If not feasible, record the reason and the fallback instead. Needs `BIO-01` | XL |
 | `CAT-01` | Abdallah | `categories` interface, `CategoryService` (including create, update and deactivate methods used by the Manage Categories page), resource and sample data: the 7 equipment categories, the service types, venues and catering | M |
@@ -111,10 +111,12 @@
 |---|---|---|---|
 | `ACC-02` | Tareq | My Profile: personal info, contact details, password change, summary of own bookings, rentals and purchases (links). Needs `AUTH-03` (page 38) | M |
 | `ACC-03` | Tareq | My Addresses: add, edit, delete and set a default address and event location. Needs `AUTH-03` (page 39) | M |
-| `COMP-04` | Tareq | Companies Listing with logo, cover, business type, location, counts and rating. Needs `COMP-02` (page 4) | M |
-| `COMP-05` | Tareq | Company Profile: contacts, location, products for sale and rent, services, packages, gallery, past work, reviews slot (stub). Needs `COMP-04`, `PROD-01`, `SERV-01` (page 5) | L |
+| ~~`COMP-04`~~ (done) | Tareq | Companies Listing with logo, cover, business type, location, counts and rating. Needs `COMP-02` (page 4) | M |
+| ~~`COMP-05`~~ (done) | Tareq | Company Profile: contacts, location, products for sale and rent, services, packages, gallery, past work, reviews slot (stub). Needs `COMP-04`, `PROD-01`, `SERV-01` (page 5) | L |
 | `COMP-06` | Tareq | Company Profile Management: edit name, logo, description, contacts, location, gallery and portfolio (page 50) | M |
-| `SRCH-03` | Tareq | Add companies to Advanced Search as a provider for `SearchService`. Needs `PROD-02` | S |
+| `COMP-09` | Tareq | Dynamic business profile: the category-specific answers given at registration are shown on the public profile and editable by the owner, for all eight categories and for equipment activity. Unit-tested; the signed-in edit page was not run against a real owner account yet (Phase 08) | M |
+| `COMP-10` | Tareq | Delivery Partner Directory (`/companies/delivery-partners`): approved providers of the independent Delivery category only. Built and tested; **blocked on `CAT-03`** (Abdallah): the Delivery category row does not exist, so the page shows its "not available yet" state (Phase 08) | S |
+| ~~`SRCH-03`~~ (done) | Tareq | Add companies to Advanced Search as a provider for `SearchService`. Needs `PROD-02` | S |
 | `PROD-03` | Abdallah | Products Listing grid (photo, name, company, price, offer type, rating, availability) with filters by category, price, location, company, sale or rent, rating, date. Needs `PROD-02` (page 6) | L |
 | `PROD-04` | Abdallah | Product Details: photos, description, company, condition, specifications, sale and rental prices, stock, rental terms, availability dates, similar products, with slots for reviews and comments (stubs), wishlist toggle (stub), add to cart and the rent panel. Needs `PROD-01`, `CART-02` (page 7) | L |
 | `PROD-05` | Abdallah | Compare Products: side-by-side price, specifications, size, rating, rental price, availability (page 8) | M |
@@ -200,8 +202,8 @@
 
 | ID | Who | Task | Size |
 |---|---|---|---|
-| `ACC-05` | Tareq | User lookup by email for inviting event collaborators. Needs `AUTH-02` | S |
-| `COMP-08` | Tareq | Company search by category and city, used by Companies Listing and Advanced Search. Needs `COMP-02` | S |
+| ~~`ACC-05`~~ (done) | Tareq | User lookup by email for inviting event collaborators. Needs `AUTH-02` | S |
+| ~~`COMP-08`~~ (done) | Tareq | Company search by category and city, used by Companies Listing and Advanced Search. Needs `COMP-02` | S |
 | `PROD-08` | Abdallah | Item picker component: search products and categories inside a dialog, used by event requirements. Needs `PROD-02` | M |
 | `ORD-08` | Yaqeen | Event linking for orders and rentals: store `eventId`, `getByEvent`, event line in checkout. Needs `EVT-05` | M |
 | `BOOK-07` | Dana | Event linking for bookings: store `eventId`, `getByEvent`, chosen venue becomes the event venue. Needs `EVT-05` | M |
@@ -225,7 +227,8 @@
 
 | ID | Who | Task | Size |
 |---|---|---|---|
-| `ACC-06` | Tareq | Notification triggers for account and company decisions (approved, rejected, suspended). Needs `NTF-05` | S |
+| ~~`ACC-06`~~ (done) | Tareq | Notification triggers for account and company decisions (approved, rejected, suspended). Needs `NTF-05` | S |
+| ~~`SEC-02`~~ (done) | Tareq | AI permission context: `AuthorizationService.aiContext()` re-reads the account and company from the API, returns null for signed-out, suspended, unapproved or unconfirmable accounts, carries no token, uid or admin power, and is re-checked before every tool. Browser-level only (Phase 09) | S |
 | `BIO-04` | Tareq | Biometric settings in My Profile: enrol, list and remove Face ID or Fingerprint ID, depending on the `BIO-01` decision. Nothing sensitive is stored in MockAPI. Needs `BIO-02`, `BIO-03` | M |
 | `INV-03` | Abdallah | Low-stock alerts through `NotificationService`. Needs `INV-02`, `NTF-05` | S |
 | `PROD-09` | Abdallah | Top-requested products and product statistics feed for dashboards and reports. Needs `ORD-01`, `RENT-01` | M |
@@ -309,3 +312,59 @@
 | `REVIEW-01` | Every member | Review pull requests that touch your files, usually within the same working day |
 | `SYNC-01` | Every member | Keep your sample data and interfaces in step with what you changed; announce contract changes in the team chat before merging |
 | `DOC-01` | Starter owner | Keep [folder ownership](docs/ARCHITECTURE.md#folder-and-file-ownership) and [page coverage](docs/ARCHITECTURE.md#page-coverage) up to date when folders or routes change |
+
+## Tareq final audit (Phase 10)
+
+One status per task, from what was actually run. "Not Fully Verified" means built and unit-tested here but not run against real Firebase or a signed-in browser. All authorization is browser-level; MockAPI has no server-side security.
+
+| ID | Task | Status | Remaining requirement and dependency |
+|---|---|---|---|
+| `AUTH-01` | Firebase Authentication integration | Implemented but Not Fully Verified | Real Firebase run (docs/FIREBASE-VERIFICATION.md checklist) needs a team-approved test project and account. |
+| `AUTH-02` | `users` contract and `UserService` | Completed and Verified | None. |
+| `AUTH-03` | Session linking and restore | Implemented but Not Fully Verified | Real Firebase session restore and expiry not run. |
+| `AUTH-04` | Login page and role redirect | Implemented but Not Fully Verified | Real sign-in not run; logged-in browser pass needs an authorized test account. |
+| `AUTH-05` | Register page | Implemented but Not Fully Verified | Real Firebase registration and verification email not run. |
+| `AUTH-06` | Route guards, Access Denied, Waiting for Approval | Implemented but Not Fully Verified | Logged-out redirects checked in the browser; role-by-role browser pass needs test accounts. |
+| `AUTH-07` | Reset password | Implemented but Not Fully Verified | No real reset email sent. |
+| `AUTH-08` | Role-aware navigation | Implemented but Not Fully Verified | Menu rules unit-tested; per-role browser view needs test accounts. |
+| `AUTH-09` | Category-specific registration | Partially Implemented | Seven categories work; Delivery needs CAT-03 (Abdallah). |
+| `AUTH-10` | Category access guard | Blocked by External Dependency | `categoryGuard` exists and is tested; it can only be applied to category routes owned by other members. |
+| `AUTH-11` | Dynamic role routing | Partially Implemented | Role dashboards work; category-specific dashboards need other members' routes. |
+| `COMP-01` | `companies` contract and `CompanyService` | Completed and Verified | None. |
+| `COMP-02` | Company approval API | Implemented but Not Fully Verified | Admin screens belong to Sara and were not checked. |
+| `COMP-04` | Companies Listing | Completed and Verified | None. |
+| `COMP-05` | Company Profile | Completed and Verified | None. |
+| `COMP-06` | Company Profile Management | Implemented but Not Fully Verified | Validation and ownership unit-tested; saving as a signed-in owner not run. |
+| `COMP-07` | Company status enforcement | Implemented but Not Fully Verified | Own lists and AI enforce it; other owners' pages must call the helper. |
+| `COMP-08` | Company search | Completed and Verified | None. |
+| `COMP-09` | Dynamic business profile | Implemented but Not Fully Verified | Unit-tested for all eight categories; owner edit page not run signed in. |
+| `COMP-10` | Delivery Partner Directory | Blocked by External Dependency | CAT-03: the Delivery category row does not exist. |
+| `SRCH-03` | Companies in Advanced Search | Completed and Verified | `searchProvider` ready; Abdallah's `SearchService` does not call it yet (his file). |
+| `ACC-02` | My Profile | Implemented but Not Fully Verified | Logged-in browser pass not run. |
+| `ACC-03` | My Addresses | Implemented but Not Fully Verified | Logged-in browser pass not run; unit-tested. |
+| `ACC-04` | Change password and email | Implemented but Not Fully Verified | Real Firebase re-authentication and change not run. |
+| `ACC-05` | User lookup for invitations | Completed and Verified | None. |
+| `ACC-06` | Account and company notifications | Completed and Verified | Notifications are MockAPI records; account rejection has no notification type (Sara's contract). |
+| `BIO-01` | Biometric feasibility study | Completed and Verified | None. |
+| `BIO-02` | Fingerprint ID | Partially Implemented | Device unlock and fallback work; secure biometric login needs a server that verifies passkeys. |
+| `BIO-03` | Face ID | Blocked by External Dependency | Switched off: browser matching has no liveness check; needs a server-side or approved solution. |
+| `BIO-04` | Biometric settings | Implemented but Not Fully Verified | Needs a real device and a signed-in account. |
+| `SEC-01` | Ownership and isolation | Blocked by External Dependency | Browser-level only; real isolation needs an API that checks the caller. |
+| `SEC-02` | AI permission context | Completed and Verified | Browser-level, not server-side. |
+| `AI-CORE-01` | Gateway (Ollama and ComfyUI) | Completed and Verified | Live suite on this machine. |
+| `AI-CORE-02` | Agent and tools | Completed and Verified | None. |
+| `AI-CORE-03` | Knowledge search (RAG) | Completed and Verified | None. |
+| `AI-CORE-04` | Vision | Completed and Verified | None. |
+| `AI-CORE-05` | Image generation | Completed and Verified | None. |
+| `AI-CORE-06` | Memory | Completed and Verified | None. |
+| `AI-CORE-07` | AI security | Completed and Verified | None. |
+| `AI-CORE-08` | Validation of AI output | Completed and Verified | None. |
+| `AI-CORE-09` | Team integration contract (capabilities) | Completed and Verified | None. |
+| `AI-CORE-10` | Performance and documentation | Completed and Verified | Timings are from this one machine. |
+| `INT-01` | Route permission testing | Implemented but Not Fully Verified | Route table and guards tested; logged-in role runs need test accounts. |
+| `INT-02` | Authentication edge cases | Implemented but Not Fully Verified | All cases tested with fakes; nothing against real Firebase. |
+| `INT-09` | Role and category testing | Implemented but Not Fully Verified | Four roles and eight categories tested; Delivery category row missing (CAT-03). |
+| `QA-01` | Validation and error handling | Implemented but Not Fully Verified | Reviewed and tested; signed-in pages not run in a browser. |
+| `QA-08` | Responsive testing | Partially Implemented | Public pages checked at 375, 768 and desktop; protected pages need an authorized test account. |
+
+Totals: 20 Completed and Verified, 19 Implemented but Not Fully Verified, 4 Partially Implemented, 4 Blocked by External Dependency, 0 Not Implemented (47 tasks).

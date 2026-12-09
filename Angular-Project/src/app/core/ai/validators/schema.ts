@@ -1,7 +1,7 @@
 import type { Schema } from '../models/ai.models';
 
 /** Runtime check of model output and tool arguments. Returns the list of problems (empty = valid). */
-export function validate(value: unknown, schema: Schema, path = '$'): string[] {
+export function validate(value: unknown, schema: Schema, path = '$', strict = false): string[] {
   const wrong = (what: string) => [`${path}: ${what}`];
   switch (schema.type) {
     case 'object': {
@@ -10,16 +10,21 @@ export function validate(value: unknown, schema: Schema, path = '$'): string[] {
       const empty = (v: unknown) => v === undefined || v === null || v === '';
       const errors = (schema.required ?? []).filter((k) => empty(record[k])).map((k) => `${path}.${k}: missing`);
       for (const [key, child] of Object.entries(schema.properties ?? {})) {
-        if (!empty(record[key])) errors.push(...validate(record[key], child, `${path}.${key}`));
+        if (!empty(record[key])) errors.push(...validate(record[key], child, `${path}.${key}`, strict));
       }
+      // tool arguments are strict: a name the schema does not define is never passed on
+      if (strict) errors.push(...Object.keys(record).filter((k) => !(schema.properties && k in schema.properties)).map((k) => `${path}.${k}: not an accepted argument`));
       return errors;
     }
     case 'array':
       if (!Array.isArray(value)) return wrong('expected a list');
       if (schema.maxItems && value.length > schema.maxItems) return wrong(`more than ${schema.maxItems} items`);
-      return value.flatMap((v, i) => (schema.items ? validate(v, schema.items, `${path}[${i}]`) : []));
+      if (schema.minItems && value.length < schema.minItems) return wrong(`fewer than ${schema.minItems} items`);
+      return value.flatMap((v, i) => (schema.items ? validate(v, schema.items, `${path}[${i}]`, strict) : []));
     case 'string':
       if (typeof value !== 'string') return wrong('expected text');
+      if (schema.minLength && value.trim().length < schema.minLength) return wrong(`shorter than ${schema.minLength} characters`);
+      if (schema.maxLength && value.length > schema.maxLength) return wrong(`longer than ${schema.maxLength} characters`);
       return schema.enum && !schema.enum.includes(value) ? wrong(`expected one of ${schema.enum.join(', ')}`) : [];
     case 'boolean':
       return typeof value === 'boolean' ? [] : wrong('expected true or false');
