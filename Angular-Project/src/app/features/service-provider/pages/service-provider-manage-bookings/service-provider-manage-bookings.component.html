@@ -7,6 +7,22 @@
       <div class="card-heading"><div><p class="eyebrow">{{ booking.bookingNumber }} · {{ booking.eventType }}</p><h2>{{ booking.serviceSnapshot.name }}</h2></div><span class="status" [attr.data-status]="booking.status">{{ booking.status === 'pending' ? 'Pending' : booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'rejected' ? 'Rejected' : booking.status }}</span></div>
       <div class="booking-meta"><span>Date: {{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</span><span>{{ booking.guests }} guests</span><span>{{ booking.pricing.total }} {{ booking.pricing.currency }}</span></div>
       <p class="location">{{ booking.location.address }},  {{ booking.location.city }}</p><p *ngIf="booking.notes" class="notes">{{ booking.notes }}</p>
+      <section *ngIf="booking.status === 'confirmed' || booking.execution" class="execution-panel" aria-label="Execution tracking">
+        <h3>Execution: {{ executionLabel(booking.execution?.status) }}</h3>
+        <ol *ngIf="booking.execution?.history?.length" class="execution-history">
+          <li *ngFor="let entry of booking.execution?.history">{{ executionLabel(entry.status) }} · {{ entry.at | date:'short' }}<span *ngIf="entry.note"> · {{ entry.note }}</span></li>
+        </ol>
+        <p *ngIf="booking.execution?.status === 'disputed'" class="open-dispute">Customer reported an issue. This booking remains open for review.</p>
+        <div *ngIf="booking.status === 'confirmed' && (!booking.execution || booking.execution.status === 'setup')" class="actions">
+          <button *ngIf="!booking.execution" type="button" class="accept" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'setup')">Mark setup started</button>
+          <button type="button" class="accept" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'in_progress')">{{ booking.execution ? 'Start service' : 'Start service now' }}</button>
+        </div>
+        <div *ngIf="booking.status === 'confirmed' && booking.execution?.status === 'in_progress'" class="execution-form">
+          <label>Evidence links (HTTPS, one per line)<textarea [name]="'evidence-' + booking.id" [(ngModel)]="executionEvidence[booking.id]" rows="3" placeholder="https://…"></textarea></label>
+          <label>Completion note<textarea [name]="'execution-note-' + booking.id" [(ngModel)]="executionNotes[booking.id]" rows="2" maxlength="500"></textarea></label>
+          <button type="button" class="accept" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'awaiting_customer')">Submit for customer confirmation</button>
+        </div>
+      </section>
       <section *ngIf="booking.rescheduleRequest?.status === 'pending'" class="reschedule-request" aria-label="Requested schedule change">
         <h3>Schedule change requested</h3>
         <p>{{ booking.rescheduleRequest?.proposedSchedule?.date | date:'mediumDate' }}, {{ booking.rescheduleRequest?.proposedSchedule?.startTime }}–{{ booking.rescheduleRequest?.proposedSchedule?.endTime }}</p>

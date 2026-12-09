@@ -10,6 +10,23 @@
       <div class="booking-meta"><span>{{ booking.eventType }}</span><span>{{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</span><span>{{ booking.guests }} guests</span></div>
       <p class="location">{{ booking.location.address }},  {{ booking.location.city }}</p>
       <p class="price">{{ booking.pricing.total }} {{ booking.pricing.currency }} · {{ booking.package.name }}</p>
+      <section *ngIf="booking.execution" class="execution-panel" aria-label="Service execution">
+        <h3>Execution: {{ executionLabel(booking.execution.status) }}</h3>
+        <ol class="execution-history">
+          <li *ngFor="let entry of booking.execution?.history">
+            {{ executionLabel(entry.status) }} · {{ entry.at | date:'short' }}<span *ngIf="entry.note"> · {{ entry.note }}</span>
+            <ul *ngIf="entry.evidenceUrls.length"><li *ngFor="let evidence of entry.evidenceUrls"><a [href]="evidence" target="_blank" rel="noopener noreferrer">View evidence</a></li></ul>
+          </li>
+        </ol>
+        <p *ngIf="booking.execution?.status === 'disputed'" class="error">Your issue is recorded; this booking remains open for review.</p>
+        <div *ngIf="booking.execution?.status === 'awaiting_customer'" class="execution-review">
+          <p>The provider submitted evidence. Confirm completion or describe the issue.</p>
+          <label>Issue details (required to dispute)<textarea [name]="'executionNote' + booking.id" [(ngModel)]="executionNotes[booking.id]" rows="3" maxlength="800"></textarea></label>
+          <p *ngIf="executionError" class="error" role="alert">{{ executionError }}</p>
+          <button type="button" class="change-button" [disabled]="executionBusyId === booking.id" (click)="decideExecution(booking, 'confirm')">Confirm completion</button>
+          <button type="button" class="cancel-button" [disabled]="executionBusyId === booking.id" (click)="decideExecution(booking, 'dispute')">Report an issue</button>
+        </div>
+      </section>
       <section *ngIf="booking.rescheduleRequest" class="reschedule-status" aria-label="Schedule change status">
         <p>Schedule change {{ booking.rescheduleRequest.status }}.</p>
         <p>Requested time: {{ booking.rescheduleRequest.proposedSchedule.date | date:'mediumDate' }}, {{ booking.rescheduleRequest.proposedSchedule.startTime }}–{{ booking.rescheduleRequest.proposedSchedule.endTime }}</p>

@@ -5,6 +5,7 @@ import { BookingAvailabilityService } from '../../../../core/services/booking-av
 import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
 import { NotificationService } from '../../../../core/data/notification.service';
 import type { BookingRecord, BookingStatus } from '../../../../core/models/booking.model';
+import type { BookingExecutionStatus } from '../../../../core/models/booking.model';
 
 @Component({
   selector: 'app-service-provider-manage-bookings',
@@ -22,6 +23,8 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   filter: BookingStatus | 'all' = 'all';
   busyId = '';
   notice = '';
+  executionNotes: Record<string, string> = {};
+  executionEvidence: Record<string, string> = {};
 
   async ngOnInit(): Promise<void> {
     const companyId = this.auth.user()?.companyId ?? '2';
@@ -104,5 +107,28 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
     } finally {
       this.busyId = '';
     }
+  }
+
+  executionLabel(status: string | undefined): string { return status?.replaceAll('_', ' ') ?? 'scheduled'; }
+
+  async updateExecution(booking: BookingRecord, status: BookingExecutionStatus): Promise<void> {
+    const user = this.auth.user();
+    const companyId = user?.companyId;
+    if (!user?.id || !companyId || this.busyId) return;
+    const evidence = (this.executionEvidence[booking.id] ?? '').split('\n').map((item) => item.trim()).filter(Boolean);
+    this.busyId = booking.id;
+    try {
+      const updated = await this.bookingService.updateExecutionByProvider(booking.id, companyId, user.id, status, this.executionNotes[booking.id] ?? '', evidence);
+      if (!updated) { this.notice = 'This execution update is not allowed for the current booking state.'; return; }
+      this.bookings = this.bookings.map((item) => item.id === updated.id ? updated : item);
+      const notified = await this.notifications.notifyUser(
+        updated.customerId, 'booking_status', 'Booking progress updated',
+        status === 'awaiting_customer' ? `The provider submitted completion evidence for ${updated.serviceSnapshot.name}. Please review it.` : `${updated.serviceSnapshot.name} is now marked ${this.executionLabel(status)}.`,
+        '/services/my-bookings', { type: 'booking', refId: updated.id },
+      );
+      this.notice = notified ? 'Execution update saved. The customer was notified.' : 'Execution update saved, but the customer notification could not be sent.';
+    } catch {
+      this.notice = 'Could not save the execution update. No notification was sent.';
+    } finally { this.busyId = ''; }
   }
 }

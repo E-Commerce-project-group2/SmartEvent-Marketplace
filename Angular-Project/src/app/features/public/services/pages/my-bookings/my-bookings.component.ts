@@ -29,6 +29,9 @@ export class MyBookingsComponent implements OnInit {
   rescheduleBusyId = '';
   notice = '';
   rescheduleError = '';
+  executionBusyId = '';
+  executionError = '';
+  executionNotes: Record<string, string> = {};
   rescheduleDraft = { date: '', startTime: '', endTime: '' };
   readonly minDate = this.toLocalDate(new Date());
 
@@ -83,6 +86,30 @@ export class MyBookingsComponent implements OnInit {
       this.rescheduleError = 'Could not verify availability or send the schedule change. Try again.';
     } finally { this.rescheduleBusyId = ''; }
   }
+
+  async decideExecution(booking: BookingRecord, decision: 'confirm' | 'dispute'): Promise<void> {
+    const user = this.auth.user();
+    if (!user?.id || this.executionBusyId) return;
+    const note = this.executionNotes[booking.id] ?? '';
+    if (decision === 'dispute' && !note.trim()) { this.executionError = 'Describe the issue before opening a dispute.'; return; }
+    this.executionBusyId = booking.id;
+    this.executionError = '';
+    try {
+      const updated = await this.bookingsService.decideExecutionByCustomer(booking.id, user.id, decision, note);
+      if (!updated) { this.executionError = 'The booking changed before your response was saved. Refresh and try again.'; return; }
+      this.bookings = this.bookings.map((item) => item.id === updated.id ? updated : item);
+      this.executionNotes[booking.id] = '';
+      const company = await this.companies.getById(booking.companyId).catch(() => null);
+      const notified = company?.ownerUserId
+        ? await this.notifications.notifyUser(company.ownerUserId, 'booking_status', decision === 'confirm' ? 'Work confirmed by customer' : 'Customer reported an execution issue', `${booking.serviceSnapshot.name}: ${decision === 'confirm' ? 'the customer confirmed completion.' : 'the customer opened a dispute.'}`, '/dashboard/service-provider/bookings', { type: 'booking', refId: booking.id })
+        : false;
+      this.notice = notified ? 'Your response was saved and the provider was notified.' : 'Your response was saved. The provider can see it in Booking Requests.';
+    } catch {
+      this.executionError = 'Could not save your response. Try again.';
+    } finally { this.executionBusyId = ''; }
+  }
+
+  executionLabel(status: string | undefined): string { return status?.replaceAll('_', ' ') ?? 'scheduled'; }
 
   async cancel(booking: BookingRecord): Promise<void> {
     this.cancellingId = booking.id;
