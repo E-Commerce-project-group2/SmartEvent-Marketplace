@@ -1,6 +1,6 @@
 import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 import { NgIf } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Input, afterNextRender, inject } from '@angular/core';
 
 /** Layout shared by the auth pages: brand panel on the left, the page's card on the right. */
 @Component({
@@ -45,4 +45,68 @@ export class AuthShellComponent {
   @Input() variant: 'icons' | 'plain' = 'icons';
   /** Desktop: the card never grows past the space between navbar and footer; the page marks which part may scroll inside it. */
   @Input() fit = false;
+
+  /**
+   * The pages size themselves to the space between the navbar and the footer (--auth-chrome, read by the auth CSS). Those
+   * belong to the public layout, so their real height is measured instead of assumed. On a desktop, a card that is still
+   * taller than that space after the CSS has shrunk everything (a short browser window) is scaled down so the page never
+   * scrolls. A "fit" card is scaled to at least 80%; a step still taller than that scrolls inside the card.
+   */
+  private readonly host = inject(ElementRef<HTMLElement>);
+
+  constructor() {
+    const root = document.documentElement;
+    let observer: ResizeObserver | null = null;
+    let steps: MutationObserver | null = null;
+    const update = (): void => {
+      const navbar = document.querySelector<HTMLElement>('app-navbar');
+      const footer = document.querySelector<HTMLElement>('app-footer');
+      const chrome = (navbar?.offsetHeight ?? 60) + (footer?.offsetHeight ?? 80);
+      root.style.setProperty('--auth-chrome', `${chrome}px`);
+      this.scaleCard(chrome);
+    };
+    afterNextRender(() => {
+      update();
+      observer = new ResizeObserver(update);
+      const card = this.card();
+      // app-navbar and app-footer are inline elements, which a ResizeObserver does not report: watch the page body as well.
+      for (const el of [document.body, card, card?.firstElementChild ?? null]) {
+        if (el) observer.observe(el);
+      }
+      window.addEventListener('resize', update);
+      // A new wizard step swaps elements inside a card whose height is capped, so the size alone does not change.
+      steps = new MutationObserver(update);
+      if (card) steps.observe(card, { childList: true, subtree: true });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      observer?.disconnect();
+      steps?.disconnect();
+      window.removeEventListener('resize', update);
+      root.style.removeProperty('--auth-chrome');
+    });
+  }
+
+  private card(): HTMLElement | null {
+    return this.host.nativeElement.querySelector('.auth-card');
+  }
+
+  private scaleCard(chrome: number): void {
+    const card = this.card();
+    const panel = card?.parentElement;
+    if (!card || !panel) return;
+    card.style.zoom = '';
+    card.style.maxHeight = '';
+    if (window.innerWidth <= 860) return;
+    const padding = parseFloat(getComputedStyle(panel).paddingTop) * 2;
+    const free = window.innerHeight - chrome - padding - 4; // 4px for sub-pixel rounding
+    // A "fit" card clips its step: add back the part of the step that is hidden to get the card's full height.
+    const step = this.fit ? card.querySelector<HTMLElement>('.step') : null;
+    const natural = card.getBoundingClientRect().height + (step ? step.scrollHeight - step.clientHeight : 0);
+    if (free <= 0 || natural <= free) return;
+    // Scaled down, but never below a readable size: past that, a fit card's step scrolls inside it.
+    const zoom = Math.max(this.fit ? 0.8 : 0.6, free / natural);
+    card.style.zoom = String(zoom);
+    if (this.fit) card.style.maxHeight = `${free / zoom}px`;
+  }
+
 }

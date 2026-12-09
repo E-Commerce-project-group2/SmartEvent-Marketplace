@@ -1,9 +1,11 @@
 /* Login page and biometric check view. Design tokens only; sizes are variables that follow the viewport height, so the
    page fits between the navbar and the footer on a desktop (see app-auth-shell). */
 :host {
-  --t: clamp(36px, 5.2vh, 56px); --d: clamp(16px, 2vh, 20px); --s: clamp(8px, 1.6vh, 18px); --tile: clamp(132px, 17vh, 186px);
-  --ico: clamp(40px, 5.4vh, 58px); --tt: clamp(17px, 2vh, 21px); --th: clamp(12.5px, 1.45vh, 15px); --f: clamp(14px, 1.65vh, 17px);
-  --in: clamp(40px, 5vh, 50px); --btn: clamp(44px, 5.4vh, 56px); --big: clamp(140px, 17vh, 184px);
+  --h: calc(100dvh - var(--auth-chrome, 140px));
+  --t: clamp(24px, calc(var(--h) * .057), 56px); --d: clamp(13px, calc(var(--h) * .02), 20px); --s: clamp(4px, calc(var(--h) * .017), 17px);
+  --tile: clamp(0px, calc(var(--h) * .185), 184px); --ico: clamp(28px, calc(var(--h) * .058), 58px); --tt: clamp(14px, calc(var(--h) * .022), 21px);
+  --th: clamp(11px, calc(var(--h) * .0155), 15px); --f: clamp(12px, calc(var(--h) * .0175), 17px); --in: clamp(32px, calc(var(--h) * .051), 50px);
+  --btn: clamp(34px, calc(var(--h) * .057), 56px); --big: clamp(90px, calc(var(--h) * .19), 184px);
   display: block;
 }
 .page-title { margin: 0; font-size: var(--t); line-height: 1.1; }
@@ -38,7 +40,5 @@ form .form-control { min-height: var(--in); margin-top: 4px; border-radius: 10px
 .pw .form-control { padding-inline-end: 64px; }
 .pw-toggle { position: absolute; top: 4px; bottom: 0; inset-inline-end: 0; padding: 0 14px; font: 600 14px var(--font-body); color: var(--primary); background: none; border: 0; cursor: pointer; }
 
-@media (min-width: 861px) and (min-height: 821px) and (max-height: 960px) { :host { --t: 42px; --tile: 124px; --s: 11px; --in: 42px; --btn: 46px; } }
-@media (min-width: 861px) and (max-height: 820px) { :host { --t: 34px; --d: 15px; --s: 8px; --tile: 0px; --ico: 36px; --tt: 16px; --th: 12px; --f: 14px; --in: 38px; --btn: 42px; --big: 128px; } }
 @media (max-width: 860px) { :host { --t: var(--h2-size); --tile: 0px; } .methods { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .method { transition: none; } }
