@@ -72,4 +72,37 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
       this.busyId = '';
     }
   }
+
+  async respondToReschedule(booking: BookingRecord, accepted: boolean): Promise<void> {
+    const user = this.auth.user();
+    const request = booking.rescheduleRequest;
+    const companyId = user?.companyId;
+    if (!user?.id || !companyId || !request || request.status !== 'pending') return;
+    this.busyId = booking.id;
+    try {
+      if (accepted) {
+        const service = await this.catalog.getById(booking.serviceId);
+        if (!service) { this.notice = 'This service is no longer available, so the schedule cannot be changed.'; return; }
+        const availability = await this.bookingAvailability.check(service, { ...request.proposedSchedule, guests: booking.guests }, booking.id);
+        if (!availability.available) { this.notice = `Cannot accept the new schedule. ${availability.reason}`; return; }
+      }
+      const updated = await this.bookingService.respondToReschedule(booking.id, companyId, user.id, accepted, accepted ? '' : 'The provider could not accept the proposed schedule.');
+      if (!updated) { this.notice = 'The booking changed while you were reviewing it. Refresh the requests and try again.'; return; }
+      this.bookings = this.bookings.map((item) => item.id === updated.id ? updated : item);
+      const decision = accepted ? 'accepted' : 'declined';
+      const notified = await this.notifications.notifyUser(
+        updated.customerId,
+        'booking_status',
+        'Schedule change reviewed',
+        `Your schedule change for ${updated.serviceSnapshot.name} was ${decision}.`,
+        '/services/my-bookings',
+        { type: 'booking', refId: updated.id },
+      );
+      this.notice = notified ? `Schedule change ${decision}. The customer was notified.` : `Schedule change ${decision}, but the customer notification could not be sent.`;
+    } catch {
+      this.notice = 'Could not review the schedule change. No notification was sent.';
+    } finally {
+      this.busyId = '';
+    }
+  }
 }

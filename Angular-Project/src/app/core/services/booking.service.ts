@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { BookingRecord, BookingStatus } from '../models/booking.model';
 import { filterBookingsByEvent } from './booking-event-links';
+import { prepareRescheduleDecision, prepareRescheduleRequest } from './booking-reschedule-rules';
+import type { BookingSchedule } from '../models/booking.model';
 
 const BOOKINGS_URL = 'https://6b18444a024dcaf4a4c13288.mockapi.io/api/v1/bookings';
 
@@ -20,6 +22,29 @@ export class BookingService {
 
   async listByCompany(companyId: string): Promise<BookingRecord[]> {
     return (await this.list()).filter((booking) => booking.companyId === companyId);
+  }
+
+  async getById(id: string): Promise<BookingRecord | null> {
+    try {
+      return await firstValueFrom(this.http.get<BookingRecord>(`${BOOKINGS_URL}/${encodeURIComponent(id)}`));
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return null;
+      throw error;
+    }
+  }
+
+  async requestReschedule(id: string, customerId: string, proposedSchedule: BookingSchedule): Promise<BookingRecord | null> {
+    const current = await this.getById(id);
+    if (!current) return null;
+    const changes = prepareRescheduleRequest(current, customerId, proposedSchedule, `change-${Date.now()}`, new Date().toISOString());
+    return changes ? this.patchBooking(id, changes) : null;
+  }
+
+  async respondToReschedule(id: string, companyId: string, responderUserId: string, accepted: boolean, note = ''): Promise<BookingRecord | null> {
+    const current = await this.getById(id);
+    if (!current) return null;
+    const changes = prepareRescheduleDecision(current, companyId, accepted, responderUserId, new Date().toISOString(), note);
+    return changes ? this.patchBooking(id, changes) : null;
   }
 
   async getByEvent(eventId: string): Promise<BookingRecord[]> {
@@ -54,6 +79,15 @@ export class BookingService {
         status,
         statusHistory: [...(current.statusHistory ?? []), { status, at: new Date().toISOString(), byUserId, note }],
       }));
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return null;
+      throw error;
+    }
+  }
+
+  private async patchBooking(id: string, changes: Partial<BookingRecord>): Promise<BookingRecord | null> {
+    try {
+      return await firstValueFrom(this.http.patch<BookingRecord>(`${BOOKINGS_URL}/${encodeURIComponent(id)}`, changes));
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) return null;
       throw error;

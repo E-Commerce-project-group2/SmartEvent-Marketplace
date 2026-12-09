@@ -2,6 +2,23 @@ import type { ServiceType } from './service.model';
 
 export type BookingStatus = 'pending' | 'confirmed' | 'rejected' | 'completed' | 'cancelled' | string;
 
+export interface BookingSchedule {
+  date: string;
+  startTime: string;
+  endTime: string;
+}
+
+export interface BookingRescheduleRequest {
+  id: string;
+  proposedSchedule: BookingSchedule;
+  requestedAt: string;
+  requestedByUserId: string;
+  status: 'pending' | 'accepted' | 'rejected';
+  respondedAt?: string;
+  respondedByUserId?: string;
+  note?: string;
+}
+
 export interface BookingRecord {
   id: string;
   bookingNumber: string;
@@ -12,7 +29,9 @@ export interface BookingRecord {
   eventId?: string | null;
   serviceSnapshot: { name: string };
   eventType: string;
-  schedule: { date: string; startTime: string; endTime: string };
+  schedule: BookingSchedule;
+  rescheduleRequest?: BookingRescheduleRequest | null;
+  rescheduleHistory?: BookingRescheduleRequest[];
   guests: number;
   package: { id: string; name: string };
   menuSelection: { menuItemId: string; name: string; pricePerPerson: number }[];

@@ -7,6 +7,11 @@
       <div class="card-heading"><div><p class="eyebrow">{{ booking.bookingNumber }} · {{ booking.eventType }}</p><h2>{{ booking.serviceSnapshot.name }}</h2></div><span class="status" [attr.data-status]="booking.status">{{ booking.status === 'pending' ? 'Pending' : booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'rejected' ? 'Rejected' : booking.status }}</span></div>
       <div class="booking-meta"><span>Date: {{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</span><span>{{ booking.guests }} guests</span><span>{{ booking.pricing.total }} {{ booking.pricing.currency }}</span></div>
       <p class="location">{{ booking.location.address }},  {{ booking.location.city }}</p><p *ngIf="booking.notes" class="notes">{{ booking.notes }}</p>
+      <section *ngIf="booking.rescheduleRequest?.status === 'pending'" class="reschedule-request" aria-label="Requested schedule change">
+        <h3>Schedule change requested</h3>
+        <p>{{ booking.rescheduleRequest?.proposedSchedule?.date | date:'mediumDate' }}, {{ booking.rescheduleRequest?.proposedSchedule?.startTime }}–{{ booking.rescheduleRequest?.proposedSchedule?.endTime }}</p>
+        <div class="actions"><button type="button" class="accept" [disabled]="busyId === booking.id" (click)="respondToReschedule(booking, true)">Accept change</button><button type="button" class="reject" [disabled]="busyId === booking.id" (click)="respondToReschedule(booking, false)">Decline change</button></div>
+      </section>
       <div *ngIf="booking.status === 'pending'" class="actions"><button type="button" class="accept" [disabled]="busyId === booking.id" (click)="update(booking, 'confirmed')">Accept request</button><button type="button" class="reject" [disabled]="busyId === booking.id" (click)="update(booking, 'rejected')">Reject request</button></div>
     </article>
   </section>
