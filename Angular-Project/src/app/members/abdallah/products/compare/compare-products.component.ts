@@ -6,6 +6,10 @@ import { CompanyService } from '../../../../core/data/company.service';
 import type { Product } from '../../../../core/models/product.model';
 import { unitCargo } from '../../../../core/services/cargo';
 import { isArabicPage, pickText } from '../../../../core/services/product-text';
+import { todayInAmman } from '../../../../core/services/stock-rules';
+import { AvailabilityService } from '../../../../features/customer/rentals/availability.service';
+import { rentalColumn, requestError } from '../compare-rental';
+import type { RentalColumn } from '../compare-rental';
 
 /** PROD-05: compare up to three published products from approved companies. */
 @Component({ selector: 'app-compare-products', standalone: false,
@@ -16,6 +20,7 @@ export class CompareProductsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly availability = inject(AvailabilityService);
 
   products: Product[] = [];
   companies = new Map<string, string>();
@@ -24,10 +29,21 @@ export class CompareProductsComponent {
   loading = true;
   error = '';
 
+  /** PROD-05: optional rental dates. With both dates the table adds availability and the calculated rental cost of each product. */
+  readonly today = todayInAmman();
+  startDate = '';
+  endDate = '';
+  quantity = 1;
+  dateError = '';
+  datesBusy = false;
+  columns = new Map<string, RentalColumn>();
+  private datesRequest = 0;
+
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const ids = (params.get('ids') ?? '').split(',').filter(Boolean).slice(0, 3);
       this.selected = ids.map((id) => this.products.find((p) => p.id === id)).filter((p): p is Product => !!p);
+      void this.checkDates();
     });
     void this.load();
   }
@@ -41,6 +57,7 @@ export class CompareProductsComponent {
       this.products = products.filter((p) => p.status === 'published' && p.isActive && this.companies.has(p.companyId));
       const ids = (this.route.snapshot.queryParamMap.get('ids') ?? '').split(',').filter(Boolean).slice(0, 3);
       this.selected = ids.map((id) => this.products.find((p) => p.id === id)).filter((p): p is Product => !!p);
+      void this.checkDates();
     } catch {
       this.error = 'Products could not be loaded. Please try again.';
     } finally {
@@ -60,6 +77,44 @@ export class CompareProductsComponent {
     this.selected = products;
     void this.router.navigate([], { relativeTo: this.route, queryParams: { ids: products.map((p) => p.id).join(',') || null }, queryParamsHandling: 'merge' });
   }
+  /** True when dates are chosen and valid, so the rental rows are shown. */
+  get datesChosen(): boolean {
+    return !!this.startDate && !!this.endDate && !this.dateError;
+  }
+
+  /**
+   * Availability (AvailabilityService, read only) and the rental cost (rentalCost) of every selected product on the chosen dates.
+   * A newer check replaces an older one that is still running.
+   */
+  async checkDates(): Promise<void> {
+    const request = { startDate: this.startDate, endDate: this.endDate, quantity: Number(this.quantity) };
+    this.dateError = requestError(request);
+    this.columns = new Map();
+    if (!this.datesChosen || !this.selected.length) return;
+    const id = ++this.datesRequest;
+    this.datesBusy = true;
+    try {
+      const rows = await Promise.all(this.selected.map(async (product) => {
+        const quick = rentalColumn(product, request, null);
+        if (quick.error) return [product.id, quick] as const;
+        let available: number | null = null;
+        try {
+          available = await this.availability.availableUnits(product.id, request.startDate, request.endDate);
+        } catch {
+          available = null; // shown as "could not be checked", never as free
+        }
+        return [product.id, rentalColumn(product, request, available)] as const;
+      }));
+      if (id === this.datesRequest) this.columns = new Map(rows);
+    } finally {
+      if (id === this.datesRequest) this.datesBusy = false;
+    }
+  }
+
+  column(p: Product): RentalColumn | null {
+    return this.columns.get(p.id) ?? null;
+  }
+
   image(p: Product): string { return p.images[0]?.url ?? ''; }
   company(p: Product): string { return this.companies.get(p.companyId) ?? 'Company unavailable'; }
   size(p: Product): string {

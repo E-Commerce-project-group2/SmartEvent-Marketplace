@@ -22,3 +22,7 @@ h1 { font-family:var(--font-heading); color:var(--primary); margin:0 0 var(--spa
 .product-head a { color:var(--primary); font-size:var(--h3-size); }
 .product-head button { padding:0; }
 @media(max-width:650px) { .page-heading,.picker-row { flex-direction:column; align-items:stretch; } .comparison-table { min-width:660px; } }
+.dates { margin-bottom: var(--space-4); }
+.dates-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); margin-top: var(--space-2); }
+.total-row th, .total-row td { background: var(--selected-bg); }
+.short-units { color: var(--danger); font-weight: 600; }
