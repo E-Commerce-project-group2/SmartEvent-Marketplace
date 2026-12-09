@@ -20,7 +20,7 @@
     <div class="filter-bar" role="search" aria-label="Filter your products">
       <input class="form-control" type="search" [(ngModel)]="query" placeholder="Search by name" aria-label="Search your products" />
       <select class="form-select" [(ngModel)]="statusFilter" aria-label="Status">
-        <option value="">All statuses</option>
+        <option value="">All except archived</option>
         <option value="published">Published</option>
         <option value="draft">Draft</option>
         <option value="suspended">Suspended</option>
