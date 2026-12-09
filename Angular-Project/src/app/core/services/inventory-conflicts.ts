@@ -1,5 +1,5 @@
 import type { Product } from '../models/product.model';
-import { ACTIVE_RENTAL_STATUSES } from './product-archive';
+import { ACTIVE_RENTAL_STATUSES, isAre, plural } from './product-archive';
 import { peakRentalDemand, unitsWaiting } from './stock-rules';
 import type { OrderLike, RentalLike } from './stock-rules';
 
@@ -43,18 +43,18 @@ export function inventoryConflicts(product: Product, orders: readonly OrderLike[
   if (offersRent) {
     const needed = peakRentalDemand(rentals, product.id, today);
     if (needed > product.stock.forRent) {
-      found.push({ code: 'rent-over-active', level: 'error', message: `Active rentals need ${needed} unit(s) at the same time, but rental stock is ${product.stock.forRent}.` });
+      found.push({ code: 'rent-over-active', level: 'error', message: `Active rentals need ${plural(needed, 'unit')} at the same time, but rental stock is ${product.stock.forRent}.` });
     }
   } else if (active.length) {
-    found.push({ code: 'rent-not-offered', level: 'error', message: `${active.length} active rental(s) (${sumQuantity(active)} unit(s)) exist, but the product is no longer for rent.` });
+    found.push({ code: 'rent-not-offered', level: 'error', message: `The product is not offered for rent, but ${plural(active.length, 'rental')} (${plural(sumQuantity(active), 'unit')}) ${isAre(active.length)} still active.` });
   }
 
   if (offersSale) {
     if (waiting > product.stock.forSale) {
-      found.push({ code: 'sale-over-waiting', level: 'warning', message: `${waiting} unit(s) are waiting to be confirmed, but sale stock is ${product.stock.forSale}.` });
+      found.push({ code: 'sale-over-waiting', level: 'warning', message: `${plural(waiting, 'unit')} ${isAre(waiting)} waiting to be confirmed, but sale stock is ${product.stock.forSale}.` });
     }
   } else if (waiting > 0) {
-    found.push({ code: 'sale-not-offered', level: 'error', message: `${waiting} unit(s) are waiting to be confirmed, but the product is no longer for sale, so they cannot be confirmed.` });
+    found.push({ code: 'sale-not-offered', level: 'error', message: `The product is not offered for sale, but ${plural(waiting, 'unit')} ${isAre(waiting)} waiting to be confirmed, so they cannot be confirmed.` });
   }
 
   const strayPools = [!offersSale && product.stock.forSale > 0 ? 'sale' : '', !offersRent && product.stock.forRent > 0 ? 'rental' : ''].filter(Boolean);
@@ -77,11 +77,11 @@ export function offerChangeError(current: Pick<Product, 'id' | 'sale' | 'rental'
   const problems: string[] = [];
   if (current.rental && !next.rent) {
     const active = activeRentals(rentals, current.id);
-    if (active.length) problems.push(`${active.length} rental(s) are still active (${sumQuantity(active)} unit(s)). Finish or reject them before this product stops being for rent.`);
+    if (active.length) problems.push(`${plural(active.length, 'rental')} ${isAre(active.length)} still active (${plural(sumQuantity(active), 'unit')}). Finish or reject ${active.length === 1 ? 'it' : 'them'} before this product stops being for rent.`);
   }
   if (current.sale && !next.sale) {
     const orderCount = waitingOrders(orders, current.id).length;
-    if (orderCount) problems.push(`${orderCount} order(s) (${unitsWaiting(orders, current.id)} unit(s)) are waiting for you. Confirm or cancel them before this product stops being for sale.`);
+    if (orderCount) problems.push(`${plural(orderCount, 'order')} (${plural(unitsWaiting(orders, current.id), 'unit')}) ${isAre(orderCount)} waiting for you. Confirm or cancel ${orderCount === 1 ? 'it' : 'them'} before this product stops being for sale.`);
   }
   return problems.length ? problems.join(' ') : null;
 }
@@ -89,6 +89,6 @@ export function offerChangeError(current: Pick<Product, 'id' | 'sale' | 'rental'
 /** A note, not a block, for the stock correction: fewer sale units than the orders waiting for the company. */
 export function saleCountWarning(newForSale: number, waitingUnits: number): string {
   return waitingUnits > newForSale
-    ? `${waitingUnits} unit(s) are waiting on orders. With ${newForSale} in sale stock you will not be able to confirm all of them.`
+    ? `${plural(waitingUnits, 'unit')} ${isAre(waitingUnits)} waiting on orders. With ${newForSale} in sale stock you will not be able to confirm all of them.`
     : '';
 }

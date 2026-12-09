@@ -52,13 +52,18 @@ test('archive impact: counts the open orders and active rentals of this product 
 test('archive: a pending rental request holds the archive back, because it could no longer be approved afterwards', () => {
   const none = { openOrders: 0, openOrderUnits: 0, activeRentals: 0, activeRentalUnits: 0, pendingRentals: 0 };
   assert.equal(archiveBlockedByRentals(none), null);
-  assert.equal(archiveBlockedByRentals(null), null);
+  assert.match(archiveBlockedByRentals(null) ?? '', /could not be checked, so the product cannot be archived now/); // fails safely
   assert.equal(archiveBlockedByRentals({ ...none, activeRentals: 3, activeRentalUnits: 9 }), null); // approved and delivered ones carry on
-  assert.match(archiveBlockedByRentals({ ...none, activeRentals: 2, pendingRentals: 2 }) ?? '', /2 rental request\(s\) are waiting/);
+  assert.match(archiveBlockedByRentals({ ...none, activeRentals: 2, pendingRentals: 2 }) ?? '', /2 rental requests are waiting for your answer\. Approve or reject them first/);
+});
+
+test('archive: one pending request reads "is" and "it"', () => {
+  const one = { openOrders: 0, openOrderUnits: 0, activeRentals: 1, activeRentalUnits: 1, pendingRentals: 1 };
+  assert.match(archiveBlockedByRentals(one) ?? '', /1 rental request is waiting for your answer\. Approve or reject it first/);
 });
 
 test('archive message: says what carries on, and says so when the counts could not be read', () => {
-  assert.match(archiveMessage('Chair', { openOrders: 2, openOrderUnits: 5, activeRentals: 1, activeRentalUnits: 3, pendingRentals: 0 }), /2 open order\(s\) \(5 unit\(s\)\) and 1 active rental\(s\) \(3 unit\(s\)\) will carry on as normal/);
+  assert.match(archiveMessage('Chair', { openOrders: 2, openOrderUnits: 5, activeRentals: 1, activeRentalUnits: 3, pendingRentals: 0 }), /2 open orders \(5 units\) and 1 active rental \(3 units\) will carry on as normal/);
   assert.doesNotMatch(archiveMessage('Chair', { openOrders: 0, openOrderUnits: 0, activeRentals: 0, activeRentalUnits: 0, pendingRentals: 0 }), /carry on/);
   assert.match(archiveMessage('Chair', null), /could not be checked/);
   assert.match(archiveMessage('Chair', null), /Nothing is deleted/);
@@ -72,8 +77,8 @@ test('delete: only a draft without any history may be deleted', () => {
 
 test('delete: orders, rentals (even cancelled ones), reviews and comments each block it', () => {
   const none = { orders: 0, rentals: 0, reviews: 0, comments: 0 };
-  assert.match(deleteBlocker({ status: 'draft' }, { ...none, orders: 1 }) ?? '', /1 order\(s\) and 0 rental\(s\)/);
-  assert.match(deleteBlocker({ status: 'draft' }, { ...none, rentals: 2 }) ?? '', /0 order\(s\) and 2 rental\(s\)/);
+  assert.match(deleteBlocker({ status: 'draft' }, { ...none, orders: 1 }) ?? '', /1 order and 0 rentals/);
+  assert.match(deleteBlocker({ status: 'draft' }, { ...none, rentals: 2 }) ?? '', /0 orders and 2 rentals/);
   assert.match(deleteBlocker({ status: 'draft' }, { ...none, reviews: 1 }) ?? '', /reviews or comments/);
   assert.match(deleteBlocker({ status: 'draft' }, { ...none, comments: 3 }) ?? '', /reviews or comments/);
   const history = countTransactions('1', [order('cancelled', '1', 1), order('placed', '2', 1)], [reservation(day(1), day(2), 1, 'rejected'), reservation(day(1), day(2), 1, 'approved', '2')]);

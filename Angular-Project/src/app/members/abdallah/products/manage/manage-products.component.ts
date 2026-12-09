@@ -231,7 +231,7 @@ export class ManageProductsComponent implements OnInit {
       const [orders, rentals] = await Promise.all([this.ordersApi.getByCompany(this.companyId), this.rentalsApi.getByCompany(this.companyId)]);
       impact = archiveImpact(p.id, orders, rentals);
     } catch {
-      impact = null; // the warning says so; archiving does not depend on these counts
+      impact = null; // archiveBlockedByRentals refuses: a waiting rental request cannot be ruled out
     } finally {
       this.checking = false;
     }

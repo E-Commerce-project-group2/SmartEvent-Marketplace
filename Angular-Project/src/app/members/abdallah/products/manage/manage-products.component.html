@@ -43,21 +43,21 @@
           <tr *ngFor="let p of visible">
             <td><a [routerLink]="['/products', p.id]">{{ p.name }}</a>
               <span class="badge badge-warning cargo-flag" *ngIf="p.status !== 'archived' && cargoIncomplete(p)" title="Weight or a size of one unit is missing, so delivery is assessed manually. Edit the product to add it.">Delivery details missing</span></td>
-            <td class="wrap">{{ categoryName(p.categoryId) }}</td>
-            <td><span class="badge">{{ offerLabel(p) }}</span></td>
-            <td class="wrap">
+            <td class="wrap" data-label="Category">{{ categoryName(p.categoryId) }}</td>
+            <td data-label="Offer"><span class="badge">{{ offerLabel(p) }}</span></td>
+            <td class="wrap" data-label="Price">
               <span *ngIf="p.sale">{{ p.sale.price | currency: 'JOD' }}</span>
               <span *ngIf="p.sale && p.rental"> · </span>
               <span *ngIf="p.rental">{{ p.rental.dailyPrice | currency: 'JOD' }} / day</span>
             </td>
-            <td class="wrap">
+            <td class="wrap" data-label="Stock">
               <span *ngIf="p.sale">Sale {{ p.stock.forSale }}</span>
               <span *ngIf="p.sale && p.rental"> · </span>
               <span *ngIf="p.rental">Rent {{ p.stock.forRent }}</span>
               <span class="badge badge-warning low" *ngIf="isLow(p)">{{ p.stock.forSale + p.stock.forRent === 0 ? "Out" : "Low" }}</span>
             </td>
-            <td><span [ngClass]="statusClass(p)">{{ p.status | titlecase }}</span></td>
-            <td>
+            <td data-label="Status"><span [ngClass]="statusClass(p)">{{ p.status | titlecase }}</span></td>
+            <td data-label="Actions">
               <button type="button" class="btn btn-link" *ngIf="p.status !== 'archived'" (click)="openEdit(p)" [attr.aria-label]="'Edit ' + p.name">Edit</button>
               <button type="button" class="btn btn-link" *ngIf="p.status === 'archived'" [disabled]="checking" (click)="askRestore(p)" [attr.aria-label]="'Restore ' + p.name">Restore</button>
               <button type="button" class="btn btn-link" *ngIf="p.status === 'published' || p.status === 'draft' || p.status === 'pending'" [disabled]="checking" (click)="askArchive(p)" [attr.aria-label]="'Archive ' + p.name">Archive</button>

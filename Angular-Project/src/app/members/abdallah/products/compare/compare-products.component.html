@@ -21,7 +21,8 @@
         <tr><th scope="row">Daily rental</th><td *ngFor="let product of selected">{{ product.rental ? (product.rental.dailyPrice | currency:'JOD') : 'Not for rent' }}</td></tr>
         <tr><th scope="row">Weekly rental</th><td *ngFor="let product of selected">{{ product.rental?.weeklyPrice != null ? (product.rental?.weeklyPrice | currency:'JOD') : 'Not specified' }}</td></tr>
         <tr><th scope="row">Condition</th><td *ngFor="let product of selected">{{ product.condition.replace('_', ' ') | titlecase }}</td></tr>
-        <tr><th scope="row">Size</th><td *ngFor="let product of selected">{{ size(product) }}</td></tr>
+        <tr><th scope="row">Size (W × L × H, one unit)</th><td *ngFor="let product of selected">{{ size(product) }}</td></tr>
+        <tr><th scope="row">Weight (one unit)</th><td *ngFor="let product of selected">{{ weight(product) }}</td></tr>
         <tr><th scope="row">Specifications</th><td *ngFor="let product of selected">{{ product.specifications.details || 'Not specified' }}</td></tr>
         <tr><th scope="row">Rating</th><td *ngFor="let product of selected">{{ product.rating.count ? (product.rating.avg | number:'1.1-1') + ' / 5 (' + product.rating.count + ')' : 'No verified ratings yet' }}</td></tr>
         <tr><th scope="row">Stock</th><td *ngFor="let product of selected">{{ stock(product) }}</td></tr>

@@ -19,6 +19,11 @@ export const ACTIVE_RENTAL_STATUSES: readonly string[] = ['pending', 'approved',
 
 type WithStatus = Pick<Product, 'status'>;
 
+/** "1 order", "2 orders": the count with the right word. */
+export const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
+/** "is" for one, "are" for anything else. */
+export const isAre = (count: number): string => (count === 1 ? 'is' : 'are');
+
 /** Shown next to the Visibility choice for statuses an edit never changes. */
 export const KEPT_STATUS_NOTES: Readonly<Record<string, string>> = {
   suspended: 'The administrator suspended this product. You can edit it, but it stays hidden until the administrator restores it.',
@@ -83,8 +88,11 @@ export function archiveImpact(productId: string, orders: readonly OrderLike[], r
  * (Approved and delivered rentals, and every order, carry on normally.) Once that check accepts archived products, this block can go.
  */
 export function archiveBlockedByRentals(impact: ArchiveImpact | null): string | null {
-  if (!impact || !impact.pendingRentals) return null;
-  return `${impact.pendingRentals} rental request(s) are waiting for your answer. Approve or reject them first: a request cannot be approved once the product is archived.`;
+  // fails safely: without the rentals there is no way to know that no request is waiting
+  if (!impact) return 'The open orders and rentals could not be checked, so the product cannot be archived now. Please try again.';
+  if (!impact.pendingRentals) return null;
+  const n = impact.pendingRentals;
+  return `${plural(n, 'rental request')} ${isAre(n)} waiting for your answer. Approve or reject ${n === 1 ? 'it' : 'them'} first: a request cannot be approved once the product is archived.`;
 }
 
 /** Records that point to the product. `null` in place of a count means that source could not be read. */
@@ -113,7 +121,7 @@ export function deleteBlocker(product: WithStatus, deps: Dependencies | null): s
     return 'Its orders, rentals, reviews and comments could not be checked, so it cannot be deleted now. Try again, or archive it instead.';
   }
   const { orders, rentals, reviews, comments } = deps as Record<keyof Dependencies, number>;
-  if (orders || rentals) return `This product appears on ${orders} order(s) and ${rentals} rental(s). Archive it instead so the history stays on record.`;
+  if (orders || rentals) return `This product appears on ${plural(orders, 'order')} and ${plural(rentals, 'rental')}. Archive it instead so the history stays on record.`;
   if (reviews || comments) return 'Customers have written reviews or comments on this product. Archive it instead.';
   return null;
 }
@@ -123,8 +131,8 @@ export function archiveMessage(name: string, impact: ArchiveImpact | null): stri
   const base = `“${name}” will be hidden from customers and cannot be ordered or rented. Nothing is deleted and your stock is kept. You can restore it later as a draft.`;
   if (!impact) return `${base} Its open orders and rentals could not be checked; they are not affected either way.`;
   const running = [
-    impact.openOrders ? `${impact.openOrders} open order(s) (${impact.openOrderUnits} unit(s))` : '',
-    impact.activeRentals ? `${impact.activeRentals} active rental(s) (${impact.activeRentalUnits} unit(s))` : '',
+    impact.openOrders ? `${plural(impact.openOrders, 'open order')} (${plural(impact.openOrderUnits, 'unit')})` : '',
+    impact.activeRentals ? `${plural(impact.activeRentals, 'active rental')} (${plural(impact.activeRentalUnits, 'unit')})` : '',
   ].filter(Boolean);
   return running.length ? `${base} ${running.join(' and ')} will carry on as normal.` : base;
 }

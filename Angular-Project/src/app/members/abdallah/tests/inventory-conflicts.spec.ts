@@ -20,7 +20,7 @@ test('conflicts: orders waiting for the company need more units than sale stock 
   const list = inventoryConflicts(chair({ stock: { forSale: 3, forRent: 10 }, quantity: 13, availableQuantity: 13 }), [order('placed', 2), order('placed', 4)], [], today);
   assert.deepEqual(codes(list), ['sale-over-waiting']);
   assert.equal(list[0].level, 'warning');
-  assert.match(list[0].message, /6 unit\(s\) are waiting to be confirmed, but sale stock is 3/);
+  assert.match(list[0].message, /6 units are waiting to be confirmed, but sale stock is 3/);
 });
 
 test('conflicts: confirmed, shipped and cancelled orders are not waiting, so they are never a conflict', () => {
@@ -33,7 +33,7 @@ test('conflicts: active rentals need more units at the same time than rental sto
   const list = inventoryConflicts(short, [], [reservation(day(1), day(5), 3, 'approved'), reservation(day(2), day(4), 2, 'pending')], today);
   assert.deepEqual(codes(list), ['rent-over-active']);
   assert.equal(list[0].level, 'error');
-  assert.match(list[0].message, /need 5 unit\(s\) at the same time, but rental stock is 4/);
+  assert.match(list[0].message, /need 5 units at the same time, but rental stock is 4/);
 });
 
 test('conflicts: back-to-back rentals share a day, so they do not add up, and returned or rejected ones do not count', () => {
@@ -51,7 +51,7 @@ test('conflicts: a product that no longer offers rent but still has active renta
   const saleOnly = chair({ rental: null, offerType: 'sale', stock: { forSale: 10, forRent: 0 }, quantity: 10, availableQuantity: 10 });
   const list = inventoryConflicts(saleOnly, [], [reservation(day(1), day(3), 2, 'approved'), reservation(day(2), day(4), 1, 'pending')], today);
   assert.deepEqual(codes(list), ['rent-not-offered']);
-  assert.match(list[0].message, /2 active rental\(s\) \(3 unit\(s\)\)/);
+  assert.match(list[0].message, /not offered for rent, but 2 rentals \(3 units\) are still active/);
   const rentOnly = chair({ sale: null, offerType: 'rent', stock: { forSale: 0, forRent: 10 }, quantity: 10, availableQuantity: 10 });
   assert.deepEqual(codes(inventoryConflicts(rentOnly, [order('placed', 3)], [], today)), ['sale-not-offered']);
 });
@@ -74,11 +74,11 @@ test('offer change: a product cannot stop being for rent while rentals are activ
   const both = chair();
   const rentals = [reservation(day(1), day(3), 2, 'approved'), reservation(day(2), day(4), 1, 'pending')];
   const orders = [order('placed', 3), order('placed', 2)];
-  assert.match(offerChangeError(both, { sale: true, rent: false }, orders, rentals) ?? '', /2 rental\(s\) are still active \(3 unit\(s\)\)/);
-  assert.match(offerChangeError(both, { sale: false, rent: true }, orders, rentals) ?? '', /2 order\(s\) \(5 unit\(s\)\) are waiting for you/);
+  assert.match(offerChangeError(both, { sale: true, rent: false }, orders, rentals) ?? '', /2 rentals are still active \(3 units\)\. Finish or reject them/);
+  assert.match(offerChangeError(both, { sale: false, rent: true }, orders, rentals) ?? '', /2 orders \(5 units\) are waiting for you\. Confirm or cancel them/);
   const both2 = offerChangeError(both, { sale: false, rent: false }, orders, rentals) ?? '';
-  assert.match(both2, /rental\(s\) are still active/);
-  assert.match(both2, /order\(s\)/);
+  assert.match(both2, /rentals are still active/);
+  assert.match(both2, /orders \(/);
 });
 
 test('offer change: allowed when nothing is promised, when the product keeps the offer, or when it only adds one', () => {
@@ -92,8 +92,17 @@ test('offer change: allowed when nothing is promised, when the product keeps the
   assert.equal(offerChangeError(both, { sale: true, rent: false }, [], []), null);
 });
 
+test('wording: one is "is" and "it", several are "are" and "them"', () => {
+  const both = chair();
+  assert.match(offerChangeError(both, { sale: true, rent: false }, [], [reservation(day(1), day(3), 1, 'approved')]) ?? '', /1 rental is still active \(1 unit\)\. Finish or reject it before/);
+  assert.match(offerChangeError(both, { sale: false, rent: true }, [order('placed', 1)], []) ?? '', /1 order \(1 unit\) is waiting for you\. Confirm or cancel it before/);
+  assert.match(saleCountWarning(0, 1), /1 unit is waiting on orders/);
+  const one = chair({ stock: { forSale: 0, forRent: 10 }, quantity: 10, availableQuantity: 10 });
+  assert.match(inventoryConflicts(one, [order('placed', 1)], [], today)[0].message, /1 unit is waiting to be confirmed, but sale stock is 0/);
+});
+
 test('stock correction note: warns when fewer sale units than the waiting orders, and only then', () => {
-  assert.match(saleCountWarning(2, 5), /5 unit\(s\) are waiting on orders\. With 2 in sale stock/);
+  assert.match(saleCountWarning(2, 5), /5 units are waiting on orders\. With 2 in sale stock/);
   assert.equal(saleCountWarning(5, 5), '');
   assert.equal(saleCountWarning(9, 5), '');
   assert.equal(saleCountWarning(0, 0), '');

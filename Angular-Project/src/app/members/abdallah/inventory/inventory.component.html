@@ -32,7 +32,7 @@
       </select>
     </div>
 
-    <p class="text-muted" *ngIf="archivedCount">{{ archivedCount }} archived product(s) are not listed here. Restore them in <a routerLink="/dashboard/company/products">Manage products</a>.</p>
+    <p class="text-muted" *ngIf="archivedCount">{{ archivedCount }} archived {{ archivedCount === 1 ? 'product is' : 'products are' }} not listed here. Restore them in <a routerLink="/dashboard/company/products">Manage products</a>.</p>
 
     <app-empty-state *ngIf="!visible.length" title="No products match" message="Try a different search or stock level."></app-empty-state>
 
@@ -44,19 +44,19 @@
         <tbody>
           <tr *ngFor="let p of visible">
             <td class="wrap"><a [routerLink]="['/products', p.id]">{{ p.name }}</a></td>
-            <td>{{ p.sale ? p.stock.forSale : '—' }}</td>
-            <td>{{ p.rental ? p.stock.forRent : '—' }}</td>
-            <td [class.text-muted]="!countsReady" title="Units on confirmed orders">{{ countsReady && p.sale ? sold(p) : '—' }}</td>
-            <td [class.text-muted]="!countsReady" title="Units with customers now">{{ countsReady && p.rental ? rentedOut(p) : '—' }}</td>
-            <td [class.text-muted]="!countsReady" title="Approved rentals and requests waiting for an answer">{{ countsReady && p.rental ? reserved(p) : '—' }}</td>
-            <td>
+            <td data-label="For sale">{{ p.sale ? p.stock.forSale : '—' }}</td>
+            <td data-label="For rent">{{ p.rental ? p.stock.forRent : '—' }}</td>
+            <td data-label="Sold" [class.text-muted]="!countsReady" title="Units on confirmed orders">{{ countsReady && p.sale ? sold(p) : '—' }}</td>
+            <td data-label="Rented now" [class.text-muted]="!countsReady" title="Units with customers now">{{ countsReady && p.rental ? rentedOut(p) : '—' }}</td>
+            <td data-label="Reserved" [class.text-muted]="!countsReady" title="Approved rentals and requests waiting for an answer">{{ countsReady && p.rental ? reserved(p) : '—' }}</td>
+            <td class="wrap stock-cell" data-label="Stock level">
               <span class="status-error" *ngIf="!hasStock(p)">Out of stock</span>
               <span class="status-pending" *ngIf="hasStock(p) && isLow(p)">Low stock</span>
               <span class="status-confirmed" *ngIf="hasStock(p) && !isLow(p)">In stock</span>
               <span class="stock-flag" *ngFor="let c of conflictsOf(p)" [ngClass]="c.level === 'error' ? 'status-error' : 'status-pending'" role="status">{{ c.message }}</span>
               <span class="status-pending stock-flag" *ngIf="countsReady && p.sale && waiting(p) && !conflictsOf(p).length" role="status">{{ waiting(p) }} waiting to be confirmed</span>
             </td>
-            <td><button type="button" class="btn btn-link" (click)="openEdit(p)" [attr.aria-label]="'Update stock of ' + p.name">Update stock</button></td>
+            <td data-label="Actions"><button type="button" class="btn btn-link" (click)="openEdit(p)" [attr.aria-label]="'Update stock of ' + p.name">Update stock</button></td>
           </tr>
         </tbody>
       </table>
@@ -70,7 +70,7 @@
           <tbody>
             <tr *ngFor="let row of topProducts">
               <td class="wrap"><a [routerLink]="['/products', row.productId]">{{ row.name }}</a></td>
-              <td>{{ row.requests }}</td><td>{{ row.unitsRequested }}</td><td>{{ row.unitsSold }}</td><td>{{ row.unitsRentedNow }}</td>
+              <td data-label="Requests">{{ row.requests }}</td><td data-label="Units requested">{{ row.unitsRequested }}</td><td data-label="Sold">{{ row.unitsSold }}</td><td data-label="Rented now">{{ row.unitsRentedNow }}</td>
             </tr>
           </tbody>
         </table>

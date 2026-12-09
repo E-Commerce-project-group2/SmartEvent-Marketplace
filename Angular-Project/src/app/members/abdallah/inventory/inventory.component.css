@@ -1,5 +1,5 @@
 /* Layout only. Cards, table, form fields, buttons, statuses and the modal come from the design system. */
-.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
 .figure { margin: 0; font-family: var(--font-heading); font-size: var(--h2-size); line-height: var(--h2-line); color: var(--primary); }
 .summary p { margin: 0; }
 .data-table td.wrap { white-space: normal; min-width: 140px; }
@@ -7,3 +7,20 @@
 .stock-flag { display: block; margin-top: var(--space-1); }
 .top-requested { margin-top: var(--space-5); }
 .top-requested h2 { margin: 0; }
+
+/* Phones: each table row becomes a card, so the action buttons are never off-screen (the shared table scrolls sideways). */
+@media (max-width: 639px) {
+  .table-container { overflow: visible; background: transparent; border: 0; }
+  .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; }
+  .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .data-table tbody tr { margin-bottom: var(--space-3); padding: var(--space-2) var(--space-4); background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--radius-card); }
+  .data-table td { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-color); white-space: normal; text-align: end; }
+  .data-table td::before { content: attr(data-label); flex: none; color: var(--text-muted); font-weight: 600; text-align: start; }
+  .data-table td:first-child { display: block; font-weight: 600; text-align: start; }
+  .data-table td:first-child::before { content: none; }
+  .data-table td:last-child { border-bottom: 0; justify-content: flex-start; flex-wrap: wrap; }
+  .data-table td.wrap { min-width: 0; }
+  /* the level and the flags read top to bottom, not side by side */
+  .data-table td.stock-cell { display: block; text-align: start; }
+  .data-table td.stock-cell::before { display: block; margin-bottom: var(--space-1); }
+}
