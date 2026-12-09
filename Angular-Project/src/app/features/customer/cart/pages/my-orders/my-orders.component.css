@@ -1,3 +1,21 @@
-:host {
-  display: block;
+.my-orders {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+label {
+  margin-inline-end: 0.5rem;
+}
+
+.order {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #d7dce3;
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.order h2 {
+  margin-top: 0;
 }

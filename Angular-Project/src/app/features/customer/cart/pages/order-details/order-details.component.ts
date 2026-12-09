@@ -1,4 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { AuthService } from '../../../../../core/auth/auth.service';
+import { CompanyService } from '../../../../../core/data/company.service';
+import type { CompanyRecord } from '../../../../../core/data/user-company.models';
+import { OrderService } from '../../order.service';
+import type { OrderRecord } from '../../order.service';
 
 @Component({
   selector: 'app-order-details',
@@ -6,4 +12,40 @@ import { Component } from '@angular/core';
   templateUrl: './order-details.component.html',
   styleUrls: ['./order-details.component.css'],
 })
-export class OrderDetailsComponent {}
+export class OrderDetailsComponent implements OnInit {
+  order: OrderRecord | null = null;
+  company: CompanyRecord | null = null;
+  loading = false;
+  errorMessage = '';
+
+  constructor(
+    private route: ActivatedRoute,
+    private auth: AuthService,
+    private orderService: OrderService,
+    private companyService: CompanyService,
+  ) {}
+
+  ngOnInit(): void {
+    void this.loadOrder();
+  }
+
+  async loadOrder(): Promise<void> {
+    const id = this.route.snapshot.paramMap.get('id');
+    const customerId = this.auth.user()?.id;
+    if (!id || !customerId || this.loading) return;
+
+    this.loading = true;
+    this.errorMessage = '';
+
+    try {
+      this.order = await this.orderService.getById(id, customerId);
+      this.company = this.order
+        ? await this.companyService.getById(this.order.companyId).catch(() => null)
+        : null;
+    } catch {
+      this.errorMessage = 'Could not load this order. Please try again.';
+    } finally {
+      this.loading = false;
+    }
+  }
+}
