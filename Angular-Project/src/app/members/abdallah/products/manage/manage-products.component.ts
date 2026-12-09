@@ -15,6 +15,10 @@ import { prepareImage } from '../../../../core/ai/utils/media';
 import { checkAvailability } from '../../ai/ai-availability';
 import { applySuggestion, SuggestionPanel } from '../../ai/ai-suggestions';
 import { suggestListing } from '../../ai/seller-assistant';
+import { browserEnhanceIo } from '../../ai/image-canvas';
+import { enhanceImage, LIGHTING_CHOICES } from '../../ai/image-enhancer';
+import type { Enhanced, Lighting } from '../../ai/image-enhancer';
+import { aiErrorMessage } from '../../ai/ai-suggestions';
 import { checkCondition, conditionSuggestions, MAX_PHOTOS } from '../../ai/condition-checker';
 import type { ConditionReview } from '../../ai/condition-checker';
 import type { Suggestion } from '../../ai/ai-suggestions';
@@ -92,6 +96,10 @@ export class ManageProductsComponent implements OnInit {
   conditionReview: ConditionReview | null = null;
   readonly confirmedFindings = new Set<number>();
   conditionReviewed = false;
+  /** AI-PROD-02: a brighter, larger, sharper copy of a photo, offered as a download only (photos on a product are links; IMG-01 is open). */
+  readonly lightingChoices = LIGHTING_CHOICES;
+  readonly enhancer: { busy: boolean; status: string; error: string; light: Lighting; file: File | null; result: Enhanced | null } = { busy: false, status: '', error: '', light: 'brighter', file: null, result: null };
+  private enhanceAbort: AbortController | null = null;
   archiving: { product: Product; message: string } | null = null;
   restoring: Product | null = null;
   /** True while the orders, rentals and reviews of a product are being read. */
@@ -206,6 +214,47 @@ export class ManageProductsComponent implements OnInit {
     this.conditionReview = null;
     this.confirmedFindings.clear();
     this.conditionReviewed = false;
+    this.clearEnhanced();
+    this.enhancer.file = null;
+    this.enhancer.error = '';
+  }
+
+  onEnhanceFile(event: Event): void {
+    this.enhancer.file = (event.target as HTMLInputElement).files?.[0] ?? null;
+  }
+
+  /** AI-PROD-02: brightness in the browser, then scale and sharpen through the shared engine (ComfyUI). The result is shown and can be downloaded; nothing is saved. */
+  async enhancePhoto(): Promise<void> {
+    const file = this.enhancer.file;
+    if (!file) { this.enhancer.error = 'Choose a photo first.'; return; }
+    this.clearEnhanced();
+    this.enhanceAbort?.abort();
+    const abort = new AbortController();
+    this.enhanceAbort = abort;
+    this.enhancer.busy = true;
+    this.enhancer.error = '';
+    try {
+      const result = await enhanceImage(this.ai, file, this.enhancer.light, browserEnhanceIo, abort.signal, (message) => { this.enhancer.status = message; });
+      if (abort.signal.aborted) { this.revoke(result); return; }
+      this.enhancer.result = result;
+    } catch (error) {
+      if (!abort.signal.aborted) this.enhancer.error = aiErrorMessage(error);
+    } finally {
+      if (this.enhanceAbort === abort) { this.enhancer.busy = false; this.enhancer.status = ''; this.enhanceAbort = null; }
+    }
+  }
+
+  /** Frees the temporary picture links. */
+  private clearEnhanced(): void {
+    this.enhanceAbort?.abort();
+    this.enhanceAbort = null;
+    this.enhancer.busy = false;
+    if (this.enhancer.result) this.revoke(this.enhancer.result);
+    this.enhancer.result = null;
+  }
+
+  private revoke(result: Enhanced): void {
+    for (const url of new Set([result.originalUrl, result.enhancedUrl])) URL.revokeObjectURL(url);
   }
 
   onConditionPhotos(event: Event): void {

@@ -224,6 +224,32 @@
       </div>
       <p class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] }}</p>
       <div><button type="button" class="btn btn-secondary" (click)="addImage()" [disabled]="draft.images.length >= maxImages">Add photo</button></div>
+          <div class="ai-block">
+        <h3 class="ai-title">Enhance a photo with AI</h3>
+        <p class="text-caption text-muted">Makes a photo brighter, larger and sharper. It does not change the product, so damage stays visible. The result is a file you download, upload to your own image host and paste as a photo link. Your photos are never replaced automatically. Optional.</p>
+        <label class="form-group form-label" for="ai-enhance-file">Photo from your computer
+          <input id="ai-enhance-file" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onEnhanceFile($event)" />
+        </label>
+        <label class="form-group form-label" for="ai-enhance-light">Lighting
+          <select id="ai-enhance-light" name="aiLight" class="form-select" [(ngModel)]="enhancer.light">
+            <option *ngFor="let choice of lightingChoices" [value]="choice">{{ choice | titlecase }}</option>
+          </select>
+        </label>
+        <div class="ai-row">
+          <button type="button" class="btn btn-secondary" (click)="enhancePhoto()" [disabled]="enhancer.busy">Enhance photo</button>
+        </div>
+        <p class="text-caption" *ngIf="enhancer.busy" role="status">{{ enhancer.status || 'Working…' }}</p>
+        <p class="form-error" *ngIf="enhancer.error" role="alert">{{ enhancer.error }}</p>
+        <div class="ai-panel" *ngIf="enhancer.result as result" role="group" aria-label="Enhanced photo">
+          <p class="text-caption text-muted">AI suggestion. Compare the two photos before you use the new one.</p>
+          <div class="ai-compare">
+            <figure><img [src]="result.originalUrl" alt="Your photo before enhancing" /><figcaption class="text-caption">Before</figcaption></figure>
+            <figure><img [src]="result.enhancedUrl" alt="Your photo after enhancing" /><figcaption class="text-caption">After</figcaption></figure>
+          </div>
+          <p class="text-caption" role="status">{{ result.note }}</p>
+          <a class="btn btn-secondary" [href]="result.enhancedUrl" [attr.download]="result.filename">Download enhanced photo</a>
+        </div>
+      </div>
     </fieldset>
 
     <fieldset class="form-section">
