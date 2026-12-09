@@ -6,7 +6,7 @@ Written for the team after the end-to-end verification of 9 Dec 2026. Each decis
 
 | Task | Built (local, in code) | Still needs |
 |---|---|---|
-| `CAT-03` Delivery category | `Category.kind` accepts `delivery`; `CategoryService.listProviderCategories()`; pure rules and tests | Team approval, then the owner POSTs the row (payload in the contract doc). Tariq stores it on companies. |
+| `CAT-03` Delivery category | Delivery stays a **service** category (`kind: 'service'`, slug `delivery-logistics`); `CategoryService.listProviderCategories()`; pure rules and tests that accept either form | The row is posted only with approval (payload in the contract doc, with `kind: "service"`). A separate `kind: 'delivery'` only if Tariq explicitly approves it. |
 | `INV-05` QR tracking | `products.tracking` range, derived unit codes, a dependency-free QR encoder, printable labels, code lookup (typed, or camera where the browser has `BarcodeDetector`) in Inventory | Team approval of the field. Yaqeen: `rentals.unitCodes` and the scan at hand-over and return (patch text in PROPOSALS.md). The QR image is checked against the standard's test vectors, **not yet decoded by an independent reader** (see verification). |
 | `INV-06` Condition records | One vocabulary; "set the listing to the returned condition" in Inventory | Yaqeen's hand-over form fills `returnCheck.conditionBefore` (exact patch in PROPOSALS.md). |
 | `PROD-12` Equipment packages | Storage as `products` records with `isPackage`; Packages tab in Manage Products; package page (price, dates, availability, cargo); packages on the listing; component archive warning | Team approval of decision 29. A package discount needs Nada's `packageId` and Yaqeen's repricing. Cart rentals need the provider in section 0. |

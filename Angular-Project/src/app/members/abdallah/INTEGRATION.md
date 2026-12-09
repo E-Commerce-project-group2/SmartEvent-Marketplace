@@ -130,5 +130,5 @@ The new `kind` value and the 15th row are a **proposal** until the team approves
 - **`StockService.set / reduce / restore`** take an optional last argument `{ byUserId, reason, requestId }`. Callers that do not pass it still work: the change is recorded with an automatic reason ("Units taken by a confirmed order", and so on).
 - **`checkRent`** (and so Details, packages and the cart helpers that use it) now also refuses dates outside `products.availability`.
 - **`SEARCH_PROVIDERS` and `SearchService.searchAll`** (`SRCH-01`): providers for services and companies register with `{ provide: SEARCH_PROVIDERS, multi: true, useClass: … }`.
-- **`CategoryService.listProviderCategories()`** and `Category.kind: 'delivery'` (`CAT-03`).
+- **`CategoryService.listProviderCategories()`** (`CAT-03`). `Category.kind` is unchanged: Delivery stays a service category.
 - **Wiring touched outside my folders:** `marketplace.module.ts` (declares `PackageDetailsComponent`, imports `SafeImageComponent`, both mine). No other module, route or shared file changed.

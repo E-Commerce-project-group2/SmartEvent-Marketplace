@@ -185,7 +185,7 @@
     "createdAt": "2026-12-09T00:00:00.0000000Z",
     "name": "Delivery & Logistics Services",
     "nameAr": "خدمات التوصيل واللوجستيات",
-    "kind": "delivery",
+    "kind": "service",
     "slug": "delivery-logistics",
     "icon": "route",
     "parentId": null,

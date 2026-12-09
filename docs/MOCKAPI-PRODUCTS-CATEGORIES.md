@@ -76,7 +76,7 @@ Category 7, "Transport, Delivery & Setup Services" (`transport-delivery-setup`),
 | Where | Change |
 |---|---|
 | `categories.kind` | A new value `delivery`, next to `product`, `service`, `venue` and `catering`. |
-| `core/models/category.model.ts` | `kind: 'product' | 'service' | 'venue' | 'catering' | 'delivery'`. **Applied in code** (9 Dec 2026): a type value changes nothing at run time. `CategoryService.listProviderCategories()` returns the seven service categories plus Delivery once the row exists. The row itself is **not** posted. |
+| `core/models/category.model.ts` | `kind: 'product' | 'service' | 'venue' | 'catering' | 'delivery'`. **Not applied** (kept as it was): until Tariq explicitly approves a separate kind, Delivery stays a service category (`kind: 'service'`, slug `delivery-logistics`, Option B). `CategoryService.listProviderCategories()` and `provider-categories.ts` recognise both forms. The row is **not** posted. |
 | Sara's Manage Categories page | Its `kinds` list has the four current values. It only needs the new value if the admin should be able to create more delivery categories. Her file is not touched. |
 
 **Exact record to add** (MockAPI assigns `id` and `createdAt`; it is the 15th row in the sample file):
@@ -85,7 +85,7 @@ Category 7, "Transport, Delivery & Setup Services" (`transport-delivery-setup`),
 {
   "name": "Delivery & Logistics Services",
   "nameAr": "خدمات التوصيل واللوجستيات",
-  "kind": "delivery",
+  "kind": "service",
   "slug": "delivery-logistics",
   "icon": "route",
   "parentId": null,
