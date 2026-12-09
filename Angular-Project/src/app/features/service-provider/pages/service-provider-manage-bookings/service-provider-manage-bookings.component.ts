@@ -4,6 +4,8 @@ import { BookingService } from '../../../../core/services/booking.service';
 import { BookingAvailabilityService } from '../../../../core/services/booking-availability.service';
 import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
 import { NotificationService } from '../../../../core/data/notification.service';
+import { DanaServiceAiService } from '../../../../members/dana/services/dana-service-ai.service';
+import type { LogisticsAdvice } from '../../../../members/dana/services/dana-service-ai.service';
 import type { BookingRecord, BookingStatus } from '../../../../core/models/booking.model';
 import type { BookingExecutionStatus } from '../../../../core/models/booking.model';
 
@@ -19,15 +21,20 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   private readonly bookingAvailability = inject(BookingAvailabilityService);
   private readonly catalog = inject(ServiceCatalogService);
   private readonly notifications = inject(NotificationService);
+  private readonly serviceAi = inject(DanaServiceAiService);
   bookings: BookingRecord[] = [];
   filter: BookingStatus | 'all' = 'all';
   busyId = '';
   notice = '';
   executionNotes: Record<string, string> = {};
   executionEvidence: Record<string, string> = {};
+  logisticsBusyId = '';
+  logisticsAdvice: Record<string, LogisticsAdvice> = {};
+  logisticsError: Record<string, string> = {};
 
   async ngOnInit(): Promise<void> {
-    const companyId = this.auth.user()?.companyId ?? '2';
+    const companyId = this.auth.user()?.companyId;
+    if (!companyId) { this.bookings = []; this.notice = 'Your provider account is not linked to a company profile yet.'; return; }
     this.bookings = await this.bookingService.listByCompany(companyId);
   }
 
@@ -110,6 +117,19 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   }
 
   executionLabel(status: string | undefined): string { return status?.replaceAll('_', ' ') ?? 'scheduled'; }
+
+  async prepareLogisticsChecklist(booking: BookingRecord): Promise<void> {
+    this.logisticsBusyId = booking.id;
+    this.logisticsError[booking.id] = '';
+    delete this.logisticsAdvice[booking.id];
+    try {
+      const service = (await this.catalog.listAll()).find((item) => item.id === booking.serviceId && item.companyId === booking.companyId);
+      if (!service) { this.logisticsError[booking.id] = 'The provider service details could not be verified for this booking.'; return; }
+      this.logisticsAdvice[booking.id] = await this.serviceAi.logisticsChecklist(service, booking);
+    } catch {
+      this.logisticsError[booking.id] = 'AI is unavailable. Use your verified service details and continue with a manual checklist.';
+    } finally { this.logisticsBusyId = ''; }
+  }
 
   async updateExecution(booking: BookingRecord, status: BookingExecutionStatus): Promise<void> {
     const user = this.auth.user();

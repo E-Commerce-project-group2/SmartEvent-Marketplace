@@ -1,6 +1,7 @@
 <main class="manage-page" lang="en">
   <header class="page-heading"><p class="eyebrow">Service Provider</p><h1>Manage Services</h1><p>Add offers and manage pricing, details, and publication status.</p></header>
   <p *ngIf="notice" class="notice" role="status">{{ notice }}</p>
+  <p *ngIf="aiNotice" class="notice" role="status">{{ aiNotice }}</p>
   <form class="service-form" (ngSubmit)="save()">
     <h2>{{ editingId ? 'Edit service' : 'Add a service' }}</h2>
     <div class="form-grid">
@@ -80,6 +81,31 @@
       <div><p class="eyebrow">{{ typeLabel(item.serviceType) }} · {{ item.coverage.cities.join(',  ') }}</p><h3>{{ item.name }}</h3><p>{{ item.pricing.amount }} {{ item.pricing.currency }} · {{ item.pricing.model }}</p></div>
       <span class="status" [attr.data-status]="item.status">{{ item.status === 'published' ? 'Published' : 'Suspended' }}</span>
       <div class="row-actions"><button type="button" class="secondary-button" (click)="edit(item)">Edit</button><button type="button" class="secondary-button" (click)="toggleStatus(item)">{{ item.status === 'published' ? 'Suspend' : 'Republish' }}</button></div>
+      <section class="provider-ai-tools" aria-label="AI provider tools">
+        <h4>AI assistance · review suggestions before use</h4>
+        <label>Ask about this offer<input [name]="'serviceQuestion-' + item.id" [(ngModel)]="aiQuestion" maxlength="800" placeholder="Use only the details in this offer" /></label>
+        <div class="row-actions">
+          <button type="button" class="secondary-button" [disabled]="aiBusy || !aiQuestion.trim()" (click)="askServiceQuestion(item)">Ask</button>
+          <button type="button" class="secondary-button" [disabled]="aiBusy" (click)="suggestPackages(item)">Suggest package drafts</button>
+          <button type="button" class="secondary-button" [disabled]="aiBusy" (click)="reviewPricing(item)">Review comparable prices</button>
+        </div>
+        <article *ngIf="aiReplyServiceId === item.id && aiReply" class="ai-result" aria-live="polite">
+          <h5>Draft answer</h5><p>{{ aiReply.answer }}</p>
+          <p *ngIf="aiReply.verifiedFacts.length"><strong>Offer facts used:</strong> {{ aiReply.verifiedFacts.join(' · ') }}</p>
+          <p *ngIf="aiReply.unknowns.length"><strong>Needs provider confirmation:</strong> {{ aiReply.unknowns.join(' · ') }}</p>
+        </article>
+        <article *ngIf="packageIdeaServiceId === item.id && packageIdeas.length" class="ai-result">
+          <h5>Editable package drafts · prices are intentionally blank</h5>
+          <div *ngFor="let idea of packageIdeas" class="ai-suggestion"><p><strong>{{ idea.name }}</strong> · {{ idea.includes.join(', ') }}</p><button type="button" class="secondary-button" (click)="applyPackageIdea(idea)">Add to form draft</button></div>
+        </article>
+        <article *ngIf="pricingServiceId === item.id && pricingEvidence" class="ai-result" aria-live="polite">
+          <h5>Published comparable listing evidence</h5>
+          <p>{{ pricingEvidence.count }} listings · min {{ pricingEvidence.min }} · median {{ pricingEvidence.median }} · max {{ pricingEvidence.max }} {{ item.pricing.currency }}</p>
+          <p *ngIf="pricingAdvice">{{ pricingAdvice.rationale }}</p>
+          <p *ngFor="let limit of pricingAdvice?.limitations">{{ limit }}</p>
+          <p><small>These are observed listing prices, not a verified market benchmark. You control the price.</small></p>
+        </article>
+      </section>
     </article>
   </section>
 </main>

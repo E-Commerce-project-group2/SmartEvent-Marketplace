@@ -33,4 +33,9 @@
 .status { padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); background: var(--success-bg); color: var(--success); font-weight: 700; }
 .status[data-status='suspended'] { background: var(--warning-bg); color: var(--warning); }
 .row-actions { grid-column: 1 / -1; margin-top: 0; }
+.provider-ai-tools { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); }
+.provider-ai-tools { grid-column: 1 / -1; }
+.provider-ai-tools h4, .ai-result h5, .ai-result p { margin: 0; color: var(--text-primary); }
+.provider-ai-tools label { display: grid; gap: var(--space-2); color: var(--text-primary); font-weight: 600; }
+.provider-ai-tools input { min-height: var(--control-height); padding: var(--space-3); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; }
 @media (max-width: 650px) { .manage-page { padding: var(--space-5) var(--space-4); } .form-grid, .service-row { grid-template-columns: 1fr; } .form-grid .wide, .row-actions { grid-column: auto; } }

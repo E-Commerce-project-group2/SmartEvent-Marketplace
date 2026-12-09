@@ -1,6 +1,9 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
+import { DanaServiceAiService } from '../../../../members/dana/services/dana-service-ai.service';
+import type { PricingAdvice, ServiceAssistantReply, ServicePackageIdeas } from '../../../../members/dana/services/dana-service-ai.service';
+import type { ServicePriceEvidence } from '../../../../core/services/service-price-evidence';
 import { buildServicePackages, validateServicePackageDrafts } from '../../../../core/services/service-package-rules';
 import type { ServicePackageDraft } from '../../../../core/services/service-package-rules';
 import { CategoryService } from '../../../../core/services/category.service';
@@ -45,12 +48,23 @@ interface ServiceDraft {
 export class ServiceProviderManageServicesComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly catalog = inject(ServiceCatalogService);
+  private readonly serviceAi = inject(DanaServiceAiService);
   private readonly categoryService = inject(CategoryService);
   services: ServiceRecord[] = [];
   categories: Category[] = [];
   categoryError = '';
   editingId = '';
   notice = '';
+  aiQuestion = '';
+  aiBusy = false;
+  aiNotice = '';
+  aiReply: ServiceAssistantReply | null = null;
+  aiReplyServiceId = '';
+  packageIdeas: ServicePackageIdeas['packages'] = [];
+  packageIdeaServiceId = '';
+  pricingEvidence: ServicePriceEvidence | null = null;
+  pricingAdvice: PricingAdvice | null = null;
+  pricingServiceId = '';
   draft = this.emptyDraft();
 
   async ngOnInit(): Promise<void> { await Promise.all([this.loadOwnServices(), this.loadCategories()]); }
@@ -122,6 +136,37 @@ export class ServiceProviderManageServicesComponent implements OnInit {
 
   addPackage(): void {
     this.draft.packages.push({ id: '', name: '', price: '', includes: '' });
+  }
+
+  async askServiceQuestion(item: ServiceRecord): Promise<void> {
+    this.aiBusy = true; this.aiNotice = ''; this.aiReply = null; this.aiReplyServiceId = item.id;
+    try { this.aiReply = await this.serviceAi.answerServiceQuestion(item, this.aiQuestion); }
+    catch { this.aiNotice = 'AI is unavailable or could not answer. Review the verified offer details and continue manually.'; }
+    finally { this.aiBusy = false; }
+  }
+
+  async suggestPackages(item: ServiceRecord): Promise<void> {
+    this.aiBusy = true; this.aiNotice = ''; this.packageIdeas = []; this.packageIdeaServiceId = item.id;
+    try { this.packageIdeas = (await this.serviceAi.suggestPackages(item)).packages; if (!this.packageIdeas.length) this.aiNotice = 'There is not enough verified offer detail to suggest packages.'; }
+    catch { this.aiNotice = 'AI is unavailable. You can still add packages manually.'; }
+    finally { this.aiBusy = false; }
+  }
+
+  applyPackageIdea(idea: ServicePackageIdeas['packages'][number]): void {
+    this.draft.packages.push({ id: '', name: idea.name, price: '', includes: idea.includes.join(', ') });
+    this.notice = 'Package added as an unsaved draft. Set and review its price, then save the service yourself.';
+    this.packageIdeas = []; this.packageIdeaServiceId = '';
+  }
+
+  async reviewPricing(item: ServiceRecord): Promise<void> {
+    this.aiBusy = true; this.aiNotice = ''; this.pricingEvidence = null; this.pricingAdvice = null; this.pricingServiceId = item.id;
+    try {
+      const result = await this.serviceAi.advisePrice(item);
+      this.pricingEvidence = result.evidence;
+      this.pricingAdvice = result.advice;
+      if (!result.evidence.count) this.aiNotice = 'No published comparable listings match this category and pricing model yet.';
+    } catch { this.aiNotice = 'Could not load comparable listing evidence or AI advice. Continue with your own pricing review.'; }
+    finally { this.aiBusy = false; }
   }
 
   removePackage(index: number): void {
