@@ -4,6 +4,7 @@ export interface RentalTerms {
   minDays: number;
   maxDays: number;
   deliveryFee: number;
+  lateFeePerDay?: number;
   deposit: number;
   terms: string[];
 }

@@ -93,7 +93,7 @@ export class CartCheckoutService {
 
     const key = JSON.stringify(lines.map(({ item, product, unitPrice, subtotal, deliveryFee, deposit }) =>
       [item.lineId, item.productId, item.mode, item.quantity, item.rental?.startDate, item.rental?.endDate, item.eventId ?? null,
-        product.companyId, unitPrice, subtotal, deliveryFee, deposit],
+        product.companyId, unitPrice, subtotal, deliveryFee, deposit, item.mode === 'rent' ? product.rental?.lateFeePerDay : null],
     ));
     return { lines, key, total: money(lines.reduce((sum, line) => sum + line.total, 0)) };
   }
@@ -197,7 +197,7 @@ export class CartCheckoutService {
           productSnapshot: { name: product.name, imageUrl: product.images[0]?.url ?? '' }, quantity: item.quantity,
           period: { ...period, days },
           pricing: { unitPricePerDay: unitPrice, subtotal, deliveryFee, deposit, total, extraFees: [],
-            depositStatus: deposit > 0 ? 'held' : null, currency: 'JOD' },
+            depositStatus: deposit > 0 ? 'held' : null, lateFeePerDay: product.rental?.lateFeePerDay, currency: 'JOD' },
           delivery: { method: 'delivery', address, deliveryDate: period.startDate,
             returnDate: period.endDate, actualReturnDate: null },
           status: 'pending', statusHistory: [{ status: 'pending', at: paidAt, byUserId: customerId, note: '' }],

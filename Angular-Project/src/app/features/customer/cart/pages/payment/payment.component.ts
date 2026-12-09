@@ -139,7 +139,7 @@ export class PaymentComponent {
         quantity,
         period: { startDate, endDate, days },
         pricing: { ...cost, currency: 'JOD', unitPricePerDay: product.rental.dailyPrice, extraFees: [],
-          depositStatus: cost.deposit > 0 ? 'held' : null },
+          depositStatus: cost.deposit > 0 ? 'held' : null, lateFeePerDay: product.rental.lateFeePerDay },
         delivery: { method, address, deliveryDate: startDate, returnDate: endDate, actualReturnDate: null },
         status: 'pending',
         statusHistory: [{ status: 'pending', at: now, byUserId: customer.id, note: '' }],

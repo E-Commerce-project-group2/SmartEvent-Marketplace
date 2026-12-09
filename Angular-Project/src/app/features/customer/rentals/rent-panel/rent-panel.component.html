@@ -1,0 +1,38 @@
+<section class="card card-body" *ngIf="product.rental as terms">
+  <h3>Rent this equipment</h3>
+  <p>{{ terms.dailyPrice | currency:'JOD':'code' }} per unit per day</p>
+
+  <div class="grid">
+    <label class="form-group form-label col-4">Start date
+      <input class="form-control" type="date" [min]="today" [ngModel]="startDate"
+        (ngModelChange)="startDate = $event; checkAvailability()">
+    </label>
+    <label class="form-group form-label col-4">End date
+      <input class="form-control" type="date" [min]="startDate >= today ? startDate : today"
+        [ngModel]="endDate" (ngModelChange)="endDate = $event; checkAvailability()">
+    </label>
+    <label class="form-group form-label col-4">Quantity
+      <input class="form-control" type="number" min="1" step="1" [attr.max]="available"
+        [disabled]="checking || available === null || available === 0" [value]="quantity ?? ''"
+        (input)="setQuantity($event)">
+    </label>
+  </div>
+
+  <p *ngIf="dateError" class="form-error" role="alert">{{ dateError }}</p>
+  <p *ngIf="checking" role="status">Checking availability...</p>
+  <div *ngIf="availabilityError">
+    <p class="form-error" role="alert">{{ availabilityError }}</p>
+    <button type="button" class="btn btn-secondary" (click)="checkAvailability()">Try again</button>
+  </div>
+  <p *ngIf="available !== null" class="status-info status-block" role="status">
+    {{ available }} units available for these dates.
+  </p>
+
+  <ng-container *ngIf="estimate as cost">
+    <p>Rental {{ cost.subtotal | currency:'JOD':'code' }} &middot; Delivery {{ cost.deliveryFee | currency:'JOD':'code' }}
+      &middot; Deposit {{ cost.deposit | currency:'JOD':'code' }}</p>
+    <p><strong>Estimated total with delivery {{ cost.total | currency:'JOD':'code' }}</strong></p>
+    <a class="btn btn-primary" [routerLink]="['/rentals/new', product.id]"
+      [queryParams]="{ startDate, endDate, quantity, eventId }">View rental details</a>
+  </ng-container>
+</section>

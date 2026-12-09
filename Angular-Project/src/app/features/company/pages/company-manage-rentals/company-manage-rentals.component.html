@@ -68,6 +68,11 @@
       </ng-container>
     </dl>
 
+    <ng-container *ngIf="rental.returnCheck?.settlement as settlement">
+      <h3>Return settlement</h3>
+      <ng-container *ngTemplateOutlet="settlementDetails; context: { $implicit: settlement }"></ng-container>
+    </ng-container>
+
     <div *ngIf="rental.status === 'delivered' || rental.status === 'overdue'">
       <label class="form-group form-label">Condition on return
         <select class="form-select" [(ngModel)]="returnCondition[rental.id]" [disabled]="!!savingId">
@@ -75,9 +80,15 @@
           <option *ngFor="let condition of conditions" [value]="condition">{{ condition }}</option>
         </select>
       </label>
+      <label *ngIf="returnCondition[rental.id] === 'Damaged'" class="form-group form-label">Damage charge (JOD)
+        <input class="form-control" type="number" min="0" step="0.001" [(ngModel)]="damageCharges[rental.id]" [disabled]="!!savingId">
+      </label>
       <label class="form-group form-label">Return notes
         <input class="form-control" [(ngModel)]="returnNotes[rental.id]" maxlength="200" [disabled]="!!savingId">
       </label>
+      <h3>Settlement preview</h3>
+      <ng-container *ngTemplateOutlet="settlementDetails; context: { $implicit: returnPreview(rental) }"></ng-container>
+
     </div>
 
     <p *ngIf="actionMessage" class="form-error" role="alert">{{ actionMessage }}</p>
@@ -96,7 +107,21 @@
         {{ rental.delivery.method === 'pickup' ? 'Mark as picked up' : 'Mark as delivered' }}
       </button>
       <button *ngIf="rental.status === 'delivered' || rental.status === 'overdue'" type="button" class="btn btn-primary"
-        [disabled]="!!savingId || !returnCondition[rental.id]" (click)="update(rental, 'returned')">Record return</button>
+        [disabled]="!!savingId || !returnCondition[rental.id] || enteredDamage(rental) < 0" (click)="update(rental, 'returned')">Record return</button>
     </ng-container>
   </ng-container>
 </app-modal>
+<ng-template #settlementDetails let-settlement>
+  <dl class="rental-details">
+    <dt>Days late</dt><dd>{{ settlement.lateDays }}</dd>
+    <dt>Late fee</dt><dd>{{ settlement.lateFee | currency:'JOD':'code' }}</dd>
+    <dt>Damage charge</dt><dd>{{ settlement.damageCharge | currency:'JOD':'code' }}</dd>
+    <dt>Deducted from deposit</dt><dd>{{ settlement.depositDeducted | currency:'JOD':'code' }}</dd>
+    <dt>Mock deposit refund</dt><dd>{{ settlement.depositRefund | currency:'JOD':'code' }}</dd>
+    <dt *ngIf="settlement.balanceDue > 0">Uncollected balance</dt>
+    <dd *ngIf="settlement.balanceDue > 0">{{ settlement.balanceDue | currency:'JOD':'code' }}</dd>
+  </dl>
+  <p *ngIf="settlement.lateDays > 0 && !settlement.rateRecorded" class="status-pending status-block">
+    No late fee was recorded for this rental, so no late fee is included.
+  </p>
+</ng-template>

@@ -1,1 +1,21 @@
-<h1>Financial Reports</h1>
+<section class="page-container">
+  <app-page-header title="Financial Reports"></app-page-header>
+  <app-loading *ngIf="loading" label="Loading financial reports..."></app-loading>
+
+  <div *ngIf="errorMessage" class="card card-body">
+    <p class="form-error" role="alert">{{ errorMessage }}</p>
+    <button type="button" class="btn btn-secondary" (click)="load()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="report as summary">
+    <section class="card card-body revenue-summary">
+      <h2>Sales and rental revenue</h2>
+      <p *ngIf="revenueTotal !== null; else unavailable">
+        <strong>{{ revenueTotal | currency:'JOD':'code' }}</strong>
+      </p>
+      <ng-template #unavailable><p>Combined total unavailable.</p></ng-template>
+    </section>
+
+    <ng-container *ngComponentOutlet="summaryComponent; inputs: { report: summary }"></ng-container>
+  </ng-container>
+</section>
