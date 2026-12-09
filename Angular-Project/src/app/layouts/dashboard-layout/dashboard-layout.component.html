@@ -1,6 +1,19 @@
-<app-sidebar></app-sidebar>
+<div class="dashboard-sidebar" [class.menu-open]="menuOpen">
+  <button class="dashboard-menu" type="button" (click)="menuOpen = !menuOpen"
+    [attr.aria-expanded]="menuOpen" aria-controls="dashboard-navigation">
+    <span>Dashboard menu</span><span class="menu-mark" aria-hidden="true"></span>
+  </button>
+  <div id="dashboard-navigation" (click)="closeMenuAfterNavigation($event)">
+    <app-sidebar></app-sidebar>
+  </div>
+</div>
 <div class="dashboard-content">
-  <app-topbar></app-topbar>
+  <div class="dashboard-toolbar">
+    <app-topbar></app-topbar>
+    <div class="dashboard-notifications">
+      <ng-container *ngComponentOutlet="notificationBell; inputs: notificationBellInputs"></ng-container>
+    </div>
+  </div>
   <main>
     <router-outlet></router-outlet>
   </main>

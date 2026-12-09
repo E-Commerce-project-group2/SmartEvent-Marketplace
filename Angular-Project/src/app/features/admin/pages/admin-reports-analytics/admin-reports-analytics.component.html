@@ -1,1 +1,5 @@
-<h1>Reports Analytics</h1>
+<app-page-header title="Reports and analytics">
+  <button page-actions class="btn" (click)="load()" [disabled]="loading">Refresh</button>
+</app-page-header>
+<p *ngIf="loading" role="status">Loading report…</p>
+<app-report-summary *ngIf="report as data" [report]="data"></app-report-summary>

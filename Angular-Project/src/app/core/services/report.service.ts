@@ -1,0 +1,148 @@
+import { Injectable, InjectionToken, inject } from '@angular/core';
+import { CompanyService } from '../data/company.service';
+import { UserService } from '../data/user.service';
+import { ProductService } from './product.service';
+
+export interface ReportMetric {
+  label: string;
+  value: number | null;
+  currency?: 'JOD';
+}
+
+export interface DashboardReport {
+  metrics: ReportMetric[];
+  breakdown: ReportMetric[];
+  unavailable: string[];
+  topProducts: { label: string; quantity: number }[] | null;
+  revenueByMonth: { month: string; sales: number | null; rentals: number | null }[];
+}
+
+/** Reporting projections from the resource owners. Revenue inputs contain recognized revenue in JOD. */
+export const REPORT_ACTIVITY = new InjectionToken<{
+  serviceCount?(companyId?: string): Promise<number>;
+  orders?(companyId?: string): Promise<ReportSale[]>;
+  rentals?(companyId?: string): Promise<ReportRental[]>;
+  bookingCount?(companyId?: string): Promise<number>;
+}>('Report activity sources');
+
+export interface ReportSale {
+  month: string; // YYYY-MM of recognition
+  revenue: number;
+  items: { productId: string; name: string; revenue: number; requestedQuantity?: number }[];
+}
+
+export interface ReportRental {
+  month: string;
+  revenue: number;
+  currentlyRentedQuantity: number;
+  requestedItems?: { productId: string; name: string; requestedQuantity: number }[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class ReportService {
+  private readonly users = inject(UserService);
+  private readonly companies = inject(CompanyService);
+  private readonly products = inject(ProductService);
+  private readonly activity = inject(REPORT_ACTIVITY, { optional: true });
+
+  async platform(): Promise<DashboardReport> {
+    const [users, companies, products, activity] = await Promise.allSettled([
+      this.users.list(), this.companies.listAll(), this.products.list(), this.activityFor(),
+    ]);
+    const accountRows = users.status === 'fulfilled' ? users.value : null;
+    const companyRows = companies.status === 'fulfilled' ? companies.value : null;
+    const productRows = products.status === 'fulfilled' ? products.value : null;
+    const activityReport = activity.status === 'fulfilled' ? activity.value : summarizeActivity(null, null, null, null);
+    return {
+      metrics: [
+        { label: 'Users', value: accountRows?.length ?? null },
+        { label: 'Customers', value: accountRows?.filter((user) => user.role === 'customer').length ?? null },
+        { label: 'Companies', value: companyRows?.length ?? null },
+        { label: 'Products', value: productRows?.length ?? null },
+        ...activityReport.metrics,
+      ],
+      breakdown: [
+        { label: 'Approved companies', value: companyRows?.filter((company) => company.status === 'approved').length ?? null },
+        { label: 'Pending companies', value: companyRows?.filter((company) => company.status === 'pending').length ?? null },
+        { label: 'Published products', value: productRows?.filter((product) => product.status === 'published').length ?? null },
+        { label: 'Suspended products', value: productRows?.filter((product) => product.status === 'suspended').length ?? null },
+      ],
+      unavailable: activityReport.unavailable,
+      topProducts: activityReport.topProducts,
+      revenueByMonth: activityReport.revenueByMonth,
+    };
+  }
+
+  async company(companyId: string): Promise<DashboardReport> {
+    const [productResult, activity] = await Promise.all([
+      this.products.listByCompany(companyId).catch(() => null), this.activityFor(companyId),
+    ]);
+    return {
+      metrics: [
+        { label: 'Products', value: productResult?.length ?? null },
+        { label: 'Published products', value: productResult?.filter((product) => product.status === 'published').length ?? null },
+        ...activity.metrics,
+      ],
+      breakdown: [
+        { label: 'Sale only', value: productResult?.filter((product) => product.offerType === 'sale').length ?? null },
+        { label: 'Rental only', value: productResult?.filter((product) => product.offerType === 'rent').length ?? null },
+        { label: 'Sale and rental', value: productResult?.filter((product) => product.offerType === 'both').length ?? null },
+      ],
+      unavailable: activity.unavailable,
+      topProducts: activity.topProducts,
+      revenueByMonth: activity.revenueByMonth,
+    };
+  }
+
+  private async activityFor(companyId?: string) {
+    const [services, orders, rentals, bookings] = await Promise.allSettled([
+      this.activity?.serviceCount?.(companyId),
+      this.activity?.orders?.(companyId),
+      this.activity?.rentals?.(companyId),
+      this.activity?.bookingCount?.(companyId),
+    ]);
+    return summarizeActivity(fulfilled(services), fulfilled(orders), fulfilled(rentals), fulfilled(bookings));
+  }
+}
+
+function fulfilled<T>(result: PromiseSettledResult<T>): NonNullable<T> | null {
+  return result.status === 'fulfilled' ? result.value ?? null : null;
+}
+
+function money(rows: { revenue: number }[]): number {
+  return rows.reduce((total, row) => total + Math.round(row.revenue * 1000), 0) / 1000;
+}
+
+function summarizeActivity(services: number | null, orders: ReportSale[] | null, rentals: ReportRental[] | null, bookings: number | null) {
+  const metrics: ReportMetric[] = [
+    { label: 'Services', value: services },
+    { label: 'Orders', value: orders?.length ?? null },
+    { label: 'Rentals', value: rentals?.length ?? null },
+    { label: 'Bookings', value: bookings },
+    { label: 'Sales', value: orders ? money(orders) : null, currency: 'JOD' },
+    { label: 'Rental revenue', value: rentals ? money(rentals) : null, currency: 'JOD' },
+    { label: 'Items currently rented', value: rentals?.reduce((sum, item) => sum + item.currentlyRentedQuantity, 0) ?? null },
+  ];
+
+  const topProducts = mostRequestedProducts(orders, rentals);
+  const months = new Set([...(orders ?? []).map((row) => row.month), ...(rentals ?? []).map((row) => row.month)]);
+  const revenueByMonth = [...months].filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month)).sort().map((month) => ({
+    month,
+    sales: orders ? money(orders.filter((order) => order.month === month)) : null,
+    rentals: rentals ? money(rentals.filter((rental) => rental.month === month)) : null,
+  }));
+  return { metrics, topProducts, revenueByMonth, unavailable: metrics.filter(({ value }) => value === null).map(({ label }) => label) };
+}
+
+function mostRequestedProducts(orders: ReportSale[] | null, rentals: ReportRental[] | null): DashboardReport['topProducts'] {
+  if (!orders || !rentals || rentals.some((rental) => !rental.requestedItems)) return null;
+  const items = [...orders.flatMap((order) => order.items), ...rentals.flatMap((rental) => rental.requestedItems ?? [])];
+  const products = new Map<string, { label: string; quantity: number }>();
+  for (const { productId, name, requestedQuantity } of items) {
+    if (requestedQuantity === undefined || !Number.isSafeInteger(requestedQuantity) || requestedQuantity < 0) return null;
+    if (requestedQuantity === 0) continue;
+    const previous = products.get(productId);
+    products.set(productId, { label: name, quantity: (previous?.quantity ?? 0) + requestedQuantity });
+  }
+  return [...products.values()].sort((a, b) => b.quantity - a.quantity || a.label.localeCompare(b.label)).slice(0, 5);
+}

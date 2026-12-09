@@ -1,0 +1,9 @@
+fieldset {
+  min-inline-size: 0;
+}
+fieldset .record {
+  margin-block-end: var(--space-3);
+  background: var(--background);
+}
+fieldset label { margin-block-end: var(--space-3); }
+textarea { min-height: 5rem; resize: vertical; }

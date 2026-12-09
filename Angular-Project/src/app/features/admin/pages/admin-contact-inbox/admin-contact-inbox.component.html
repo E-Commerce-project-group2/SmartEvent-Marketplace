@@ -1,0 +1,24 @@
+<app-page-header title="Contact messages"></app-page-header>
+<div class="filters"><label>Status <select [(ngModel)]="filter">
+  <option value="unhandled">Unhandled</option>
+  <option value="handled">Handled</option>
+  <option value="all">All messages</option>
+</select></label></div>
+<p *ngIf="records.loading" role="status">Loading messages…</p>
+<p *ngIf="records.error" class="error" role="alert">{{ records.error }} <button class="btn" (click)="load()">Reload</button></p>
+<p *ngIf="!records.loading && !records.error && !visible.length">No messages match this status.</p>
+<div class="records">
+  <article class="record" *ngFor="let message of visible">
+    <header class="record-heading">
+      <h2>{{ message.subject }}</h2>
+      <span class="record-status" [attr.data-status]="message.handledByUserId ? 'handled' : 'unhandled'">
+        {{ message.handledByUserId ? 'Handled' : 'Unhandled' }}
+      </span>
+    </header>
+    <p>{{ message.name }} · {{ message.email }}</p>
+    <p class="record-meta" *ngIf="message.createdAt">{{ message.createdAt | date:'medium' }}</p>
+    <p class="message">{{ message.message }}</p>
+    <button class="btn btn-primary" *ngIf="!message.handledByUserId; else handled" [disabled]="records.saving" (click)="markHandled(message)">Mark handled</button>
+    <ng-template #handled><p class="record-meta" *ngIf="message.handledAt">Handled {{ message.handledAt | date:'medium' }}</p></ng-template>
+  </article>
+</div>

@@ -1,0 +1,13 @@
+[
+  {
+    "id": "sample-contact",
+    "userId": null,
+    "name": "Demo sender",
+    "email": "sender@example.test",
+    "subject": "Question about equipment rental",
+    "message": "Can I rent chairs for a one-day workshop?",
+    "createdAt": "2026-12-09T09:00:00.000Z",
+    "handledByUserId": null,
+    "handledAt": null
+  }
+]

@@ -1,9 +1,37 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { ProductService } from '../../../../core/services/product.service';
+import type { Product } from '../../../../core/models/product.model';
+import { AdminRecords } from '../../admin-records';
 
 @Component({
   selector: 'app-admin-manage-products',
   standalone: false,
   templateUrl: './admin-manage-products.component.html',
-  styleUrls: ['./admin-manage-products.component.css'],
+  styleUrls: ['../../admin-page.css'],
 })
-export class AdminManageProductsComponent {}
+export class AdminManageProductsComponent {
+  private readonly products = inject(ProductService);
+  readonly records = new AdminRecords<Product>();
+  query = '';
+  status = '';
+
+  ngOnInit(): void { void this.load(); }
+
+  load(): Promise<void> {
+    return this.records.load(() => this.products.list());
+  }
+
+  get visible(): Product[] {
+    const text = this.query.trim().toLowerCase();
+    return this.records.rows.filter((product) =>
+      (!this.status || product.status === this.status) &&
+      `${product.name} ${product.nameAr}`.toLowerCase().includes(text),
+    );
+  }
+
+  change(product: Product): Promise<boolean> {
+    return this.records.save(() => this.products.setStatus(
+      product.id, product.status === 'suspended' ? 'published' : 'suspended',
+    ));
+  }
+}

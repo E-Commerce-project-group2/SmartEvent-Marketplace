@@ -11,6 +11,11 @@ import { AdminManageCategoriesComponent } from './pages/admin-manage-categories/
 import { AdminManageOrdersRentalsComponent } from './pages/admin-manage-orders-rentals/admin-manage-orders-rentals.component';
 import { AdminManageBookingsComponent } from './pages/admin-manage-bookings/admin-manage-bookings.component';
 import { AdminReportsAnalyticsComponent } from './pages/admin-reports-analytics/admin-reports-analytics.component';
+import { AdminContactInboxComponent } from './pages/admin-contact-inbox/admin-contact-inbox.component';
+import { NotificationCenterComponent } from '../../members/sara/notifications/notification-center.component';
+import { ReportSummaryComponent } from '../../members/sara/reports/report-summary.component';
+import { AdminOperationsComponent } from './admin-operations.component';
+import { AdminContentComponent } from './pages/admin-content/admin-content.component';
 
 const routes: Routes = [
   { path: '', component: AdminHomeComponent },
@@ -22,6 +27,9 @@ const routes: Routes = [
   { path: 'orders-rentals', component: AdminManageOrdersRentalsComponent },
   { path: 'bookings', component: AdminManageBookingsComponent },
   { path: 'reports', component: AdminReportsAnalyticsComponent },
+  { path: 'contact', component: AdminContactInboxComponent },
+  { path: 'notifications', component: NotificationCenterComponent },
+  { path: 'content', component: AdminContentComponent },
 ];
 
 @NgModule({
@@ -35,7 +43,8 @@ const routes: Routes = [
     AdminManageOrdersRentalsComponent,
     AdminManageBookingsComponent,
     AdminReportsAnalyticsComponent,
+    AdminContactInboxComponent,
   ],
-  imports: [SharedModule, RouterModule.forChild(routes)],
+  imports: [SharedModule, ReportSummaryComponent, AdminOperationsComponent, RouterModule.forChild(routes)],
 })
 export class AdminModule {}
