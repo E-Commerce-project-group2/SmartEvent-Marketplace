@@ -122,7 +122,7 @@ export class LoginComponent {
   }
 
   private enter(profile: AppUser): Promise<boolean> {
-    // unverified email -> verification page, pending or rejected business -> approval page, else a safe returnUrl or the role's home
-    return this.router.navigateByUrl(landingUrl({ ...profile, status: this.auth.effectiveStatus() ?? profile.status }, this.route.snapshot.queryParamMap.get('returnUrl'), !this.auth.needsEmailVerification()));
+    // pending or rejected business -> approval page, else a safe returnUrl or the role's home
+    return this.router.navigateByUrl(landingUrl({ ...profile, status: this.auth.effectiveStatus() ?? profile.status }, this.route.snapshot.queryParamMap.get('returnUrl')));
   }
 }

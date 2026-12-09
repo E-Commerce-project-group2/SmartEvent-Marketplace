@@ -10,7 +10,6 @@ import {
   linkWithPopup,
   onAuthStateChanged,
   reauthenticateWithCredential,
-  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -78,7 +77,6 @@ const MESSAGES: Record<string, string> = {
   'auth/credential-already-in-use': 'This passkey identity is already linked to another account.',
   'auth/account-exists-with-different-credential': 'Sign in with your password, then turn on this method in My Profile.',
   'auth/profile-invalid': 'This account is not set up correctly. Contact the administrator.',
-  'auth/profile-unverified': 'Verify your email address first, then sign in again.',
   'auth/profile-conflict': 'This email already belongs to another SmartEvent account. Contact the administrator.',
   'auth/rejected': 'This account was not approved. Contact the administrator.',
   'auth/suspended': 'This account has been suspended. Contact the administrator.',
@@ -333,12 +331,6 @@ export class AuthService {
     }
   }
 
-  /** True when someone is signed in with a Firebase account whose email address is not verified yet. */
-  needsEmailVerification(): boolean {
-    const me = this.firebaseUser();
-    return !!me && !me.emailVerified;
-  }
-
   /** True while a freshly registered account on this device still has to finish the enrollment step. */
   needsEnrollment(): boolean {
     const me = this.firebaseUser();
@@ -412,8 +404,7 @@ export class AuthService {
       record = await this.users.update(record.id, { email: fbEmail, emailVerified: true });
     }
     if (!record) {
-      // An orphan Firebase account (no profile) is recovered as a plain customer only, and only after the email is verified.
-      if (!identity.emailVerified) throw new AuthFailure('auth/profile-unverified', MESSAGES['auth/profile-unverified']);
+      // An orphan Firebase account (no profile) is recovered as a plain customer only.
       const email = (identity.email ?? '').toLowerCase();
       record = await this.users.create({
         firebaseUid: identity.uid,
@@ -539,7 +530,6 @@ export class AuthService {
         });
         userRecord = await this.users.update(userRecord.id, { companyId: company.id });
       }
-      await sendEmailVerification(fbUser).catch(() => undefined); // best effort: the verification page can send it again
       const profile = toAppUser(userRecord);
       biometricStore.clearLock(); // the new account replaced any locked session
       this.lockedAccount.set(null);
@@ -689,35 +679,6 @@ export class AuthService {
       await this.reauthenticate(currentPassword);
       if (await this.users.findByEmail(email)) throw new AuthFailure('auth/email-already-in-use', MESSAGES['auth/email-already-in-use']);
       await verifyBeforeUpdateEmail(this.requireAuth().currentUser!, email);
-    } catch (err) {
-      throw toFailure(err);
-    }
-  }
-
-  /** Re-reads the Firebase user and copies the verification state into the profile (separate from admin approval). */
-  async refreshEmailVerification(): Promise<boolean> {
-    const fb = this.requireAuth().currentUser;
-    const me = this.user();
-    if (!fb || !me) return false;
-    try {
-      await fb.reload();
-      const id = this.firebaseUser();
-      if (id && id.emailVerified !== fb.emailVerified) this.firebaseUser.set({ ...id, emailVerified: fb.emailVerified });
-      if (fb.emailVerified !== me.emailVerified) {
-        await this.users.update(me.id, { emailVerified: fb.emailVerified });
-        this.user.set({ ...me, emailVerified: fb.emailVerified });
-      }
-      return fb.emailVerified;
-    } catch (err) {
-      throw toFailure(err);
-    }
-  }
-
-  async resendVerificationEmail(): Promise<void> {
-    const fb = this.requireAuth().currentUser;
-    if (!fb) throw new AuthFailure('auth/requires-recent-login', MESSAGES['auth/requires-recent-login']);
-    try {
-      await sendEmailVerification(fb);
     } catch (err) {
       throw toFailure(err);
     }

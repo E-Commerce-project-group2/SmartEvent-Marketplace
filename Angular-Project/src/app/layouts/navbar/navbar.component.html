@@ -9,8 +9,8 @@
   <a routerLink="/catering" routerLinkActive="active">Catering</a>
   <a routerLink="/companies" routerLinkActive="active">Companies</a>
   <a routerLink="/ai" routerLinkActive="active">AI</a>
-  <a *ngIf="profile()?.role === 'customer' && !unverified()" routerLink="/cart" routerLinkActive="active">Cart</a>
-  <a *ngIf="profile()?.role === 'customer' && !unverified()" routerLink="/events" routerLinkActive="active">My Events</a>
+  <a *ngIf="profile()?.role === 'customer'" routerLink="/cart" routerLinkActive="active">Cart</a>
+  <a *ngIf="profile()?.role === 'customer'" routerLink="/events" routerLinkActive="active">My Events</a>
 
   <div class="end" *ngIf="ready()">
     <ng-container *ngIf="profile() as p; else guest">

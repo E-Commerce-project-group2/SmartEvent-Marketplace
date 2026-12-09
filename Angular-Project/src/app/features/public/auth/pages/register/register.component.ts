@@ -405,8 +405,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
     try {
       await this.auth.register(request);
       this.clearDraft();
-      // the account exists and the person is signed in: email verification always comes next, approval after it
-      await this.router.navigateByUrl('/auth/verify-email');
+      // the account exists and the person is signed in: the sign-in method step comes next, then approval or home
+      await this.router.navigateByUrl('/auth/enroll');
     } catch (err) {
       if (err instanceof AuthFailure) {
         this.error.set(err.message);

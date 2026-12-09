@@ -64,11 +64,10 @@ export function safeReturnUrl(role: UserRole, returnUrl?: string | null): string
 }
 
 /**
- * Where to go after any successful sign in. An unverified email goes to the verification page first; a pending or
- * rejected business goes to the approval page; otherwise a safe returnUrl wins, then the role's home.
+ * Where to go after any successful sign in. A pending or rejected business goes to the approval page; otherwise a
+ * safe returnUrl wins, then the role's home.
  */
-export function landingUrl(profile: AppUser, returnUrl?: string | null, emailVerified = true): string {
-  if (!emailVerified) return '/auth/verify-email';
+export function landingUrl(profile: AppUser, returnUrl?: string | null): string {
   // 'suspended' only reaches here for a business whose company was suspended while its owner's account is active
   if (profile.status === 'pending' || profile.status === 'rejected' || profile.status === 'suspended') return '/auth/pending';
   return safeReturnUrl(profile.role, returnUrl) ?? roleHome(profile.role);

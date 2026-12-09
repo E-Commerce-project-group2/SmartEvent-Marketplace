@@ -66,7 +66,7 @@ const customer: RegisterInput = customerInput();
 const seller = (extra: Record<string, unknown> = {}): RegisterInput => companyInput('rent', { specializationCategoryIds: [], ...extra });
 
 // ---------- registration ----------
-test('register a customer: Firebase account, profile, verification email, signed in', async () => {
+test('register a customer: Firebase account, profile, signed in, no verification email', async () => {
   const { api, auth } = await boot();
   const me = await auth.register(customer);
   assert.equal(me.role, 'customer');
@@ -75,7 +75,7 @@ test('register a customer: Firebase account, profile, verification email, signed
   const row = api.data['users']!.find((u) => u.id === me.id);
   assert.equal(row.firebaseUid, fb.accounts.get('cara@x.test')!.uid);
   assert.equal(row.emailVerified, false);
-  assert.deepEqual(fb.log.filter((l) => l.startsWith('sendVerification')), ['sendVerification:cara@x.test']);
+  assert.deepEqual(fb.log.filter((l) => l.startsWith('sendVerification')), []);
   assert.equal(api.data['companies']!.length, 0);
 });
 
@@ -355,19 +355,13 @@ test('no password, token or biometric value is written to the API or to browser 
   assert.ok(!/idToken|refreshToken|descriptor|fingerprint/i.test(dump));
 });
 
-test('after registering, protected access waits for email verification (separate from approval)', async () => {
+test('after registering, the account is signed in at once; a business still waits for approval', async () => {
   const { api, auth } = await boot(FULL_CATALOG);
   await auth.register(companyInput('rent'));
-  assert.equal(auth.needsEmailVerification(), true);
+  assert.equal(auth.isLoggedIn(), true);
   assert.equal(auth.isAwaitingApproval(), true);
   assert.equal(auth.user()?.status, 'pending');
-  const acc = fb.accounts.get('seller@x.test')!;
-  assert.equal(await auth.refreshEmailVerification(), false);
-  assert.equal(auth.needsEmailVerification(), true);
-  acc.emailVerified = true; // the person clicked the link
-  assert.equal(await auth.refreshEmailVerification(), true);
-  assert.equal(auth.needsEmailVerification(), false);
-  assert.equal(auth.user()?.status, 'pending', 'verification does not approve the business');
+  assert.ok(!fb.log.some((l) => l.startsWith('sendVerification')), 'no verification email is sent');
   assert.equal(api.data['companies']![0].status, 'pending');
 });
 
@@ -478,20 +472,16 @@ test('session restore: a stored Firebase session with a normal profile signs the
   assert.equal(auth.ready(), true);
 });
 
-test('session restore: suspended, unverified-without-profile and passkey-only sessions stay signed out', async () => {
+test('session restore: suspended and passkey-only sessions stay signed out', async () => {
   let r = await restore((api) => { fb.current = seed(api, 's@x.test', { status: 'suspended' }).user; });
   assert.equal(r.auth.user(), null);
   assert.ok(fb.log.includes('signOut'));
-
-  r = await restore((api) => { fb.current = seed(api, 'u@x.test', null, { emailVerified: false }).user; });
-  assert.equal(r.auth.user(), null, 'no profile and the email is not verified');
-  assert.equal(r.api.data['users']!.length, 0, 'and no profile is created');
 
   r = await restore((api) => { fb.current = seed(api, 'p@x.test', {}, { providers: ['oidc.passkey'] }).user; });
   assert.equal(r.auth.user(), null, 'a login that was never registered with a password has no profile');
 });
 
-test('orphan recovery: a verified login without a profile becomes a plain customer, nothing more', async () => {
+test('orphan recovery: a login without a profile becomes a plain customer, nothing more', async () => {
   const { api, auth } = await restore((a) => { fb.current = seed(a, 'orphan@x.test', null, { emailVerified: true }).user; });
   const me = auth.user()!;
   assert.equal(me.role, 'customer');
@@ -553,20 +543,7 @@ test('failed profile resolution: when the API is down the session is dropped, ne
   assert.ok(fb.log.includes('signOut'));
 });
 
-// ---------- email verification, recovery, re-authentication ----------
-test('email verification: the Firebase flag is copied into the profile; resend goes through Firebase', async () => {
-  const { api, auth } = await boot();
-  const acc = seed(api, 'cara@x.test', { emailVerified: false }, { emailVerified: false });
-  await auth.signIn('cara@x.test', 'Passw0rd!');
-  assert.equal(await auth.refreshEmailVerification(), false);
-  acc.emailVerified = true; // the user clicked the link
-  assert.equal(await auth.refreshEmailVerification(), true);
-  assert.equal(auth.user()?.emailVerified, true);
-  assert.equal(api.data['users']![0].emailVerified, true);
-  await auth.resendVerificationEmail();
-  assert.ok(fb.log.includes('sendVerification:cara@x.test'));
-});
-
+// ---------- recovery, re-authentication ----------
 test('password reset: sent for a known email, silent for an unknown one, real failures still surface', async () => {
   const { api, auth } = await boot();
   seed(api, 'cara@x.test', {});
@@ -722,7 +699,6 @@ test('sign out clears the account: nothing of the old session is left in the sig
   assert.equal(auth.user(), null);
   assert.equal(auth.firebaseUser(), null);
   assert.equal(auth.hasRole(['customer']), false);
-  assert.equal(auth.needsEmailVerification(), false);
   await auth.revalidate(); // signed out: nothing to check, nothing thrown
 });
 

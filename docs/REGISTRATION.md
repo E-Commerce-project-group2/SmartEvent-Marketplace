@@ -55,13 +55,13 @@ Covered locations are asked for every provider (it is the brief's "covered locat
 3. Refuse an email that already has a profile (no linking, no overwrite) before Firebase is touched.
 4. Create the Firebase account, then the `users` row. **Role, status and category are set by the service from the validated account type**: customer `active`, business `pending`. They are never read from the request, and the request is rejected if it carries `status`, `role`, `companyId`, owner ids, `featured`, `rating` and so on.
 5. Business: create the linked `companies` row (`pending`, one history entry), then link `users.companyId`.
-6. Send the verification email (best effort; the verification page can resend).
+6. (Removed) No verification email is sent: email verification is not part of registration.
 7. Sign the person in locally and notify the admins (`NotificationService.notifyRole('admin', 'account_review', ...)`, link `/dashboard/admin/companies`). A notification that fails is logged and ignored; it never undoes a finished registration.
 8. Any failure in steps 3-6 removes everything created so far (company, profile, Firebase account) and signs out. The person gets an error, never a success, and the same request can simply be sent again.
 
 ## Navigation after registering
 
-`/auth/register` → `/auth/verify-email` (new). Protected routes (`authGuard`, `roleGuard`, `categoryGuard`) send an unverified email there first. After verification:
+`/auth/register` → `/auth/enroll` (sign-in method step, can be skipped). There is no email verification step. After it:
 
 | Account | Lands on |
 |---|---|

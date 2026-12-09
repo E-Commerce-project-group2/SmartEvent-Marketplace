@@ -39,9 +39,7 @@ test('return URLs: only in-app paths this account may use are followed', () => {
   assert.equal(safeReturnUrl('customer', '/dashboard'), null);
 });
 
-test('landing: unverified email first, then approval, then a safe return URL, then the role home', () => {
-  assert.equal(landingUrl(me('customer'), '/events', false), '/auth/verify-email');
-  assert.equal(landingUrl(me('company', 'pending'), null, false), '/auth/verify-email', 'verification comes before approval');
+test('landing: approval first, then a safe return URL, then the role home', () => {
   assert.equal(landingUrl(me('company', 'pending')), '/auth/pending');
   assert.equal(landingUrl(me('service_provider', 'rejected'), '/dashboard/service-provider'), '/auth/pending');
   assert.equal(landingUrl(me('customer'), '/events'), '/events');
@@ -69,7 +67,7 @@ function loginPage(over: Record<string, unknown> = {}, query: Record<string, str
   const nav: string[] = [];
   const calls = { signIn: [] as string[][] };
   const auth = {
-    lockedAccount: signal(null), sessionNotice: signal(''), needsEmailVerification: () => false, effectiveStatus: () => null,
+    lockedAccount: signal(null), sessionNotice: signal(''), effectiveStatus: () => null,
     signIn: async (e: string, p: string) => { calls.signIn.push([e, p]); return me('customer'); },
     ...over,
   };
@@ -120,11 +118,7 @@ test('login: success trims the email and goes to the role home; a safe return UR
   assert.deepEqual(foreignDashboard.nav, ['/'], 'a customer is not sent to the admin dashboard');
 });
 
-test('login: unverified email goes to verification; pending and rejected businesses to the approval page', async () => {
-  const unverified = loginPage({ needsEmailVerification: () => true, signIn: async () => me('company', 'pending') });
-  fill(unverified.c); await unverified.c.submit();
-  assert.deepEqual(unverified.nav, ['/auth/verify-email']);
-
+test('login: pending and rejected businesses go to the approval page', async () => {
   for (const status of ['pending', 'rejected'] as const) {
     const p = loginPage({ signIn: async () => me('service_provider', status) });
     fill(p.c); await p.c.submit();
@@ -137,7 +131,6 @@ test('login: wrong password, suspended, rejected, missing profile and outage eac
     ['auth/invalid-credential', 'Email or password is incorrect.'],
     ['auth/suspended', 'This account has been suspended. Contact the administrator.'],
     ['auth/rejected', 'This account was not approved. Contact the administrator.'],
-    ['auth/profile-unverified', 'Verify your email address first, then sign in again.'],
     ['auth/company-missing', 'The company of this account could not be found. Contact the administrator.'],
     ['auth/network-request-failed', 'Network error. Check your connection and try again.'],
   ];

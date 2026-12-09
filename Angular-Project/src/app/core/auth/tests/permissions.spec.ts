@@ -243,14 +243,6 @@ test('navigation: pending, rejected and suspended businesses only see their stat
   assert.equal(navbar({ role: 'company' }, { effective: 'active' }).statusNote(), '');
 });
 
-test('navigation: an unverified email offers only the verification page', () => {
-  for (const role of ['customer', 'company', 'service_provider', 'admin'] as const) {
-    const c = navbar({ role }, { verified: false });
-    assert.deepEqual(urls(c), ['/auth/verify-email'], role);
-    assert.equal(c.statusNote(), 'Verify your email');
-  }
-});
-
 test('landing: a business whose company was suspended goes to its status page, not to a dashboard', () => {
   const u = { id: '1', firebaseUid: 'f', email: 'a@b.co', name: 'A', phone: '', avatar: '', role: 'company', status: 'suspended', statusReason: '', companyId: 'c', serviceCategoryId: null, emailVerified: true } as AppUser;
   assert.equal(landingUrl(u, '/dashboard/company'), '/auth/pending');
