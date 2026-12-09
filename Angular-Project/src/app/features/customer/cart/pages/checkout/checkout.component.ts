@@ -5,6 +5,7 @@ import { AuthService } from '../../../../../core/auth/auth.service';
 import { UserService } from '../../../../../core/data/user.service';
 import type { Address } from '../../../../../core/data/user-company.models';
 import { CartCheckoutService } from '../../cart-checkout.service';
+import { CartService } from '../../../../../core/services/cart.service';
 import { CheckoutEventSelectorComponent } from '../../checkout-event-selector.component';
 
 @Component({
@@ -31,7 +32,11 @@ export class CheckoutComponent implements OnInit {
     private checkout: CartCheckoutService,
     private router: Router,
     private route: ActivatedRoute,
+    private carts: CartService,
   ) {}
+
+  /** Set when the guest cart was just merged into this customer's cart: the checkout says so, since the cart page was skipped. */
+  get mergeNotice(): boolean { const notice = this.carts.mergeNotice(); return !!notice && notice.userId === this.auth.user()?.id; }
 
   ngOnInit(): void {
     void this.load();
@@ -75,6 +80,7 @@ export class CheckoutComponent implements OnInit {
 
     try {
       const cartCheckout = this.checkout.start(customer.id, address, this.quote, this.eventIds);
+      this.carts.mergeNotice.set(null);
       await this.router.navigate(['/cart/payment'], { queryParams: { cartCheckout } });
     } catch {
       this.errorMessage = 'Could not start payment. Please try again.';

@@ -7,6 +7,8 @@ import type { Product } from '../../../core/models/product.model';
 import { CartService } from '../../../core/services/cart.service';
 import { ProductService } from '../../../core/services/product.service';
 import { UserService } from '../../../core/data/user.service';
+import { AuthService } from '../../../core/auth/auth.service';
+import { CompanyService } from '../../../core/data/company.service';
 import type { Address } from '../../../core/data/user-company.models';
 import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../rentals/rental-estimate';
 import { RentalService } from '../rentals/rental.service';
@@ -56,11 +58,22 @@ export class CartCheckoutService {
     private events: EventService,
     private masterOrders: MasterOrderService,
     private serviceCart: ServiceCartService,
+    private auth: AuthService,
+    private companies: CompanyService,
   ) {}
 
+  /** Checkout and payment are for a signed-in customer account; the route guard is the first check, this is the second. */
+  private requireCustomer(customerId: string): void {
+    const user = this.auth.user();
+    if (!user || user.id !== customerId || user.role !== 'customer') throw new Error('Sign in with a customer account to check out.');
+  }
+
   async quote(customerId: string, checkoutId?: string) {
+    this.requireCustomer(customerId);
     const cart = await this.carts.open(customerId);
     const items = cart?.items ?? [];
+    // the same list the cart page uses: a supplier that is not approved (or was suspended since) cannot be bought from or rented from
+    const approvedSuppliers = new Set((await this.companies.listPublic()).map(company => company.id));
     const products = new Map(await Promise.all([...new Set(items.map(item => item.productId))].map(
       async id => [id, await this.products.getById(id)] as const,
     )));
@@ -73,9 +86,10 @@ export class CartCheckoutService {
     const lines: CheckoutLine[] = [];
     for (const item of items) {
       const product = products.get(item.productId);
-      if (!product || product.status !== 'published' || !Number.isSafeInteger(item.quantity) || item.quantity < 1) {
+      if (!product || product.status !== 'published' || !product.isActive || !Number.isSafeInteger(item.quantity) || item.quantity < 1) {
         throw new Error('An item is unavailable. Review your cart.');
       }
+      if (!approvedSuppliers.has(product.companyId)) throw new Error(`Supplier not approved: ${product.name}`);
       if (item.mode === 'buy') {
         const units = items.filter(line => line.mode === 'buy' && line.productId === item.productId)
           .reduce((sum, line) => sum + line.quantity, 0);
@@ -135,6 +149,7 @@ export class CartCheckoutService {
 
   async pay(draft: CheckoutDraft, method: string): Promise<string | null> {
     const { customerId, id, address } = draft;
+    this.requireCustomer(customerId);
     const eventFor = (line: CheckoutLine): string | null => {
       const selected = draft.eventIds?.[line.item.lineId];
       return selected === undefined ? line.item.eventId ?? null : selected;
