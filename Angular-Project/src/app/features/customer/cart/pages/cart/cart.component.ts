@@ -35,10 +35,18 @@ export class CartComponent implements OnInit {
 
   get items(): CartLine[] { return this.cart?.items ?? []; }
   get subtotal(): number { return this.items.reduce((total, item) => total + this.lineTotal(item), 0); }
-  get deliveryEstimate(): number | null {
+  get rentalCharges(): { delivery: number; deposit: number } | null {
     const rentals = this.items.filter(item => item.mode === 'rent');
-    if (!rentals.length || rentals.some(item => !this.rentalEstimate(item))) return null;
-    return rentals.reduce((sum, item) => sum + (this.rentalEstimate(item)?.deliveryFee ?? 0), 0);
+    if (!rentals.length) return null;
+    let delivery = 0;
+    let deposit = 0;
+    for (const item of rentals) {
+      const estimate = this.rentalEstimate(item);
+      if (!estimate) return null;
+      delivery += estimate.deliveryFee;
+      deposit += estimate.deposit;
+    }
+    return { delivery, deposit };
   }
   get supplierGroups(): { id: string | null; name: string; items: CartLine[] }[] {
     const groups = new Map<string | null, { id: string | null; name: string; items: CartLine[] }>();
@@ -112,7 +120,9 @@ export class CartComponent implements OnInit {
   private rentalEstimate(item: CartLine) {
     const terms = this.checks.get(item.lineId)?.rentalTerms;
     const days = this.days(item);
-    return item.mode === 'rent' && terms && days > 0 && Number.isFinite(terms.deliveryFee) && terms.deliveryFee >= 0
+    return item.mode === 'rent' && terms && days > 0 &&
+      Number.isFinite(terms.deliveryFee) && terms.deliveryFee >= 0 &&
+      Number.isFinite(terms.deposit) && terms.deposit >= 0
       ? rentalCost(terms, days, item.quantity, true) : null;
   }
 

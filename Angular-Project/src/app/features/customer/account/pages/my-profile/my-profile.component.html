@@ -10,6 +10,8 @@
         <strong>{{ r.name }}</strong>
         <div>{{ r.email }} <span class="badge">{{ r.role }}</span> <span class="badge" [class.badge-success]="r.status === 'active'" [class.badge-warning]="r.status !== 'active'">{{ r.status }}</span></div>
         <div class="text-muted">Member since {{ r.createdAt | date: 'mediumDate' }}</div>
+        <div class="text-muted" *ngIf="company() as c">Business: <strong>{{ c.name }}</strong> <span class="badge" [class.badge-success]="c.status === 'approved'" [class.badge-warning]="c.status !== 'approved'">{{ c.status }}</span></div>
+        <p class="text-muted text-caption">Your email, role and status are set by the sign-in system and the administrator. They cannot be edited here.</p>
       </div>
       <nav class="quick">
         <a routerLink="/account/addresses">My Addresses ({{ r.addresses.length }})</a>
@@ -76,7 +78,7 @@
     </form>
 
     <section class="card" aria-labelledby="bio-title">
-      <h2 id="bio-title">Face &amp; fingerprint sign-in</h2>
+      <h2 id="bio-title">Device unlock</h2>
       <app-biometric-settings></app-biometric-settings>
     </section>
   </ng-container>

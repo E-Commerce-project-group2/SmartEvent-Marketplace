@@ -1,0 +1,54 @@
+<app-page-header title="Review moderation">
+  <button page-actions type="button" class="btn btn-primary" (click)="load()" [disabled]="records.loading || records.saving">Refresh</button>
+</app-page-header>
+
+<div class="filters">
+  <label>Search reviews <input type="search" [(ngModel)]="query" placeholder="Title, text or record ID"></label>
+  <label>Visibility
+    <select [(ngModel)]="status">
+      <option value="">All reviews</option>
+      <option value="published">Published</option>
+      <option value="hidden">Hidden</option>
+    </select>
+  </label>
+  <label>Target
+    <select [(ngModel)]="targetType">
+      <option value="">All targets</option>
+      <option value="product">Product</option>
+      <option value="service">Service</option>
+      <option value="company">Company</option>
+    </select>
+  </label>
+</div>
+
+<p *ngIf="records.loading" role="status">Loading reviews…</p>
+<p *ngIf="records.error" role="alert" class="error">{{ records.error }}</p>
+<p *ngIf="feedback" role="status">{{ feedback }}</p>
+<p *ngIf="!ratingSyncConnected" class="notice">Public rating totals require the review rating connector.</p>
+<p *ngIf="pendingRatingSync().length" class="notice">Some public rating totals are pending synchronization.</p>
+
+<ng-container *ngIf="!records.loading">
+  <p *ngIf="!records.error && !visible.length" class="notice">No reviews match these filters.</p>
+  <div class="records">
+    <article class="record" *ngFor="let review of visible">
+      <header class="record-heading">
+        <h2 dir="auto">{{ review.title || 'Review ' + review.id }}</h2>
+        <span class="record-status" [attr.data-status]="review.status === 'hidden' ? 'pending' : review.status">
+          {{ review.status || 'Unknown visibility' }}
+        </span>
+      </header>
+      <p class="record-meta">{{ review.targetType | titlecase }} {{ review.targetId }} · {{ review.rating }}/5</p>
+      <p class="record-meta" *ngIf="review.createdAt">{{ review.createdAt | date:'mediumDate' }}</p>
+      <p *ngIf="review.body" class="message" dir="auto">{{ review.body }}</p>
+      <app-admin-ai-review review="rating" [ref]="review.id" notes="required"
+        [facts]="{ targetType: review.targetType, rating: review.rating, status: review.status }">
+      </app-admin-ai-review>
+      <div class="actions">
+        <button *ngIf="review.status === 'published'" type="button" class="btn btn-danger"
+          [disabled]="records.saving" (click)="changeVisibility(review, 'hidden')">Hide review</button>
+        <button *ngIf="review.status === 'hidden'" type="button" class="btn btn-secondary"
+          [disabled]="records.saving" (click)="changeVisibility(review, 'published')">Restore review</button>
+      </div>
+    </article>
+  </div>
+</ng-container>

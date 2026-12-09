@@ -1,0 +1,30 @@
+<section class="page">
+  <app-page-header title="Delivery partners" description="Approved delivery providers and the areas they cover."></app-page-header>
+
+  <form class="filter-bar" [formGroup]="filters" (submit)="$event.preventDefault()" role="search" aria-label="Filter delivery partners">
+    <input class="form-control" type="search" formControlName="text" placeholder="Search by name or keyword" aria-label="Search delivery partners" />
+    <select class="form-select" formControlName="governorate" aria-label="Covered governorate">
+      <option value="">All governorates</option>
+      <option *ngFor="let g of governorates" [value]="g">{{ g }}</option>
+    </select>
+    <input class="form-control" type="text" formControlName="city" placeholder="City" aria-label="City" />
+    <button type="button" class="btn btn-secondary" (click)="clear()">Clear</button>
+  </form>
+
+  <app-loading *ngIf="loading()" label="Loading delivery partners…"></app-loading>
+  <p class="form-error" role="alert" *ngIf="error()">{{ error() }} <button type="button" class="btn btn-link" (click)="load()">Retry</button></p>
+
+  <app-empty-state *ngIf="!loading() && !error() && !available()" title="Delivery partners are not available yet">
+    <p>The Delivery category has not been added to the shared categories yet, so no company can be listed here. Transportation &amp; Setup providers are a different category and are not shown as delivery partners.</p>
+    <a class="btn btn-secondary" routerLink="/companies">Browse all companies</a>
+  </app-empty-state>
+
+  <app-empty-state *ngIf="!loading() && !error() && available() && !results().length" title="No delivery partners match">
+    <button type="button" class="btn btn-secondary" (click)="clear()">Clear filters</button>
+  </app-empty-state>
+
+  <p class="text-muted" *ngIf="!loading() && results().length">{{ results().length }} delivery partners</p>
+  <div class="card-grid" *ngIf="results().length">
+    <app-company-card *ngFor="let c of results()" [company]="c" categoryLabel="Delivery"></app-company-card>
+  </div>
+</section>

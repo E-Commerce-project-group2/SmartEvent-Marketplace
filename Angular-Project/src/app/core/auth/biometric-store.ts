@@ -80,7 +80,45 @@ function put<T>(key: string, uid: string, value: T | null): void {
   write(key, records);
 }
 
+/** The file a person saves on their own device. It holds personal data: keep it out of git, MockAPI and chat. */
+export interface FaceBackupFile {
+  kind: 'smartevent-face-local';
+  version: 1;
+  firebaseUid: string; // the file only imports into this same account
+  face: FaceEnrollment;
+}
+
+/** True only for a list of 128-number samples (what the camera step produces). */
+export function isValidFaceEnrollment(v: unknown): v is FaceEnrollment {
+  const f = v as Partial<FaceEnrollment> | null;
+  return (
+    !!f && typeof f.createdAt === 'string' && Array.isArray(f.descriptors) && f.descriptors.length > 0 && f.descriptors.length <= 20 &&
+    f.descriptors.every((d) => Array.isArray(d) && d.length === 128 && d.every((n) => typeof n === 'number' && Number.isFinite(n)))
+  );
+}
+
 export const biometricStore = {
+  /** Text of the local backup file for this account, or null when no face is saved. */
+  exportFace(uid: string): string | null {
+    const face = read<Record<string, FaceEnrollment>>(FACE_KEY)?.[uid];
+    if (!face) return null;
+    const file: FaceBackupFile = { kind: 'smartevent-face-local', version: 1, firebaseUid: uid, face };
+    return JSON.stringify(file, null, 2);
+  },
+  /** Loads a backup file back for the SAME account. Anything else is refused. */
+  importFace(uid: string, text: string): void {
+    let file: Partial<FaceBackupFile> | null = null;
+    try {
+      file = JSON.parse(text) as Partial<FaceBackupFile>;
+    } catch {
+      /* handled below */
+    }
+    if (!file || file.kind !== 'smartevent-face-local' || file.version !== 1 || !isValidFaceEnrollment(file.face)) {
+      throw new Error('This is not a valid face file.');
+    }
+    if (file.firebaseUid !== uid) throw new Error('This face file belongs to a different account.');
+    put(FACE_KEY, uid, file.face);
+  },
   /** The fingerprint passkey of this account on this device. */
   get(uid: string): DeviceEnrollment | null {
     const saved = read<Record<string, DeviceEnrollment>>(ENROLL_KEY)?.[uid];

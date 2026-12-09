@@ -5,6 +5,7 @@ import { Injector } from '@angular/core';
 import { readFile } from 'node:fs/promises';
 import { from } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
+import { AuthorizationService } from '../../auth/authorization.service';
 import { MockApiService } from '../../data/mock-api.service';
 import { AiService } from '../services/ai.service';
 import { AiAgentService } from '../services/ai-agent.service';
@@ -58,6 +59,11 @@ export function harness(role = 'customer', fixtures = FIXTURES) {
     providers: [
       ...services.map((s) => ({ provide: s, useClass: s, deps: [] })),
       { provide: AuthService, useValue: { user: () => user } },
+      {
+        // stand-in for AuthorizationService.aiContext(): the real one is covered in core/auth/tests
+        provide: AuthorizationService,
+        useValue: { aiContext: async () => (user.status === 'active' ? { userId: user.id, role: user.role, companyId: user.companyId, capabilities: ['ai:use'], serviceCategorySlug: null, accountStatus: 'active', canMutateAccounts: false } : null) },
+      },
       {
         provide: HttpClient,
         useValue: {

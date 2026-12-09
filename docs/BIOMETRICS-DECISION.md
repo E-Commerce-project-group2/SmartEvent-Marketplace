@@ -1,6 +1,20 @@
 # Face and fingerprint sign-in: decision (BIO-01)
 
-Owner: Tareq. Status: **implemented, waiting for team approval** (TASKS.md asks the team to approve this decision).
+Owner: Tareq. Status: **Phase 05 assessment done; device unlock and settings implemented; face sign-in switched off; real biometric login blocked** (see the table below). TASKS.md still asks the team to approve this decision.
+
+## 0. Phase 05 result (read this first)
+
+| Task | Status | What is true |
+| --- | --- | --- |
+| BIO-01 Feasibility | **Done** (assessment) | Section 2 and this table. |
+| BIO-02 Fingerprint | **Partial: enrolment, settings, cancel, fallback and revoke done; secure login BLOCKED** | The page cannot ask for a fingerprint, only for "the device verifies the user" (fingerprint, face or PIN, the device decides), so it is called **Device unlock**. It is verified in the browser against a locally stored public key and then unlocks a Firebase session that is already saved in this browser. That is a convenience lock, not server-verified authentication. A new Firebase session from a passkey needs a trusted verifier (provider mode: an OpenID Connect provider with passkeys, behind Firebase Identity Platform). None is configured, so this is **blocked on external infrastructure**. |
+| BIO-03 Face | **Assessment done; sign-in switched off (blocked)** | The browser face matcher has no liveness check (a photo passes), keeps numeric templates in localStorage and is verified only by the page. It must never open an account, so `FACE_SIGN_IN_ENABLED = false`: no new face is stored, the camera is never opened, the login page does not offer it. Older saved face data is shown as "saved earlier, not used" and can be removed. A WebAuthn credential cannot be forced to be a face. Enabling it needs an external verification service with liveness. No general AI vision model is used for identity. |
+| BIO-04 Settings | **Done** | My Profile and the enrolment step: availability check, status with date, turn on, remove, password confirmation (last 5 minutes) before turning on or removing, password fallback always available, no raw biometric ever handled. |
+
+Rules that always hold: the password always works; unlock re-checks Firebase, the account status, the company approval and the role (the same `applyIdentity` path as a password login); a suspended, rejected or pending account cannot turn it on and is refused on unlock; nothing biometric goes to MockAPI.
+
+**Verified by tests (fakes, no device):** the passkey verifier with real WebCrypto (correct signature passes; cancel, bad signature, missing user-verification flag, other site, other challenge and another device's key are refused), enrolment and revoke rules, restricted accounts, face switched off, settings flows. **Not verified:** a real fingerprint, Windows Hello, Face ID, Touch ID or Android sensor; real Firebase; provider mode.
+
 
 ## 1. Constraints
 
@@ -14,8 +28,8 @@ Owner: Tareq. Status: **implemented, waiting for team approval** (TASKS.md asks 
 | Topic | Finding |
 | --- | --- |
 | Firebase and passkeys | The web SDK has no native passkey sign-in. Custom tokens need a server. OpenID Connect providers work from the browser alone (Firebase Authentication with Identity Platform). |
-| Face and fingerprint | **WebAuthn** lets the device check the user (Face ID, Touch ID, Windows Hello, Android). The page only gets a signed answer. It **cannot choose** face or fingerprint: the device decides, and may offer its PIN. |
-| Face on an ordinary camera | WebAuthn cannot do it: without a Windows Hello camera the device only offers a PIN. So Face uses `@vladmandic/face-api` in the browser. It has **no liveness check** (a photo can pass). The safe alternative is an external verification service with liveness detection. The old JSON backup / restore files were not brought back. |
+| Face and fingerprint | **WebAuthn** (verified on Windows, macOS, iOS and Android by browser support only; not run on a real device in this project) lets the device check the user (Face ID, Touch ID, Windows Hello, Android). The page only gets a signed answer. It **cannot choose** face or fingerprint: the device decides, and may offer its PIN. |
+| Face on an ordinary camera | WebAuthn cannot do it: without a Windows Hello camera the device only offers a PIN. The earlier version used `@vladmandic/face-api` in the browser. It has **no liveness check** (a photo can pass) and is now **switched off** (section 0). The safe alternative is an external verification service with liveness detection. The old JSON backup / restore files were not brought back. |
 
 ## 3. Decision
 
@@ -41,7 +55,7 @@ The app refuses a provider identity that was not linked from a SmartEvent accoun
 
 ## 4. Registration
 
-After the account is created, `/auth/enroll` is required before protected pages open. One method is needed on a supported device. The password-only fallback appears when the device has neither a camera nor a platform authenticator, or after three failed attempts so nobody gets stuck. This rule is enforced in the browser only, like the route guards.
+After the account is created, `/auth/enroll` is shown once before protected pages open. Device unlock is optional there: **Continue with email and password only** is always available (unsupported device, cancelled or failed prompt included). Enforced in the browser only, like the route guards.
 
 ## 5. What is stored in the browser
 
@@ -52,11 +66,11 @@ After the account is created, `/auth/enroll` is required before protected pages 
 | `se.lock.v1` | `{firebaseUid, email, name, at}` while locked |
 | `se.enroll.v1` | Firebase UID that still has to finish enrolment |
 
-Face backup files downloaded by an older version (`smartevent-faces-….json`) should be deleted by hand.
+Face data an older version saved stays in these keys until removed in My Profile. Face backup files downloaded by an older version (`smartevent-faces-….json`) should be deleted by hand.
 
 ## 6. Limits
 
-- **Face ID can be fooled by a photo or video.** Do not rely on it to protect anything sensitive such as payments.
+- **Face is off** because it can be fooled by a photo or video.
 - **Unlocking a saved session is a convenience lock, not server-side security.** The Firebase session stays in the browser while locked, so someone with developer tools on this browser profile can get past the lock. Use *Sign out completely* on shared computers.
 - Removing a method in the app does not delete the passkey from the device's own password manager.
 - Passkeys are tied to the host name: one made on `localhost` does not work on another domain.

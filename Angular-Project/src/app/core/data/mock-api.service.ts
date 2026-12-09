@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Observable, TimeoutError, firstValueFrom, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 /** Error with an HTTP status (0 = network problem) and a message that is safe to show to the user. */
@@ -15,10 +15,21 @@ export class ApiError extends Error {
 
 type Params = Record<string, string | number | boolean>;
 
+/** A request that takes longer than this fails with status 408 instead of hanging the page. */
+export const REQUEST_TIMEOUT_MS = 15000;
+
+/** Optional extras for a read: an AbortSignal cancels a request that is no longer needed (e.g. a newer search). */
+export interface RequestOptions {
+  signal?: AbortSignal;
+}
+
 function toApiError(err: unknown): ApiError {
   if (err instanceof ApiError) return err;
+  if (err instanceof TimeoutError) return new ApiError(408, 'The server took too long to answer. Please try again.');
   const status = err instanceof HttpErrorResponse ? err.status : -1;
   if (status === 0) return new ApiError(0, 'Cannot reach the server. Check your connection and try again.');
+  if (status === 401) return new ApiError(401, 'Please sign in again to continue.');
+  if (status === 403) return new ApiError(403, 'You do not have permission to do this.');
   if (status === 429) return new ApiError(429, 'Too many requests. Please wait a moment and try again.');
   return new ApiError(status, 'The server could not complete the request. Please try again.');
 }
@@ -32,14 +43,26 @@ function toApiError(err: unknown): ApiError {
 export class MockApiService {
   private readonly http = inject(HttpClient);
 
+  /** Applies the timeout and the optional cancellation to every request. */
+  private run<R>(request: Observable<R>, options?: RequestOptions): Promise<R> {
+    const signal = options?.signal;
+    const timed = firstValueFrom(request.pipe(timeout(REQUEST_TIMEOUT_MS)));
+    if (!signal) return timed;
+    if (signal.aborted) return Promise.reject(new ApiError(-2, 'The request was cancelled.'));
+    return Promise.race([
+      timed,
+      new Promise<R>((_, reject) => signal.addEventListener('abort', () => reject(new ApiError(-2, 'The request was cancelled.')), { once: true })),
+    ]);
+  }
+
   private url(resource: string, id?: string): string {
     const base = environment.mockApi.baseUrl;
     return id === undefined ? `${base}/${resource}` : `${base}/${resource}/${encodeURIComponent(id)}`;
   }
 
-  async list<T>(resource: string, params?: Params): Promise<T[]> {
+  async list<T>(resource: string, params?: Params, options?: RequestOptions): Promise<T[]> {
     try {
-      const rows = await firstValueFrom(this.http.get<T[]>(this.url(resource), { params }));
+      const rows = await this.run(this.http.get<T[]>(this.url(resource), { params }), options);
       return Array.isArray(rows) ? rows : [];
     } catch (err) {
       if (err instanceof HttpErrorResponse && err.status === 404) return [];
@@ -47,9 +70,9 @@ export class MockApiService {
     }
   }
 
-  async get<T>(resource: string, id: string): Promise<T | null> {
+  async get<T>(resource: string, id: string, options?: RequestOptions): Promise<T | null> {
     try {
-      return await firstValueFrom(this.http.get<T>(this.url(resource, id)));
+      return await this.run(this.http.get<T>(this.url(resource, id)), options);
     } catch (err) {
       if (err instanceof HttpErrorResponse && err.status === 404) return null;
       throw toApiError(err);
@@ -58,7 +81,7 @@ export class MockApiService {
 
   async create<T>(resource: string, body: object): Promise<T> {
     try {
-      return await firstValueFrom(this.http.post<T>(this.url(resource), body));
+      return await this.run(this.http.post<T>(this.url(resource), body));
     } catch (err) {
       throw toApiError(err);
     }
@@ -66,7 +89,7 @@ export class MockApiService {
 
   async update<T>(resource: string, id: string, body: object): Promise<T> {
     try {
-      return await firstValueFrom(this.http.put<T>(this.url(resource, id), body));
+      return await this.run(this.http.put<T>(this.url(resource, id), body));
     } catch (err) {
       throw toApiError(err);
     }
@@ -74,7 +97,7 @@ export class MockApiService {
 
   async remove(resource: string, id: string): Promise<void> {
     try {
-      await firstValueFrom(this.http.delete(this.url(resource, id)));
+      await this.run(this.http.delete(this.url(resource, id)));
     } catch (err) {
       if (err instanceof HttpErrorResponse && err.status === 404) return;
       throw toApiError(err);

@@ -1,0 +1,23 @@
+<app-auth-shell>
+  <div class="mail-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+  </div>
+  <h1 class="page-title">Verify your email</h1>
+  <p class="page-description">
+    We sent a link to <strong>{{ user()?.email }}</strong>. Open it to confirm your address, then come back and continue.
+  </p>
+  <ol class="next" aria-label="What happens next">
+    <li class="on">Verify your email</li>
+    <li *ngIf="user()?.role !== 'customer'">Wait for admin approval</li>
+    <li>{{ user()?.role === 'customer' ? 'Start planning events' : 'Open your dashboard' }}</li>
+  </ol>
+  <p class="status-confirmed status-block" *ngIf="message()" role="status">{{ message() }}</p>
+  <p class="form-error" *ngIf="error()" role="alert">{{ error() }}</p>
+  <button type="button" class="btn btn-primary btn-block" (click)="check()" [disabled]="checking()">
+    {{ checking() ? 'Checking…' : "I've verified my email" }}
+  </button>
+  <button type="button" class="btn btn-secondary btn-block gap" (click)="resend()" [disabled]="wait() > 0 || sending()">
+    {{ wait() > 0 ? 'Send again in ' + wait() + 's' : sending() ? 'Sending…' : 'Send the email again' }}
+  </button>
+  <p class="alt">Wrong address? <button type="button" class="btn-link" (click)="logout()">Sign out</button> and register again.</p>
+</app-auth-shell>

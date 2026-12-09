@@ -13,6 +13,7 @@ const REVIEWS = {
   account: 'Identify manual account checks supported by the role, status and verification flags. If support history, obligations or authority are unknown, say they need checking.',
   company: 'Review the application checklist using the available company flags and business types. Highlight missing fields for human review. If an admin finding was entered, suggest clear wording without adding allegations.',
   product: 'Check whether sale and rental fields are present for the displayed offer type. Treat a price as JOD. If a product photo is supplied, flag visible inconsistencies without judging physical safety or deciding approval.',
+  inventory: 'Explain the supplied stock conflict and suggest what the admin should verify with the supplier. Use the calculated findings only. Do not change stock, infer missing quantities or treat a possible cause as fact.',
   catalog: 'Summarize the service or venue record and suggest manual verification of its scope and listing details. If a photo is supplied, describe visible evidence without deciding identity, actual condition or safety.',
   transaction: 'Highlight visible date, status or payment inconsistencies for this record. If a return photo is supplied, describe only visible evidence. Do not invent overlaps, refunds or allocations, calculate balances, assess physical safety or recommend automatic actions.',
   booking: 'Highlight visible schedule and status issues for this booking. If other bookings, provider availability or policy are missing, leave confirmation to the admin.',
@@ -20,6 +21,7 @@ const REVIEWS = {
   categories: 'Suggest likely duplicates or overlapping categories of the same type. Return a finding only when the names or slugs in the supplied records support it.',
   content: 'Review the public text for clarity and provide proposed wording for human review. Keep the meaning and language. Do not infer policy or publish anything.',
   support: 'Summarize the supplied redacted case notes, suggest a category and a manual next step, and mention uncertainty. Do not decide fault or take action.',
+  rating: 'Summarize the redacted moderation notes and identify what a human should check before deciding. Do not infer intent, assess guilt, change a rating or decide visibility.',
 } as const;
 
 type Review = keyof typeof REVIEWS;

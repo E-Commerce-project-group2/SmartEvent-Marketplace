@@ -10,6 +10,7 @@
  *  - Roles and statuses are fixed unions below. Never invent a new value in a page.
  */
 import type { AccountStatus, UserRole } from '../auth/auth.models';
+import type { OfferType } from './models';
 
 export type { AccountStatus, UserRole };
 
@@ -55,10 +56,11 @@ export interface UserRecord {
   avatar: string; // image URL or ''
   role: UserRole;
   status: AccountStatus;
-  statusReason: string; // why suspended (shown to the user), '' otherwise
+  statusReason: string; // why rejected or suspended (shown to the user), '' otherwise
   statusChangedAt: string | null;
   statusChangedBy: string | null; // users.id of the admin
   companyId: string | null; // companies.id for role company / service_provider, null otherwise
+  serviceCategoryId: string | null; // categories.id (kind 'service'), only for role service_provider, exactly one
   addresses: Address[]; // customers; [] for the others
   preferences: UserPreferences;
   lastLoginAt: string | null;
@@ -66,6 +68,10 @@ export interface UserRecord {
 
 export type BusinessType = 'equipment' | 'venue' | 'catering' | 'services';
 export type CompanyStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+/** Equipment Company or Service Provider (one of eight categories). Matches the owner's role. */
+export type CompanyType = 'equipment_company' | 'service_provider';
+/** Sale, rental or both: required for an equipment company, null for a service provider. */
+export type EquipmentActivity = OfferType;
 
 export interface ContactInfo {
   email: string;
@@ -124,6 +130,9 @@ export interface CompanyRecord {
   legalName: string;
   tagline: string; // one line for cards
   description: string;
+  companyType: CompanyType;
+  serviceCategoryId: string | null; // categories.id, exactly one for a service provider, null for an equipment company
+  equipmentActivity: EquipmentActivity | null; // sale | rent | both, equipment companies only
   businessTypes: BusinessType[]; // at least one
   logo: string;
   cover: string;
@@ -139,6 +148,14 @@ export interface CompanyRecord {
   taxNumber: string;
   offersDelivery: boolean;
   languages: Language[];
+  // --- Phase 02 onboarding fields. PROPOSED profile fields: not part of an approved shared schema yet, so they are
+  // optional (older live records do not have them). Read them with a fallback. See docs/REGISTRATION.md.
+  /** Service provider: free text describing what the business covers. '' / missing for an equipment company. */
+  serviceScope?: string;
+  /** Equipment company: categories.id of kind 'product' it specialises in (optional). */
+  specializationCategoryIds?: string[];
+  /** Service provider: answers to the category's registration questions (keys: CATEGORY_FIELDS in registration.models.ts). */
+  categoryProfile?: Record<string, string | number | string[]>;
   status: CompanyStatus;
   statusReason: string; // shown to the owner on reject or suspend
   statusHistory: CompanyStatusEntry[]; // append only, newest last
@@ -150,7 +167,8 @@ export interface CompanyRecord {
 }
 
 export const USER_ROLES: UserRole[] = ['customer', 'company', 'service_provider', 'admin'];
-export const ACCOUNT_STATUSES: AccountStatus[] = ['pending', 'active', 'suspended'];
+// 'needs_correction' is NOT in the list: the team has not approved it yet (see account-lifecycle.ts).
+export const ACCOUNT_STATUSES: AccountStatus[] = ['pending', 'active', 'rejected', 'suspended'];
 export const COMPANY_STATUSES: CompanyStatus[] = ['pending', 'approved', 'rejected', 'suspended'];
 export const BUSINESS_TYPES: BusinessType[] = ['equipment', 'venue', 'catering', 'services'];
 export const GOVERNORATES: Governorate[] = [
@@ -164,11 +182,11 @@ export const isPubliclyVisible = (c: Pick<CompanyRecord, 'status'>): boolean => 
 export function newUserDefaults(): Pick<
   UserRecord,
   | 'emailVerified' | 'phone' | 'avatar' | 'statusReason' | 'statusChangedAt' | 'statusChangedBy'
-  | 'companyId' | 'addresses' | 'preferences' | 'lastLoginAt'
+  | 'companyId' | 'serviceCategoryId' | 'addresses' | 'preferences' | 'lastLoginAt'
 > {
   return {
     emailVerified: false, phone: '', avatar: '', statusReason: '', statusChangedAt: null, statusChangedBy: null,
-    companyId: null, addresses: [], lastLoginAt: null,
+    companyId: null, serviceCategoryId: null, addresses: [], lastLoginAt: null,
     preferences: {
       language: 'en', currency: 'JOD', emailNotifications: true, smsNotifications: false,
       marketingEmails: false, favoriteCategoryIds: [],
@@ -180,6 +198,7 @@ export function newCompanyDefaults(): Pick<
   CompanyRecord,
   | 'legalName' | 'tagline' | 'description' | 'logo' | 'cover' | 'gallery' | 'portfolio' | 'contact' | 'social'
   | 'address' | 'serviceAreas' | 'workingHours' | 'foundedYear' | 'commercialRegistrationNo' | 'taxNumber'
+  | 'companyType' | 'serviceCategoryId' | 'equipmentActivity'
   | 'offersDelivery' | 'languages' | 'statusReason' | 'reviewedBy' | 'reviewedAt' | 'featured' | 'rating'
   | 'reviewCount'
 > {
@@ -191,6 +210,7 @@ export function newCompanyDefaults(): Pick<
     address: { line1: '', city: '', governorate: 'Amman', country: 'Jordan', lat: null, lng: null },
     serviceAreas: [],
     workingHours: days.map((day) => ({ day, open: '09:00', close: '17:00', closed: day === 'fri' })),
+    companyType: 'equipment_company', serviceCategoryId: null, equipmentActivity: null,
     foundedYear: null, commercialRegistrationNo: '', taxNumber: '', offersDelivery: false, languages: ['en'],
     statusReason: '', reviewedBy: null, reviewedAt: null, featured: false, rating: 0, reviewCount: 0,
   };
@@ -202,3 +222,77 @@ export const BUSINESS_TYPE_LABELS: Record<BusinessType, string> = {
   catering: 'Catering',
   services: 'Event services',
 };
+
+
+// ---- Phase 01 shared aliases (no new shapes: they point at the records above) ----
+/** Same shape as `ContactInfo`; the name used by the Phase 01 brief. */
+export type ContactInformation = ContactInfo;
+/** The business part of a company record, edited by its owner. Status, ownership and rating are NOT in it. */
+export type BusinessProfile = Pick<
+  CompanyRecord,
+  | 'name' | 'legalName' | 'tagline' | 'description' | 'businessTypes' | 'logo' | 'cover' | 'gallery' | 'portfolio'
+  | 'contact' | 'social' | 'address' | 'serviceAreas' | 'workingHours' | 'foundedYear' | 'offersDelivery' | 'languages'
+  | 'serviceScope' | 'categoryProfile' | 'specializationCategoryIds'
+>;
+
+/** Fields an owner may change on their own company. Everything else needs an administrator or is read-only. */
+export const COMPANY_OWNER_EDITABLE_FIELDS: readonly (keyof BusinessProfile)[] = [
+  'name', 'legalName', 'tagline', 'description', 'businessTypes', 'logo', 'cover', 'gallery', 'portfolio',
+  'contact', 'social', 'address', 'serviceAreas', 'workingHours', 'foundedYear', 'offersDelivery', 'languages',
+  // category-specific registration answers (Phase 08, COMP-09); the category, type, activity and status stay read-only
+  'serviceScope', 'categoryProfile', 'specializationCategoryIds',
+];
+
+/** Fields a user may change on their own profile. role, status, companyId, serviceCategoryId, firebaseUid and email are not here. */
+export const USER_SELF_EDITABLE_FIELDS = ['name', 'phone', 'avatar', 'preferences', 'addresses'] as const;
+export type UserSelfPatch = Partial<Pick<UserRecord, (typeof USER_SELF_EDITABLE_FIELDS)[number]>>;
+
+const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+
+/** Checks the fields every rule depends on; MockAPI can return anything, so a response is never trusted blindly. */
+export function isValidUserRecord(v: unknown): v is UserRecord {
+  const u = v as Partial<UserRecord> | null;
+  return (
+    !!u && typeof u === 'object' && isText(u.id) && isText(u.firebaseUid) && isText(u.email) &&
+    USER_ROLES.includes(u.role as UserRole) && ACCOUNT_STATUSES.includes(u.status as AccountStatus)
+  );
+}
+
+export function isValidCompanyRecord(v: unknown): v is CompanyRecord {
+  const c = v as Partial<CompanyRecord> | null;
+  return (
+    !!c && typeof c === 'object' && isText(c.id) && isText(c.ownerUserId) && isText(c.name) &&
+    COMPANY_STATUSES.includes(c.status as CompanyStatus) && Array.isArray(c.businessTypes)
+  );
+}
+
+/**
+ * A stored company can be older than the current contract (the live rows have no companyType, no gallery fields in some
+ * cases). Missing collections become empty and a missing type is derived from the business types; nothing else is invented.
+ */
+export function normalizeCompany(row: CompanyRecord): CompanyRecord {
+  const d = newCompanyDefaults();
+  const types = Array.isArray(row.businessTypes) ? row.businessTypes : [];
+  return {
+    ...row,
+    businessTypes: types,
+    companyType: row.companyType === 'equipment_company' || row.companyType === 'service_provider' ? row.companyType : types.length > 0 && types.every((t) => t === 'equipment') ? 'equipment_company' : 'service_provider',
+    serviceCategoryId: row.serviceCategoryId ?? null,
+    equipmentActivity: row.equipmentActivity ?? null,
+    tagline: row.tagline ?? '',
+    description: row.description ?? '',
+    logo: row.logo ?? '',
+    cover: row.cover ?? '',
+    gallery: Array.isArray(row.gallery) ? row.gallery : [],
+    portfolio: Array.isArray(row.portfolio) ? row.portfolio : [],
+    serviceAreas: Array.isArray(row.serviceAreas) ? row.serviceAreas : [],
+    workingHours: Array.isArray(row.workingHours) ? row.workingHours : [],
+    contact: { ...d.contact, ...(row.contact ?? {}) },
+    social: { ...d.social, ...(row.social ?? {}) },
+    address: { ...d.address, ...(row.address ?? {}) },
+    languages: Array.isArray(row.languages) ? row.languages : d.languages,
+    rating: Number(row.rating) || 0,
+    reviewCount: Number(row.reviewCount) || 0,
+    statusReason: row.statusReason ?? '',
+  };
+}

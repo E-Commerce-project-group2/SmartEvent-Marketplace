@@ -19,13 +19,26 @@ export function hash(text: string): string {
   return (h >>> 0).toString(16);
 }
 
-/** One chunk per "## " section of a markdown document. */
-export function chunkMarkdown(source: string, markdown: string): { source: string; text: string }[] {
+export interface KnowledgeChunk {
+  source: string;
+  text: string;
+  /** Roles allowed to see this section ("<!-- audience: admin, company -->" inside it). Absent = everyone. */
+  audience?: string[];
+}
+
+/**
+ * One chunk per "## " section of a markdown document. The text is kept exactly as written, because the precomputed
+ * vectors (scripts/build-embeddings.mjs) are keyed by its hash.
+ */
+export function chunkMarkdown(source: string, markdown: string): KnowledgeChunk[] {
   const title = /^#\s+(.+)$/m.exec(markdown)?.[1]?.trim() ?? source;
   return markdown
     .split(/^##\s+/m)
     .slice(1)
-    .map((section) => ({ source: title, text: section.trim() }))
+    .map((section) => {
+      const audience = /<!--\s*audience:\s*([\w, -]+?)\s*-->/.exec(section)?.[1]?.split(',').map((r) => r.trim()).filter(Boolean);
+      return { source: title, text: section.trim(), ...(audience?.length ? { audience } : {}) };
+    })
     .filter((c) => c.text.length > 0);
 }
 
@@ -35,13 +48,27 @@ export function chunkMarkdown(source: string, markdown: string): { source: strin
  */
 export class GpuQueue {
   private tail: Promise<unknown> = Promise.resolve();
+  private waiting = 0;
+
+  /** @param maxWaiting jobs allowed to wait behind the running one; more are refused at once. */
+  constructor(private readonly maxWaiting = Infinity) {}
+
+  /** Jobs running or waiting right now. */
+  get pending(): number {
+    return this.waiting;
+  }
 
   run<T>(job: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    if (this.waiting > this.maxWaiting) return Promise.reject(new AiError('unavailable', 'The AI engine is busy with other requests. Try again in a moment.'));
+    this.waiting++;
     const next = this.tail.then(() => {
       if (signal?.aborted) throw new AiError('cancelled', 'Cancelled.');
       return job();
     });
-    this.tail = next.catch(() => undefined);
+    this.tail = next.then(
+      () => void this.waiting--,
+      () => void this.waiting--,
+    );
     return next;
   }
 }

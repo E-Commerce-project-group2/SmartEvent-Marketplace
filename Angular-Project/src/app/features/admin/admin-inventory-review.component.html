@@ -1,0 +1,45 @@
+<app-page-header title="Inventory review">
+  <a page-actions class="btn btn-secondary" routerLink="../products">Manage products</a>
+  <button page-actions class="btn btn-primary" type="button" [disabled]="loading" (click)="load()">Refresh</button>
+</app-page-header>
+
+<p *ngIf="loading" role="status">Checking products against orders and rentals…</p>
+<p *ngIf="error" class="error" role="alert">{{ error }}</p>
+
+<ng-container *ngIf="!loading && !error">
+  <p class="record-meta">{{ issues.length | number }} of {{ productCount | number }} products need review.</p>
+  <div class="filters" *ngIf="issues.length">
+    <label>Search flagged products <input type="search" [(ngModel)]="query" placeholder="Product or company ID"></label>
+    <label>Severity
+      <select [(ngModel)]="errorsOnly">
+        <option [ngValue]="false">All findings</option>
+        <option [ngValue]="true">Errors only</option>
+      </select>
+    </label>
+  </div>
+  <p *ngIf="!productCount" class="notice">No products are available to check.</p>
+  <p *ngIf="productCount && !issues.length" class="notice">No conflicts were found in the loaded stock and transactions.</p>
+  <p *ngIf="issues.length && !visible.length" class="notice">No flagged products match these filters.</p>
+  <div class="records">
+    <article class="record" *ngFor="let row of visible">
+      <header class="record-heading">
+        <h2>{{ row.product.name }}</h2>
+        <span class="record-status" [attr.data-status]="row.findings[0].level === 'error' ? 'rejected' : 'pending'">
+          {{ row.findings[0].level === 'error' ? 'Conflict' : 'Warning' }}
+        </span>
+      </header>
+      <p class="record-meta">Product {{ row.product.id }} · Company {{ row.product.companyId }}</p>
+      <dl class="record-facts">
+        <div><dt>Sale stock</dt><dd>{{ row.product.stock.forSale | number }}</dd></div>
+        <div><dt>Rental stock</dt><dd>{{ row.product.stock.forRent | number }}</dd></div>
+      </dl>
+      <ul>
+        <li *ngFor="let finding of row.findings">{{ finding.message }}</li>
+      </ul>
+      <app-admin-ai-review review="inventory" [ref]="row.product.id"
+        [facts]="{ saleStock: row.product.stock.forSale, rentalStock: row.product.stock.forRent,
+          findings: findingText(row.findings) }">
+      </app-admin-ai-review>
+    </article>
+  </div>
+</ng-container>

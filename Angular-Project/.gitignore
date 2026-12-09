@@ -6,3 +6,6 @@ dist/
 public/ai/embeddings/*.json
 out-tsc/
 .vscode/
+
+# Local face files (personal biometric data): never commit
+*.face.json

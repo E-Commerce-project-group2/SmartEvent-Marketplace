@@ -1,110 +1,303 @@
 <app-auth-shell [wide]="true">
-  <ol class="progress" aria-label="Registration progress">
-    <li class="on" aria-current="step">1. Account</li>
-    <li>2. Secure sign-in</li>
-    <li>3. Done</li>
-  </ol>
-  <h1 class="page-title">Create your account</h1>
-  <p class="page-description">Join Ensemble to book venues, rent equipment and hire services.</p>
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <div class="types" role="radiogroup" aria-label="Account type">
-      <label class="type" *ngFor="let t of accountTypes" [class.on]="c.accountType.value === t.value">
-        <input type="radio" formControlName="accountType" [value]="t.value" />
-        <strong>{{ t.label }}</strong>
-        <small>{{ t.hint }}</small>
-      </label>
-    </div>
-    <p *ngIf="isSeller" class="status-pending status-block">
-      Company and service provider accounts need admin approval before you can use the dashboard.
-    </p>
+  <nav class="steps" aria-label="Registration progress">
+    <p class="steps-count">Step {{ stepIndex() + 1 }} of {{ steps().length }}</p>
+    <ol class="progress">
+      <li *ngFor="let s of steps(); let i = index" [class.on]="i <= stepIndex()" [attr.aria-current]="i === stepIndex() ? 'step' : null">
+        <button type="button" class="step-link" *ngIf="i < stepIndex(); else plain" (click)="goTo(s.id)">{{ s.label }}</button>
+        <ng-template #plain>{{ s.label }}</ng-template>
+      </li>
+    </ol>
+  </nav>
 
-    <div class="row">
-    <div>
-    <label class="form-group form-label">
-      Full name
-      <input class="form-control" type="text" formControlName="name" autocomplete="name" />
-    </label>
-    <p class="form-error" *ngIf="c.name.touched && c.name.invalid" role="alert">Enter your name (2 to 60 characters).</p>
-    </div>
-    <div>
-    <label class="form-group form-label">
-      Mobile number
-      <input class="form-control" type="tel" formControlName="phone" autocomplete="tel" placeholder="07X XXX XXXX" />
-    </label>
-    <p class="form-error" *ngIf="c.phone.touched && c.phone.invalid" role="alert">Enter a Jordanian mobile number, for example 079 123 4567.</p>
-    </div>
-    </div>
-    <label class="form-group form-label">
-      Email
-      <input class="form-control" type="email" formControlName="email" autocomplete="email" />
-    </label>
-    <p class="form-error" *ngIf="c.email.touched && c.email.invalid" role="alert">Enter a valid email address, for example name&#64;example.com.</p>
-
-    <div class="row">
-    <div>
-    <label class="form-group form-label">
-      Password
-      <input class="form-control" type="password" formControlName="password" autocomplete="new-password" />
-    </label>
-    <p class="form-error" *ngIf="c.password.touched && c.password.invalid" role="alert">
-      Use at least 8 characters with a letter and a number.
-    </p>
-    </div>
-    <div>
-    <label class="form-group form-label">
-      Confirm password
-      <input class="form-control" type="password" formControlName="confirm" autocomplete="new-password" />
-    </label>
-    <p class="form-error" *ngIf="c.confirm.touched && form.hasError('mismatch')" role="alert">Passwords do not match.</p>
-    </div>
-    </div>
-
-    <fieldset class="form-section" *ngIf="isSeller" [formGroup]="company">
-      <legend>Company details</legend>
-      <label class="form-group form-label">
-        Company name
-        <input class="form-control" type="text" formControlName="name" autocomplete="organization" />
-      </label>
-      <p class="form-error" *ngIf="company.controls.name.touched && company.controls.name.invalid" role="alert">
-        Enter the company name (2 to 80 characters).
-      </p>
-
-      <div class="checks" role="group" aria-label="Business activities">
-        <span class="group-label form-label">Business activities</span>
-        <label *ngFor="let b of businessTypes" class="check">
-          <input
-            type="checkbox"
-            [checked]="hasBusinessType(b.value)"
-            (change)="toggleBusinessType(b.value, $any($event.target).checked)"
-          />
-          {{ b.label }}
+  <form class="wizard" (submit)="onSubmit($event)" novalidate [attr.aria-busy]="loading()">
+    <!-- 1. account type -->
+    <section class="step" *ngIf="step() === 'type'" aria-labelledby="step-title">
+      <h1 class="page-title" id="step-title" tabindex="-1">Create your account</h1>
+      <p class="page-description">Choose how you will use Ensemble. You can sign in with the same email afterwards.</p>
+      <div class="types" role="radiogroup" aria-label="Account type" aria-describedby="type-error">
+        <label class="type" *ngFor="let t of accountTypes" [class.on]="type.value === t.value">
+          <input type="radio" name="accountType" [value]="t.value" [checked]="type.value === t.value" (change)="chooseType(t.value)" />
+          <span class="type-icon" aria-hidden="true" [ngSwitch]="t.value">
+            <svg *ngSwitchCase="'customer'" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.6 3.9-5.6 7.5-5.6s6.7 2 7.5 5.6"/></svg>
+            <svg *ngSwitchCase="'company'" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-4.5L21 8v8.5L12 21l-9-4.5z"/><path d="M3 8l9 4.5L21 8M12 12.5V21"/></svg>
+            <svg *ngSwitchCase="'service_provider'" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.3 5.8.5-4.4 3.8 1.4 5.6L12 15.2 7 18.2l1.4-5.6L4 8.8l5.8-.5z"/></svg>
+          </span>
+          <strong>{{ t.label }}</strong>
+          <small>{{ t.hint }}</small>
+          <span class="chips"><span class="chip" *ngFor="let p of t.points">{{ p }}</span></span>
         </label>
       </div>
-      <p class="form-error" *ngIf="company.controls.businessTypes.touched && company.controls.businessTypes.invalid" role="alert">
-        Select at least one activity.
-      </p>
+      <p class="form-error" id="type-error" *ngIf="type.touched && type.invalid" role="alert">Choose an account type to continue.</p>
+      <p class="status-pending status-block" *ngIf="isSeller()">Business accounts are reviewed by an administrator before the dashboard opens.</p>
+    </section>
 
-      <label class="form-group form-label">
-        Governorate
-        <select class="form-select" formControlName="governorate">
-          <option *ngFor="let g of governorates" [value]="g">{{ g }}</option>
-        </select>
+    <!-- 2. the person -->
+    <section class="step" *ngIf="step() === 'account'" [formGroup]="account" aria-labelledby="step-title">
+      <h1 class="page-title" id="step-title" tabindex="-1">{{ isSeller() ? 'Account owner' : 'Your details' }}</h1>
+      <p class="page-description">This is the person who signs in. Fields marked * are required.</p>
+      <div class="row">
+        <div>
+          <label class="form-group form-label"><span>Full name <span class="req" aria-hidden="true">*</span></span>
+            <input class="form-control" type="text" formControlName="name" autocomplete="name" required aria-describedby="e-name" />
+          </label>
+          <p class="form-error" id="e-name" *ngIf="msg(account.controls.name, 'Full name') as m" role="alert">{{ m }}</p>
+        </div>
+        <div>
+          <label class="form-group form-label"><span>Mobile number <span class="req" aria-hidden="true">*</span></span>
+            <input class="form-control" type="tel" formControlName="phone" autocomplete="tel" placeholder="07X XXX XXXX" required aria-describedby="e-phone" />
+          </label>
+          <p class="form-error" id="e-phone" *ngIf="msg(account.controls.phone, 'Mobile number') as m" role="alert">{{ m }}</p>
+        </div>
+      </div>
+      <label class="form-group form-label"><span>Email <span class="req" aria-hidden="true">*</span></span>
+        <input class="form-control" type="email" formControlName="email" autocomplete="email" required aria-describedby="e-email" />
       </label>
+      <p class="form-error" id="e-email" *ngIf="msg(account.controls.email, 'Email') as m" role="alert">{{ m }}</p>
+      <div class="row">
+        <div>
+          <label class="form-group form-label"><span>Password <span class="req" aria-hidden="true">*</span></span>
+            <input class="form-control" type="password" formControlName="password" autocomplete="new-password" required aria-describedby="e-pass h-pass" />
+          </label>
+          <p class="form-hint" id="h-pass">At least 8 characters with a letter and a number.</p>
+          <p class="form-error" id="e-pass" *ngIf="msg(account.controls.password, 'Password') as m" role="alert">{{ m }}</p>
+        </div>
+        <div>
+          <label class="form-group form-label"><span>Confirm password <span class="req" aria-hidden="true">*</span></span>
+            <input class="form-control" type="password" formControlName="confirm" autocomplete="new-password" required aria-describedby="e-confirm" />
+          </label>
+          <p class="form-error" id="e-confirm" *ngIf="account.controls.confirm.touched && account.hasError('mismatch')" role="alert">Passwords do not match.</p>
+        </div>
+      </div>
+      <p class="status-info status-block" *ngIf="restored()" role="status">We kept your answers. For your security the password is never saved, so please type it again.</p>
+      <p class="form-hint">For your security we never save your password in this browser, even while you fill in the steps.</p>
+    </section>
 
-      <label class="form-group form-label">
-        Short description (optional)
-        <textarea class="form-control" formControlName="description" rows="3" maxlength="500"></textarea>
+    <!-- customer: optional profile -->
+    <section class="step" *ngIf="step() === 'extras'" [formGroup]="extras" aria-labelledby="step-title">
+      <h1 class="page-title" id="step-title" tabindex="-1">Make it yours <span class="optional">optional</span></h1>
+      <p class="page-description">You can skip this and add it later in My Profile and My Addresses.</p>
+      <label class="form-group form-label">Profile picture link
+        <input class="form-control" type="url" formControlName="avatar" placeholder="https://..." aria-describedby="e-avatar" />
       </label>
-    </fieldset>
+      <p class="form-error" id="e-avatar" *ngIf="msg(extras.controls.avatar, 'Profile picture') as m" role="alert">{{ m }}</p>
+      <fieldset class="form-section">
+        <legend>Delivery address</legend>
+        <label class="form-group form-label">Street address
+          <input class="form-control" type="text" formControlName="line1" autocomplete="address-line1" aria-describedby="e-line1" />
+        </label>
+        <p class="form-error" id="e-line1" *ngIf="msg(extras.controls.line1, 'Street address') as m" role="alert">{{ m }}</p>
+        <div class="row">
+          <label class="form-group form-label">City
+            <input class="form-control" type="text" formControlName="city" autocomplete="address-level2" />
+          </label>
+          <label class="form-group form-label">Governorate
+            <select class="form-select" formControlName="governorate"><option *ngFor="let g of governorates" [value]="g">{{ g }}</option></select>
+          </label>
+        </div>
+        <p class="form-error" *ngIf="extras.touched && extras.hasError('addressPartial')" role="alert">Enter the street address and the city, or leave the address empty.</p>
+      </fieldset>
+    </section>
 
-    <label class="form-check">
-      <input type="checkbox" formControlName="acceptTerms" />
-      I accept the terms of use and privacy policy
-    </label>
-    <p class="form-error" *ngIf="c.acceptTerms.touched && c.acceptTerms.invalid" role="alert">You must accept the terms to continue.</p>
+    <!-- service provider: one category -->
+    <section class="step" *ngIf="step() === 'category'" aria-labelledby="step-title">
+      <h1 class="page-title" id="step-title" tabindex="-1">Your service category</h1>
+      <p class="page-description">Choose the one category that describes your business. It decides your dashboard and cannot be changed later without the administrator.</p>
+      <p class="status-info status-block" *ngIf="catalogState() === 'loading'" role="status">Loading categories…</p>
+      <div class="status-error status-block" *ngIf="catalogState() === 'failed'" role="alert">
+        We could not load the categories. <button type="button" class="btn-link" (click)="loadCatalog()">Try again</button>
+      </div>
+      <div class="cats" role="radiogroup" aria-label="Service category" *ngIf="catalogState() === 'ready'">
+        <label class="cat" *ngFor="let c of providerCategories()" [class.on]="category.value === c.id && c.available" [class.off]="!c.available">
+          <input type="radio" name="category" [value]="c.id" [disabled]="!c.available" [checked]="category.value === c.id && c.available" (change)="c.id && chooseCategory(c.id)" />
+          <span class="cat-no" aria-hidden="true">{{ c.number }}</span>
+          <span class="cat-name">{{ c.label }}</span>
+          <small *ngIf="!c.available" class="cat-off">Not available yet. It is waiting for the team to add it.</small>
+        </label>
+      </div>
+      <p class="form-error" *ngIf="category.touched && category.invalid" role="alert">Choose one category to continue.</p>
+    </section>
+
+    <!-- business -->
+    <section class="step" *ngIf="step() === 'business'" [formGroup]="business" aria-labelledby="step-title">
+      <h1 class="page-title" id="step-title" tabindex="-1">{{ type.value === 'company' ? 'Your company' : 'Your business' }}</h1>
+      <p class="page-description">These details appear on your public profile once an administrator approves it.</p>
+      <label class="form-group form-label"><span>{{ type.value === 'company' ? 'Company name' : 'Business name' }} <span class="req" aria-hidden="true">*</span></span>
+        <input class="form-control" type="text" formControlName="name" autocomplete="organization" required aria-describedby="e-bname" />
+      </label>
+      <p class="form-error" id="e-bname" *ngIf="msg(business.controls.name, 'Business name') as m" role="alert">{{ m }}</p>
+      <div class="row">
+        <div>
+          <label class="form-group form-label"><span>Business email <span class="req" aria-hidden="true">*</span></span>
+            <input class="form-control" type="email" formControlName="email" required aria-describedby="e-bemail" />
+          </label>
+          <p class="form-error" id="e-bemail" *ngIf="msg(business.controls.email, 'Business email') as m" role="alert">{{ m }}</p>
+        </div>
+        <div>
+          <label class="form-group form-label"><span>Business phone <span class="req" aria-hidden="true">*</span></span>
+            <input class="form-control" type="tel" formControlName="phone" autocomplete="tel" placeholder="06 123 4567" required aria-describedby="e-bphone" />
+          </label>
+          <p class="form-error" id="e-bphone" *ngIf="msg(business.controls.phone, 'Business phone') as m" role="alert">{{ m }}</p>
+        </div>
+      </div>
+      <div class="row">
+        <label class="form-group form-label"><span>Governorate <span class="req" aria-hidden="true">*</span></span>
+          <select class="form-select" formControlName="governorate"><option *ngFor="let g of governorates" [value]="g">{{ g }}</option></select>
+        </label>
+        <div>
+          <label class="form-group form-label"><span>City <span class="req" aria-hidden="true">*</span></span>
+            <input class="form-control" type="text" formControlName="city" autocomplete="address-level2" required aria-describedby="e-bcity" />
+          </label>
+          <p class="form-error" id="e-bcity" *ngIf="msg(business.controls.city, 'City') as m" role="alert">{{ m }}</p>
+        </div>
+      </div>
+      <label class="form-group form-label"><span>Address <span class="req" aria-hidden="true">*</span></span>
+        <input class="form-control" type="text" formControlName="address" autocomplete="street-address" required aria-describedby="e-baddr" />
+      </label>
+      <p class="form-error" id="e-baddr" *ngIf="msg(business.controls.address, 'Address') as m" role="alert">{{ m }}</p>
+      <label class="form-group form-label"><span>Description <span class="req" aria-hidden="true">*</span></span>
+        <textarea class="form-control" formControlName="description" rows="4" maxlength="500" required aria-describedby="e-bdesc h-bdesc"></textarea>
+      </label>
+      <p class="form-hint" id="h-bdesc">{{ business.controls.description.value.length }} / 500. Tell customers what you do (at least 20 characters).</p>
+      <p class="form-error" id="e-bdesc" *ngIf="msg(business.controls.description, 'Description') as m" role="alert">{{ m }}</p>
+      <fieldset class="form-section">
+        <legend>Pictures</legend>
+        <p class="form-hint">Paste a public image link (https://). Uploading files is not available yet.</p>
+        <div class="media">
+          <div>
+            <label class="form-group form-label"><span>Logo link <span class="req" aria-hidden="true">*</span></span>
+              <input class="form-control" type="url" formControlName="logo" placeholder="https://..." required aria-describedby="e-logo" />
+            </label>
+            <p class="form-error" id="e-logo" *ngIf="msg(business.controls.logo, 'Logo') as m" role="alert">{{ m }}</p>
+          </div>
+          <img class="thumb" *ngIf="business.controls.logo.valid && business.controls.logo.value" [src]="business.controls.logo.value" alt="Logo preview" (error)="$any($event.target).style.display = 'none'" (load)="$any($event.target).style.display = ''" />
+        </div>
+        <label class="form-group form-label"><span>Cover image link <span class="optional">optional</span></span>
+          <input class="form-control" type="url" formControlName="cover" placeholder="https://..." aria-describedby="e-cover" />
+        </label>
+        <p class="form-error" id="e-cover" *ngIf="msg(business.controls.cover, 'Cover image') as m" role="alert">{{ m }}</p>
+      </fieldset>
+    </section>
+
+    <!-- equipment company -->
+    <section class="step" *ngIf="step() === 'equipment'" [formGroup]="equipment" aria-labelledby="step-title">
+      <h1 class="page-title" id="step-title" tabindex="-1">What do you offer?</h1>
+      <p class="page-description">Equipment companies sell or rent equipment. Products, prices, deposits and stock are added later from your dashboard.</p>
+      <div class="acts" role="radiogroup" aria-label="Business activity" aria-describedby="e-act">
+        <label class="act" *ngFor="let a of activities" [class.on]="equipment.controls.activity.value === a.value">
+          <input type="radio" formControlName="activity" [value]="a.value" />
+          <strong>{{ a.label }}</strong>
+        </label>
+      </div>
+      <p class="form-error" id="e-act" *ngIf="equipment.controls.activity.touched && equipment.controls.activity.invalid" role="alert">Choose Sale, Rental or Sale and rental.</p>
+      <fieldset class="form-section" *ngIf="productCategories().length">
+        <legend>Equipment specialisations <span class="optional">optional</span></legend>
+        <div class="checks">
+          <label class="check" *ngFor="let c of productCategories()">
+            <input type="checkbox" [checked]="isChecked(equipment.controls.categoryIds, c.id)" (change)="toggle(equipment.controls.categoryIds, c.id, $any($event.target).checked)" />
+            {{ c.name || c.slug }}
+          </label>
+        </div>
+      </fieldset>
+      <p class="form-hint" *ngIf="catalogState() === 'failed'">The equipment categories could not be loaded. You can add specialisations later.</p>
+    </section>
+
+    <!-- service provider: category specific -->
+    <section class="step" *ngIf="step() === 'details'" [formGroup]="details" aria-labelledby="step-title">
+      <h1 class="page-title" id="step-title" tabindex="-1">{{ categoryLabel() }}</h1>
+      <p class="page-description">A few details so customers find the right provider. Menus, prices, packages and calendars come later in your dashboard.</p>
+      <label class="form-group form-label"><span>Service scope <span class="req" aria-hidden="true">*</span></span>
+        <textarea class="form-control" formControlName="scope" rows="3" maxlength="300" required aria-describedby="e-scope"></textarea>
+      </label>
+      <p class="form-error" id="e-scope" *ngIf="msg(details.controls.scope, 'Service scope') as m" role="alert">{{ m }}</p>
+      <fieldset class="form-section">
+        <legend>Covered locations <span class="req" aria-hidden="true">*</span></legend>
+        <div class="checks">
+          <label class="check" *ngFor="let g of governorates">
+            <input type="checkbox" [checked]="isChecked(details.controls.locations, g)" (change)="toggle(details.controls.locations, g, $any($event.target).checked)" /> {{ g }}
+          </label>
+        </div>
+        <p class="form-error" *ngIf="msg(details.controls.locations, 'Covered locations') as m" role="alert">{{ m }}</p>
+      </fieldset>
+      <ng-container [formGroup]="answers">
+        <ng-container *ngFor="let f of categoryFields()">
+          <ng-container [ngSwitch]="f.kind">
+            <fieldset class="form-section" *ngSwitchCase="'multi'">
+              <legend>{{ f.label }} <span *ngIf="f.required" class="req" aria-hidden="true">*</span><span *ngIf="!f.required" class="optional">optional</span></legend>
+              <div class="checks">
+                <label class="check" *ngFor="let o of f.options">
+                  <input type="checkbox" [checked]="isChecked(answer(f.key), o)" (change)="toggle(answer(f.key), o, $any($event.target).checked)" /> {{ o }}
+                </label>
+              </div>
+              <p class="form-error" *ngIf="msg(answer(f.key), f.label) as m" role="alert">{{ m }}</p>
+            </fieldset>
+            <div *ngSwitchCase="'select'">
+              <label class="form-group form-label"><span>{{ f.label }} <span *ngIf="f.required" class="req" aria-hidden="true">*</span></span>
+                <select class="form-select" [formControlName]="f.key"><option value="">Choose…</option><option *ngFor="let o of f.options" [value]="o">{{ o }}</option></select>
+              </label>
+              <p class="form-error" *ngIf="msg(answer(f.key), f.label) as m" role="alert">{{ m }}</p>
+            </div>
+            <div *ngSwitchCase="'number'">
+              <label class="form-group form-label"><span>{{ f.label }} <span *ngIf="!f.required" class="optional">optional</span><span *ngIf="f.required" class="req" aria-hidden="true">*</span></span>
+                <input class="form-control" type="number" inputmode="numeric" [min]="f.min ?? 1" [max]="f.max ?? 100000" [formControlName]="f.key" />
+              </label>
+              <p class="form-hint" *ngIf="f.help">{{ f.help }}</p>
+              <p class="form-error" *ngIf="msg(answer(f.key), f.label) as m" role="alert">{{ m }}</p>
+            </div>
+            <div *ngSwitchDefault>
+              <label class="form-group form-label"><span>{{ f.label }} <span *ngIf="f.required" class="req" aria-hidden="true">*</span></span>
+                <textarea class="form-control" rows="3" [attr.maxlength]="f.max ?? 300" [formControlName]="f.key"></textarea>
+              </label>
+              <p class="form-hint" *ngIf="f.help">{{ f.help }}</p>
+              <p class="form-error" *ngIf="msg(answer(f.key), f.label) as m" role="alert">{{ m }}</p>
+            </div>
+          </ng-container>
+        </ng-container>
+      </ng-container>
+    </section>
+
+    <!-- review -->
+    <section class="step" *ngIf="step() === 'review'" aria-labelledby="step-title">
+      <h1 class="page-title" id="step-title" tabindex="-1">Review and create</h1>
+      <p class="page-description">Check your details. Use Edit to change a step.</p>
+      <dl class="summary">
+        <div class="sum-head"><dt>Account</dt><dd><button type="button" class="btn-link" (click)="goTo('account')">Edit</button></dd></div>
+        <div><dt>Type</dt><dd>{{ accountTypeLabel() }}</dd></div>
+        <div><dt>Name</dt><dd>{{ account.controls.name.value }}</dd></div>
+        <div><dt>Email</dt><dd>{{ account.controls.email.value }}</dd></div>
+        <div><dt>Mobile</dt><dd>{{ account.controls.phone.value }}</dd></div>
+        <ng-container *ngIf="isSeller()">
+          <div class="sum-head"><dt>Business</dt><dd><button type="button" class="btn-link" (click)="goTo('business')">Edit</button></dd></div>
+          <div><dt>Name</dt><dd>{{ business.controls.name.value }}</dd></div>
+          <div><dt>Contact</dt><dd>{{ business.controls.email.value }} · {{ business.controls.phone.value }}</dd></div>
+          <div><dt>Location</dt><dd>{{ business.controls.city.value }}, {{ business.controls.governorate.value }}</dd></div>
+        </ng-container>
+        <ng-container *ngIf="type.value === 'company'">
+          <div><dt>Offers</dt><dd>{{ activityLabel() }}</dd></div>
+          <div><dt>Specialisations</dt><dd>{{ productCategoryNames() }}</dd></div>
+        </ng-container>
+        <ng-container *ngIf="type.value === 'service_provider'">
+          <div><dt>Category</dt><dd>{{ categoryLabel() }}</dd></div>
+          <div><dt>Covers</dt><dd>{{ details.controls.locations.value.join(', ') }}</dd></div>
+          <div *ngFor="let f of categoryFields()"><dt>{{ f.label }}</dt><dd>{{ answerText(f) }}</dd></div>
+        </ng-container>
+      </dl>
+      <p class="status-pending status-block" *ngIf="isSeller()">After you verify your email, an administrator reviews your application. You can sign in to check its status, but your dashboard opens only after approval.</p>
+      <p class="status-info status-block" *ngIf="!isSeller()">After you verify your email you can start using your account right away.</p>
+      <label class="form-check">
+        <input type="checkbox" [formControl]="terms" aria-describedby="e-terms" />
+        I accept the terms of use and privacy policy
+      </label>
+      <p class="form-error" id="e-terms" *ngIf="terms.touched && terms.invalid" role="alert">You must accept the terms to continue.</p>
+    </section>
 
     <p class="form-error" *ngIf="error()" role="alert">{{ error() }}</p>
-    <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()">{{ loading() ? 'Creating your account…' : 'Continue' }}</button>
+
+    <div class="nav">
+      <button type="button" class="btn btn-secondary" *ngIf="stepIndex() > 0" (click)="back()" [disabled]="loading()">Back</button>
+      <button type="submit" class="btn btn-primary grow" [disabled]="loading() || (step() === 'category' && catalogState() !== 'ready')">
+        {{ loading() ? 'Creating your account…' : isLast() ? 'Create account' : 'Continue' }}
+      </button>
+    </div>
   </form>
   <p class="alt">Already have an account? <a routerLink="/auth/login">Sign in</a></p>
 </app-auth-shell>
