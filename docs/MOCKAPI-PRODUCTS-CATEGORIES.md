@@ -1,6 +1,6 @@
 # Products and categories MockAPI contract
 
-Abdallah owns the `products` (`PROD-01`) and `categories` (`CAT-01`) resources. Sample data to load: [`sample-data/products.json`](sample-data/products.json) (35 equipment products of company 1) and [`sample-data/categories.json`](sample-data/categories.json) (7 service and 7 product categories). Both files are a snapshot of the live resources, so loading them into an empty project recreates the same catalog. Services and endpoints: `ProductService`, `StockService`, `ProductStatsService`, `SearchService` and `CategoryService` in `core/services/`.
+Abdallah owns the `products` (`PROD-01`) and `categories` (`CAT-01`) resources. Sample data to load: [`sample-data/products.json`](sample-data/products.json) (35 equipment products of company 1) and [`sample-data/categories.json`](sample-data/categories.json) (7 service, 7 product and, as a proposal, 1 delivery category). `products.json` and the first 14 categories are a snapshot of the live resources. The 15th category (Delivery, `CAT-03`) is **not live yet**: it waits for team approval of the shared contract (see [Proposed extension](#proposed-extension-delivery-category-cat-03)). Services and endpoints: `ProductService`, `StockService`, `ProductStatsService`, `SearchService` and `CategoryService` in `core/services/`.
 
 - Products endpoint: `https://6abb8256b2118ed7abb8cb8f.mockapi.io/api/products`
 - Categories endpoint: `https://6abb8256b2118ed7abb8cb8f.mockapi.io/api/categories`
@@ -43,11 +43,47 @@ Open decision 28 (where availability periods such as "available from and to" and
 |---|---|
 | `id`, `parentId` | Strings. `parentId` is `null` for every category today. |
 | `name`, `nameAr`, `slug`, `icon`, `description` | Text. |
-| `kind` | `product`, `service`, `venue` or `catering`. Public product pages use `kind = 'product'` and `isActive = true`. |
+| `kind` | `product`, `service`, `venue` or `catering` today; `delivery` is proposed (`CAT-03`). Public product pages use `kind = 'product'` and `isActive = true`. |
 | `sortOrder`, `isActive` | Number and boolean. The admin hides a category with `deactivate` and restores it with `activate`; categories are never deleted because products point to them. |
 
 Sara's Manage Categories page uses `CategoryService` (`create`, `update`, `activate`, `deactivate`).
 
+## Proposed extension: Delivery category (`CAT-03`)
+
+**Status: proposal, awaiting team approval of the shared category contract. Nothing has been written to the live `categories` resource.**
+
+The Updated Team Work Packages (revision 02) give a service provider one of **eight** categories. Seven already exist as `kind: 'service'` (ids 1 to 7). The eighth is **Delivery**: contracted delivery and return of equipment orders for suppliers. Delivery is a category, not a fifth role. Roles stay `customer`, `company`, `service_provider` and `admin`.
+
+Category 7, "Transport, Delivery & Setup Services" (`transport-delivery-setup`), stays as it is. It covers transport and installation for events, which the revision keeps separate from delivering contracted orders (its decision 2). Nothing else about the 14 existing rows changes, and their ids stay 1 to 14.
+
+**Contract change that needs approval** (Abdallah owns `categories`; the value set is shared with Tariq, Dana and Sara):
+
+| Where | Change |
+|---|---|
+| `categories.kind` | A new value `delivery`, next to `product`, `service`, `venue` and `catering`. |
+| `core/models/category.model.ts` | `kind: 'product' | 'service' | 'venue' | 'catering' | 'delivery'` (one word added; not applied until approved). |
+| Sara's Manage Categories page | Its `kinds` list has the four current values. It only needs the new value if the admin should be able to create more delivery categories. Her file is not touched. |
+
+**Exact record to add** (MockAPI assigns `id` and `createdAt`; it is the 15th row in the sample file):
+
+```json
+{
+  "name": "Delivery & Logistics Services",
+  "nameAr": "خدمات التوصيل واللوجستيات",
+  "kind": "delivery",
+  "slug": "delivery-logistics",
+  "icon": "route",
+  "parentId": null,
+  "description": "Contracted delivery and return of equipment orders for suppliers. | توصيل وإرجاع طلبات المعدات المتعاقد عليها للموردين.",
+  "sortOrder": 8,
+  "isActive": true
+}
+```
+
+**What is ready now** (`core/services/provider-categories.ts`, pure functions, tested, no MockAPI call): `providerCategories(rows)` returns the active service, venue, catering and delivery categories in order (the eight once the row exists), `serviceCategories(rows)` returns the ones a bookable service can use (never Delivery), `deliveryCategory(rows)`, `isDeliveryCategory(row)` and `hasAllProviderCategories(rows)`. They compare `kind` as text, so they work before and after the type change. Once the contract is approved, `CategoryService` gets a one-line `listProviderCategories()` that calls `providerCategories(await this.list())`.
+
+**What other owners do** (their files, not changed here): Tariq stores the chosen category on the company and guards the routes (`AUTH-09` to `AUTH-11`, `COMP-09`, `COMP-10`); Dana keeps services on `serviceCategories` and builds the delivery pages (`DEL-03` to `DEL-10`); Nada shows the eight (`HOME-04`).
+
 ## Loading the sample data into an empty project
 
-Create the two resources with the fields above, then POST each object of the two files (without `id`; MockAPI assigns the ids in order). Product records point to category ids 8 to 14, so load the categories first.
+Create the two resources with the fields above, then POST each object of the two files (without `id`; MockAPI assigns the ids in order). Product records point to category ids 8 to 14, so load the categories first. Skip the 15th category (`delivery-logistics`) until the team has approved the extension above.

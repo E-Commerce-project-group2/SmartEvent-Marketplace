@@ -31,6 +31,19 @@ const best = topRequested(rows, 5);
 - Low-stock alerts use the `low_stock` entry of the notification catalogue ([sara/INTEGRATION.md](../sara/INTEGRATION.md)): `Low stock · {product name} has {n} available for sale.` to the company owner (`companies.ownerUserId`), link `/dashboard/company/inventory`, `relatedRef { type: 'product' }`. A pool alerts once when it falls to 3 units or fewer and once more when it runs out; rising stock or staying low never repeats it. Direct edits in Manage Products do not alert, because the owner typed the number.
 - Order approval: Yaqeen's `OrderService.updateCompanyStatus` checks sale stock and then calls `StockService.reduce`, which refuses to go below zero.
 
+## Provider categories (`CAT-03`, proposal)
+
+`core/services/provider-categories.ts` gives the eight service-provider categories: the seven service categories plus Delivery (`kind: 'delivery'`). Delivery is a category, not a fifth role, and it stays separate from category 7 "Transport, Delivery & Setup Services" (event transport and installation).
+
+```ts
+const rows = await categories.list();
+providerCategories(rows);   // what a provider can pick at registration (8 once Delivery exists)
+serviceCategories(rows);    // what a bookable service can use: never Delivery
+deliveryCategory(rows);     // the Delivery row, or null while it is not in MockAPI
+```
+
+The new `kind` value and the 15th row are a **proposal** until the team approves the shared contract; the record is in [MOCKAPI-PRODUCTS-CATEGORIES.md](../../../../../docs/MOCKAPI-PRODUCTS-CATEGORIES.md#proposed-extension-delivery-category-cat-03). Until the row exists, `providerCategories` returns seven. Tariq (`AUTH-09` to `AUTH-11`) and Dana (`DEL-03` onward) read the list; they do not need to change anything here.
+
 ## Search and cart hand-over
 
 - `SearchService.searchProducts(query)` and `filterProducts()` (`core/services/product-search.ts`): text, category, company, price range, offer type, location, condition, rating, in-stock and sort (newest, name, price, rating, popular). `ofApprovedCompanies()` hides products of companies that are not approved.
