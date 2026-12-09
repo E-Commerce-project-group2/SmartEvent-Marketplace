@@ -2,6 +2,9 @@ import { Injectable, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { CompanyService } from '../data/company.service';
 import type { ReviewRecord } from '../models/review.model';
+import { firstValueFrom } from 'rxjs';
+import { CommentService } from '../../features/customer/events/services/comment.service';
+import type { CommentStatus } from '../../features/customer/events/models/comment.model';
 import { ENSEMBLE_REVIEW_LINKS } from '../../members/nada/team-integrations';
 import type { ReviewTarget } from '../../members/nada/team-integrations';
 import { NADA_MOCK_API } from './nada-mock-api';
@@ -11,6 +14,7 @@ export class ReviewService {
   private readonly api = inject(NADA_MOCK_API);
   private readonly auth = inject(AuthService);
   private readonly companies = inject(CompanyService);
+  private readonly comments = inject(CommentService);
   private readonly links = inject(ENSEMBLE_REVIEW_LINKS, { optional: true });
   private readonly failedSyncs = signal<ReviewTarget[]>([]);
   readonly pendingRatingSync = this.failedSyncs.asReadonly();
@@ -83,6 +87,12 @@ export class ReviewService {
     const review = await this.api.update<ReviewRecord>('reviews', id, { status });
     await this.syncRating(review);
     return review;
+  }
+
+  async setCommentVisibility(id: string, status: CommentStatus): Promise<void> {
+    if (!this.auth.hasRole(['admin'])) throw new Error('Only an administrator can moderate comments.');
+    const comment = await firstValueFrom(this.comments.getComment(id));
+    if (comment.status !== status) await firstValueFrom(this.comments.setStatus(comment, status));
   }
 
   syncRating(target: ReviewTarget): Promise<void> {
