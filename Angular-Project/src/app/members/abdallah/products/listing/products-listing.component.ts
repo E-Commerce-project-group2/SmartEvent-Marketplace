@@ -1,3 +1,4 @@
+import { hasUnits } from '../../../../core/services/offer-stock';
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -297,9 +298,9 @@ export class ProductsListingComponent implements OnInit {
     return c ? (this.arabic && c.nameAr ? c.nameAr : c.name) : 'Equipment';
   }
 
-  /** A product can be bought or rented only when the company has units available. Stock is read, never changed. */
+  /** A product can be bought or rented only when the company has units in a pool it offers (core/services/offer-stock.ts). Stock is read, never changed. */
   inStock(p: Product): boolean {
-    return p.isAvailable && p.availableQuantity > 0;
+    return hasUnits(p, this.offerType === 'sale' || this.offerType === 'rent' ? this.offerType : '');
   }
 
   companyName(id: string): string {

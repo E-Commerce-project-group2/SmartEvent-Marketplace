@@ -1,3 +1,4 @@
+import { stockSummary } from '../../../../core/services/offer-stock';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -130,7 +131,6 @@ export class CompareProductsComponent {
     return kg === null ? 'Not specified' : `${kg} kg`;
   }
   stock(p: Product): string {
-    if (!p.isAvailable || p.availableQuantity <= 0 || (p.stock.forSale <= 0 && p.stock.forRent <= 0)) return 'No verified units available';
-    return `Reported: ${p.stock.forSale} for sale, ${p.stock.forRent} for rent. Confirm with company.`;
+    return stockSummary(p); // the same pool rule as the listing, search and Details
   }
 }

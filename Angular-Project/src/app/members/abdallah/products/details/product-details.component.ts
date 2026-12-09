@@ -1,3 +1,4 @@
+import { rentUnits, saleUnits } from '../../../../core/services/offer-stock';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -139,7 +140,7 @@ export class ProductDetailsComponent {
   }
   /** Units for sale are in stock and the product is available. */
   get canBuy(): boolean {
-    return !!this.product?.sale && this.product.isAvailable && this.product.stock.forSale > 0;
+    return !!this.product && saleUnits(this.product) > 0;
   }
 
   /** PROD-01: "Available to rent from … until …" and the days the company keeps back. */
@@ -148,7 +149,7 @@ export class ProductDetailsComponent {
   }
 
   get canRent(): boolean {
-    return !!this.product?.rental && this.product.isAvailable && this.product.stock.forRent > 0;
+    return !!this.product && rentUnits(this.product) > 0;
   }
 
   /** Sale stock left after the units already in the cart. */

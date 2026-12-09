@@ -7,7 +7,8 @@
  * docs/MOCKAPI-PRODUCTS-CATEGORIES.md, "Proposed extension"). Nothing here calls MockAPI.
  */
 
-export const DELIVERY_CATEGORY_SLUG = 'delivery-logistics';
+/** The slug of the live Delivery row (categories id 15, kind `service`, created with Tariq's approval). Everything that looks Delivery up uses this one value. */
+export const DELIVERY_CATEGORY_SLUG = 'delivery';
 /** The existing category 7 "Transport, Delivery & Setup Services": event transport and installation. It stays separate from Delivery. */
 export const EVENT_TRANSPORT_CATEGORY_SLUG = 'transport-delivery-setup';
 export const PROVIDER_CATEGORY_COUNT = 8;
@@ -27,7 +28,7 @@ function inOrder<T extends CategoryRow>(rows: T[]): T[] {
   return [...rows].sort((a, b) => a.sortOrder - b.sortOrder || Number(a.id) - Number(b.id));
 }
 
-/** Delivery is a service category (kind `service`, slug `delivery-logistics`) unless Tariq approves a separate kind `delivery`; both are recognised. */
+/** Delivery is a service category (kind `service`, slug `delivery`) unless Tariq approves a separate kind `delivery`; both are recognised. */
 export function isDeliveryCategory(row: Pick<CategoryRow, 'kind'> & { slug?: string }): boolean {
   return row.kind === 'delivery' || row.slug === DELIVERY_CATEGORY_SLUG;
 }

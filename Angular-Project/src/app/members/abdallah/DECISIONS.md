@@ -21,7 +21,7 @@ Written for the team after the end-to-end verification of 9 Dec 2026. Each decis
 
 | Task | Built (local, in code) | Still needs |
 |---|---|---|
-| `CAT-03` Delivery category | Delivery stays a **service** category (`kind: 'service'`, slug `delivery-logistics`); `CategoryService.listProviderCategories()`; pure rules and tests that accept either form | The row is posted only with approval (payload in the contract doc, with `kind: "service"`). A separate `kind: 'delivery'` only if Tariq explicitly approves it. |
+| `CAT-03` Delivery category | **Done.** Live row id 15, slug `delivery`, kind `service`. My helper and docs now use the same slug (an earlier `delivery-logistics` proposal was removed). | Nothing |
 | `INV-05` QR tracking | `products.tracking` range, derived unit codes, a dependency-free QR encoder, printable labels, code lookup (typed, or camera where the browser has `BarcodeDetector`) in Inventory | Team approval of the field. Yaqeen: `rentals.unitCodes` and the scan at hand-over and return (patch text in PROPOSALS.md). The QR image is checked against the standard's test vectors, **not yet decoded by an independent reader** (see verification). |
 | `INV-06` Condition records | One vocabulary; "set the listing to the returned condition" in Inventory | Yaqeen's hand-over form fills `returnCheck.conditionBefore` (exact patch in PROPOSALS.md). |
 | `PROD-12` Equipment packages | Storage as `products` records with `isPackage`; Packages tab in Manage Products; package page (price, dates, availability, cargo); packages on the listing; component archive warning | Team approval of decision 29. A package discount needs Nada's `packageId` and Yaqeen's repricing. Cart rentals need the provider in section 0. |
@@ -40,25 +40,9 @@ Written for the team after the end-to-end verification of 9 Dec 2026. Each decis
 - Seen in the browser: a cart with a purchase line and a rental line stayed blocked; after removing the rental line the same cart went through checkout and payment. Renting directly from "Rent now" (`/rentals/new/:productId`) works because it does not use the cart.
 - **Fix (one line, not mine):** add `RENTAL_AVAILABILITY_PROVIDER` to the `providers` of `AppModule`. Owner: the Starter owner (root providers), with Nada and Yaqeen confirming. Until then the cart rental path, and therefore any equipment package rented through the cart, is blocked.
 
-## 1. `CAT-03`: Delivery provider category
+## 1. `CAT-03`: Delivery provider category (resolved)
 
-**Ask:** approve the Delivery category as the eighth service-provider category, and approve the shared-contract change it needs.
-
-**What exists today.** 14 `categories`: ids 1 to 7 are `kind: 'service'` (venue, catering, planning, decoration, photography, sound and lighting, and id 7 "Transport, Delivery & Setup Services"), ids 8 to 14 are product categories. Delivery of contracted orders is not represented. Companies only have four `businessTypes`, registration has no category choice, and `roleGuard` checks the role only.
-
-**Proposal** (full record and rules in [MOCKAPI-PRODUCTS-CATEGORIES.md](../../../../../docs/MOCKAPI-PRODUCTS-CATEGORIES.md#proposed-extension-delivery-category-cat-03)):
-- one new `categories` row, slug `delivery-logistics`, `kind: 'delivery'`, sort order 8;
-- category 7 stays as it is: it is event transport and installation, which the revision keeps separate from delivering contracted orders;
-- `Category.kind` gains the value `delivery`; ids 1 to 14 are unchanged.
-
-| Option | Notes |
-|---|---|
-| A. `kind: 'delivery'` (**recommended**) | Delivery never appears in service lists, and Tariq's guards get a clean key. Needs the shared type to gain one value. |
-| B. `kind: 'service'` plus the slug | No contract change, but Delivery shows up in every service category list and Dana's service form. |
-
-**Approvals.** Team (shared contract). **Needed from others:** Tariq stores the chosen category on the company (`AUTH-09` to `AUTH-11`, `COMP-09`, `COMP-10`); Dana builds the delivery pages (`DEL-03` onward) on `serviceCategories`; Sara adds `delivery` to the Manage Categories `kinds` list only if the admin should create delivery categories; Nada shows the eight (`HOME-04`).
-
-**Ready now.** `core/services/provider-categories.ts` and its tests. After approval: add `listProviderCategories()` to `CategoryService` (one line), extend the `kind` type, then POST the row (with the owner's go-ahead). About half an hour of work.
+The row exists in the live data (id 15, `kind: 'service'`, slug `delivery`), created by Tariq with his approval. Nothing is left for me to propose. Details and the one-slug rule: [MOCKAPI-PRODUCTS-CATEGORIES.md](../../../../../docs/MOCKAPI-PRODUCTS-CATEGORIES.md#delivery-category-cat-03).
 
 ## 2. `PROD-12`: equipment package storage and UI
 

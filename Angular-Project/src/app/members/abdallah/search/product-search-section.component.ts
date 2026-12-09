@@ -1,3 +1,4 @@
+import { hasUnits } from '../../../core/services/offer-stock';
 import { Component, Input, OnChanges, OnInit, inject } from '@angular/core';
 import { CompanyService } from '../../../core/data/company.service';
 import type { Category } from '../../../core/models/category.model';
@@ -6,6 +7,8 @@ import { CategoryService } from '../../../core/services/category.service';
 import { filterProducts, ofApprovedCompanies } from '../../../core/services/product-search';
 import type { ProductSort } from '../../../core/services/product-search';
 import { ProductService } from '../../../core/services/product.service';
+import { SearchService } from '../../../core/services/search.service';
+import type { HitSort, SearchHit } from '../../../core/services/search.service';
 
 /**
  * SRCH-01: the "Products" results of Advanced Search. The page (Companies search) passes the keyword and the city;
@@ -21,6 +24,7 @@ export class ProductSearchSectionComponent implements OnInit, OnChanges {
   private readonly productsApi = inject(ProductService);
   private readonly categoriesApi = inject(CategoryService);
   private readonly companiesApi = inject(CompanyService);
+  private readonly searchApi = inject(SearchService);
 
   /** Keyword and city come from the search form of the page. The section only shows results after the first search. */
   @Input() text = '';
@@ -55,6 +59,27 @@ export class ProductSearchSectionComponent implements OnInit, OnChanges {
     this.apply();
   }
 
+  /** SRCH-01: services, venues and catering that match the same text, city and price range (SearchService.searchAll). A failed source shows nothing instead of blocking the products. */
+  others: SearchHit[] = [];
+  private othersRequest = 0;
+
+  async loadOthers(): Promise<void> {
+    const id = ++this.othersRequest;
+    if (!this.active) { this.others = []; return; }
+    const sort: HitSort = this.sort === 'newest' ? 'relevance' : (this.sort as HitSort);
+    try {
+      const result = await this.searchApi.searchAll({ text: this.text, city: this.city, minPrice: this.minPrice, maxPrice: this.maxPrice, sort });
+      if (id === this.othersRequest) this.others = result.hits.filter((hit) => hit.kind === 'service' || hit.kind === 'venue' || hit.kind === 'catering');
+    } catch {
+      if (id === this.othersRequest) this.others = [];
+    }
+  }
+
+  /** The translation key of a hit's kind (existing navigation labels). */
+  kindKey(hit: SearchHit): string {
+    return hit.kind === 'venue' ? 'nav.venues' : hit.kind === 'catering' ? 'nav.catering' : 'nav.services';
+  }
+
   async load(): Promise<void> {
     this.loading = true;
     this.error = '';
@@ -76,6 +101,7 @@ export class ProductSearchSectionComponent implements OnInit, OnChanges {
       condition: this.condition as ProductCondition | '', minPrice: this.minPrice, maxPrice: this.maxPrice, inStockOnly: this.inStockOnly, sort: this.sort as ProductSort,
     });
     this.shown = this.limit;
+    void this.loadOthers();
   }
 
   get page(): Product[] {
@@ -95,7 +121,7 @@ export class ProductSearchSectionComponent implements OnInit, OnChanges {
   }
 
   inStock(p: Product): boolean {
-    return p.isAvailable && p.availableQuantity > 0;
+    return hasUnits(p, this.offerType === 'sale' || this.offerType === 'rent' ? this.offerType : '');
   }
 
   showMore(): void {
