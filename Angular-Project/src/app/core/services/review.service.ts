@@ -32,6 +32,26 @@ export class ReviewService {
     );
   }
 
+  /** Review signals for supplier reports; delivery is separate from the current review targets. */
+  async publishedCompanyFeedback(companyId: string) {
+    if (!this.auth.hasRole(['admin'])) throw new Error('Only an administrator can read supplier feedback reports.');
+    if (!companyId.trim()) throw new Error('Select a supplier.');
+    const rows = (await this.api.list<ReviewRecord>('reviews', { companyId })).filter((row) =>
+      row.companyId === companyId && row.status === 'published' && this.validRating(row.rating));
+    return (['product', 'service', 'company'] as const).map(targetType => {
+      const reviews = rows.filter(row => row.targetType === targetType);
+      const { average, count } = this.ratingSummary(reviews);
+      const verified = this.ratingSummary(reviews.filter(review => review.verified === true && !!review.sourceRef?.refId));
+      return {
+        targetType,
+        average: count ? average : null,
+        count,
+        verifiedAverage: verified.count ? verified.average : null,
+        verifiedCount: verified.count,
+      };
+    });
+  }
+
   async create(target: ReviewTarget, rating: number, title: string, body: string): Promise<ReviewRecord> {
     const user = this.auth.user();
     if (!user || !this.auth.hasRole(['customer'])) throw new Error('Sign in as a customer to write a review.');
@@ -102,8 +122,8 @@ export class ReviewService {
     const task = this.ratingWrites.then(async () => {
       try {
         const reviews = await this.byTarget(target.targetType, target.targetId);
-        const average = reviews.length ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length : 0;
-        await links.updateRating(target, average, reviews.length);
+        const { average, count } = this.ratingSummary(reviews.filter(review => this.validRating(review.rating)));
+        await links.updateRating(target, average, count);
         this.failedSyncs.update((rows) => rows.filter((row) => key(row) !== key(target)));
       } catch {
         this.failedSyncs.update((rows) => [...rows.filter((row) => key(row) !== key(target)), {
@@ -116,10 +136,19 @@ export class ReviewService {
   }
 
   private validate(rating: number, title: string, body: string): void {
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5 || !title.trim() || !body.trim() ||
+    if (!this.validRating(rating) || !title.trim() || !body.trim() ||
         title.trim().length > 100 || body.trim().length > 2000) {
       throw new Error('Enter a title, a review and a rating from 1 to 5.');
     }
+  }
+
+  private validRating(rating: number): boolean {
+    return Number.isInteger(rating) && rating >= 1 && rating <= 5;
+  }
+
+  private ratingSummary(reviews: ReviewRecord[]): { average: number; count: number } {
+    const count = reviews.length;
+    return { count, average: count ? reviews.reduce((total, review) => total + review.rating, 0) / count : 0 };
   }
 
   private async requireOwn(userId: string, id: string): Promise<ReviewRecord> {

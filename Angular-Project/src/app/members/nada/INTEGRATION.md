@@ -39,6 +39,12 @@ Register the tokens in `team-integrations.ts` with useFactory adapters that call
 
 ## Owner UI slots
 
+### Sara handoff: review summaries and public page copy
+
+- **Rating writes.** Nada owns recomputing published ratings in `ReviewService`. The application provider owner wires `ENSEMBLE_REVIEW_LINKS` to the resource owners: Abdallah writes the product average/count (including its flat count where the schema requires it), Dana writes `services.rating`, and Tariq writes the public company `rating` and `reviewCount`. Completed purchase, rental or booking evidence comes from Yaqeen and Dana through `verifyPurchase`. Sara continues to moderate through `ReviewService.setVisibility`.
+- **Supplier reports.** `ReviewService.publishedCompanyFeedback(companyId)` exposes average and count for published product, service and company reviews separately, including the average and count of the verified subset. An empty group has a null average. The report can use these as evidence; shipment-linked delivery ratings and an approved supplier score formula are still separate dependencies.
+- **Public page copy.** Proposed storage contract for ADM-08: stable text block IDs such as `home.hero.title`, `about.hero.title` and `contact.hero.description`, guarded admin writes with a revision, and a public read for the published text. Nada's pages can use their built-in text when the published copy is unavailable. Agree on a shared storage owner and publish policy before registration of `ADMIN_CONTENT`. Contact FAQ stays static.
+
 - **Product details:** use CartService.add for signed-in shoppers or CartService.addAsGuest for guests. Each line carries a stable lineId and optional eventId. CartService.open merges the local guest records on sign-in. The current checkout removes purchased or rented lines after their transaction records have been saved.
 - **Header:** import CartBadgeComponent and add `<ensemble-cart-badge />`. Its count reacts to cart writes and refreshes after storage events from other tabs.
 - **Product and service cards/details:** import WishlistToggleComponent and supply type (product or service) and refId. The same WishlistService is used by the Wishlist page. Storage stays account-scoped in the browser until shared storage is approved.
