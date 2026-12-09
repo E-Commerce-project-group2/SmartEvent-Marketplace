@@ -1,4 +1,6 @@
-<app-page-header title="Manage products"></app-page-header>
+<app-page-header title="Manage products">
+  <a page-actions class="btn btn-secondary" routerLink="../inventory-review">Inventory review</a>
+</app-page-header>
 <div class="filters">
   <label>Search products <input type="search" [(ngModel)]="query"></label>
   <label>Status <select [(ngModel)]="status">

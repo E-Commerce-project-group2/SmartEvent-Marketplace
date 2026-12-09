@@ -31,6 +31,26 @@
       </div>
     </section>
 
+    <section *ngIf="canPreviewExtension" class="card card-body rental-section">
+      <h3>Rental extension estimate</h3>
+      <p>Check availability and estimated rental charges for extra days at current rates. Your rental is unchanged.</p>
+      <form (submit)="$event.preventDefault(); previewExtension()">
+        <div class="form-group">
+          <label for="extension-end">New rental end date</label>
+          <input id="extension-end" class="form-control" type="date" required
+            [min]="order.period.endDate" [value]="extensionEnd" [disabled]="checkingExtension || cancelling"
+            (input)="changeExtensionDate($any($event.target).value)">
+        </div>
+        <button class="btn btn-secondary" type="submit" [disabled]="checkingExtension || cancelling">
+          {{ checkingExtension ? 'Checking...' : 'Check availability' }}
+        </button>
+      </form>
+      <p *ngIf="extensionMessage" class="form-error" role="alert">{{ extensionMessage }}</p>
+      <p *ngIf="extensionPrice !== null" role="status">
+        Equipment available. Estimated charge for the extra days is {{ extensionPrice | currency:'JOD':'code' }}.
+      </p>
+    </section>
+
     <section class="card card-body rental-section">
       <h3>Company</h3>
       <ng-container *ngIf="company as seller; else companyUnavailable">
