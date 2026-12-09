@@ -14,7 +14,7 @@
     <p class="text-caption text-muted compare-note" *ngIf="selected.length">Prices and stock are reported by companies. Date availability cannot be verified yet.</p>
     <div class="comparison-scroll" *ngIf="selected.length" tabindex="0" aria-label="Product comparison; scroll horizontally on small screens">
       <table class="comparison-table"><thead><tr><th scope="col">Feature</th><th scope="col" *ngFor="let product of selected">
-        <div class="product-head"><img *ngIf="image(product)" [src]="image(product)" [alt]="label(product)" loading="lazy" /><div *ngIf="!image(product)" class="no-image">Image unavailable</div><a [routerLink]="['/products', product.id]">{{ label(product) }}</a><button type="button" class="btn btn-link" (click)="remove(product.id)" [attr.aria-label]="'Remove ' + product.name">Remove</button></div>
+        <div class="product-head"><img *ngIf="image(product) && !failedImages.has(product.id)" [src]="image(product)" [alt]="label(product)" loading="lazy" (error)="failedImages.add(product.id)" /><div *ngIf="!image(product) || failedImages.has(product.id)" class="no-image">Image unavailable</div><a [routerLink]="['/products', product.id]">{{ label(product) }}</a><button type="button" class="btn btn-link" (click)="remove(product.id)" [attr.aria-label]="'Remove ' + product.name">Remove</button></div>
       </th></tr></thead><tbody>
         <tr><th scope="row">Company</th><td *ngFor="let product of selected">{{ company(product) }}</td></tr>
         <tr><th scope="row">Sale price</th><td *ngFor="let product of selected">{{ product.sale ? (product.sale.price | currency:'JOD') : 'Not for sale' }}</td></tr>

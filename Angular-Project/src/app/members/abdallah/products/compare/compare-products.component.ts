@@ -66,6 +66,8 @@ export class CompareProductsComponent {
     const d = p.specs?.dimensions;
     return d && d.width > 0 && d.depth > 0 && d.height > 0 ? `${d.width} × ${d.depth} × ${d.height} ${d.unit}` : 'Not specified';
   }
+  /** Products whose photo link did not load; they show the placeholder instead of a broken image. */
+  readonly failedImages = new Set<string>();
   /** The product name in the language of the page. */
   label(p: Product): string { return pickText(p.name, p.nameAr, isArabicPage()); }
   weight(p: Product): string {
