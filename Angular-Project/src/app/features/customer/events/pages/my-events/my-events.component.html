@@ -85,7 +85,7 @@
               <span class="status" [class.confirmed]="event.status === 'confirmed' || event.status === 'completed'"
                 [class.cancelled]="event.status === 'cancelled'">{{ event.status | titlecase }}</span>
             </div>
-            <p class="event-meta">{{ event.type }} · {{ event.date | date:'mediumDate':'UTC' }}</p>
+            <p class="event-meta">{{ event.type }} · {{ event.date | date:'mediumDate' }}</p>
             <dl>
               <div><dt>Location</dt><dd>{{ event.venue.address || 'Venue undecided' }}</dd></div>
               <div><dt>Attendees</dt><dd>{{ event.attendees }}</dd></div>

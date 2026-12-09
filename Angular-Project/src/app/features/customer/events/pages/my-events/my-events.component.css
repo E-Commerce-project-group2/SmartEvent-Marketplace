@@ -1,7 +1,7 @@
 .my-events {
-  background: var(--color-ivory);
-  color: var(--color-ink);
-  font-family: var(--font-ui);
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: var(--font-body);
   padding: var(--space-7) var(--space-4);
 }
 
@@ -19,7 +19,7 @@
 .events-header,
 .card-heading { justify-content: space-between; }
 
-h1, h2, legend { font-family: var(--font-display); color: var(--color-navy); }
+h1, h2, legend { font-family: var(--font-heading); color: var(--primary); }
 
 h1 { font-size: 3.5rem; line-height: 4rem; margin: 0; }
 h2, legend { font-size: 1.5rem; line-height: 2rem; margin: 0; }
@@ -34,15 +34,15 @@ h2, legend { font-size: 1.5rem; line-height: 2rem; margin: 0; }
 .events-grid, .edit-form { margin-top: var(--space-5); }
 
 .panel {
-  background: var(--color-white);
-  border: 1px solid var(--color-divider);
+  background: var(--surface);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-card);
   padding: var(--space-5);
   min-width: 0;
 }
 
 .event-card h2, dd { overflow-wrap: anywhere; }
-.event-meta, dt { color: var(--color-muted); }
+.event-meta, dt { color: var(--text-muted); }
 
 dl {
   display: grid;
@@ -56,34 +56,34 @@ dd { margin: 0; }
 .status, .message { border-radius: var(--radius-control); }
 
 .status {
-  color: var(--status-pending);
-  background: var(--status-pending-bg);
+  color: var(--warning);
+  background: var(--warning-bg);
   padding: var(--space-1) var(--space-2);
 }
 
 .message { padding: var(--space-3); }
 
-.confirmed, .success { color: var(--status-confirmed); background: var(--status-confirmed-bg); }
-.cancelled, .error { color: var(--status-error); background: var(--status-error-bg); }
+.confirmed, .success { color: var(--success); background: var(--success-bg); }
+.cancelled, .error { color: var(--danger); background: var(--danger-bg); }
 
 .button {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-height);
   padding-inline: var(--space-4);
-  border: 1px solid var(--color-navy);
+  border: 1px solid var(--primary);
   border-radius: var(--radius-control);
-  background: var(--color-white);
-  color: var(--color-navy);
+  background: var(--surface);
+  color: var(--primary);
   font: inherit;
   text-decoration: none;
   cursor: pointer;
 }
 
-.primary { background: var(--color-navy); color: var(--color-white); }
-.primary:hover { background: var(--color-navy-hover); }
-.delete { color: var(--status-error); border-color: var(--status-error); }
-.button:disabled { background: var(--color-disabled); color: var(--color-muted); cursor: default; }
+.primary { background: var(--primary); color: var(--on-primary); }
+.primary:hover { background: var(--primary-hover); }
+.delete { color: var(--danger); border-color: var(--danger); }
+.button:disabled { background: var(--disabled-bg); color: var(--text-muted); cursor: default; }
 
 fieldset { border: 0; padding: 0; margin: 0 0 var(--space-4); min-width: 0; }
 legend { padding: 0; margin-bottom: var(--space-4); }
@@ -94,11 +94,11 @@ input, select, textarea {
   box-sizing: border-box;
   width: 100%;
   min-height: var(--control-height);
-  border: 1px solid var(--color-input-border);
+  border: 1px solid var(--input-border);
   border-radius: var(--radius-control);
   padding: var(--space-2) var(--space-3);
-  background: var(--color-white);
-  color: var(--color-ink);
+  background: var(--surface);
+  color: var(--text-primary);
   font: inherit;
   font-weight: 400;
 }
@@ -106,7 +106,7 @@ input, select, textarea {
 textarea { resize: vertical; }
 
 :where(input, select, textarea, a, button):focus-visible {
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

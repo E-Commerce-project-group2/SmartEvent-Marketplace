@@ -14,7 +14,7 @@
     } @else if (event) {
       <p>{{ event.name }}</p>
       <form #form="ngForm" (ngSubmit)="saveRequirements(form)" novalidate>
-        <fieldset [disabled]="saving || !canEdit">
+        <fieldset [disabled]="saving || pickerBusy || cartBusy || !canEdit">
           <legend>Checklist</legend>
           <div class="actions">
             <button type="button" (click)="addRequirement()">Add requirement</button>
@@ -40,6 +40,11 @@
 
               <div class="actions">
                 <label class="checkbox"><input type="checkbox" [checked]="row.status === 'done'" (change)="setDone(row, $any($event.target).checked)" /> Done</label>
+                <button type="button" (click)="pickingFor = row">Choose from catalog</button>
+                @if (selectedProducts[row.id]; as picked) {
+                  <span>{{ picked.name }}</span>
+                  <button type="button" (click)="addProductToCart(row)">Add to cart</button>
+                }
                 @if (links) {
                   <button type="button" (click)="startLink(row)">{{ row.linked ? 'Change link' : 'Link record' }}</button>
                 }
@@ -78,15 +83,21 @@
             <p class="panel">No requirements yet.</p>
           }
         </fieldset>
+        @if (cartError) { <p class="message error" role="alert">{{ cartError }}</p> }
+        @if (cartMessage) { <p class="message success" role="status">{{ cartMessage }}</p> }
         @if (linksError) { <p class="message error" role="alert">{{ linksError }}</p> }
         @if (errorMessage) { <p class="message error" role="alert">{{ errorMessage }}</p> }
         @if (successMessage) { <p class="message success" role="status">{{ successMessage }}</p> }
         @if (canEdit) {
-          <button class="primary" type="submit" [disabled]="saving">{{ saving ? 'Saving…' : 'Save requirements' }}</button>
+          <button class="primary" type="submit" [disabled]="saving || pickerBusy || cartBusy">{{ saving ? 'Saving…' : 'Save requirements' }}</button>
         } @else {
           <p>You have view-only access to this checklist.</p>
         }
       </form>
+      @if (canEdit) {
+        <app-item-picker [open]="!!pickingFor" mode="both" (picked)="applyPickedItem($event)"
+          (closed)="pickingFor = null"></app-item-picker>
+      }
     }
   </div>
 </section>

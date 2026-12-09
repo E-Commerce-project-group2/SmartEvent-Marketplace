@@ -1,7 +1,7 @@
 .create-event {
-  background: var(--color-ivory);
-  color: var(--color-ink);
-  font-family: var(--font-ui);
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: var(--font-body);
   padding: var(--space-7) var(--space-4);
 }
 
@@ -11,21 +11,21 @@
 }
 
 .back-link {
-  color: var(--color-navy);
+  color: var(--primary);
   text-decoration: underline;
 }
 
 h1 {
-  color: var(--color-navy);
-  font-family: var(--font-display);
+  color: var(--primary);
+  font-family: var(--font-heading);
   font-size: 3.5rem;
   line-height: 4rem;
   margin: var(--space-3) 0 var(--space-6);
 }
 
 .event-form {
-  background: var(--color-white);
-  border: 1px solid var(--color-divider);
+  background: var(--surface);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-card);
   padding: var(--space-6);
 }
@@ -38,7 +38,7 @@ fieldset {
 }
 
 legend {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: 1.5rem;
   line-height: 2rem;
   margin-bottom: var(--space-5);
@@ -70,10 +70,10 @@ textarea {
   width: 100%;
   min-height: var(--control-height);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-input-border);
+  border: 1px solid var(--input-border);
   border-radius: var(--radius-control);
-  background: var(--color-white);
-  color: var(--color-ink);
+  background: var(--surface);
+  color: var(--text-primary);
   font: inherit;
   font-weight: 400;
 }
@@ -87,7 +87,7 @@ select:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
 .back-link:focus-visible {
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -97,19 +97,19 @@ button {
   padding: var(--space-2) var(--space-5);
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--color-navy);
-  color: var(--color-white);
+  background: var(--primary);
+  color: var(--on-primary);
   font: inherit;
   cursor: pointer;
 }
 
 button:hover:not(:disabled) {
-  background: var(--color-navy-hover);
+  background: var(--primary-hover);
 }
 
 button:disabled {
-  background: var(--color-disabled);
-  color: var(--color-muted);
+  background: var(--disabled-bg);
+  color: var(--text-muted);
   cursor: wait;
 }
 
@@ -120,13 +120,13 @@ button:disabled {
 }
 
 .error {
-  background: var(--status-error-bg);
-  color: var(--status-error);
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 .success {
-  background: var(--status-confirmed-bg);
-  color: var(--status-confirmed);
+  background: var(--success-bg);
+  color: var(--success);
 }
 
 @media (max-width: 40rem) {

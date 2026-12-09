@@ -9,7 +9,7 @@
     <select [ngModel]="eventId" (ngModelChange)="selectEvent($event)" [ngModelOptions]="{ standalone: true }" [disabled]="disabled">
       <option [ngValue]="null">No event</option>
       @for (event of events; track event.id) {
-        <option [ngValue]="event.id">{{ event.name }} · {{ event.date | date:'mediumDate':'UTC' }}</option>
+        <option [ngValue]="event.id">{{ event.name }} · {{ event.date | date:'mediumDate' }}</option>
       }
     </select>
   </label>

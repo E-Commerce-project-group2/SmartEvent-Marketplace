@@ -25,7 +25,7 @@
           <h2>Event details</h2>
           <dl>
             <div><dt>Type</dt><dd>{{ event.type }}</dd></div>
-            <div><dt>Date</dt><dd>{{ event.date | date:'mediumDate':'UTC' }}</dd></div>
+            <div><dt>Date</dt><dd>{{ event.date | date:'mediumDate' }}</dd></div>
             <div><dt>Time</dt><dd>{{ event.startTime }} – {{ event.endTime }}</dd></div>
             <div><dt>Attendees</dt><dd>{{ event.attendees }}</dd></div>
           </dl>
@@ -205,7 +205,7 @@
               @for (task of event.tasks; track task.id) {
                 <li>
                   <strong>{{ task.title }}</strong>
-                  <span>{{ assigneeName(task.assigneeUserId) }} · Due {{ task.dueDate | date:'mediumDate':'UTC' }}</span>
+                  <span>{{ assigneeName(task.assigneeUserId) }} · Due {{ task.dueDate | date:'mediumDate' }}</span>
                   <span class="status" [class.confirmed]="task.status === 'done'">{{ task.status | titlecase }}</span>
                 </li>
               }

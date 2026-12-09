@@ -16,6 +16,10 @@ export class CommentService {
     );
   }
 
+  getComment(id: string): Observable<CommentModel> {
+    return this.http.get<CommentModel>(this.apiUrl + '/' + encodeURIComponent(id));
+  }
+
   createComment(comment: Omit<CommentModel, 'id'>): Observable<CommentModel> {
     if (!this.isValidComment(comment)) {
       return throwError(() => new Error('Enter a comment and select a valid product or service.'));
