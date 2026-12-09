@@ -1,18 +1,19 @@
 import { Component, inject } from '@angular/core';
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
+import { ContactService } from '../../../../../core/services/contact.service';
 import { emailValidator } from '../../../../../shared/validators';
 import { ENSEMBLE_CONTACT } from '../../../../../members/nada/team-integrations';
 
 @Component({
   selector: 'app-contact',
   standalone: false,
+  providers: [{ provide: ENSEMBLE_CONTACT, useExisting: ContactService }],
   templateUrl: './contact.component.html',
   styleUrls: ['../../../../../members/nada/ensemble-page.css', '../../../../../members/nada/public-pages.css', './contact.component.css'],
 })
 export class ContactComponent {
   private readonly forms = inject(NonNullableFormBuilder);
-  private readonly contact = inject(ENSEMBLE_CONTACT, { optional: true });
-  readonly canSend = this.contact !== null;
+  private readonly contact = inject(ENSEMBLE_CONTACT);
   sending = false;
   sent = false;
   error = '';
@@ -29,7 +30,7 @@ export class ContactComponent {
   ];
 
   async submit(): Promise<void> {
-    if (!this.contact || this.sending) return;
+    if (this.sending) return;
     this.form.markAllAsTouched();
     this.error = '';
     this.sent = false;

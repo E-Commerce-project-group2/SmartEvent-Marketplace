@@ -10,7 +10,7 @@ Register the tokens in `team-integrations.ts` with useFactory adapters that call
 | --- | --- | --- |
 | ENSEMBLE_CATALOG | Abdallah's ProductService and Dana's ServiceCatalogService | Look up the exact ID. Normalize product price, stock and image to CartProduct, and service title/image to SavedListing. Return null for missing or unavailable listings. |
 | ENSEMBLE_RENTAL_AVAILABILITY | Yaqeen's AvailabilityService | Forward the product ID, start date, end date and quantity to isAvailable. |
-| ENSEMBLE_CONTACT | Sara's ContactService | Submit the ContactDraft to the agreed contactMessages contract. Reject the returned promise when delivery fails. |
+| ENSEMBLE_CONTACT | Sara's ContactService | `ContactComponent` binds the token locally with `useExisting: ContactService`. The service writes to the same `contactMessages` resource read by `/dashboard/admin/contact`. |
 | ENSEMBLE_REVIEW_LINKS | Yaqeen's OrderService/RentalService, Dana's BookingService, and the target catalog or company service | Return a completed source reference only when it belongs to the customer and target. Write the recalculated public rating and count to the corresponding owner's service. |
 | ENSEMBLE_COMMENTS | Marwa's `MARWA_COMMENT_THREAD_PROVIDER` | The AppModule owner imports the existing provider from `features/customer/events/services/comment-thread-provider` and adds it to `providers`. It already maps published comments and forwards post, reply and like/unlike. |
 
@@ -30,4 +30,4 @@ Register the tokens in `team-integrations.ts` with useFactory adapters that call
 3. Submit a review from a detail page, confirm it appears in My Reviews, edit and delete it, and confirm the target rating/count changes. Check company reply, admin moderation and comment/reaction routing.
 4. Submit a test contact message and confirm that Sara's inbox receives it. Try a failed request and check that the draft remains visible.
 
-The cart can validate purchases using Abdallah's product adapter and Tareq's approved company directory while the app-level catalog provider is pending. Rental validation still requires the availability provider. Contact displays a disabled send action until message delivery is configured.
+The cart can validate purchases using Abdallah's product adapter and Tareq's approved company directory while the app-level catalog provider is pending. Rental validation still requires the availability provider.

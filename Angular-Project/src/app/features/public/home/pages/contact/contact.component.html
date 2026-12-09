@@ -10,7 +10,6 @@
   <section class="public-section contact-content">
     <div class="panel contact-form-panel">
       <h2 class="public-title">Send a message</h2>
-      @if (!canSend) { <p id="contact-availability" class="notice">Online message delivery is currently unavailable.</p> }
       @if (sent) { <p class="notice" role="status">Your message was sent.</p> }
       @if (error) { <p class="error" role="alert">{{ error }}</p> }
       <form class="form" [formGroup]="form" (ngSubmit)="submit()">
@@ -28,7 +27,7 @@
         <label>Message<textarea formControlName="message" required rows="6" maxlength="3000"></textarea>
           @if (form.controls.message.touched && form.controls.message.invalid) { <small class="error">Enter your message.</small> }
         </label>
-        <div><button type="submit" [disabled]="!canSend || sending" [attr.aria-describedby]="canSend ? null : 'contact-availability'">{{ sending ? 'Sending…' : 'Send message' }}</button></div>
+        <div><button type="submit" [disabled]="sending">{{ sending ? 'Sending…' : 'Send message' }}</button></div>
       </form>
     </div>
     <aside class="contact-side">
