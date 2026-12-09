@@ -10,17 +10,18 @@ Register the tokens in `team-integrations.ts` with useFactory adapters that call
 | --- | --- | --- |
 | ENSEMBLE_CATALOG | Abdallah's ProductService and Dana's ServiceCatalogService | Look up the exact ID. Normalize product price, stock and image to CartProduct, and service title/image to SavedListing. Return null for missing or unavailable listings. |
 | ENSEMBLE_RENTAL_AVAILABILITY | Yaqeen's AvailabilityService | Forward the product ID, start date, end date and quantity to isAvailable. |
-| ENSEMBLE_CONTACT | Sara's ContactService | Submit the ContactDraft to the agreed contactMessages contract. Reject the returned promise when delivery fails. |
+| ENSEMBLE_CONTACT | Sara's ContactService | `ContactComponent` binds the token locally with `useExisting: ContactService`. The service writes to the same `contactMessages` resource read by `/dashboard/admin/contact`. |
 | ENSEMBLE_REVIEW_LINKS | Yaqeen's OrderService/RentalService, Dana's BookingService, and the target catalog or company service | Return a completed source reference only when it belongs to the customer and target. Write the recalculated public rating and count to the corresponding owner's service. |
-| ENSEMBLE_COMMENTS | Marwa's CommentService | Map visible comments to ThreadComment, and forward post, reply and like/unlike actions. |
+| ENSEMBLE_COMMENTS | Marwa's `MARWA_COMMENT_THREAD_PROVIDER` | The AppModule owner imports the existing provider from `features/customer/events/services/comment-thread-provider` and adds it to `providers`. It already maps published comments and forwards post, reply and like/unlike. |
 
 ## Owner UI slots
 
 - **Product details:** use CartService.add for signed-in shoppers or CartService.addAsGuest for guests. Each line carries a stable lineId and optional eventId. CartService.open merges the local guest records on sign-in when the service is active. Checkout calls CartService.clear only once its persistence succeeds.
 - **Header:** import CartBadgeComponent and add `<ensemble-cart-badge />`. Its count reacts to cart writes and refreshes after storage events from other tabs.
 - **Product and service cards/details:** import WishlistToggleComponent and supply type (product or service) and refId. The same WishlistService is used by the Wishlist page. Storage stays account-scoped in the browser until shared storage is approved.
-- **Detail pages:** import ReviewPanelComponent and supply a ReviewTarget (targetType, targetId, companyId). Venue and catering detail pages can use type service when their records are stored in services. Add CommentThreadComponent on product/service pages using CommentTarget once the comment provider is registered.
-- **Company and admin actions:** call ReviewService.reply or ReviewService.setVisibility from the appropriate owner UI. ReviewService enforces the current profile and company relationship at the client level. MockAPI itself does not enforce server-side permissions.
+- **Detail pages:** Abdallah and Dana import `CommentThreadComponent` in their respective modules or standalone detail components and place `<ensemble-comment-thread [target]="commentTarget" />` in the product and service details templates. Set `commentTarget` when the listing loads, using `{ type: 'product', id: product.id }` or `{ type: 'service', id: service.id }`. Keep `ReviewPanelComponent` separate for star ratings and reviews.
+- **Company and admin actions:** call `ReviewService.reply`, `ReviewService.setVisibility` (reviews) or `ReviewService.setCommentVisibility(id, 'hidden' | 'published')` (comments). Comment moderation forwards the change to Marwa's `CommentService`. The role check runs client-side. MockAPI does not enforce server-side permissions.
+- **Checkout handoff:** Yaqeen's `/cart/checkout` reads the signed-in customer's persisted cart with `CartService.get(user.id)`. Keep `eventId` on each line through checkout. The Event Requirements purchase action writes a cart line only. Checkout and order creation are separate actions.
 
 ## Verification after owners merge
 
@@ -29,4 +30,4 @@ Register the tokens in `team-integrations.ts` with useFactory adapters that call
 3. Submit a review from a detail page, confirm it appears in My Reviews, edit and delete it, and confirm the target rating/count changes. Check company reply, admin moderation and comment/reaction routing.
 4. Submit a test contact message and confirm that Sara's inbox receives it. Try a failed request and check that the draft remains visible.
 
-Until the providers and owner UI slots are registered, the existing carts and reviews resources work with their saved data. The cart requires live validation to enable checkout. Contact displays a disabled send action until message delivery is configured.
+The cart can validate purchases using Abdallah's product adapter and Tareq's approved company directory while the app-level catalog provider is pending. Rental validation still requires the availability provider.

@@ -30,7 +30,7 @@
           <textarea required rows="3" name="comment" maxlength="2000" [(ngModel)]="text"></textarea>
         </label>
         <div class="actions">
-          <button type="submit" [disabled]="busy || commentForm.invalid || !text.trim()">{{ replyingTo ? 'Post reply' : 'Post comment' }}</button>
+          <button type="submit" [disabled]="loading || busy || commentForm.invalid || !text.trim()">{{ replyingTo ? 'Post reply' : 'Post comment' }}</button>
           @if (replyingTo) { <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = null">Cancel reply</button> }
         </div>
       </form>

@@ -53,7 +53,7 @@ export class CommentThreadComponent implements OnChanges {
 
   async post(): Promise<void> {
     const body = this.text.trim();
-    if (!this.comments || !this.signedIn || !body || body.length > 2000 || this.busy) return;
+    if (!this.comments || !this.signedIn || !body || body.length > 2000 || this.loading || this.busy) return;
     const target = this.target;
     const parentId = this.replyingTo;
     this.busy = true;
@@ -71,7 +71,7 @@ export class CommentThreadComponent implements OnChanges {
   }
 
   async like(comment: ThreadComment): Promise<void> {
-    if (!this.comments || !this.signedIn || this.busy) return;
+    if (!this.comments || !this.signedIn || this.loading || this.busy) return;
     const target = this.target;
     this.busy = true;
     this.error = '';
