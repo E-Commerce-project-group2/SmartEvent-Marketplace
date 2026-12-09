@@ -1,6 +1,9 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import type { SavedItem } from '../../../../../core/models/cart.model';
+import { CompanyService } from '../../../../../core/data/company.service';
+import { ProductService } from '../../../../../core/services/product.service';
+import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
 import { WishlistService } from '../../../../../core/services/wishlist.service';
 import { ENSEMBLE_CATALOG } from '../../../../../members/nada/team-integrations';
 import type { SavedListing } from '../../../../../members/nada/team-integrations';
@@ -15,6 +18,9 @@ export class WishlistComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly wishlist = inject(WishlistService);
   private readonly catalog = inject(ENSEMBLE_CATALOG, { optional: true });
+  private readonly companies = inject(CompanyService);
+  private readonly products = inject(ProductService);
+  private readonly services = inject(ServiceCatalogService);
   items: SavedItem[] = [];
   listings = new Map<string, SavedListing>();
   error = '';
@@ -31,15 +37,28 @@ export class WishlistComponent implements OnInit {
 
   private async loadListings(): Promise<void> {
     const catalog = this.catalog;
-    if (!catalog) return;
-    for (const item of this.items) {
+    if (!this.items.length) return;
+    const approved = catalog ? Promise.resolve(new Set<string>()) :
+      this.companies.listPublic().then(rows => new Set(rows.map(row => row.id)));
+    await Promise.all(this.items.map(async item => {
       try {
-        const listing = item.type === 'product' ? await catalog.product(item.refId) : await catalog.service(item.refId);
+        const listing = catalog
+          ? await (item.type === 'product' ? catalog.product(item.refId) : catalog.service(item.refId))
+          : await this.publicListing(item, approved);
         if (listing) this.listings.set(this.key(item), listing);
       } catch {
         this.error = 'Some saved listings could not be refreshed.';
       }
-    }
+    }));
+  }
+
+  private async publicListing(item: SavedItem, approved: Promise<Set<string>>): Promise<SavedListing | null> {
+    const [companyIds, listing] = await Promise.all([
+      approved, item.type === 'product' ? this.products.getById(item.refId) : this.services.getById(item.refId),
+    ]);
+    if (!listing || listing.status !== 'published' || !companyIds.has(listing.companyId) ||
+        ('isActive' in listing && !listing.isActive)) return null;
+    return { name: listing.name, imageUrl: listing.images[0]?.url };
   }
 
   remove(item: SavedItem): void {

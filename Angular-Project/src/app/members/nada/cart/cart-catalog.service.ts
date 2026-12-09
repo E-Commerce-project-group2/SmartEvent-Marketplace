@@ -1,13 +1,19 @@
 import { Injectable, inject } from '@angular/core';
 import type { CartLine } from '../../../core/models/cart.model';
+import type { Product } from '../../../core/models/product.model';
 import { CompanyService } from '../../../core/data/company.service';
 import { ProductService } from '../../../core/services/product.service';
+import { availableQuantity, rentalDateError } from '../../../features/customer/rentals/rental-estimate';
+import { RentalService } from '../../../features/customer/rentals/rental.service';
+import type { RentalRecord } from '../../../features/customer/rentals/rental.service';
 import { toCartProduct } from '../../abdallah/products/cart-product';
 import { ENSEMBLE_CATALOG, ENSEMBLE_RENTAL_AVAILABILITY } from '../team-integrations';
 import type { CartProduct } from '../team-integrations';
 
 export interface CheckedCartLine {
   product?: CartProduct;
+  supplier?: { id: string; name: string };
+  rentalTerms?: NonNullable<Product['rental']>;
   price?: number;
   status: 'ready' | 'unverified' | 'unavailable';
   message?: string;
@@ -19,26 +25,39 @@ export class CartCatalogService {
   private readonly availability = inject(ENSEMBLE_RENTAL_AVAILABILITY, { optional: true });
   private readonly productService = inject(ProductService);
   private readonly companies = inject(CompanyService);
+  private readonly rentals = inject(RentalService);
 
   async check(items: CartLine[]): Promise<Map<string, CheckedCartLine>> {
     const catalog = this.catalog;
-    const approvedCompanies = !catalog && items.length
-      ? this.companies.listPublic().then(rows => new Set(rows.map(row => row.id)))
-      : null;
+    const approvedCompanies = items.length
+      ? this.companies.listPublic().then(rows => new Map(rows.map(row => [row.id, row.name])))
+      : Promise.resolve(new Map<string, string>());
     const quantities = new Map<string, number>();
     for (const item of items) {
       if (item.mode === 'buy') quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity);
     }
     const products = new Map<string, Promise<CartProduct | null>>();
-    const checks = await Promise.all(items.map(async (item) => {
+    const records = new Map<string, Promise<Product | null>>();
+    const reservations = new Map<string, Promise<RentalRecord[]>>();
+    const checks = await Promise.all(items.map(async (item): Promise<[string, CheckedCartLine]> => {
       try {
         if (!products.has(item.productId)) {
+          const record = this.productService.getById(item.productId);
+          records.set(item.productId, record);
           const product = catalog ? catalog.product(item.productId) :
-            Promise.all([this.productService.getById(item.productId), approvedCompanies]).then(([record, approved]) =>
-              record && approved?.has(record.companyId) ? toCartProduct(record) : null);
+            Promise.all([record, approvedCompanies]).then(([listing, approved]) =>
+              listing && approved.has(listing.companyId) ? toCartProduct(listing) : null);
           products.set(item.productId, product);
         }
-        return [item.lineId, await this.checkLine(item, items, quantities, products)] as const;
+        const [checked, record, approved] = await Promise.all([
+          this.checkLine(item, items, quantities, products, records, reservations), records.get(item.productId), approvedCompanies,
+        ]);
+        const supplierName = record && approved.get(record.companyId);
+        return [item.lineId, {
+          ...checked,
+          supplier: record && supplierName ? { id: record.companyId, name: supplierName } : undefined,
+          rentalTerms: checked.product ? record?.rental ?? undefined : undefined,
+        }] as const;
       } catch {
         return [item.lineId, { status: 'unverified', message: 'Availability could not be checked. Please retry.' }] as const;
       }
@@ -51,11 +70,18 @@ export class CartCatalogService {
     items: CartLine[],
     quantities: Map<string, number>,
     products: Map<string, Promise<CartProduct | null>>,
+    records: Map<string, Promise<Product | null>>,
+    reservations: Map<string, Promise<RentalRecord[]>>,
   ): Promise<CheckedCartLine> {
     const product = await products.get(item.productId);
     if (!product) return { status: 'unavailable', message: 'This product is no longer available.' };
+    const listing = await records.get(item.productId);
+    if (!Number.isSafeInteger(item.quantity) || item.quantity < 1) {
+      return { product, status: 'unavailable', message: 'Enter a positive whole quantity.' };
+    }
     const price = item.mode === 'buy' ? product.salePrice : product.dailyRentalPrice;
-    if (price === undefined || !Number.isFinite(price) || price < 0) {
+    if (price === undefined || !Number.isFinite(price) || price < 0 ||
+        (item.mode === 'buy' && listing?.offerType === 'rent')) {
       return { product, status: 'unavailable', message: 'This offer is no longer available.' };
     }
     if (item.mode === 'buy' && (quantities.get(item.productId) ?? 0) > product.saleStock) {
@@ -65,23 +91,21 @@ export class CartCatalogService {
       if (!item.rental || item.quantity > product.rentalStock) {
         return { product, price, status: 'unavailable', message: 'This quantity cannot be rented.' };
       }
-      if (!this.availability) return { product, price, status: 'unverified' };
       const { startDate, endDate } = item.rental;
-      const overlapping = items.filter((line) => line.productId === item.productId && line.mode === 'rent' &&
-        line.rental && line.rental.startDate < endDate && line.rental.endDate > startDate);
-      const borders = [...new Set([
-        startDate, endDate,
-        ...overlapping.flatMap((line) => line.rental ? [line.rental.startDate, line.rental.endDate] : [])
-          .filter((date) => date > startDate && date < endDate),
-      ])].sort();
-      const available = await Promise.all(borders.slice(0, -1).map(async (start, index) => {
-        const end = borders[index + 1];
-        const quantity = overlapping.reduce((sum, line) => sum + (line.rental &&
-            line.rental.startDate < end && line.rental.endDate > start ? line.quantity : 0), 0);
-        return quantity <= product.rentalStock &&
-          await this.availability!.isAvailable(item.productId, start, end, quantity);
-      }));
-      if (!available.every(Boolean)) return { product, price, status: 'unavailable', message: 'This rental is unavailable for the selected dates.' };
+      if (!listing?.rental || listing.offerType === 'sale') {
+        return { product, price, status: 'unavailable', message: 'This rental offer is no longer available.' };
+      }
+      const dateError = rentalDateError(listing.rental, startDate, endDate);
+      if (dateError) return { product, price, status: 'unavailable', message: dateError };
+      if (!reservations.has(item.productId)) reservations.set(item.productId, this.rentals.getByProduct(item.productId));
+      const existing = await reservations.get(item.productId) ?? [];
+      const otherLines = items.flatMap(line => line.lineId !== item.lineId && line.productId === item.productId &&
+          line.mode === 'rent' && line.rental ? [{ quantity: line.quantity, status: 'pending', period: line.rental }] : []);
+      const units = availableQuantity(product.rentalStock, [...existing, ...otherLines], startDate, endDate);
+      if (item.quantity > units || (this.availability &&
+          !await this.availability.isAvailable(item.productId, startDate, endDate, item.quantity))) {
+        return { product, price, status: 'unavailable', message: 'This rental is unavailable for the selected dates.' };
+      }
     }
     return { product, price, status: 'ready' };
   }

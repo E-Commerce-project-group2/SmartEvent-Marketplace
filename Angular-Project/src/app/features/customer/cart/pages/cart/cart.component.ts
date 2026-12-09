@@ -1,10 +1,15 @@
 import { Component, OnInit, effect, inject, untracked } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import type { Cart, CartLine } from '../../../../../core/models/cart.model';
 import { CartService } from '../../../../../core/services/cart.service';
 import { WishlistService } from '../../../../../core/services/wishlist.service';
 import { CartCatalogService } from '../../../../../members/nada/cart/cart-catalog.service';
 import type { CheckedCartLine } from '../../../../../members/nada/cart/cart-catalog.service';
+import { rentalCost } from '../../../rentals/rental-estimate';
+import { EventService } from '../../../events/services/event.service';
+import type { EventModel } from '../../../events/models/event.model';
+import { cartEventGuidance } from '../../../../../members/nada/cart/cart-event-guidance';
 
 @Component({
   selector: 'app-cart',
@@ -17,6 +22,10 @@ export class CartComponent implements OnInit {
   private readonly carts = inject(CartService);
   private readonly wishlist = inject(WishlistService);
   private readonly catalog = inject(CartCatalogService);
+  private readonly eventService = inject(EventService);
+  private guidanceRequest = 0;
+  private accessibleEvents: EventModel[] = [];
+  guidanceStatus: 'idle' | 'loading' | 'failed' = 'idle';
   cart: Cart | null = null;
   loading = true;
   busy = false;
@@ -26,8 +35,29 @@ export class CartComponent implements OnInit {
 
   get items(): CartLine[] { return this.cart?.items ?? []; }
   get subtotal(): number { return this.items.reduce((total, item) => total + this.lineTotal(item), 0); }
+  get deliveryEstimate(): number | null {
+    const rentals = this.items.filter(item => item.mode === 'rent');
+    if (!rentals.length || rentals.some(item => !this.rentalEstimate(item))) return null;
+    return rentals.reduce((sum, item) => sum + (this.rentalEstimate(item)?.deliveryFee ?? 0), 0);
+  }
+  get supplierGroups(): { id: string | null; name: string; items: CartLine[] }[] {
+    const groups = new Map<string | null, { id: string | null; name: string; items: CartLine[] }>();
+    for (const item of this.items) {
+      const supplier = this.checks.get(item.lineId)?.supplier;
+      const id = supplier?.id ?? null;
+      const group = groups.get(id) ?? { id, name: supplier?.name ?? 'Supplier unavailable', items: [] };
+      group.items.push(item);
+      groups.set(id, group);
+    }
+    return [...groups.values()];
+  }
   get unavailable(): boolean { return [...this.checks.values()].some((check) => check.status === 'unavailable'); }
   get unverified(): boolean { return [...this.checks.values()].some((check) => check.status === 'unverified'); }
+  get eventGuidance() {
+    if (this.auth.user()?.id !== this.cart?.userId) return [];
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date());
+    return cartEventGuidance(this.accessibleEvents, this.items, today);
+  }
 
   constructor() {
     effect(() => {
@@ -40,15 +70,33 @@ export class CartComponent implements OnInit {
   async load(): Promise<void> {
     this.loading = true;
     this.error = '';
+    const request = ++this.guidanceRequest;
+    this.accessibleEvents = [];
+    this.guidanceStatus = 'idle';
     try {
       const user = this.auth.user();
       this.cart = user ? await this.carts.open(user.id) : null;
       this.checks = await this.catalog.check(this.items);
       this.saved = new Set(user ? this.wishlist.list(user.id).filter((item) => item.type === 'product').map((item) => item.refId) : []);
+      if (user && this.items.some(item => item.eventId)) void this.loadEventGuidance(user.id, request);
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'The cart could not be loaded.';
     } finally {
       this.loading = false;
+    }
+  }
+
+  private async loadEventGuidance(userId: string, request: number): Promise<void> {
+    this.guidanceStatus = 'loading';
+    const current = () => request === this.guidanceRequest && this.auth.user()?.id === userId;
+    try {
+      const events = await firstValueFrom(this.eventService.getAccessibleEvents(userId));
+      if (current()) {
+        this.accessibleEvents = events;
+        this.guidanceStatus = 'idle';
+      }
+    } catch {
+      if (current()) this.guidanceStatus = 'failed';
     }
   }
 
@@ -58,7 +106,14 @@ export class CartComponent implements OnInit {
   }
 
   lineTotal(item: CartLine): number {
-    return this.unitPrice(item) * item.quantity * (item.mode === 'rent' ? this.days(item) : 1);
+    return this.rentalEstimate(item)?.subtotal ?? this.unitPrice(item) * item.quantity * (item.mode === 'rent' ? this.days(item) : 1);
+  }
+
+  private rentalEstimate(item: CartLine) {
+    const terms = this.checks.get(item.lineId)?.rentalTerms;
+    const days = this.days(item);
+    return item.mode === 'rent' && terms && days > 0 && Number.isFinite(terms.deliveryFee) && terms.deliveryFee >= 0
+      ? rentalCost(terms, days, item.quantity, true) : null;
   }
 
   unitPrice(item: CartLine): number { return this.checks.get(item.lineId)?.price ?? item.unitPriceAtAdd; }

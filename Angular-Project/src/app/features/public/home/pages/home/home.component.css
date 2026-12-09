@@ -37,3 +37,5 @@
 .company-card h3,.home-notes h2{font-size:1.2rem}.company-arrow{margin-inline-start:auto}
 @media(max-width:760px){.home-hero{width:calc(100% - 28px)}.equipment-card{grid-template-columns:1fr}.equipment-image{min-height:180px}}
 @media(max-width:500px){.home-search{display:grid;grid-template-columns:1fr auto}.search-field{grid-column:1/-1}.hero-inner h1{font-size:clamp(2.45rem,10vw,3.65rem)}.home-hero::after{background:linear-gradient(90deg,#111d35f0,#111d3589)}}
+.provider-categories{margin-top:28px}
+.provider-categories h3{margin-bottom:12px}
