@@ -4,23 +4,28 @@ import { FormsModule } from '@angular/forms';
 import { InjectionToken } from '@angular/core';
 import { AdminRecords } from './admin-records';
 import { AdminTransactionsService } from './admin-transactions.service';
+import { AdminMarketplaceService } from './admin-marketplace.service';
 
 export type AdminOperationsView = 'catalog' | 'transactions' | 'bookings';
 
 /** Display fields mapped by the service that owns the resource. */
 export interface AdminOperationRow {
   id: string;
+  reference?: string;
   label: string;
   kind: string;
   status: string;
   company: string;
   customer?: string;
   date?: string;
+  time?: string;
   endDate?: string;
   deliveryDate?: string;
   returnDate?: string;
   quantity?: number;
+  quantityLabel?: string;
   total?: number;
+  amountLabel?: string;
   paymentStatus?: string;
   location?: string;
   notes?: string;
@@ -29,7 +34,13 @@ export interface AdminOperationRow {
 export const ADMIN_SERVICE_CATALOG = new InjectionToken<{
   list(): Promise<AdminOperationRow[]>;
   setStatus(id: string, status: 'suspended' | 'published'): Promise<AdminOperationRow>;
-}>('Admin service catalog');
+}>('Admin service catalog', {
+  providedIn: 'root',
+  factory: () => {
+    const service = inject(AdminMarketplaceService);
+    return { list: () => service.listServices(), setStatus: (id, status) => service.setServiceStatus(id, status) };
+  },
+});
 
 export const ADMIN_TRANSACTIONS = new InjectionToken<{
   list(): Promise<AdminOperationRow[]>;
@@ -37,7 +48,13 @@ export const ADMIN_TRANSACTIONS = new InjectionToken<{
 
 export const ADMIN_BOOKINGS = new InjectionToken<{
   list(): Promise<AdminOperationRow[]>;
-}>('Admin booking monitoring');
+}>('Admin booking monitoring', {
+  providedIn: 'root',
+  factory: () => {
+    const service = inject(AdminMarketplaceService);
+    return { list: () => service.listBookings() };
+  },
+});
 
 @Component({
   selector: 'app-admin-operations',
@@ -83,7 +100,7 @@ export class AdminOperationsComponent {
     return this.records.rows.filter((row) => (!this.status || row.status === this.status) &&
       (!this.kind || row.kind === this.kind) &&
       this.includesDate(row) &&
-      `${row.label} ${row.id} ${row.company} ${row.customer ?? ''}`.toLowerCase().includes(text));
+      `${row.label} ${row.reference ?? ''} ${row.id} ${row.company} ${row.customer ?? ''}`.toLowerCase().includes(text));
   }
 
   private includesDate(row: AdminOperationRow): boolean {
