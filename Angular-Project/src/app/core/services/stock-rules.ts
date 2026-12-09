@@ -117,3 +117,28 @@ export function applyStockCount(current: StockLevels, forSale: number, forRent: 
   const availableQuantity = Math.max(0, quantity - taken);
   return { forSale, forRent, quantity, availableQuantity, isAvailable: availableQuantity > 0 };
 }
+
+/** A pool with this many units or fewer is "low stock" (inventory page flag and INV-03 alert). */
+export const LOW_STOCK_LIMIT = 3;
+
+export interface LowStockAlert {
+  pool: StockMode;
+  /** Units left in the pool after the change. */
+  units: number;
+}
+
+/**
+ * INV-03: which pools just ran low. A pool alerts once when it falls from above the limit to the limit or below,
+ * and once more when it runs out (from above 0 to 0). Staying low, or rising, never alerts again.
+ * Only pools the product offers are checked (`offered`), so a sale-only product never alerts for rental stock.
+ */
+export function lowStockAlerts(before: StockPools, after: StockPools, offered: { sale: boolean; rent: boolean }): LowStockAlert[] {
+  const alerts: LowStockAlert[] = [];
+  const check = (pool: StockMode, was: number, now: number): void => {
+    if (now >= was) return;
+    if ((was > LOW_STOCK_LIMIT && now <= LOW_STOCK_LIMIT) || (was > 0 && now === 0)) alerts.push({ pool, units: now });
+  };
+  if (offered.sale) check('sale', before.forSale, after.forSale);
+  if (offered.rent) check('rent', before.forRent, after.forRent);
+  return alerts;
+}

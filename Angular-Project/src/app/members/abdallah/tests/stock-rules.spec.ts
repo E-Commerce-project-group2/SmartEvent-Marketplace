@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applyStockChange, applyStockCount, peakRentalDemand, rentStockError,
+  applyStockChange, applyStockCount, LOW_STOCK_LIMIT, lowStockAlerts, peakRentalDemand, rentStockError,
   unitsRentedOut, unitsReserved, unitsSold, unitsWaiting,
 } from '../../../core/services/stock-rules';
 import { day, reservation } from './fixtures';
@@ -119,4 +119,30 @@ test('stock count: units that are already taken stay out of the available count'
 test('stock count: whole numbers of 0 or more only', () => {
   for (const [sale, rent] of [[-1, 0], [0, -1], [1.5, 0], [0, NaN]]) assert.throws(() => applyStockCount(levels(1, 1), sale!, rent!), /whole number/);
   assert.deepEqual(applyStockCount(levels(1, 1), 0, 0), { forSale: 0, forRent: 0, quantity: 0, availableQuantity: 0, isAvailable: false });
+});
+
+// ---------- INV-03: when does a pool alert? ----------
+
+const both = { sale: true, rent: true };
+const pools = (forSale: number, forRent: number) => ({ forSale, forRent });
+
+test('low stock rule: alerts on falling to the limit or below, and again on running out', () => {
+  assert.equal(LOW_STOCK_LIMIT, 3);
+  assert.deepEqual(lowStockAlerts(pools(4, 10), pools(3, 10), both), [{ pool: 'sale', units: 3 }]);
+  assert.deepEqual(lowStockAlerts(pools(10, 10), pools(1, 10), both), [{ pool: 'sale', units: 1 }]);
+  assert.deepEqual(lowStockAlerts(pools(3, 10), pools(0, 10), both), [{ pool: 'sale', units: 0 }]);
+  assert.deepEqual(lowStockAlerts(pools(1, 10), pools(0, 10), both), [{ pool: 'sale', units: 0 }]);
+});
+
+test('low stock rule: no alert while staying low, when rising, or when still above the limit', () => {
+  assert.deepEqual(lowStockAlerts(pools(3, 10), pools(2, 10), both), []);
+  assert.deepEqual(lowStockAlerts(pools(2, 10), pools(5, 10), both), []);
+  assert.deepEqual(lowStockAlerts(pools(10, 10), pools(4, 10), both), []);
+  assert.deepEqual(lowStockAlerts(pools(0, 10), pools(0, 10), both), []);
+});
+
+test('low stock rule: each pool is judged on its own and only offered pools alert', () => {
+  assert.deepEqual(lowStockAlerts(pools(10, 5), pools(2, 1), both), [{ pool: 'sale', units: 2 }, { pool: 'rent', units: 1 }]);
+  assert.deepEqual(lowStockAlerts(pools(10, 5), pools(2, 1), { sale: true, rent: false }), [{ pool: 'sale', units: 2 }]);
+  assert.deepEqual(lowStockAlerts(pools(10, 5), pools(2, 1), { sale: false, rent: false }), []);
 });

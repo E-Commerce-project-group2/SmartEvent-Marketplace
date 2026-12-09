@@ -15,6 +15,9 @@ export function chair(overrides: Partial<Product> = {}): Product {
     sale: { price: 32, currency: 'JOD' },
     rental: { dailyPrice: 2.5, weeklyPrice: 13.75, minDays: 1, maxDays: 30, deposit: 0, deliveryFee: 0, lateFeePerDay: 0, earlyReturnPolicy: 'no_refund', terms: [] },
     stock: { forSale: 10, forRent: 10 },
+    nameAr: 'كرسي ولائم', descriptionAr: '', slug: 'banquet-chair', currency: 'JOD', condition: 'good', conditionNote: '', createdAt: '2026-12-08T22:05:34Z', updatedAt: '2026-12-08T22:07:22Z',
+    specs: { brand: 'Unspecified', material: 'steel', color: 'Unspecified', dimensions: { width: 45, depth: 48, height: 92, unit: 'cm' } },
+    specifications: { details: 'steel; 45 × 48 × 92 cm' }, reviewCount: 0,
     images: [], tags: [], rating: { avg: 0, count: 0 }, location: { city: 'Sahab' },
     ...overrides,
   } as unknown as Product;
