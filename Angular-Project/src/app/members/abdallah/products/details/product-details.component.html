@@ -1,6 +1,6 @@
 <div class="page-container details-page">
   <nav class="breadcrumbs text-caption" aria-label="Breadcrumb">
-    <a routerLink="/products">Products</a><span aria-hidden="true">/</span><span *ngIf="product">{{ product.name }}</span><span *ngIf="!product">Product details</span>
+    <a routerLink="/products">Products</a><span aria-hidden="true">/</span><span *ngIf="product">{{ title }}</span><span *ngIf="!product">Product details</span>
   </nav>
 
   <app-loading *ngIf="loading" label="Loading product details…"></app-loading>
@@ -26,9 +26,9 @@
       </section>
 
       <section class="summary" aria-label="Product summary">
-        <p class="text-caption category">{{ categoryName }}</p>
-        <h1>{{ product.name }}</h1>
-        <p class="text-muted">{{ product.description }}</p>
+        <p class="text-caption category">{{ categoryLabel }}</p>
+        <h1>{{ title }}</h1>
+        <p class="text-muted">{{ blurb }}</p>
         <div class="identity-row">
           <a [routerLink]="['/companies', company.id]">{{ company.name }}</a>
           <span class="text-muted" *ngIf="product.location.city">{{ product.location.city }}</span>
@@ -40,8 +40,9 @@
             <span>Buy for</span><strong>{{ product.sale.price | currency:'JOD' }}</strong>
             <ng-container *ngIf="canBuy; else noBuy">
               <label class="form-group form-label" for="buy-qty">Quantity
-                <input id="buy-qty" class="form-control" type="number" min="1" [max]="product.stock.forSale" [(ngModel)]="buyQty" />
+                <input id="buy-qty" class="form-control" type="number" min="1" [max]="buyCheck?.remaining ?? product.stock.forSale" [(ngModel)]="buyQty" />
               </label>
+              <p class="text-caption text-muted" *ngIf="buyCheck?.inCart" role="status">{{ buyCheck?.inCart }} already in your cart · {{ buyCheck?.remaining }} more can be added.</p>
               <button type="button" class="btn btn-primary" (click)="addBuy()" [disabled]="busy">Add to cart</button>
             </ng-container>
             <ng-template #noBuy><button type="button" class="btn btn-primary" disabled>Out of stock</button></ng-template>
@@ -59,7 +60,14 @@
                   <input id="rent-qty" class="form-control" type="number" min="1" [max]="product.stock.forRent" [(ngModel)]="rentQty" />
                 </label>
               </div>
-              <p class="text-muted rent-total" *ngIf="rentDays > 0" role="status">{{ rentDays }} {{ rentDays === 1 ? 'day' : 'days' }} × {{ rentQty || 0 }} × {{ product.rental.dailyPrice | currency:'JOD' }} = <strong>{{ rentTotal | currency:'JOD' }}</strong></p>
+              <p class="form-error rent-note" *ngIf="rentNote && !cartError" role="status">{{ rentNote }}</p>
+              <dl class="rent-quote" *ngIf="rentCheck?.cost as cost" aria-label="Rental price">
+                <div><dt>{{ rentDays }} {{ rentDays === 1 ? 'day' : 'days' }} × {{ rentQty }} {{ +rentQty === 1 ? 'unit' : 'units' }}</dt><dd>{{ cost.subtotal | currency:'JOD' }}</dd></div>
+                <div *ngIf="cost.deliveryFee"><dt>Delivery</dt><dd>{{ cost.deliveryFee | currency:'JOD' }}</dd></div>
+                <div *ngIf="cost.deposit"><dt>Deposit</dt><dd>{{ cost.deposit | currency:'JOD' }}</dd></div>
+                <div class="total"><dt>Total at checkout</dt><dd>{{ cost.total | currency:'JOD' }}</dd></div>
+              </dl>
+              <p class="text-caption text-muted" *ngIf="rentCheck?.cost">{{ rentCheck?.available }} {{ rentCheck?.available === 1 ? 'unit' : 'units' }} free on these dates.</p>
               <p class="text-caption text-muted">Rental from {{ product.rental.minDays }} to {{ product.rental.maxDays }} days.</p>
               <button type="button" class="btn btn-secondary" (click)="addRent()" [disabled]="busy">Add rental to cart</button>
             </ng-container>
@@ -69,7 +77,7 @@
         <p class="status-confirmed status-block" *ngIf="cartMessage" role="status">{{ cartMessage }} <a routerLink="/cart">View cart</a></p>
         <p class="form-error" *ngIf="cartError" role="alert">{{ cartError }}</p>
         <p class="stock-note" role="status">{{ stockMessage }}</p>
-        <p class="text-caption text-muted">Date availability is confirmed at checkout, when rental reservations are connected.</p>
+        <p class="text-caption text-muted">Availability is checked when you add to the cart and again at checkout.</p>
         <ensemble-wishlist-toggle type="product" [refId]="product.id"></ensemble-wishlist-toggle>
         <a class="btn btn-secondary" [routerLink]="['/products/compare']" [queryParams]="{ ids: product.id }">Compare this product</a>
       </section>
@@ -80,7 +88,8 @@
         <div><dt>Condition</dt><dd>{{ conditionLabel | titlecase }}</dd></div>
         <div *ngIf="product.specifications.details"><dt>Details</dt><dd>{{ product.specifications.details }}</dd></div>
         <div *ngIf="product.specs.brand && product.specs.brand !== 'Unspecified'"><dt>Brand</dt><dd>{{ product.specs.brand }}</dd></div>
-        <div *ngIf="dimensions"><dt>Size</dt><dd>{{ dimensions }}</dd></div>
+        <div *ngIf="dimensions"><dt>Size (W × L × H, one unit)</dt><dd>{{ dimensions }}</dd></div>
+        <div *ngIf="cargo.weight"><dt>Weight (one unit)</dt><dd>{{ cargo.weight }}</dd></div>
       </dl></section>
       <section class="card card-body details-card"><h2>Rental terms</h2>
         <ng-container *ngIf="product.rental; else noRental">
@@ -92,6 +101,8 @@
     </div>
 
     <ensemble-review-panel [target]="{ targetType: 'product', targetId: product.id, companyId: product.companyId }"></ensemble-review-panel>
+    <!-- PROD-04 comments slot (members/nada/INTEGRATION.md). It shows nothing until the root providers register ENSEMBLE_COMMENTS. -->
+    <ensemble-comment-thread [target]="{ type: 'product', id: product.id }"></ensemble-comment-thread>
 
     <section class="similar-section" *ngIf="similar.length"><h2>Similar products</h2><div class="similar-grid">
       <app-product-card *ngFor="let item of similar" [name]="item.name" [category]="categoryName" [imageUrl]="similarImage(item)" [link]="['/products', item.id]" [price]="item.sale?.price ?? item.rental?.dailyPrice ?? null" [priceSuffix]="item.sale ? '' : '/ day'"></app-product-card>

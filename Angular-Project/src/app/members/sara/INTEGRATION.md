@@ -39,3 +39,13 @@ Account and company decisions call Sara's service after a successful data update
 ## INT-08 report verification
 
 The admin report matched eleven independently calculated figures from a read-only MockAPI sample: users, customers, companies, products, orders, rentals, sales, rental revenue, units currently rented, services and bookings. All orders and rentals in that sample were covered by the existing customer and company lookups. The audit used an isolated admin test session and blocked API writes.
+
+## Local admin AI review
+
+The **AI status** shortcut on the admin dashboard checks installed Ollama models and the optional ComfyUI checkpoint. It shows the last check time and directs admins to manual review when required models are unavailable.
+
+On the admin dashboard and report screens, open **AI review** for a review of the loaded figures. On admin record pages it reviews the selected record, or up to 24 filtered records for category comparisons and transaction or booking risks. Contact triage uses a redacted excerpt entered by the admin. Equipment, service, venue and rental reviews can use an optional evidence photo without people or private information.
+
+The existing Angular dev proxy sends requests to local Ollama. Install `qwen3.5:9b` for text, `bge-m3:latest` for public policy retrieval, and `qwen3-vl:4b-instruct` for uploaded photos. The admin tools do not require SDXL or ComfyUI. Model findings show their cited record and the input fields for manual comparison. The existing admin workflows handle decisions and API writes.
+
+Available evidence supports dashboard and report summaries, account and application checks, listing and category review, monitoring of orders, rentals and bookings, photo review, and contact triage. The Atlas also proposes delivery contracts, shipment and dispute records, allocation and refund oversight, and centralized AI audit and policy approval. These require corresponding owner APIs or shared contracts. Public page text review in AD18 uses the existing content editor and depends on its storage provider.

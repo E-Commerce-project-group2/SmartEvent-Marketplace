@@ -12,6 +12,7 @@ import { ProductDetailsComponent } from './pages/product-details/product-details
 import { ProductSearchSectionComponent } from '../../../members/abdallah/search/product-search-section.component';
 import { WishlistToggleComponent } from '../../../members/nada/wishlist/wishlist-toggle.component';
 import { ReviewPanelComponent } from '../../../members/nada/reviews/review-panel.component';
+import { CommentThreadComponent } from '../../../members/nada/reviews/comment-thread.component';
 
 const routes: Routes = [
   { path: '', component: ProductsListingComponent },
@@ -30,6 +31,6 @@ const routes: Routes = [
     ProductDetailsComponent,
     ProductSearchSectionComponent,
   ],
-  imports: [SharedModule, CompanyCardComponent, WishlistToggleComponent, ReviewPanelComponent, RouterModule.forChild(routes)],
+  imports: [SharedModule, CompanyCardComponent, WishlistToggleComponent, ReviewPanelComponent, CommentThreadComponent, RouterModule.forChild(routes)],
 })
 export class MarketplaceModule {}

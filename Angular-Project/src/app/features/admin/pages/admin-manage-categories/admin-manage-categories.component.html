@@ -19,6 +19,10 @@
   </div>
 </form>
 <div class="filters"><label>Search categories <input type="search" [(ngModel)]="query"></label></div>
+<app-admin-ai-review *ngIf="!records.loading && !records.error && visible.length > 1" review="categories"
+  [sources]="categorySources">
+  <p class="record-meta">Checks up to 24 categories matching your search.</p>
+</app-admin-ai-review>
 <p *ngIf="!records.loading && !records.error && !visible.length">No categories match this search.</p>
 <div class="records">
   <article class="record" *ngFor="let category of visible">

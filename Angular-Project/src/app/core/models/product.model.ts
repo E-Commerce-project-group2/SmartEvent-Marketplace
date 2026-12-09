@@ -1,6 +1,6 @@
 /**
  * Products contract from the original Smart Event Platform Map (nested fields), plus the flat fields the live
- * products resource also returns (checked against all 35 records on 2026-12-09). Flat and nested prices always agree:
+ * products resource also returns (checked against all 35 records on 2026-12-09; see docs/MOCKAPI-PRODUCTS-CATEGORIES.md). Flat and nested prices always agree:
  * salePrice = sale.price, dailyRentalPrice = rental.dailyPrice, weeklyRentalPrice = rental.weeklyPrice.
  */
 export type ProductOfferType = 'sale' | 'rent' | 'both';
@@ -34,12 +34,17 @@ export interface Product {
     brand: string;
     material: string;
     color: string;
+    /** Size of ONE unit. `depth` is the length (front to back). 0 means not entered. */
     dimensions: { width: number; depth: number; height: number; unit: 'cm' };
+    /** PROD-11: weight of ONE unit. Optional: records saved before PROD-11 have none. See core/services/cargo.ts. */
+    weight?: { value: number; unit: 'kg' } | null;
   };
   tags: string[];
   location: { city: string };
   rating: { avg: number; count: number };
   status: ProductStatus;
+  /** PROD-10: when the company archived the product (ISO 8601). Empty while it is not archived. */
+  archivedAt?: string | null;
   createdAt: string; // ISO 8601
   updatedAt: string;
 
@@ -54,7 +59,7 @@ export interface Product {
   weeklyRentalPrice: number | null;
   currency: 'JOD';
   rentalTerms: string | null;
-  /** Units owned. 0 today for every product, so every product shows as unavailable. */
+  /** Units owned: stock.forSale + stock.forRent. Units already taken stay out of availableQuantity. */
   quantity: number;
   availableQuantity: number;
   isAvailable: boolean;

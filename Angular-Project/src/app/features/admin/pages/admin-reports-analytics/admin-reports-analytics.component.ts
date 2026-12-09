@@ -11,6 +11,7 @@ import type { DashboardReport } from '../../../../core/services/report.service';
 export class AdminReportsAnalyticsComponent {
   private readonly reports = inject(ReportService);
   report: DashboardReport | null = null;
+  asOf = '';
   loading = true;
 
   ngOnInit(): void { void this.load(); }
@@ -19,6 +20,7 @@ export class AdminReportsAnalyticsComponent {
     this.loading = true;
     try {
       this.report = await this.reports.platform();
+      this.asOf = new Date().toISOString();
     } finally {
       this.loading = false;
     }

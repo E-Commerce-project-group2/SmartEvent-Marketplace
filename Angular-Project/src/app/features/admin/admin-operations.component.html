@@ -19,6 +19,10 @@
   <p *ngIf="records.error" class="error" role="alert">{{ records.error }} <button class="btn" (click)="load()">Reload</button></p>
   <p *ngIf="invalidDates" class="error" role="alert">The start date must be on or before the end date.</p>
   <p class="notice" *ngIf="!invalidDates && !records.loading && !records.error && !visible.length">No records match these filters.</p>
+  <app-admin-ai-review *ngIf="view !== 'catalog' && !records.loading && !records.error && visible.length > 1"
+    review="risk" [sources]="riskSources">
+    <p class="record-meta">Timing and status review for up to 24 records matching your filters.</p>
+  </app-admin-ai-review>
   <div class="records">
     <article class="record" *ngFor="let row of visible">
       <header class="record-heading">
@@ -43,6 +47,10 @@
           <ng-container *ngIf="row.notes"><dt>Notes</dt><dd>{{ row.notes }}</dd></ng-container>
         </dl>
       </details>
+      <app-admin-ai-review
+        [review]="view === 'catalog' ? 'catalog' : view === 'bookings' ? 'booking' : 'transaction'"
+        [ref]="row.id" [allowImage]="view === 'catalog' || row.kind === 'rental'" [facts]="aiFacts(row)">
+      </app-admin-ai-review>
       <button *ngIf="view === 'catalog' && (row.status === 'published' || row.status === 'suspended')"
         class="btn" [class.btn-danger]="row.status === 'published'" [class.btn-secondary]="row.status === 'suspended'"
         [disabled]="records.saving" (click)="change(row)">

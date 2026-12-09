@@ -23,7 +23,7 @@
 .more { display: flex; justify-content: center; margin-top: var(--space-5); }
 .compare-select { padding:var(--space-2) 0 0; }
 .compare-bar { position:sticky; bottom:var(--space-3); z-index:5; display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-3); padding:var(--space-3) var(--space-4); margin-top:var(--space-4); }
-.compare-bar span { margin-right:auto; }
+.compare-bar span { margin-inline-end:auto; }
 
 @media (max-width: 1023px) {
   .catalog { grid-template-columns: 1fr; }
@@ -38,3 +38,6 @@
   .sort { min-width: 0; }
   .card-grid { grid-template-columns: 1fr; }
 }
+.ai-search { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
+.photo-label { margin-top: var(--space-3); }
+.ai-match { margin: 0; color: var(--primary); }

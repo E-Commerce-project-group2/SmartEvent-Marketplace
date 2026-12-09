@@ -1,0 +1,54 @@
+<details class="ai-review" *ngIf="isAdmin" (toggle)="!panel.open && cancel()" #panel>
+  <summary class="ai-trigger">
+    <span class="ai-mark" aria-hidden="true"></span>
+    <span>AI review</span>
+    <span class="ai-chevron" aria-hidden="true"></span>
+  </summary>
+
+  <div class="ai-body">
+    <div class="ai-context">
+      <p>Check the suggestions against the source before making a decision.</p>
+      <ng-content></ng-content>
+      <p *ngIf="asOf">Report loaded <time [attr.datetime]="asOf">{{ asOf | date:'medium' }}</time></p>
+    </div>
+
+    <label class="ai-field" *ngIf="notes">
+      {{ notes === 'required' ? 'Redacted case notes' : 'Admin findings (optional)' }}
+      <textarea rows="3" maxlength="800" [disabled]="busy" [value]="notesText"
+        (input)="updateNotes($any($event.target).value)" placeholder="Leave out names, contact details and credentials"></textarea>
+    </label>
+    <label class="ai-field ai-upload" *ngIf="allowImage">
+      <span>Evidence photo <small>Optional</small></span>
+      <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy"
+        (change)="selectPhoto($any($event.target))">
+      <small>JPG, PNG or WebP. Use a photo without people, IDs or private information.</small>
+    </label>
+
+    <div class="ai-actions">
+      <button type="button" class="btn btn-primary" [disabled]="busy" (click)="run()">Run AI review</button>
+      <button type="button" class="btn btn-secondary" *ngIf="busy" (click)="cancel()">Cancel</button>
+    </div>
+    <p *ngIf="busy" class="ai-feedback ai-loading" role="status">Reviewing with local Ollama…</p>
+    <p *ngIf="error" class="error ai-feedback" role="alert">{{ error }}</p>
+
+    <div class="ai-results" *ngIf="findings as items" aria-live="polite">
+      <p *ngIf="!items.length" role="status" class="ai-feedback">No finding was flagged in the supplied records.</p>
+      <ng-container *ngIf="items.length">
+        <p class="ai-result-title">Review findings <span>{{ items.length }}</span></p>
+        <ul class="ai-findings" role="list">
+          <li *ngFor="let item of items">
+            <strong>{{ item.source }}</strong>
+            <p dir="auto">{{ item.note }}</p>
+            <details class="ai-source" *ngIf="item.evidence.length">
+              <summary>Compare with source</summary>
+              <dl class="source-facts">
+                <div *ngFor="let fact of item.evidence"><dt>{{ fact.field }}</dt><dd dir="auto">{{ fact.value }}</dd></div>
+              </dl>
+            </details>
+          </li>
+        </ul>
+      </ng-container>
+      <p class="ai-policy" *ngIf="policySources.length">Retrieved policy references {{ policySources.join(', ') }}</p>
+    </div>
+  </div>
+</details>
