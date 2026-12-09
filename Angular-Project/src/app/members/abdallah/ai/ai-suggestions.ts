@@ -138,6 +138,8 @@ export class SuggestionPanel {
   notice = '';
   /** The evidence behind the suggestions, one line each. */
   facts: string[] = [];
+  /** The real records the suggestions were compared with (for example the comparable listings of a price). */
+  rows: string[] = [];
   items: Suggestion[] = [];
   /** Why the panel is switched off, from the availability check. Empty when AI is usable. */
   unavailable = '';
@@ -146,7 +148,7 @@ export class SuggestionPanel {
   private abort: AbortController | null = null;
 
   /** Runs one AI job. The previous job is cancelled; an error leaves the panel usable and the form untouched. */
-  async run(job: (signal: AbortSignal, status: (message: string) => void) => Promise<{ items: Suggestion[]; notice?: string; facts?: string[] }>): Promise<void> {
+  async run(job: (signal: AbortSignal, status: (message: string) => void) => Promise<{ items: Suggestion[]; notice?: string; facts?: string[]; rows?: string[] }>): Promise<void> {
     this.cancel();
     const abort = new AbortController();
     this.abort = abort;
@@ -154,6 +156,7 @@ export class SuggestionPanel {
     this.error = '';
     this.notice = '';
     this.facts = [];
+    this.rows = [];
     this.items = [];
     this.applied.clear();
     this.refused.clear();
@@ -163,6 +166,7 @@ export class SuggestionPanel {
       this.items = result.items;
       this.notice = result.notice ?? '';
       this.facts = result.facts ?? [];
+      this.rows = result.rows ?? [];
     } catch (error) {
       if (!abort.signal.aborted) this.error = aiErrorMessage(error);
     } finally {
@@ -181,6 +185,7 @@ export class SuggestionPanel {
     this.cancel();
     this.items = [];
     this.facts = [];
+    this.rows = [];
     this.error = '';
     this.notice = '';
     this.applied.clear();

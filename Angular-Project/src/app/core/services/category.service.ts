@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Category } from '../models/category.model';
+import { providerCategories } from './provider-categories';
 
 const URL = 'https://6abb8256b2118ed7abb8cb8f.mockapi.io/api/categories';
 export type NewCategory = Omit<Category, 'id' | 'createdAt'>;
@@ -19,6 +20,11 @@ export class CategoryService {
     const rows = await this.list();
     return rows.filter((row) => row.kind === 'product' && row.isActive)
       .sort((a, b) => a.sortOrder - b.sortOrder);
+  }
+
+  /** CAT-03: the categories a service provider can choose at registration: the seven service categories plus Delivery once it exists. */
+  async listProviderCategories(): Promise<Category[]> {
+    return providerCategories(await this.list());
   }
 
   async getById(id: string): Promise<Category | null> {

@@ -2,6 +2,35 @@
 
 Written for the team after the end-to-end verification of 9 Dec 2026. Each decision says what is being asked, what exists today, the options, a recommendation, who must approve, and what is already prepared so work can start the day it is approved. Nothing here is implemented against a shared contract or live MockAPI data. QR tracking (`INV-05`) and the AI packages (`AI-PROD-01` to `AI-PROD-05`) stay postponed and are not part of this document; the QR proposal remains in [PROPOSALS.md](PROPOSALS.md).
 
+## Team approval checklist (what is in the code but not yet approved)
+
+**Nothing below is in live MockAPI data. Every field is optional; records without them behave as before. The branch must not be merged into main until the team approves these.**
+
+| # | Change | Approver | If not approved |
+|---|---|---|---|
+| 1 | `products.availability` `{ from, to, blocked[] }` (decision 28) | Team, Yaqeen (checkout patch) | Remove the section in Manage Products; the checks stay inert |
+| 2 | `products.stockAdjustments[]` (O19) | Team | Inventory still works but cannot keep history |
+| 3 | `products.tracking` `{ prefix, first, count }` (INV-05) | Team | Hide the "Unit codes" section |
+| 4 | `products.isPackage` and `products.package.items[]` (decision 29) | Team, Sara (moderation), Nada (optional `packageId`) | Hide the Packages tab |
+| 5 | Delivery category row: `kind: 'service'`, slug `delivery-logistics` | Tariq confirms the final slug; the owner posts it | Not posted; the code finds it by slug or by a `delivery` kind |
+| 6 | Root providers (`RENTAL_AVAILABILITY_PROVIDER`, `ENSEMBLE_COMMENTS`, `ENSEMBLE_REVIEW_LINKS`) | Starter owner | Cart rentals stay blocked, comments stay empty, ratings never update |
+
+**Package behaviour (item 4).** A package is a `products` record with `isPackage: true`, empty `sale`, `rental` and `stock`, and the list of components. It stores no price and no stock: both are calculated from the components exactly as the checkout charges them (no package discount). `ProductService.list()` and `listByCompany()` no longer return packages; `listPackages()` and `listPackagesByCompany()` do, and `getById` still returns one. A package is available only while every component is published and in stock; archiving a component warns the company. Customers add the components to the cart as ordinary lines, so the cart and checkout are unchanged.
+
+## Status of every task of Abdallah after the full-scope pass (9 Dec 2026)
+
+| Task | Built (local, in code) | Still needs |
+|---|---|---|
+| `CAT-03` Delivery category | Delivery stays a **service** category (`kind: 'service'`, slug `delivery-logistics`); `CategoryService.listProviderCategories()`; pure rules and tests that accept either form | The row is posted only with approval (payload in the contract doc, with `kind: "service"`). A separate `kind: 'delivery'` only if Tariq explicitly approves it. |
+| `INV-05` QR tracking | `products.tracking` range, derived unit codes, a dependency-free QR encoder, printable labels, code lookup (typed, or camera where the browser has `BarcodeDetector`) in Inventory | Team approval of the field. Yaqeen: `rentals.unitCodes` and the scan at hand-over and return (patch text in PROPOSALS.md). The QR image is checked against the standard's test vectors, **not yet decoded by an independent reader** (see verification). |
+| `INV-06` Condition records | One vocabulary; "set the listing to the returned condition" in Inventory | Yaqeen's hand-over form fills `returnCheck.conditionBefore` (exact patch in PROPOSALS.md). |
+| `PROD-12` Equipment packages | Storage as `products` records with `isPackage`; Packages tab in Manage Products; package page (price, dates, availability, cargo); packages on the listing; component archive warning | Team approval of decision 29. A package discount needs Nada's `packageId` and Yaqeen's repricing. Cart rentals need the provider in section 0. |
+| `O19` Stock adjustment history | `products.stockAdjustments`, required reason, apply-once request id, history dialog, automatic lines for orders and rentals; stock numbers that are already set are no longer edited in the product form | Team approval of the field (section 6). |
+| `IMG-01` Image management | Decision: external links plus a placeholder; one link rule; `SafeImageComponent` (Details, Compare, packages); `ImageUrlFieldComponent` (built, not yet used) | Starter owner: move both to `shared/`; the module of Manage Products must import the field (one line, PROPOSALS.md). |
+| `PROD-01` Availability periods | `products.availability`; enforced in `checkRent` (Details, packages), the date filter, Compare; edited in Manage Products | Team approval (decision 28). Yaqeen's checkout and `AvailabilityService` do not read it yet (one-line patch in PROPOSALS.md), so a periods violation is stopped on the product pages but not by his checkout. |
+| `SRCH-01` Advanced search | Product section with filters and sort (done earlier); `SearchProvider` contract and `SearchService.searchAll` with one sort across kinds | Dana (`SRCH-02`) and Tariq (`SRCH-03`) register their providers; the page can then call `searchAll`. |
+| `AI-PROD-01` to `AI-PROD-05` | All five built | See "AI verification" in `ai/README.md`: what ran for real and what did not. |
+
 ## 0. A blocker found in testing that is not in my scope
 
 **A customer cannot check out a cart that contains a rental.**
@@ -62,10 +91,10 @@ Written for the team after the end-to-end verification of 9 Dec 2026. Each decis
 1. One vocabulary: `core/services/condition.ts` reads every spelling and compares before with after. **Done and tested.**
 2. When the company marks a rental `delivered`, the form pre-fills the product's condition and the company confirms it. It is saved in the existing `returnCheck.conditionBefore`, so **no schema change**. (Yaqeen's screen.)
 3. The return screen shows before next to after and flags "worse" (Yaqeen's screen; the charge rule stays his, `RENT-11`).
-4. After a worse return, a one-click "Update the product's condition" in Manage Products (mine, small). A product is never set to `damaged`; a damaged unit leaves stock through a stock correction.
+4. After a worse return, a one-click "Update the product's condition". **Done (9 Dec 2026), on the Inventory page**, which already reads the company's rentals: it uses only existing fields (`rentals.returnCheck.conditionAfter`, `delivery.actualReturnDate`, `products.condition`), so no contract changes. Only the latest return of the last 30 days counts (an older one may have been repaired since), and only when it is strictly worse than the listing; "Damaged" is proposed as `fair`, never `damaged`; the product is read again before the one-field write; once accepted the flag disappears. It writes nothing until the company clicks.
 5. Photos are later and follow `IMG-01`.
 
-**Approvals.** Team (the app fills `conditionBefore`); Yaqeen for steps 2 and 3. **Mine after approval:** step 4, about half a day.
+**Approvals.** Team (the app fills `conditionBefore`); Yaqeen for steps 2 and 3. Step 4 is mine and done. Without step 2 the flag compares the *listing* with the return, not the hand-over with the return, which is what the proposal said it would do.
 
 ## 4. `IMG-01`: shared image component
 
@@ -104,7 +133,19 @@ Written for the team after the end-to-end verification of 9 Dec 2026. Each decis
 | **Marwa** | Nothing. The item picker works with Products (tested) and hides archived products. | none |
 | **Team** | Decision 28 (availability periods on products), decision 29 (packages), decision 13 (photos), decision 9 (two stock pools, which `INV-04` assumes), and companies entering real weights and sizes (nothing is invented). | open decisions |
 
-## 6. Suggested order of decisions
+## 6. `O19` stock adjustment reason (blocked: contract change needed)
+
+**Ask:** record why a stock number was changed, and make sure one adjustment is applied only once (Equipment DFD, cycle O19: "record reason; adjustment applied once; conflict: stop").
+
+**What exists today.** The approved contracts have an append-only history only for *status* changes (`statusHistory` on users, companies, orders, rentals and bookings; `StatusHistoryEntry` in `SET-05`). `products` has no history and the 14 resources cannot grow. Nothing stores a stock adjustment or a request id. A notification is a message to a person, not a record, so it is not an audit. What the code does today: `StockService` re-reads the product right before every write, refuses to go below zero, refuses to lower rental stock below active rentals, and the form disables Save while saving. MockAPI cannot make two requests atomic (a documented limit), so "applied once" cannot be guaranteed.
+
+**Required contract change (needs team approval).** An optional, append-only `products.stockAdjustments` array, the same shape idea as `statusHistory`:
+```json
+{ "at": "2026-12-09T10:00:00Z", "byUserId": "5", "pool": "sale", "from": 10, "to": 8, "reason": "Two chairs damaged in storage", "requestId": "adj-5-1760000000000" }
+```
+`requestId` is created once per click and checked against the last entries, so a repeated click or retry is ignored. The reason would be required in Inventory's "Update stock" (and the stock fields would leave the product form, as the DFD says "stock adjustments use cycle 19"). Order and rental stock moves (confirm, cancel, return) would append their own entries with the order or rental id as the reason. Alternative: a separate `stockLog` resource, which breaks "exactly 14 resources". **Not implemented.**
+
+## 7. Suggested order of decisions
 
 1. Section 0 (one line, unblocks every cart with a rental).
 2. `CAT-03` (smallest, unblocks Tariq).

@@ -1,0 +1,99 @@
+import type { Product } from '../models/product.model';
+
+/**
+ * INV-05 QR tracking (option C of PROPOSALS.md): a product holds a code range, not one record per chair. `tracking` is
+ * `{ prefix: 'CH', first: 1, count: 20 }`, so the unit codes are CH-0001 to CH-0020 and nothing else is stored. The QR text of a
+ * unit is `SE-<companyId>-<productId>-<code>`: no price, no name, no personal data. Nothing here writes anything.
+ */
+export type Tracking = NonNullable<Product['tracking']>;
+
+export const MAX_TRACKED_UNITS = 500;
+const PREFIX = /^[A-Z0-9]{2,6}$/;
+
+export function trackingError(tracking: Tracking | null, units: number): string {
+  if (!tracking) return '';
+  if (!PREFIX.test(tracking.prefix)) return 'The code prefix is 2 to 6 capital letters or digits, for example CH.';
+  if (!Number.isInteger(tracking.first) || tracking.first < 1) return 'Codes start at 1 or more.';
+  if (!Number.isInteger(tracking.count) || tracking.count < 1) return 'Track at least 1 unit.';
+  if (tracking.count > MAX_TRACKED_UNITS) return `Track at most ${MAX_TRACKED_UNITS} units per product.`;
+  if (tracking.count > units) return `You track ${tracking.count} units but own ${units}. Track no more than you own.`;
+  return '';
+}
+
+export function unitCode(tracking: Tracking, index: number): string {
+  return `${tracking.prefix}-${String(tracking.first + index).padStart(4, '0')}`;
+}
+
+export function unitCodes(tracking: Tracking | null | undefined): string[] {
+  if (!tracking || trackingError(tracking, Number.MAX_SAFE_INTEGER)) return [];
+  return Array.from({ length: tracking.count }, (_, i) => unitCode(tracking, i));
+}
+
+export function qrText(product: Pick<Product, 'id' | 'companyId'>, code: string): string {
+  return `SE-${product.companyId}-${product.id}-${code}`;
+}
+
+export interface ScannedUnit {
+  companyId: string;
+  productId: string;
+  code: string;
+}
+
+/** Reads a scanned or typed text back into its parts; anything that is not one of our codes is null. */
+export function parseQrText(text: string): ScannedUnit | null {
+  const match = /^SE-([^-\s]+)-([^-\s]+)-([A-Z0-9]{2,6}-\d{4,})$/.exec(text.trim());
+  return match ? { companyId: match[1], productId: match[2], code: match[3] } : null;
+}
+
+/** True when the code is one of the codes the product currently has. */
+export function isUnitOf(tracking: Tracking | null | undefined, code: string): boolean {
+  return unitCodes(tracking).includes(code);
+}
+
+const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string);
+
+/** A rental, as far as unit codes are concerned. `unitCodes` is the optional field proposed for Yaqeen's rentals; absent today. */
+export interface RentalWithCodes {
+  id: string;
+  productId: string;
+  status: string;
+  unitCodes?: string[] | null;
+}
+
+export type LookupResult =
+  | { kind: 'invalid' }
+  | { kind: 'other-company' }
+  | { kind: 'unknown-product' }
+  | { kind: 'not-a-unit'; productName: string }
+  | { kind: 'unit'; productId: string; productName: string; code: string; number: number; of: number; activeRentalId: string | null };
+
+/** What a scanned or typed code means for this company: which unit of which product, and the active rental that holds it, if recorded. */
+export function lookupUnit(
+  text: string,
+  companyId: string,
+  products: readonly Pick<Product, 'id' | 'companyId' | 'name' | 'tracking'>[],
+  rentals: readonly RentalWithCodes[],
+): LookupResult {
+  const scanned = parseQrText(text);
+  if (!scanned) return { kind: 'invalid' };
+  if (scanned.companyId !== companyId) return { kind: 'other-company' };
+  const product = products.find((p) => p.id === scanned.productId && p.companyId === companyId);
+  if (!product) return { kind: 'unknown-product' };
+  const codes = unitCodes(product.tracking);
+  const at = codes.indexOf(scanned.code);
+  if (at < 0) return { kind: 'not-a-unit', productName: product.name };
+  const active = rentals.find((r) => r.productId === product.id && ['approved', 'delivered', 'overdue'].includes(r.status) && (r.unitCodes ?? []).includes(scanned.code));
+  return { kind: 'unit', productId: product.id, productName: product.name, code: scanned.code, number: at + 1, of: codes.length, activeRentalId: active?.id ?? null };
+}
+
+/** A printable page of labels (one QR code and its code per unit). Names are escaped; the page contains no script. */
+export function labelsHtml(product: Pick<Product, 'id' | 'companyId' | 'name' | 'tracking'>, svgOf: (text: string) => string | null): string {
+  const cells = unitCodes(product.tracking).map((code) => {
+    const svg = svgOf(qrText(product, code));
+    return `<figure>${svg ?? ''}<figcaption><strong>${escapeHtml(code)}</strong><br>${escapeHtml(product.name)}</figcaption></figure>`;
+  }).join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Labels: ${escapeHtml(product.name)}</title><style>`
+    + 'body{font-family:Arial,sans-serif;margin:12mm}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}'
+    + 'figure{margin:0;border:1px dashed #888;padding:4mm;text-align:center;break-inside:avoid}figure svg{width:36mm;height:36mm}figcaption{font-size:11pt;margin-top:2mm}'
+    + `</style></head><body><div class="grid">${cells}</div></body></html>`;
+}

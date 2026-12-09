@@ -32,6 +32,7 @@
       </select>
     </div>
 
+    <p class="form-error" *ngIf="conditionError" role="alert">{{ conditionError }}</p>
     <p class="text-muted" *ngIf="archivedCount">{{ archivedCount }} archived {{ archivedCount === 1 ? 'product is' : 'products are' }} not listed here. Restore them in <a routerLink="/dashboard/company/products">Manage products</a>.</p>
 
     <app-empty-state *ngIf="!visible.length" title="No products match" message="Try a different search or stock level."></app-empty-state>
@@ -55,8 +56,12 @@
               <span class="status-confirmed" *ngIf="hasStock(p) && !isLow(p)">In stock</span>
               <span class="stock-flag" *ngFor="let c of conflictsOf(p)" [ngClass]="c.level === 'error' ? 'status-error' : 'status-pending'" role="status">{{ c.message }}</span>
               <span class="status-pending stock-flag" *ngIf="countsReady && p.sale && waiting(p) && !conflictsOf(p).length" role="status">{{ waiting(p) }} waiting to be confirmed</span>
+              <ng-container *ngIf="conditionOf(p) as c">
+                <span class="status-pending stock-flag" role="status">Returned {{ label(c.found).toLowerCase() }} on {{ c.returnedOn }}; the listing says {{ label(c.current).toLowerCase() }}.</span>
+                <button type="button" class="btn btn-link" (click)="updateCondition(p)" [disabled]="!!conditionBusy" [attr.aria-label]="'Set the condition of ' + p.name + ' to ' + label(c.proposed)">{{ conditionBusy === p.id ? 'Saving…' : 'Set the listing to ' + label(c.proposed).toLowerCase() }}</button>
+              </ng-container>
             </td>
-            <td data-label="Actions"><button type="button" class="btn btn-link" (click)="openEdit(p)" [attr.aria-label]="'Update stock of ' + p.name">Update stock</button></td>
+            <td data-label="Actions"><button type="button" class="btn btn-link" (click)="openEdit(p)" [attr.aria-label]="'Update stock of ' + p.name">Update stock</button> <button type="button" class="btn btn-link" *ngIf="p.stockAdjustments?.length" (click)="openHistory(p)" [attr.aria-label]="'Stock history of ' + p.name">History</button></td>
           </tr>
         </tbody>
       </table>
@@ -76,9 +81,29 @@
         </table>
       </div>
     </section>
+    <section class="card card-body units" aria-labelledby="units-title">
+      <h2 id="units-title" class="h4">Unit codes and QR labels</h2>
+      <p class="text-caption text-muted">Give a product a code range in <a routerLink="/dashboard/company/products">Manage products</a>, then print a QR label for every unit. Scan or type a code to see which unit it is.</p>
+      <ul class="tracked-list" *ngIf="tracked.length">
+        <li *ngFor="let p of tracked"><span>{{ p.name }}: {{ codesOf(p)[0] }} to {{ codesOf(p)[codesOf(p).length - 1] }} ({{ codesOf(p).length }} units)</span> <button type="button" class="btn btn-link" (click)="openLabels(p)" [attr.aria-label]="'Show the labels of ' + p.name">Show labels</button></li>
+      </ul>
+      <p class="text-muted" *ngIf="!tracked.length">No product has unit codes yet.</p>
+      <form class="lookup" (ngSubmit)="findCode()" novalidate>
+        <label class="form-label" for="unit-code">Look up a code
+          <input id="unit-code" name="lookup" class="form-control" [(ngModel)]="lookupText" placeholder="SE-1-12-CH-0007" autocomplete="off" />
+        </label>
+        <button type="submit" class="btn btn-secondary">Find</button>
+        <button type="button" class="btn btn-secondary" *ngIf="canScan && !scanning" (click)="startScan(cam)">Scan with camera</button>
+        <button type="button" class="btn btn-secondary" *ngIf="scanning" (click)="stopScan(cam)">Stop camera</button>
+      </form>
+      <video #cam class="cam" [hidden]="!scanning" muted playsinline aria-label="Camera preview"></video>
+      <p class="form-error" *ngIf="scanError" role="alert">{{ scanError }}</p>
+      <p class="status-block" [ngClass]="lookup.kind === 'unit' ? 'status-confirmed' : 'status-pending'" *ngIf="lookup" role="status">{{ lookupMessage() }}</p>
+      <p class="text-caption text-muted">The code of a unit is stored on the product only as a range. Which rental holds a unit is shown when the rental records its codes at hand-over, which is not done yet.</p>
+    </section>
     <p class="text-caption text-muted note" *ngIf="!countsReady" role="alert">Sold, rented and reserved counts could not be loaded.
       <button type="button" class="btn btn-link" (click)="load()">Try again</button></p>
-    <p class="text-caption text-muted note">Sale stock and rental stock are separate. Sold, rented and reserved counts come from your orders and rentals. Rental stock cannot be set below the units your active rentals need at the same time. Stock changes are checked against the latest saved number; if two people edit at the same time, the last save wins.</p>
+    <p class="text-caption text-muted note">Sale stock and rental stock are separate. Sold, rented and reserved counts come from your orders and rentals. Rental stock cannot be set below the units your active rentals need at the same time. Stock changes are checked against the latest saved number; if two people edit at the same time, the last save wins. When a rental came back in worse shape than the listing says, you can update the listing's condition here; a damaged unit is shown as fair, and its units leave stock through a stock correction.</p>
   </ng-container>
 </div>
 
@@ -90,11 +115,49 @@
     <label class="form-group form-label" for="stock-rent" *ngIf="editing?.rental">Units for rent
       <input id="stock-rent" name="forRent" class="form-control" type="number" min="0" [(ngModel)]="forRent" />
     </label>
+    <label class="form-group form-label" for="stock-reason">Why is the stock changing?
+      <textarea id="stock-reason" name="reason" class="form-control" rows="2" [attr.maxlength]="maxReason" placeholder="For example: two chairs damaged in storage" [(ngModel)]="reason"></textarea>
+    </label>
     <p class="status-pending status-block" *ngIf="saleNote" role="status">{{ saleNote }}</p>
     <p class="form-error" *ngIf="stockError" role="alert">{{ stockError }}</p>
   </form>
   <ng-container modal-footer>
     <button type="button" class="btn btn-secondary" (click)="closeEdit()" [disabled]="saving">Cancel</button>
     <button type="submit" form="stock-form" class="btn btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save stock' }}</button>
+  </ng-container>
+</app-modal>
+
+<app-modal [open]="!!historyOf" [title]="'Stock history: ' + (historyOf?.name || '')" size="md" (closed)="closeHistory()">
+  <ng-container *ngIf="historyOf">
+    <p class="text-muted" *ngIf="!history(historyOf).length">No stock changes are recorded yet.</p>
+    <div class="table-container" *ngIf="history(historyOf).length">
+      <table class="data-table">
+        <thead><tr><th>When</th><th>Pool</th><th>Change</th><th>Source</th><th>Reason</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let line of history(historyOf)">
+            <td data-label="When">{{ line.at | date:'yyyy-MM-dd HH:mm' }}</td>
+            <td data-label="Pool">{{ line.pool === 'sale' ? 'For sale' : 'For rent' }}</td>
+            <td data-label="Change">{{ line.from }} → {{ line.to }}</td>
+            <td data-label="Source">{{ sourceLabel(line) }}</td>
+            <td class="wrap" data-label="Reason">{{ line.reason }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-caption text-muted">The last 50 changes are kept. Lines are never edited or removed.</p>
+  </ng-container>
+  <ng-container modal-footer><button type="button" class="btn btn-secondary" (click)="closeHistory()">Close</button></ng-container>
+</app-modal>
+
+<app-modal [open]="!!labelsOf" [title]="'Labels: ' + (labelsOf?.name || '')" size="lg" (closed)="closeLabels()">
+  <div class="labels" *ngIf="labelsOf">
+    <figure class="label" *ngFor="let code of codesOf(labelsOf)">
+      <svg *ngIf="qrOf(labelsOf, code) as qr" [attr.viewBox]="'0 0 ' + qr.size + ' ' + qr.size" role="img" [attr.aria-label]="'QR code of ' + code" shape-rendering="crispEdges"><rect [attr.width]="qr.size" [attr.height]="qr.size" fill="#fff" /><path [attr.d]="qr.d" fill="#000" /></svg>
+      <figcaption>{{ code }}</figcaption>
+    </figure>
+  </div>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="closeLabels()">Close</button>
+    <button type="button" class="btn btn-primary" *ngIf="labelsOf" (click)="printLabels(labelsOf)">Print labels</button>
   </ng-container>
 </app-modal>

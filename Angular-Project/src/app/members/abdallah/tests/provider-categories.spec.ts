@@ -58,7 +58,8 @@ test('provider categories: the proposed sample row is a valid delivery category 
   assert.deepEqual(file.slice(0, 14).map((c) => c.id), Array.from({ length: 14 }, (_, i) => String(i + 1)));
   const added = file[14];
   assert.equal(added.id, '15');
-  assert.equal(added.kind, 'delivery');
+  assert.equal(added.kind, 'service'); // Delivery stays a service category unless Tariq approves a separate kind
+  assert.equal(isDeliveryCategory(added), true);
   assert.equal(added.slug, DELIVERY_CATEGORY_SLUG);
   assert.equal(providerCategories(file).length, PROVIDER_CATEGORY_COUNT);
 });

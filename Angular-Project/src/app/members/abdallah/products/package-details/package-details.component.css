@@ -1,0 +1,15 @@
+.package-page { display: grid; gap: var(--space-5); padding-bottom: var(--space-8); }
+.package-head { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.package-head img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-card); }
+.package-head h1 { font-family: var(--font-heading); color: var(--primary); margin: var(--space-2) 0; }
+.eyebrow { margin: 0; color: var(--warning); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.package-panels { display: grid; gap: var(--space-4); }
+.count { max-width: 220px; }
+.dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); }
+.quote { margin: var(--space-3) 0; display: grid; gap: var(--space-1); }
+.quote div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.quote dt, .quote dd { margin: 0; }
+.quote .total { font-weight: 700; border-top: 1px solid var(--border-color); padding-top: var(--space-2); }
+@media (max-width: 640px) { .package-head { grid-template-columns: 1fr; } }
+
+.head-photo { width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radius-card); overflow: hidden; }

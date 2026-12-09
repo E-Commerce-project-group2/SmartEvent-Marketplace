@@ -81,6 +81,15 @@ export class ProductsListingComponent implements OnInit {
   aiScores: Map<string, number> | null = null;
   private aiAbort: AbortController | null = null;
 
+  /** PROD-12: published equipment packages. Shown under the products when no product filter is active. */
+  packages: Product[] = [];
+
+  get visiblePackages(): Product[] {
+    const text = this.query.trim().toLowerCase();
+    if (this.categoryId || this.companyId || this.selectedDate || this.minRating || this.minPrice != null || this.maxPrice != null || this.aiScores || this.offerType || this.condition) return [];
+    return this.packages.filter((p) => !text || `${p.name} ${p.nameAr}`.toLowerCase().includes(text));
+  }
+
   toggleCompare(id: string): void {
     this.compareIds = this.compareIds.includes(id) ? this.compareIds.filter((item) => item !== id)
       : this.compareIds.length < 3 ? [...this.compareIds, id] : this.compareIds;
@@ -103,6 +112,8 @@ export class ProductsListingComponent implements OnInit {
       const companies = await this.companiesApi.listPublic();
       this.products = ofApprovedCompanies(products, new Set(companies.map((c) => c.id)));
       this.categories = categories;
+      // PROD-12: published equipment packages of approved companies (a failure here never hides the products)
+      this.packages = ofApprovedCompanies(await this.productsApi.listPackages().catch(() => []), new Set(companies.map((c) => c.id))).filter((p) => p.status === 'published' && p.isActive !== false);
       const owners = new Set(this.products.map((p) => p.companyId));
       this.companies = companies.filter((c) => owners.has(c.id)).map(({ id, name }) => ({ id, name }));
     } catch {
