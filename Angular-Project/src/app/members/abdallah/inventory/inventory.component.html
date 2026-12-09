@@ -57,6 +57,21 @@
         </tbody>
       </table>
     </div>
+    <section class="card card-body top-requested" *ngIf="topProducts.length" aria-labelledby="top-requested-title">
+      <h2 id="top-requested-title" class="h4">Most requested</h2>
+      <p class="text-caption text-muted">Units on orders and rental requests that were not cancelled or rejected.</p>
+      <div class="table-container">
+        <table class="data-table">
+          <thead><tr><th>Product</th><th>Requests</th><th>Units requested</th><th>Sold</th><th>Rented now</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let row of topProducts">
+              <td class="wrap"><a [routerLink]="['/products', row.productId]">{{ row.name }}</a></td>
+              <td>{{ row.requests }}</td><td>{{ row.unitsRequested }}</td><td>{{ row.unitsSold }}</td><td>{{ row.unitsRentedNow }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
     <p class="text-caption text-muted note" *ngIf="!countsReady" role="alert">Sold, rented and reserved counts could not be loaded.
       <button type="button" class="btn btn-link" (click)="load()">Try again</button></p>
     <p class="text-caption text-muted note">Sale stock and rental stock are separate. Sold, rented and reserved counts come from your orders and rentals. Rental stock cannot be set below the units your active rentals need at the same time. Stock changes are checked against the latest saved number; if two people edit at the same time, the last save wins.</p>

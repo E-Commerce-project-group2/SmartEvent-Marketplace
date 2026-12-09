@@ -5,3 +5,5 @@
 .data-table td.wrap { white-space: normal; min-width: 140px; }
 .note { margin-top: var(--space-3); }
 .stock-flag { display: block; margin-top: var(--space-1); }
+.top-requested { margin-top: var(--space-5); }
+.top-requested h2 { margin: 0; }

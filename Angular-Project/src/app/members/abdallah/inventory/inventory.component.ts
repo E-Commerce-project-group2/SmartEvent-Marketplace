@@ -3,6 +3,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 import type { Product } from '../../../core/models/product.model';
 import { ProductService } from '../../../core/services/product.service';
 import { StockService } from '../../../core/services/stock.service';
+import { buildProductStats, topRequested } from '../../../core/services/product-stats';
+import type { ProductStat } from '../../../core/services/product-stats';
 import { unitsRentedOut, unitsReserved, unitsSold, unitsWaiting } from '../../../core/services/stock-rules';
 import { OrderService } from '../../../features/customer/cart/order.service';
 import type { OrderRecord } from '../../../features/customer/cart/order.service';
@@ -80,6 +82,11 @@ export class InventoryComponent implements OnInit {
       this.rentals = [];
       this.countsReady = false;
     }
+  }
+
+  /** PROD-09: the company's most requested products, from the same orders and rentals as the counts above. */
+  get topProducts(): ProductStat[] {
+    return this.countsReady ? topRequested(buildProductStats(this.products, this.orders, this.rentals), 5) : [];
   }
 
   sold(p: Product): number { return unitsSold(this.orders, p.id); }
