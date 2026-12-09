@@ -3,13 +3,15 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BookingService } from '../../../core/services/booking.service';
 import { ServiceCatalogService } from '../../../core/services/service-catalog.service';
+import { bookingEventLink } from '../../../core/services/booking-event-links';
 import { SharedModule } from '../../../shared/shared.module';
+import { AddToEventModule } from '../../../features/customer/events/components/add-to-event/add-to-event.module';
 import type { ServiceRecord } from '../../../core/models/service.model';
 
 @Component({
   selector: 'app-dana-booking-request-form',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, AddToEventModule],
   templateUrl: './booking-request-form.component.html',
   styleUrls: ['./booking-request-form.component.css'],
 })
@@ -31,6 +33,7 @@ export class BookingRequestFormComponent implements OnInit {
   locationAddress = '';
   locationCity = '';
   notes = '';
+  eventId: string | null = null;
   selectedPackageId = '';
   selectedMenuIds: string[] = [];
   readonly minDate = this.toLocalDate(new Date());
@@ -84,6 +87,7 @@ export class BookingRequestFormComponent implements OnInit {
       await this.bookings.create({
         customerId: user.id, companyId: this.service.companyId, serviceId: this.service.id,
         serviceType: this.service.serviceType, serviceSnapshot: { name: this.service.name }, eventType: this.eventType,
+        ...bookingEventLink(this.eventId),
         schedule: { date: this.eventDate, startTime: this.startTime, endTime: this.endTime }, guests: this.guests,
         package: this.selectedPackage ? { id: this.selectedPackage.id, name: this.selectedPackage.name } : { id: '', name: 'No package' },
         menuSelection: this.service.catering?.menu.filter((item) => this.selectedMenuIds.includes(item.id)).map((item) => ({ menuItemId: item.id, name: item.name, pricePerPerson: item.pricePerPerson })) ?? [],
