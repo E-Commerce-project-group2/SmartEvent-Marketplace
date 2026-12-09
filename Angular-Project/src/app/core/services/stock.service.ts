@@ -58,6 +58,7 @@ export class StockService {
   }
 
   isLow(product: Product): boolean {
+    if (product.status === 'archived') return false; // an archived product is off the market, so it has nothing to restock
     const stock = [product.sale ? product.stock.forSale : null, product.rental ? product.stock.forRent : null].filter((n): n is number => n !== null);
     return stock.some((n) => n <= LOW_STOCK_LIMIT);
   }
@@ -73,6 +74,7 @@ export class StockService {
   /** INV-03: tells the company owner that a pool ran low. Best effort: any failure is ignored, the stock change already succeeded. */
   private async alertLowStock(before: Product, after: Product): Promise<void> {
     try {
+      if (after.status === 'archived') return; // PROD-10: no alerts for products that are off the market
       const alerts = lowStockAlerts(before.stock, after.stock, { sale: !!after.sale, rent: !!after.rental });
       if (!alerts.length) return;
       const company = await this.companies.getById(after.companyId);

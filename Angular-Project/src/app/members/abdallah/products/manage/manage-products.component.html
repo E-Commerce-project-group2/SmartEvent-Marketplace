@@ -24,6 +24,8 @@
         <option value="published">Published</option>
         <option value="draft">Draft</option>
         <option value="suspended">Suspended</option>
+        <option value="pending">Pending</option>
+        <option value="archived">Archived ({{ archivedCount }})</option>
       </select>
     </div>
 
@@ -55,8 +57,10 @@
             </td>
             <td><span [ngClass]="statusClass(p)">{{ p.status | titlecase }}</span></td>
             <td>
-              <button type="button" class="btn btn-link" (click)="openEdit(p)" [attr.aria-label]="'Edit ' + p.name">Edit</button>
-              <button type="button" class="btn btn-link danger" (click)="askDelete(p)" [attr.aria-label]="'Delete ' + p.name">Delete</button>
+              <button type="button" class="btn btn-link" *ngIf="p.status !== 'archived'" (click)="openEdit(p)" [attr.aria-label]="'Edit ' + p.name">Edit</button>
+              <button type="button" class="btn btn-link" *ngIf="p.status === 'archived'" [disabled]="checking" (click)="askRestore(p)" [attr.aria-label]="'Restore ' + p.name">Restore</button>
+              <button type="button" class="btn btn-link" *ngIf="p.status === 'published' || p.status === 'draft' || p.status === 'pending'" [disabled]="checking" (click)="askArchive(p)" [attr.aria-label]="'Archive ' + p.name">Archive</button>
+              <button type="button" class="btn btn-link danger" *ngIf="p.status === 'draft'" [disabled]="checking" (click)="askDelete(p)" [attr.aria-label]="'Delete draft ' + p.name">Delete</button>
             </td>
           </tr>
         </tbody>
@@ -67,7 +71,8 @@
 
 <app-modal [open]="formOpen" [title]="editing ? 'Edit product' : 'Add product'" size="lg" [closeOnBackdrop]="false" (closed)="closeForm()">
   <form id="product-form" class="product-form" (ngSubmit)="save()" (input)="revalidate()" (change)="revalidate()" novalidate>
-    <p class="status-error status-block" *ngIf="editing?.status === 'suspended'" role="status">The administrator suspended this product. You can edit it, but it stays hidden until the administrator restores it.</p>
+    <p class="status-error status-block" *ngIf="editing?.status === 'suspended'" role="status">{{ visibilityNote }}</p>
+    <p class="status-pending status-block" *ngIf="editing?.status === 'pending'" role="status">{{ visibilityNote }}</p>
 
     <fieldset class="form-section">
       <legend>Basics</legend>
@@ -104,7 +109,7 @@
           <input id="pf-city" name="city" class="form-control" [(ngModel)]="draft.city" />
         </label>
         <label class="form-group form-label" for="pf-status">Visibility
-          <select id="pf-status" name="status" class="form-select" [(ngModel)]="draft.status" [disabled]="editing?.status === 'suspended'">
+          <select id="pf-status" name="status" class="form-select" [(ngModel)]="draft.status" [disabled]="!!visibilityNote">
             <option value="published">Published (visible in the catalog)</option>
             <option value="draft">Draft (hidden)</option>
           </select>
@@ -235,5 +240,11 @@
   </ng-container>
 </app-modal>
 
-<app-confirm-dialog [open]="!!deleting" title="Delete product?" [message]="'“' + (deleting?.name || '') + '” will be removed from the catalog. This cannot be undone.'"
+<app-confirm-dialog [open]="!!archiving" title="Archive product?" [message]="archiving?.message || ''"
+  confirmText="Archive" [danger]="true" (confirmed)="confirmArchive()" (cancelled)="archiving = null"></app-confirm-dialog>
+
+<app-confirm-dialog [open]="!!restoring" title="Restore product?" [message]="'“' + (restoring?.name || '') + '” comes back as a draft. It stays hidden from customers until you publish it. Your stock and history are unchanged.'"
+  confirmText="Restore as draft" (confirmed)="confirmRestore()" (cancelled)="restoring = null"></app-confirm-dialog>
+
+<app-confirm-dialog [open]="!!deleting" title="Delete draft?" [message]="'“' + (deleting?.name || '') + '” has no orders, rentals, reviews or comments, so it will be deleted for good. This cannot be undone.'"
   confirmText="Delete" [danger]="true" (confirmed)="confirmDelete()" (cancelled)="deleting = null"></app-confirm-dialog>

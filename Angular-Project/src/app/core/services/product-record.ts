@@ -33,6 +33,8 @@ export interface ProductDraft {
 }
 
 export const MAX_IMAGES = 8;
+/** Statuses an edit keeps as they are: the form cannot publish a suspended, archived or pending product. */
+export const KEPT_STATUSES: readonly ProductStatus[] = ['suspended', 'archived', 'pending'];
 /** Upper limits that keep typing mistakes (an extra zero) out of the catalog. */
 export const MAX_PRICE = 100_000;
 export const MAX_STOCK = 10_000;
@@ -119,7 +121,8 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product): 
         deliveryFee: d.deliveryFee, lateFeePerDay: old?.rental?.lateFeePerDay ?? 0, earlyReturnPolicy: old?.rental?.earlyReturnPolicy ?? 'no_refund', terms,
       }
     : null;
-  const status: ProductStatus = old?.status === 'suspended' ? 'suspended' : d.status;
+  // the form only chooses between draft and published; suspended (admin), archived and pending are never changed by an edit
+  const status: ProductStatus = old && KEPT_STATUSES.includes(old.status) ? old.status : d.status;
   return {
     companyId: old?.companyId ?? companyId,
     categoryId: d.categoryId,
@@ -129,7 +132,7 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product): 
     offerType: d.offerType, sale, rental,
     salePrice: sale ? sale.price : null, dailyRentalPrice: rental ? rental.dailyPrice : null, weeklyRentalPrice: rental ? rental.weeklyPrice : null,
     currency: 'JOD', rentalTerms: rental ? terms.join(' ') : null,
-    stock: { forSale, forRent }, quantity, availableQuantity, isAvailable: availableQuantity > 0, isActive: true,
+    stock: { forSale, forRent }, quantity, availableQuantity, isAvailable: availableQuantity > 0, isActive: status !== 'archived',
     condition: d.condition, conditionNote: d.conditionNote.trim(),
     specs: { brand: d.brand.trim() || 'Unspecified', material: d.material.trim(), color: d.color.trim() || 'Unspecified', dimensions: dims },
     specifications: { details },
@@ -137,5 +140,6 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product): 
     location: { city: d.city.trim() },
     rating: old?.rating ?? { avg: 0, count: 0 }, reviewCount: old?.reviewCount ?? 0,
     status,
+    ...(old?.archivedAt ? { archivedAt: old.archivedAt } : {}),
   };
 }

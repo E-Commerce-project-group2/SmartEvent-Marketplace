@@ -48,6 +48,8 @@ export interface ProductStat {
   stockForRent: number;
   outOfStock: boolean;
   lowStock: boolean;
+  /** PROD-10: archived products keep their history here but are never flagged and never listed as most requested. */
+  archived: boolean;
 }
 
 export interface ProductStatsSummary {
@@ -77,6 +79,7 @@ export function buildProductStats(products: readonly Product[], orders: readonly
   const rows = new Map<string, ProductStat>();
   for (const p of products) {
     if (options.companyId && p.companyId !== options.companyId) continue;
+    const archived = p.status === 'archived';
     const offered = { sale: !!p.sale, rent: !!p.rental };
     const forSale = offered.sale ? p.stock.forSale : 0;
     const forRent = offered.rent ? p.stock.forRent : 0;
@@ -86,8 +89,9 @@ export function buildProductStats(products: readonly Product[], orders: readonly
       orderRequests: 0, rentalRequests: 0, requests: 0, unitsOrdered: 0, unitsRentRequested: 0, unitsRequested: 0,
       unitsSold: 0, unitsRentedNow: 0, rentalUnitDays: 0, stockForSale: forSale, stockForRent: forRent,
       // same as the inventory page: out = nothing to sell or rent; low = some stock, but a pool offered is at the limit or below
-      outOfStock: pools.every((n) => n <= 0),
-      lowStock: pools.some((n) => n > 0) && pools.some((n) => n <= LOW_STOCK_LIMIT),
+      archived,
+      outOfStock: !archived && pools.every((n) => n <= 0),
+      lowStock: !archived && pools.some((n) => n > 0) && pools.some((n) => n <= LOW_STOCK_LIMIT),
     });
   }
 
@@ -129,7 +133,7 @@ export function buildProductStats(products: readonly Product[], orders: readonly
 
 /** The most requested products first: by units requested, then by number of requests, then by name. Products nobody asked for are left out. */
 export function topRequested(stats: readonly ProductStat[], limit = 5): ProductStat[] {
-  return stats.filter((row) => row.unitsRequested > 0)
+  return stats.filter((row) => row.unitsRequested > 0 && !row.archived)
     .sort((a, b) => b.unitsRequested - a.unitsRequested || b.requests - a.requests || a.name.localeCompare(b.name))
     .slice(0, Math.max(0, Math.floor(limit)));
 }

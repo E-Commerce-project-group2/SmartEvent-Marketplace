@@ -9,9 +9,20 @@ import { buildRecord, emptyDraft, MAX_IMAGES, toDraft, validateDraft } from '../
 import type { ProductDraft } from '../../../../core/services/product-record';
 import { ProductService } from '../../../../core/services/product.service';
 import { StockService } from '../../../../core/services/stock.service';
+import { archiveBlockedByRentals, archiveError, archiveImpact, archiveMessage, countTransactions, deleteBlocker, KEPT_STATUS_NOTES, restoreError } from '../../../../core/services/product-archive';
+import type { ArchiveImpact, Dependencies } from '../../../../core/services/product-archive';
+import { ReviewService } from '../../../../core/services/review.service';
+import { OrderService } from '../../../../features/customer/cart/order.service';
+import { RentalService } from '../../../../features/customer/rentals/rental.service';
+import { CommentService } from '../../../../features/customer/events/services/comment.service';
+import { firstValueFrom } from 'rxjs';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
 
-/** PROD-06: a company adds, edits and deletes its own products (prices, offer type, stock, photos, specifications). */
+/**
+ * PROD-06: a company adds and edits its own products (prices, offer type, stock, photos, specifications).
+ * PROD-10: it archives products it no longer offers (nothing is deleted; orders and rentals carry on) and restores them as drafts.
+ * Only a draft with no orders, rentals, reviews or comments can be deleted for good.
+ */
 @Component({
   selector: 'app-manage-products',
   standalone: false,
@@ -24,6 +35,10 @@ export class ManageProductsComponent implements OnInit {
   private readonly productsApi = inject(ProductService);
   private readonly categoriesApi = inject(CategoryService);
   private readonly stock = inject(StockService);
+  private readonly ordersApi = inject(OrderService);
+  private readonly rentalsApi = inject(RentalService);
+  private readonly reviewsApi = inject(ReviewService);
+  private readonly commentsApi = inject(CommentService);
   private readonly toast = inject(ToastService);
 
   readonly maxImages = MAX_IMAGES;
@@ -53,6 +68,10 @@ export class ManageProductsComponent implements OnInit {
   saveError = '';
 
   deleting: Product | null = null;
+  archiving: { product: Product; message: string } | null = null;
+  restoring: Product | null = null;
+  /** True while the orders, rentals and reviews of a product are being read. */
+  checking = false;
 
   ngOnInit(): void {
     void this.load();
@@ -84,8 +103,18 @@ export class ManageProductsComponent implements OnInit {
 
   get visible(): Product[] {
     const text = this.query.trim().toLowerCase();
-    return this.products.filter((p) => (!this.statusFilter || p.status === this.statusFilter) &&
+    // archived products stay out of the default list; the Archived filter shows them
+    return this.products.filter((p) => (this.statusFilter ? p.status === this.statusFilter : p.status !== 'archived') &&
       (!text || `${p.name} ${p.nameAr}`.toLowerCase().includes(text)));
+  }
+
+  get archivedCount(): number {
+    return this.products.filter((p) => p.status === 'archived').length;
+  }
+
+  /** Why the Visibility choice is locked for this product, or '' when the company can choose. */
+  get visibilityNote(): string {
+    return this.editing ? KEPT_STATUS_NOTES[this.editing.status] ?? '' : '';
   }
 
   categoryName(id: string): string {
@@ -114,7 +143,7 @@ export class ManageProductsComponent implements OnInit {
   }
 
   openEdit(p: Product): void {
-    if (p.companyId !== this.companyId) return;
+    if (p.companyId !== this.companyId || p.status === 'archived') return; // an archived product is restored first
     this.editing = p;
     this.draft = toDraft(p);
     this.errors = {};
@@ -167,9 +196,73 @@ export class ManageProductsComponent implements OnInit {
     }
   }
 
-  // ---------- delete ----------
-  askDelete(p: Product): void {
-    if (p.companyId === this.companyId) this.deleting = p;
+  // ---------- archive and restore (PROD-10) ----------
+  async askArchive(p: Product): Promise<void> {
+    if (p.companyId !== this.companyId || this.checking) return;
+    const blocked = archiveError(p);
+    if (blocked) { this.toast.error(blocked); return; }
+    this.checking = true;
+    let impact: ArchiveImpact | null = null;
+    try {
+      const [orders, rentals] = await Promise.all([this.ordersApi.getByCompany(this.companyId), this.rentalsApi.getByCompany(this.companyId)]);
+      impact = archiveImpact(p.id, orders, rentals);
+    } catch {
+      impact = null; // the warning says so; archiving does not depend on these counts
+    } finally {
+      this.checking = false;
+    }
+    const waiting = archiveBlockedByRentals(impact);
+    if (waiting) { this.toast.error(waiting); return; }
+    this.archiving = { product: p, message: archiveMessage(p.name, impact) };
+  }
+
+  async confirmArchive(): Promise<void> {
+    const p = this.archiving?.product;
+    this.archiving = null;
+    if (!p) return;
+    try {
+      await this.productsApi.archive(p.id);
+      this.toast.success('Product archived');
+      this.products = await this.productsApi.listByCompany(this.companyId);
+    } catch (error) {
+      this.toast.error(error instanceof Error ? error.message : 'The product could not be archived. Please try again.');
+    }
+  }
+
+  askRestore(p: Product): void {
+    if (p.companyId !== this.companyId) return;
+    const blocked = restoreError(p);
+    if (blocked) this.toast.error(blocked);
+    else this.restoring = p;
+  }
+
+  async confirmRestore(): Promise<void> {
+    const p = this.restoring;
+    this.restoring = null;
+    if (!p) return;
+    try {
+      await this.productsApi.restore(p.id);
+      this.toast.success('Product restored as a draft');
+      this.products = await this.productsApi.listByCompany(this.companyId);
+      this.statusFilter = 'draft';
+    } catch (error) {
+      this.toast.error(error instanceof Error ? error.message : 'The product could not be restored. Please try again.');
+    }
+  }
+
+  // ---------- delete (drafts without history only) ----------
+  async askDelete(p: Product): Promise<void> {
+    if (p.companyId !== this.companyId || this.checking) return;
+    const early = deleteBlocker(p, { orders: 0, rentals: 0, reviews: 0, comments: 0 });
+    if (early) { this.toast.error(early); return; }
+    this.checking = true;
+    try {
+      const blocked = deleteBlocker(p, await this.dependenciesOf(p));
+      if (blocked) this.toast.error(blocked);
+      else this.deleting = p;
+    } finally {
+      this.checking = false;
+    }
   }
 
   async confirmDelete(): Promise<void> {
@@ -177,11 +270,32 @@ export class ManageProductsComponent implements OnInit {
     this.deleting = null;
     if (!p) return;
     try {
+      // read again right before deleting: a product that was published or ordered meanwhile is archived instead
+      const current = await this.productsApi.getById(p.id);
+      const blocked = current ? deleteBlocker(current, await this.dependenciesOf(current)) : null;
+      if (blocked) { this.toast.error(blocked); return; }
       await this.productsApi.remove(p.id);
       this.products = this.products.filter((x) => x.id !== p.id);
-      this.toast.success('Product deleted');
+      this.toast.success('Draft deleted');
     } catch {
       this.toast.error('The product could not be deleted. Please try again.');
     }
+  }
+
+  /** Counts of everything that points to the product. A source that cannot be read gives null, which blocks the delete. */
+  private async dependenciesOf(p: Product): Promise<Dependencies> {
+    const read = async <T>(job: Promise<T>): Promise<T | null> => { try { return await job; } catch { return null; } };
+    const [orders, rentals, reviews, comments] = await Promise.all([
+      read(this.ordersApi.getByCompany(this.companyId)),
+      read(this.rentalsApi.getByCompany(this.companyId)),
+      read(this.reviewsApi.byTarget('product', p.id)),
+      read(firstValueFrom(this.commentsApi.getComments('product', p.id))),
+    ]);
+    return {
+      orders: orders ? countTransactions(p.id, orders, []).orders : null,
+      rentals: rentals ? countTransactions(p.id, [], rentals).rentals : null,
+      reviews: reviews ? reviews.length : null,
+      comments: comments ? comments.length : null,
+    };
   }
 }

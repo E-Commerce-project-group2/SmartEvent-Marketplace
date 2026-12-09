@@ -15,7 +15,7 @@
 
   <ng-container *ngIf="!loading && !error && products.length">
     <div class="summary" aria-label="Stock summary">
-      <div class="card card-body"><p class="figure">{{ products.length }}</p><p class="text-muted">Products</p></div>
+      <div class="card card-body"><p class="figure">{{ listed.length }}</p><p class="text-muted">Products</p></div>
       <div class="card card-body"><p class="figure">{{ totalUnits }}</p><p class="text-muted">Units in stock</p></div>
       <div class="card card-body"><p class="figure">{{ lowCount }}</p><p class="text-muted">Low stock</p></div>
       <div class="card card-body"><p class="figure">{{ outCount }}</p><p class="text-muted">Out of stock</p></div>
@@ -29,6 +29,8 @@
         <option value="out">Out of stock</option>
       </select>
     </div>
+
+    <p class="text-muted" *ngIf="archivedCount">{{ archivedCount }} archived product(s) are not listed here. Restore them in <a routerLink="/dashboard/company/products">Manage products</a>.</p>
 
     <app-empty-state *ngIf="!visible.length" title="No products match" message="Try a different search or stock level."></app-empty-state>
 

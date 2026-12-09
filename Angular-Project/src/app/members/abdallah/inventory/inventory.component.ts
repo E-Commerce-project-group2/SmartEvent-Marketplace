@@ -96,9 +96,18 @@ export class InventoryComponent implements OnInit {
   /** Orders are waiting for more units than sale stock holds, so the company cannot confirm all of them. */
   overCommitted(p: Product): boolean { return !!p.sale && this.waiting(p) > p.stock.forSale; }
 
+  /** PROD-10: archived products are off the market, so they are not part of the stock list (Manage products restores them). */
+  get listed(): Product[] {
+    return this.products.filter((p) => p.status !== 'archived');
+  }
+
+  get archivedCount(): number {
+    return this.products.length - this.listed.length;
+  }
+
   get visible(): Product[] {
     const text = this.query.trim().toLowerCase();
-    return this.products.filter((p) => {
+    return this.listed.filter((p) => {
       if (text && !`${p.name} ${p.nameAr}`.toLowerCase().includes(text)) return false;
       if (this.filter === 'out') return !this.hasStock(p);
       if (this.filter === 'low') return this.hasStock(p) && this.stock.isLow(p);
@@ -107,15 +116,15 @@ export class InventoryComponent implements OnInit {
   }
 
   get totalUnits(): number {
-    return this.products.reduce((sum, p) => sum + p.stock.forSale + p.stock.forRent, 0);
+    return this.listed.reduce((sum, p) => sum + p.stock.forSale + p.stock.forRent, 0);
   }
 
   get outCount(): number {
-    return this.products.filter((p) => !this.hasStock(p)).length;
+    return this.listed.filter((p) => !this.hasStock(p)).length;
   }
 
   get lowCount(): number {
-    return this.products.filter((p) => this.hasStock(p) && this.stock.isLow(p)).length;
+    return this.listed.filter((p) => this.hasStock(p) && this.stock.isLow(p)).length;
   }
 
   hasStock(p: Product): boolean {

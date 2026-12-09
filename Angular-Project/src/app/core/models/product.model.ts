@@ -40,6 +40,8 @@ export interface Product {
   location: { city: string };
   rating: { avg: number; count: number };
   status: ProductStatus;
+  /** PROD-10: when the company archived the product (ISO 8601). Empty while it is not archived. */
+  archivedAt?: string | null;
   createdAt: string; // ISO 8601
   updatedAt: string;
 

@@ -31,6 +31,15 @@ const best = topRequested(rows, 5);
 - Low-stock alerts use the `low_stock` entry of the notification catalogue ([sara/INTEGRATION.md](../sara/INTEGRATION.md)): `Low stock · {product name} has {n} available for sale.` to the company owner (`companies.ownerUserId`), link `/dashboard/company/inventory`, `relatedRef { type: 'product' }`. A pool alerts once when it falls to 3 units or fewer and once more when it runs out; rising stock or staying low never repeats it. Direct edits in Manage Products do not alert, because the owner typed the number.
 - Order approval: Yaqeen's `OrderService.updateCompanyStatus` checks sale stock and then calls `StockService.reduce`, which refuses to go below zero.
 
+## Archived products (`PROD-10`)
+
+A product with `status: 'archived'` is off the market but not gone. For other owners:
+
+- **Yaqeen (orders, rentals):** keep resolving `productId` as before. `ProductService.getById` still returns archived products, so Order Details, Rental Details, Manage Orders and Manage Rentals work unchanged, and `StockService.reduce / restore` still move the stock. New rentals and checkout are already refused because they require `published`. **One conflict for Yaqeen:** `RentalService.updateStatus` approves a pending rental only if `getRentalProduct` finds the product, and that requires `published`, so a pending request on an archived product can only be rejected. Until `getRentalProduct` accepts archived products for that check, Manage Products refuses to archive while a request is pending (`archiveBlockedByRentals`); approved, delivered and overdue rentals and all orders carry on.
+- **Nada (cart, home, reviews):** `toCartProduct` returns null for an archived product, so a cart line shows "no longer available"; checkout refuses it. Old reviews stay on the product.
+- **Sara (admin, reports):** the admin product list can filter `archived`; there is no admin action on it. `buildProductStats` marks rows with `archived` and never flags them, so reports can count them as history.
+- **Rule helpers:** `core/services/product-archive.ts` (`archiveError`, `restoreError`, `archiveImpact`, `deleteBlocker`). Statuses are never changed by the Edit form.
+
 ## Provider categories (`CAT-03`, proposal)
 
 `core/services/provider-categories.ts` gives the eight service-provider categories: the seven service categories plus Delivery (`kind: 'delivery'`). Delivery is a category, not a fifth role, and it stays separate from category 7 "Transport, Delivery & Setup Services" (event transport and installation).

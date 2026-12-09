@@ -23,7 +23,7 @@ Every record carries prices, stock and rating twice: as nested contract fields a
 | `condition`, `conditionNote` | `new`, `like_new`, `good` or `fair`, plus a note. |
 | `specs`, `specifications` | `{ brand, material, color, dimensions: { width, depth, height, unit: 'cm' } }` and `{ details }` (one readable line). |
 | `tags`, `location.city`, `rating { avg, count }`, `reviewCount` | Rating values are written only by the review task (`REV-03`). |
-| `status`, `isActive` | `draft`, `pending`, `published`, `suspended` or `archived`. Only `published` and active products are public. The admin suspends and restores with `ProductService.setStatus`. |
+| `status`, `isActive`, `archivedAt` | `draft`, `pending`, `published`, `suspended` or `archived`. Only `published` and active products are public. The admin suspends and restores with `ProductService.setStatus`. The company archives with `ProductService.archive` (`status` archived, `isActive` false, `archivedAt` set) and restores with `ProductService.restore` (`status` draft, `isActive` true, `archivedAt` null). `archivedAt` is an ISO 8601 time and is absent on records that were never archived (`PROD-10`). |
 
 ### Rules the data follows
 
@@ -32,6 +32,14 @@ Every record carries prices, stock and rating twice: as nested contract fields a
 - **Rental stock** is the number of units the company owns for rent. A rental never changes it. Availability on a date is calculated from the rentals on that date: pending, approved and delivered rentals count as reserved, and the end date is not occupied (open decisions 8, 23 and 28).
 - Rental stock cannot be lowered below the units that active rentals need at the same time (`StockService.set` and Manage Products refuse it).
 - Snapshots: orders and rentals keep the product name and price at the time, so editing a product never rewrites an old record.
+
+### Archiving (`PROD-10`)
+
+- **Archive instead of delete.** Archiving keeps the record, its stock and its history. Orders and rentals keep their `productId` and keep working: the company can still confirm, ship, collect and settle them, and `StockService` still moves the stock. Nothing is cancelled. One exception to "carry on": a rental request still **pending** cannot be approved once the product is archived, because `RentalService.updateStatus` (Yaqeen) only accepts published products. Manage Products therefore asks the company to approve or reject pending requests before it archives.
+- **Not offered to customers.** Every public page and the cart and rental checks already require `status = published` and an active product, so an archived product is out of search, listings, compare, the item picker, the cart and new rentals.
+- **Who can do what.** A company can archive its own draft, pending or published product, and restore its own archived product (as a **draft**, hidden until it publishes it again). A **suspended** product is the administrator's decision: the company can neither archive nor restore it, and `ProductService.archive` and `restore` read the product again before writing, so a suspension made meanwhile is respected. Editing a product never changes a suspended, archived or pending status.
+- **Low stock.** An archived product raises no low-stock alert, is not flagged on the Inventory page and is left out of the most-requested list. Its sold history stays in the statistics.
+- **Deleting.** Only a **draft** with no orders, rentals (cancelled ones count), reviews or comments can be deleted for good, and the check is repeated right before the delete. If any of those sources cannot be read, the delete is refused. Carts and wishlists belong to each customer and cannot be scanned from here; a cart line whose product is gone is already refused at checkout as unavailable.
 
 ### Not decided yet
 
