@@ -50,6 +50,15 @@ const best = topRequested(rows, 5);
 - **For Yaqeen:** `updateCompanyStatus` and `RentalService.updateStatus` already re-check stock before confirming or approving; nothing is needed from you. These helpers only read your orders and rentals.
 - **Live data today:** product 5 "Reception Desk" (sale only) has active rentals and 20 units waiting against no stock, so it shows both errors. That is test data, not a code fault.
 
+## Edit safety and Compare dates
+
+- **Stale update guard (`O13`).** Manage Products re-reads the product before saving. If a field the form edits (stock after an order was confirmed, a suspension, an edit in another tab) changed since the form opened, the save is refused until the seller clicks "Load the latest version". The newest copy is the base of the saved record. MockAPI cannot reject a stale update itself, so two saves in the same instant can still collide.
+- **Compare with dates (`PROD-05`).** Compare Products takes an optional start date, end date and quantity and adds availability (`AvailabilityService.availableUnits`) and the cost (`rentalCost`, with delivery and deposit, as the cart checkout charges it). Nothing is written.
+
+## Condition after a worse return (`INV-06` step 4)
+
+Inventory shows, on a product whose latest return (last 30 days) was recorded worse than the listing's condition, "Returned fair on <date>; the listing says like new" and a button that sets the listing's `condition` to that grade ("Damaged" becomes fair). It reads Yaqeen's `returnCheck.conditionAfter` and `delivery.actualReturnDate` and changes none of his files or fields. `conditionBefore` stays unfilled until step 2 (his screen).
+
 ## AI in the product pages (`AI-PROD-01` to `AI-PROD-05`)
 
 Price advice, meaning and photo search, the seller assistant, the condition checker and the image enhancer are built on the shared `AiService` (nothing in `core/ai` or `features/ai` changed) and live in `ai/`; see [ai/README.md](ai/README.md). For other owners: nothing is required and no shared file was changed; the pages that use AI are Manage Products and the Products listing, both mine. AI suggestions change a form only on the seller's click, and Search by meaning can be used by guests. AI runs only where Ollama and ComfyUI run (the developer's computer).
@@ -113,3 +122,14 @@ The new `kind` value and the 15th row are a **proposal** until the team approves
 - `SearchService.searchProducts(query)` and `filterProducts()` (`core/services/product-search.ts`): text, category, company, price range, offer type, location, condition, rating, in-stock and sort (newest, name, price, rating, popular). `ofApprovedCompanies()` hides products of companies that are not approved.
 - Services, venues and catering join Advanced Search through Dana's `SRCH-02`, and companies through Tareq's `SRCH-03`; this folder only provides the product results (`SRCH-01`).
 - `toCartProduct(product)` (`products/cart-product.ts`) is the product as Nada's cart needs it.
+
+## Full-scope pass (9 Dec 2026): what other owners can rely on
+
+- **`ProductService.list()` no longer returns packages.** A package is a `products` record with `isPackage: true` (`PROD-12`). Anything that must see packages calls `listPackages()`. `getById` still returns them.
+- **Optional fields on `products`** (`availability`, `stockAdjustments`, `tracking`, `isPackage`, `package`): see [the contract doc](../../../../../docs/MOCKAPI-PRODUCTS-CATEGORIES.md#proposed-optional-fields-on-products-full-scope-pass-9-dec-2026). Records without them are unchanged.
+- **`StockService.set / reduce / restore`** take an optional last argument `{ byUserId, reason, requestId }`. Callers that do not pass it still work: the change is recorded with an automatic reason ("Units taken by a confirmed order", and so on).
+- **`checkRent`** (and so Details, packages and the cart helpers that use it) now also refuses dates outside `products.availability`.
+- **`ProductService.updateRating(id, average, count)`** writes the approved fields `rating: { avg, count }` and `reviewCount`. `ReviewService` keeps the aggregation and calls this (through `ENSEMBLE_REVIEW_LINKS.updateRating`, whose provider the root still has to register); the method only validates the two numbers (count a whole number of 0 or more, average 0 to 5, no average without reviews) and reads the product first.
+- **`SEARCH_PROVIDERS` and `SearchService.searchAll`** (`SRCH-01`): providers for services and companies register with `{ provide: SEARCH_PROVIDERS, multi: true, useClass: … }`.
+- **`CategoryService.listProviderCategories()`** (`CAT-03`). `Category.kind` is unchanged: Delivery stays a service category.
+- **Wiring touched outside my folders:** `marketplace.module.ts` (declares `PackageDetailsComponent`, imports `SafeImageComponent`, both mine). No other module, route or shared file changed.

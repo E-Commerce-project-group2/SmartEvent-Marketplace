@@ -1,0 +1,83 @@
+<section class="package-page" aria-labelledby="package-title">
+  <app-loading *ngIf="loading" label="Loading the package…"></app-loading>
+  <div *ngIf="!loading && error" class="card card-body" role="alert"><p class="form-error">{{ error }}</p></div>
+
+  <ng-container *ngIf="!loading && !error">
+    <header class="package-head">
+      <div class="head-photo"><app-safe-image [src]="pack.images.length ? pack.images[0].url : ''" [alt]="title" [eager]="true"></app-safe-image></div>
+      <div>
+        <p class="eyebrow">Equipment package · {{ items.length }} products</p>
+        <h1 id="package-title">{{ title }}</h1>
+        <p>{{ description }}</p>
+      </div>
+    </header>
+
+    <p class="status-error status-block" *ngIf="unavailable" role="status">{{ unavailable }}</p>
+
+    <div class="card card-body">
+      <h2 class="h4">What is in the package</h2>
+      <div class="table-container">
+        <table class="data-table">
+          <thead><tr><th>Product</th><th>Quantity</th><th>Sale price each</th><th>Daily rental each</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let item of items">
+              <ng-container *ngIf="componentOf(item) as product; else gone">
+                <td class="wrap"><a [routerLink]="['/products', product.id]">{{ nameOf(product) }}</a></td>
+                <td data-label="Quantity">{{ item.quantity }}</td>
+                <td data-label="Sale price each">{{ product.sale ? (product.sale.price | currency:'JOD') : '—' }}</td>
+                <td data-label="Daily rental each">{{ product.rental ? (product.rental.dailyPrice | currency:'JOD') : '—' }}</td>
+              </ng-container>
+              <ng-template #gone><td colspan="4" class="text-muted">A product of this package is no longer available.</td></ng-template>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-caption text-muted">Each product is charged at its own price. There is no package discount.</p>
+    </div>
+
+    <div class="package-panels" *ngIf="!unavailable">
+      <label class="form-label count" for="pk-count">Number of packages
+        <input id="pk-count" class="form-control" type="number" min="1" step="1" [(ngModel)]="count" />
+      </label>
+
+      <div class="card card-body" *ngIf="canSell">
+        <h2 class="h4">Buy</h2>
+        <p *ngIf="!buy.error"><strong>{{ buy.price | currency:'JOD' }}</strong> for {{ count }} {{ count == 1 ? 'package' : 'packages' }}. {{ buy.available }} {{ buy.available === 1 ? 'package' : 'packages' }} available.</p>
+        <p class="form-error" *ngIf="buy.error" role="alert">{{ buy.error }}</p>
+        <button type="button" class="btn btn-primary" (click)="addBuy()" [disabled]="busy || !!buy.error">Add package to cart</button>
+      </div>
+
+      <div class="card card-body" *ngIf="canRent">
+        <h2 class="h4">Rent</h2>
+        <div class="dates">
+          <label class="form-label" for="pk-from">From<input id="pk-from" class="form-control" type="date" [min]="today" [(ngModel)]="startDate" /></label>
+          <label class="form-label" for="pk-until">Until<input id="pk-until" class="form-control" type="date" [min]="startDate || today" [(ngModel)]="endDate" /></label>
+        </div>
+        <p class="text-caption text-muted" *ngIf="!startDate || !endDate">Choose the dates to see the price and availability.</p>
+        <p class="form-error" *ngIf="reservations === null" role="alert">Availability could not be checked. Reload the page to try again.</p>
+        <ng-container *ngIf="rent as r">
+          <p class="form-error" *ngIf="r.error" role="alert">{{ r.error }}</p>
+          <ng-container *ngIf="!r.error && r.cost">
+            <dl class="quote">
+              <div><dt>Rental ({{ r.days }} {{ r.days === 1 ? 'day' : 'days' }})</dt><dd>{{ r.cost.subtotal | currency:'JOD' }}</dd></div>
+              <div><dt>Delivery</dt><dd>{{ r.cost.deliveryFee | currency:'JOD' }}</dd></div>
+              <div><dt>Deposit (refundable)</dt><dd>{{ r.cost.deposit | currency:'JOD' }}</dd></div>
+              <div class="total"><dt>Total at checkout</dt><dd>{{ r.cost.total | currency:'JOD' }}</dd></div>
+            </dl>
+            <p class="text-caption text-muted">{{ r.available }} {{ r.available === 1 ? 'package' : 'packages' }} free on these dates.</p>
+          </ng-container>
+        </ng-container>
+        <button type="button" class="btn btn-secondary" (click)="addRent()" [disabled]="busy || !rent || !!rent.error">Add package rental to cart</button>
+      </div>
+
+      <p class="status-confirmed status-block" *ngIf="message" role="status">{{ message }}</p>
+      <p class="form-error" *ngIf="failure" role="alert">{{ failure }}</p>
+    </div>
+
+    <div class="card card-body" *ngIf="cargo.lines.length">
+      <h2 class="h4">Delivery size</h2>
+      <p *ngIf="!cargo.needsManualAssessment">{{ cargo.pieces }} pieces, {{ cargo.totalWeightKg }} kg, heaviest piece {{ cargo.heaviestPieceKg }} kg, longest side {{ cargo.longestSideCm }} cm.</p>
+      <p *ngIf="cargo.needsManualAssessment">Some products have no weight or size, so delivery of this package is assessed manually.</p>
+    </div>
+  </ng-container>
+</section>

@@ -1,0 +1,33 @@
+:host { display: block; }
+.manage-page { max-width: var(--container-max); margin: 0 auto; padding: var(--space-7) var(--space-5); }
+.page-heading { margin-bottom: var(--space-6); }
+.page-heading h1 { margin: var(--space-2) 0; color: var(--text-primary); }
+.page-heading p:last-of-type, .shipment-meta, .fee, .vehicle { color: var(--text-muted); }
+.eyebrow { margin: 0; color: var(--gold); font-weight: 700; }
+.filter-field, .form-grid label { display: grid; gap: var(--space-2); color: var(--text-primary); font-weight: 600; }
+.filter-field { max-width: 260px; margin-bottom: var(--space-5); }
+.filter-field select, .form-grid input, .form-grid textarea { min-height: var(--control-height); padding: var(--space-3); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; }
+.shipment-list { display: grid; gap: var(--space-4); }
+.shipment-card, .empty-state { display: grid; gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); }
+.card-heading { display: flex; align-items: start; justify-content: space-between; gap: var(--space-4); }
+.card-heading h2, .empty-state h2 { margin: var(--space-2) 0 0; color: var(--text-primary); }
+.status { padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); background: var(--warning-bg); color: var(--warning); font-weight: 700; }
+.status[data-status='delivered'] { background: var(--success-bg); color: var(--success); }
+.status[data-status='failed'], .status[data-status='cancelled'] { background: var(--danger-bg); color: var(--danger); }
+.shipment-meta { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.route-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.route-grid section, .update-panel, .exception { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
+.route-grid h3, .route-grid p, .update-panel h3, .exception h3, .exception p { margin: 0; color: var(--text-primary); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.tracking-history { display: grid; gap: var(--space-2); margin: 0; padding-inline-start: var(--space-5); color: var(--text-muted); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.primary-button, .secondary-button, .danger-button { min-height: var(--control-height); padding: var(--space-2) var(--space-4); border-radius: var(--radius-control); font: inherit; font-weight: 700; cursor: pointer; }
+.primary-button { border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary); }
+.secondary-button { border: 1px solid var(--border-color); background: var(--surface); color: var(--primary); }
+.danger-button { border: 1px solid var(--danger); background: var(--surface); color: var(--danger); }
+.primary-button:disabled, .secondary-button:disabled, .danger-button:disabled { opacity: .6; cursor: wait; }
+.notice, .error { padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); }
+.notice { background: var(--success-bg); color: var(--success); }
+.error { background: var(--danger-bg); color: var(--danger); }
+.exception { border-color: var(--danger); }
+@media (max-width: 650px) { .manage-page { padding: var(--space-5) var(--space-4); } .route-grid, .form-grid { grid-template-columns: 1fr; } .card-heading { display: block; } }

@@ -1,6 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { OrderShipmentService } from '../../../customer/cart/order-shipment.service';
+import type { LinkedShipment } from '../../../customer/cart/order-shipment.service';
 import { UserService } from '../../../../core/data/user.service';
 import { rentalDays } from '../../../customer/rentals/rental-estimate';
 import { RentalService } from '../../../customer/rentals/rental.service';
@@ -17,6 +19,10 @@ export class CompanyManageRentalsComponent implements OnInit {
   rentalsList: RentalRecord[] = [];
   customerNames: Record<string, string> = {};
   selectedRental: RentalRecord | null = null;
+  shipments: LinkedShipment[] = [];
+  loadingShipments = false;
+  shipmentError = '';
+  private shipmentRequest = 0;
   loading = false;
   savingId = '';
   errorMessage = '';
@@ -31,6 +37,7 @@ export class CompanyManageRentalsComponent implements OnInit {
     private route: ActivatedRoute,
     private rentals: RentalService,
     private users: UserService,
+    private shipmentService: OrderShipmentService,
   ) {}
 
   ngOnInit(): void {
@@ -64,6 +71,26 @@ export class CompanyManageRentalsComponent implements OnInit {
   openDetails(rental: RentalRecord): void {
     this.actionMessage = '';
     this.selectedRental = rental;
+    void this.loadShipments();
+  }
+
+  async loadShipments(): Promise<void> {
+    const rental = this.selectedRental;
+    const request = ++this.shipmentRequest;
+    this.shipments = [];
+    this.shipmentError = '';
+    this.loadingShipments = false;
+    if (!rental || rental.delivery.method !== 'delivery') return;
+
+    this.loadingShipments = true;
+    try {
+      const shipments = await this.shipmentService.getLinked('rental', rental.id, rental.companyId);
+      if (request === this.shipmentRequest) this.shipments = shipments;
+    } catch {
+      if (request === this.shipmentRequest) this.shipmentError = 'Could not load shipments.';
+    } finally {
+      if (request === this.shipmentRequest) this.loadingShipments = false;
+    }
   }
 
   closeDetails(): void {

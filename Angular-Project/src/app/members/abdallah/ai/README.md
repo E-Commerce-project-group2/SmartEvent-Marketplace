@@ -48,6 +48,21 @@ The five AI work packages of Revision 02 (page 3): `AI-PROD-01` Seller Assistant
 
 Screenshots (phone width; the Browser pane is narrow) are in `verification/`.
 
+## Real-model verification (9 Dec 2026, second pass)
+
+This pass ran the real dev server and the **real Ollama**, with the MockAPI hosts answered by an in-memory copy of the live data (nothing reached MockAPI; sign-in was injected, not a Firebase login). The two chat models the engine asks for are not installed, so the engine was pointed at a **separate CPU-only Ollama** (port 11435, a hard-linked copy of the model store, so the user's own Ollama and models were not touched) where `qwen3-vl:4b-instruct` and `qwen3.5:9b` are **aliases of `gemma3:4b`**. BGE-M3 is the real model. So the pipeline ran with real model output, **but not with the models the project specifies**.
+
+| Feature | What ran | Result | Counts as |
+|---|---|---|---|
+| `AI-PROD-05` search by meaning | real BGE-M3 (CPU), Arabic query "كراسي للأعراس" through the listing | 4 results, Banquet Chair first, then sofa, dining table, wedding arch | **Real** (BGE-M3 is the specified model) |
+| `AI-PROD-05` search by photo | a real chair photo, gemma3:4b vision, then BGE-M3 | "AI saw: a row of red banquet chairs…", Banquet Chair first, 60 s on CPU | **Real pipeline, stand-in vision model** |
+| `AI-PROD-01` Seller Assistant | the same photo, gemma3:4b vision and text | English and Arabic name and description, the right category, tags; **Use** filled the name field; the model wrongly called the frame "gold" (the seller reviews it) | **Real pipeline, stand-in model** |
+| `AI-PROD-03` Condition Checker | the same photo | 5 low-severity findings with evidence for the seller to tick (a small model over-reports on a clean photo; nothing is applied until confirmed) | **Real pipeline, stand-in model** |
+| `AI-PROD-04` Dynamic Pricing | 35 real products, no model | the review list now names the 5 comparable listings with their prices; median 12 JOD/day, weekly 66.024, sale 145 | **Real data** |
+| `AI-PROD-02` Image Enhancer | real photo | the lighting step ran in the browser; the sharpen-and-enlarge step was skipped with "ComfyUI is not reachable" | **Partly real**: ComfyUI is not installed, so the main step is **not verified** |
+
+Not verified at all: `qwen3.5:9b`, `qwen3-vl:4b-instruct`, ComfyUI with SDXL, and a real Firebase sign-in. Inference was CPU only (the GPU has 2 GB and Ollama's CUDA build crashes on it); answers took 12 s to about 3 minutes.
+
 ## Findings about this computer (needed before the final live check)
 1. **Models missing.** Ollama has `bge-m3`, `embeddinggemma`, `qwen2.5:0.5b`, `gemma4:12b` and `gemma3:4b`. The engine requires `qwen3.5:9b` and `qwen3-vl:4b-instruct` (about 6 GB and 3 GB).
 2. **ComfyUI is not installed** at `Desktop\EventAI\ComfyUI_windows_portable` (the engine README's path), so nothing listens on port 8188.

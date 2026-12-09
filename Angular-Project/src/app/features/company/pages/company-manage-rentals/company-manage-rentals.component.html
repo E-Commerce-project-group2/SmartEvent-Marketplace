@@ -44,6 +44,21 @@
 <app-modal [open]="!!selectedRental" [title]="selectedRental?.rentalNumber || 'Rental details'"
   size="md" [closeOnBackdrop]="!savingId" (closed)="closeDetails()">
   <ng-container *ngIf="selectedRental as rental">
+    <section *ngIf="rental.delivery.method === 'delivery'">
+      <h3>Delivery and return shipments</h3>
+      <p *ngIf="loadingShipments" role="status">Loading shipments...</p>
+      <p *ngIf="shipmentError" role="alert">
+        {{ shipmentError }}
+        <button type="button" class="btn btn-secondary" (click)="loadShipments()">Try again</button>
+      </p>
+      <p *ngIf="!loadingShipments && !shipmentError && !shipments.length">No shipments linked yet.</p>
+      <ul *ngIf="shipments.length">
+        <li *ngFor="let shipment of shipments">
+          {{ shipment.legType === 'return' ? 'Return' : 'Delivery' }}
+          {{ shipment.shipmentNumber || shipment.id }} &middot; {{ shipment.status | titlecase }}
+        </li>
+      </ul>
+    </section>
     <dl class="rental-details">
       <dt>Customer</dt><dd>{{ customerNames[rental.customerId] || ('Customer #' + rental.customerId) }}</dd>
       <dt>Equipment</dt><dd>{{ rental.productSnapshot.name }} &times; {{ rental.quantity }}</dd>

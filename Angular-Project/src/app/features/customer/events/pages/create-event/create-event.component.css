@@ -82,6 +82,19 @@ textarea {
   resize: vertical;
 }
 
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+}
+
+.checkbox-row input {
+  width: var(--space-4);
+  min-height: var(--space-4);
+  margin: 0;
+  accent-color: var(--primary);
+}
+
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,

@@ -7,6 +7,27 @@ export type ProductOfferType = 'sale' | 'rent' | 'both';
 export type ProductStatus = 'draft' | 'pending' | 'published' | 'suspended' | 'archived';
 export type ProductCondition = 'new' | 'like_new' | 'good' | 'fair';
 
+/** PROD-01 (decision 28): when the equipment can be rented. Optional; a product without it is rentable on any day stock allows. See core/services/availability-periods.ts. */
+export interface AvailabilityPeriods {
+  /** First and last day (YYYY-MM-DD, inclusive) the equipment is offered for rent. Null means no limit on that side. */
+  from: string | null;
+  to: string | null;
+  /** Days the company keeps the equipment back (inclusive). */
+  blocked: { from: string; to: string; reason: string }[];
+}
+
+/** O19: one line of the append-only stock history. See core/services/stock-adjustments.ts. */
+export interface StockAdjustment {
+  at: string;
+  byUserId: string;
+  pool: 'sale' | 'rent';
+  from: number;
+  to: number;
+  reason: string;
+  requestId: string;
+  source: 'count' | 'order' | 'rental' | 'form';
+}
+
 export interface Product {
   id: string;
   companyId: string;
@@ -45,6 +66,15 @@ export interface Product {
   status: ProductStatus;
   /** PROD-10: when the company archived the product (ISO 8601). Empty while it is not archived. */
   archivedAt?: string | null;
+  /** PROD-01 (decision 28, proposed): rental window and blocked days. */
+  availability?: AvailabilityPeriods | null;
+  /** O19 (proposed): the last stock changes, newest last. */
+  stockAdjustments?: StockAdjustment[];
+  /** INV-05 (proposed): unit codes derived from a prefix and a range; no per-unit records. */
+  tracking?: { prefix: string; first: number; count: number } | null;
+  /** PROD-12 (decision 29, proposed): an equipment package is a record in products with isPackage and its component list. */
+  isPackage?: boolean;
+  package?: { items: { productId: string; quantity: number }[] } | null;
   createdAt: string; // ISO 8601
   updatedAt: string;
 

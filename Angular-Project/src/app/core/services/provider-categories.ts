@@ -27,8 +27,9 @@ function inOrder<T extends CategoryRow>(rows: T[]): T[] {
   return [...rows].sort((a, b) => a.sortOrder - b.sortOrder || Number(a.id) - Number(b.id));
 }
 
-export function isDeliveryCategory(row: Pick<CategoryRow, 'kind'>): boolean {
-  return row.kind === 'delivery';
+/** Delivery is a service category (kind `service`, slug `delivery-logistics`) unless Tariq approves a separate kind `delivery`; both are recognised. */
+export function isDeliveryCategory(row: Pick<CategoryRow, 'kind'> & { slug?: string }): boolean {
+  return row.kind === 'delivery' || row.slug === DELIVERY_CATEGORY_SLUG;
 }
 
 /** Categories a bookable service can be listed under. Delivery is not one of them. */

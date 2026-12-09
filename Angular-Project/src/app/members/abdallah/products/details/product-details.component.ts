@@ -16,6 +16,7 @@ import type { BuyCheck, RentCheck, RentalReservation } from '../product-rules';
 import type { CartLine } from '../../../../core/models/cart.model';
 import type { Product } from '../../../../core/models/product.model';
 import type { CompanyRecord } from '../../../../core/data/user-company.models';
+import { describePeriods } from '../../../../core/services/availability-periods';
 
 @Component({
   selector: 'app-product-details',
@@ -35,6 +36,8 @@ export class ProductDetailsComponent {
   private readonly rentalsApi = inject(RentalService);
 
   product: Product | null = null;
+  /** PROD-12: set instead of `product` when the record is an equipment package. */
+  packageProduct: Product | null = null;
   company: CompanyRecord | null = null;
   categoryName = '';
   categoryNameAr = '';
@@ -70,6 +73,7 @@ export class ProductDetailsComponent {
     this.error = '';
     this.notFound = false;
     this.product = null;
+    this.packageProduct = null;
     this.company = null;
     this.similar = [];
     this.selectedImage = 0;
@@ -87,6 +91,7 @@ export class ProductDetailsComponent {
       const company = await this.companiesApi.getById(product.companyId);
       if (request !== this.requestId) return;
       if (!company || company.status !== 'approved') { this.notFound = true; return; }
+      if (product.isPackage) { this.packageProduct = product; this.company = company; return; } // PROD-12: the package page does the rest
       this.product = product;
       this.company = company;
       void this.loadAvailability(product, request);
@@ -135,6 +140,11 @@ export class ProductDetailsComponent {
   /** Units for sale are in stock and the product is available. */
   get canBuy(): boolean {
     return !!this.product?.sale && this.product.isAvailable && this.product.stock.forSale > 0;
+  }
+
+  /** PROD-01: "Available to rent from … until …" and the days the company keeps back. */
+  get periodLines(): string[] {
+    return this.product?.rental ? describePeriods(this.product.availability) : [];
   }
 
   get canRent(): boolean {

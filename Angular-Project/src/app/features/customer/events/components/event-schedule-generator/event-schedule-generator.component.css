@@ -1,0 +1,14 @@
+.generator {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border-color);
+  border-block-start: var(--space-1) solid var(--gold);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+h3, h4, p, .programme { margin: 0; }
+.programme li { padding-block: var(--space-1); overflow-wrap: anywhere; }
+.notice { padding: var(--space-3); border-radius: var(--radius-control); color: var(--danger); background: var(--danger-bg); }

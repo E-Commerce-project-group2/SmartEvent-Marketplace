@@ -1,6 +1,6 @@
 <div class="page-container details-page">
   <nav class="breadcrumbs text-caption" aria-label="Breadcrumb">
-    <a routerLink="/products">Products</a><span aria-hidden="true">/</span><span *ngIf="product">{{ title }}</span><span *ngIf="!product">Product details</span>
+    <a routerLink="/products">Products</a><span aria-hidden="true">/</span><span *ngIf="product">{{ title }}</span><span *ngIf="packageProduct">{{ packageProduct.name }}</span><span *ngIf="!product && !packageProduct">Product details</span>
   </nav>
 
   <app-loading *ngIf="loading" label="Loading product details…"></app-loading>
@@ -11,16 +11,17 @@
     <p>{{ error }}</p><button type="button" class="btn btn-secondary" (click)="retry()">Try again</button>
   </div>
 
+  <app-package-details *ngIf="!loading && !error && packageProduct" [pack]="packageProduct"></app-package-details>
+
   <ng-container *ngIf="!loading && !error && product && company">
     <div class="detail-grid">
       <section class="gallery" aria-label="Product photos">
         <div class="main-photo">
-          <img *ngIf="imageUrl && !imageFailed; else noPhoto" [src]="imageUrl" [alt]="imageAlt" (error)="imageFailed = true" />
-          <ng-template #noPhoto><span class="photo-placeholder text-muted">Image unavailable</span></ng-template>
+          <app-safe-image [src]="imageUrl" [alt]="imageAlt" [eager]="true"></app-safe-image>
         </div>
         <div class="thumbnails" *ngIf="product.images.length > 1">
           <button type="button" *ngFor="let image of product.images; let i = index" [class.selected]="i === selectedImage" [attr.aria-label]="'Show photo ' + (i + 1)" [attr.aria-pressed]="i === selectedImage" (click)="selectImage(i)">
-            <img [src]="image.url" [alt]="image.alt" loading="lazy" />
+            <app-safe-image [src]="image.url" [alt]="image.alt" fallbackText=""></app-safe-image>
           </button>
         </div>
       </section>
@@ -94,6 +95,7 @@
       <section class="card card-body details-card"><h2>Rental terms</h2>
         <ng-container *ngIf="product.rental; else noRental">
           <p *ngFor="let term of product.rental.terms">{{ term }}</p>
+          <p *ngFor="let line of periodLines" class="period-line"><strong>{{ line }}</strong></p>
           <p class="text-caption text-muted">Final deposit, delivery, return terms and availability require confirmation.</p>
         </ng-container>
         <ng-template #noRental><p class="text-muted">This product is offered for sale only.</p></ng-template>

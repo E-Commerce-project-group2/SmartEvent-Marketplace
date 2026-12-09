@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Product } from '../models/product.model';
+import { ratingChanges } from './product-rating';
 import { archiveChanges, archiveError, restoreChanges, restoreError } from './product-archive';
 
 const URL = 'https://6abb8256b2118ed7abb8cb8f.mockapi.io/api/products';
@@ -15,7 +16,24 @@ const URL = 'https://6abb8256b2118ed7abb8cb8f.mockapi.io/api/products';
 export class ProductService {
   private readonly http = inject(HttpClient);
 
+  /**
+   * Every product that can be bought or rented. PROD-12: equipment packages are records of the same resource (`isPackage`); they are
+   * left out here, so no page that lists, searches, counts or moderates products sees a package by accident. `listPackages()` returns them.
+   */
   async list(): Promise<Product[]> {
+    return (await this.listEverything()).filter((product) => !product.isPackage);
+  }
+
+  /** PROD-12: the equipment packages (all companies, all statuses). Callers filter by status and company. */
+  async listPackages(): Promise<Product[]> {
+    return (await this.listEverything()).filter((product) => product.isPackage === true);
+  }
+
+  async listPackagesByCompany(companyId: string): Promise<Product[]> {
+    return (await this.listPackages()).filter((product) => product.companyId === companyId);
+  }
+
+  private async listEverything(): Promise<Product[]> {
     const rows = (await firstValueFrom(this.http.get<Partial<Product>[]>(URL))) ?? [];
     return rows.map((row) => normalize(row));
   }
@@ -36,6 +54,17 @@ export class ProductService {
 
   async remove(id: string): Promise<void> {
     await firstValueFrom(this.http.delete(`${URL}/${encodeURIComponent(id)}`));
+  }
+
+  /**
+   * Stores a product's rating. ReviewService (Nada) calculates the average and the count from the reviews and hands them over
+   * (through `ENSEMBLE_REVIEW_LINKS.updateRating`); this only validates them and writes the approved fields `rating` and `reviewCount`.
+   * The product is read first, so a deleted product gives a clear error; MockAPI cannot make the read and the write atomic.
+   */
+  async updateRating(id: string, average: number, count: number): Promise<Product> {
+    const changes = ratingChanges(average, count);
+    await this.require(id);
+    return this.update(id, { ...changes });
   }
 
   /** PROD-07: the admin pages suspend or restore a product with this. Suspended products are hidden from the public pages. */

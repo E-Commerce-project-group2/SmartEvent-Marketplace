@@ -1,7 +1,9 @@
 import { Component, inject } from '@angular/core';
+import type { OnInit } from '@angular/core';
 import type { NgForm } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
-import { EVENT_TYPES, formatEventDate, isValidEventDate, isValidEventTimeRange, isValidVenuePhotoUrl } from '../../event.helpers';
+import { EVENT_TYPES, exceedsPlannedBudget, formatEventDate, isValidEventDate, isValidEventTimeRange, isValidVenuePhotoUrl } from '../../event.helpers';
 import type { EventModel } from '../../models/event.model';
 import { EventService } from '../../services/event.service';
 
@@ -11,9 +13,16 @@ import { EventService } from '../../services/event.service';
   templateUrl: './create-event.component.html',
   styleUrls: ['./create-event.component.css'],
 })
-export class CreateEventComponent {
+export class CreateEventComponent implements OnInit {
   private readonly eventService = inject(EventService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
+  readonly sourceId = this.route.snapshot.queryParamMap.get('copyFrom');
+  sourceEvent: EventModel | null = null;
+  sourceLoading = false;
+  sourceLoadFailed = false;
+  copySchedule = true;
 
   readonly eventTypes = EVENT_TYPES;
   readonly today = formatEventDate(new Date());
@@ -35,8 +44,49 @@ export class CreateEventComponent {
   errorMessage = '';
   successMessage = '';
 
+  ngOnInit(): void {
+    if (this.sourceId) this.loadSource();
+  }
+
+  loadSource(): void {
+    const user = this.auth.user();
+    if (!this.sourceId || user?.role !== 'customer' || this.sourceLoading) return;
+    this.sourceLoading = true;
+    this.sourceLoadFailed = false;
+    this.errorMessage = '';
+
+    this.eventService.getEvent(this.sourceId).subscribe({
+      next: (event) => {
+        this.sourceLoading = false;
+        if (event.id !== this.sourceId || event.userId !== this.auth.user()?.id) {
+          this.errorMessage = 'Only the event owner can duplicate this event.';
+          return;
+        }
+
+        this.sourceEvent = event;
+        this.eventForm = {
+          name: event.name + ' (Copy)',
+          type: event.type,
+          date: '',
+          startTime: event.startTime,
+          endTime: event.endTime,
+          address: event.venue.mode === 'own' ? event.venue.address : '',
+          attendees: event.attendees,
+          budget: event.budget.total,
+          description: event.description,
+          photoUrl: event.venue.mode === 'own' ? event.venue.photoUrl ?? '' : '',
+        };
+      },
+      error: () => {
+        this.sourceLoading = false;
+        this.sourceLoadFailed = true;
+        this.errorMessage = 'Could not load the event to duplicate. Please try again.';
+      },
+    });
+  }
+
   saveEvent(form: NgForm): void {
-    if (this.saving) return;
+    if (this.saving || this.sourceLoading || (this.sourceId && !this.sourceEvent)) return;
 
     this.errorMessage = '';
     this.successMessage = '';
@@ -66,6 +116,31 @@ export class CreateEventComponent {
       return;
     }
 
+    const source = this.sourceEvent;
+    if (source && source.userId !== user.id) {
+      this.errorMessage = 'Only the event owner can duplicate this event.';
+      return;
+    }
+
+    const schedule = this.copySchedule ? [...(source?.schedule ?? [])] : [];
+    schedule.sort((first, second) => first.start.localeCompare(second.start));
+    if (schedule.some((item, index) =>
+      !isValidEventTimeRange(item.start, item.end) || item.start < startTime || item.end > endTime ||
+      (index > 0 && item.start < schedule[index - 1].end))) {
+      this.errorMessage = 'The copied schedule does not fit. Adjust the event times or uncheck Copy schedule.';
+      return;
+    }
+
+    const budgetPlan: EventModel['budget'] = {
+      total: budget,
+      currency: 'JOD',
+      allocations: (source?.budget.allocations ?? []).map(({ category, planned }) => ({ category, planned })),
+    };
+    if (exceedsPlannedBudget(budgetPlan)) {
+      this.errorMessage = 'The budget must cover the copied category allocations.';
+      return;
+    }
+
     const event: Omit<EventModel, 'id'> = {
       userId: user.id,
       name: name.trim(),
@@ -76,9 +151,13 @@ export class CreateEventComponent {
       attendees,
       venue: { mode: 'own', bookingId: null, address: address.trim(), photoUrl: photoUrl.trim() },
       description: description.trim(),
-      budget: { total: budget, currency: 'JOD', allocations: [] },
-      requirements: [],
-      schedule: [],
+      budget: budgetPlan,
+      requirements: (source?.requirements ?? []).map(({ label, category, quantity, notes }) => ({
+        id: crypto.randomUUID(), label, category, quantity, notes, status: 'open', linked: null,
+      })),
+      schedule: schedule.map(({ title, start, end, kind, speaker }) => ({
+        id: crypto.randomUUID(), title, start, end, kind, speaker,
+      })),
       tasks: [],
       team: [{ userId: user.id, role: 'owner' }],
       status: 'planning',
@@ -87,8 +166,13 @@ export class CreateEventComponent {
 
     this.saving = true;
     this.eventService.createEvent(event).subscribe({
-      next: () => {
+      next: (created) => {
         this.saving = false;
+        if (source) {
+          void this.router.navigate(['/events', created.id]);
+          return;
+        }
+
         form.resetForm({ ...this.eventForm, name: '', type: '', date: '', startTime: '', endTime: '',
           address: '', attendees: null, budget: null, description: '', photoUrl: '' });
         this.successMessage = 'Event created successfully.';

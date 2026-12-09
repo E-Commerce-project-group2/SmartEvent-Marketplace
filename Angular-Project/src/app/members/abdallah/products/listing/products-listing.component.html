@@ -148,6 +148,17 @@
         </app-product-card>
       </div>
 
+      <section class="package-section" *ngIf="!loading && !error && visiblePackages.length" aria-labelledby="packages-title">
+        <h2 id="packages-title" class="h4">Equipment packages</h2>
+        <p class="text-caption text-muted">Several products bundled by one company. Each product is charged at its own price.</p>
+        <div class="card-grid">
+          <app-product-card *ngFor="let pack of visiblePackages" [name]="title(pack)" category="Package" [imageUrl]="imageOf(pack)" [link]="['/products', pack.id]">
+            <span card-badge class="badge">Package, {{ pack.package?.items?.length || 0 }} products</span>
+            <p class="company text-muted text-caption">{{ companyName(pack.companyId) }}</p>
+          </app-product-card>
+        </div>
+      </section>
+
       <div class="compare-bar card" *ngIf="compareIds.length" role="status"><span>{{ compareIds.length }} of 3 selected for comparison</span><a class="btn btn-primary" [routerLink]="['/products/compare']" [queryParams]="{ ids: compareIds.join(',') }">Compare products</a><button type="button" class="btn btn-link" (click)="compareIds = []">Clear</button></div>
 
       <div class="more" *ngIf="!loading && !error && results.length > limit">

@@ -41,6 +41,21 @@
 <app-modal [open]="!!selectedOrder" [title]="selectedOrder?.orderNumber || 'Order details'"
   size="md" [closeOnBackdrop]="!saving" (closed)="close()">
   <ng-container *ngIf="selectedOrder as order">
+    <section *ngIf="order.delivery.method === 'delivery'">
+      <h3>Delivery shipment</h3>
+      <p *ngIf="loadingShipments" role="status">Loading shipments...</p>
+      <p *ngIf="shipmentError" role="alert">
+        {{ shipmentError }}
+        <button type="button" class="btn btn-secondary" (click)="loadShipments()">Try again</button>
+      </p>
+      <p *ngIf="!loadingShipments && !shipmentError && !shipments.length">No shipments linked yet.</p>
+      <ul *ngIf="shipments.length">
+        <li *ngFor="let shipment of shipments">
+          {{ shipment.legType === 'return' ? 'Return' : 'Delivery' }}
+          {{ shipment.shipmentNumber || shipment.id }} &middot; {{ shipment.status | titlecase }}
+        </li>
+      </ul>
+    </section>
     <p>{{ customerNames[order.customerId] || ('Customer #' + order.customerId) }}</p>
     <p><span [ngClass]="statusClass(order.status)">{{ order.status | titlecase }}</span></p>
     <h3>Products</h3>

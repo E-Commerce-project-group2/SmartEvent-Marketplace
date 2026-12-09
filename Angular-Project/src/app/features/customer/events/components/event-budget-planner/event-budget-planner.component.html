@@ -1,0 +1,19 @@
+<section class="planner" aria-labelledby="budget-planner-heading">
+  <h3 id="budget-planner-heading">Budget planner</h3>
+  <p>Get a proposed split for the current {{ event.budget.total | number }} JOD budget.</p>
+  <label class="form-label">Budget priorities (optional)
+    <textarea class="form-control" [(ngModel)]="priorities" rows="3" maxlength="800"
+      [disabled]="busy || disabled"></textarea>
+  </label>
+  <div class="page-actions">
+    <button class="btn btn-primary" type="button" [disabled]="busy || disabled" (click)="plan()">Plan my budget</button>
+    @if (busy) { <button class="btn btn-secondary" type="button" (click)="cancel()">Cancel</button> }
+  </div>
+  @if (busy) { <p role="status">Preparing your budget proposal…</p> }
+  @if (error) { <p class="notice" role="alert">{{ error }}</p> }
+  @if (suggestion) {
+    <app-ai-result [blocks]="blocks"></app-ai-result>
+    <p>Reviewing the proposal replaces the allocations in your edit draft. Save the draft to keep the changes.</p>
+    <button class="btn btn-secondary" type="button" [disabled]="disabled" (click)="apply()">Review proposed allocations</button>
+  }
+</section>

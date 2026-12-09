@@ -9,6 +9,7 @@
   <a routerLink="content">Public page text <span aria-hidden="true">↗</span></a>
   <a routerLink="ai-status">AI status <span aria-hidden="true">↗</span></a>
   <a routerLink="reviews">Review moderation <span aria-hidden="true">↗</span></a>
+  <a routerLink="provider-categories">Provider categories <span aria-hidden="true">↗</span></a>
 </nav>
 <p *ngIf="loading" class="notice" role="status">Loading dashboard…</p>
 <app-report-summary *ngIf="report as data" [report]="data"></app-report-summary>

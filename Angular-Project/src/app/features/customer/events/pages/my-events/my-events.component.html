@@ -46,7 +46,7 @@
 
       @if (editingEvent; as event) {
         <form class="panel edit-form" #editForm="ngForm" (ngSubmit)="saveEvent(editForm, event)" novalidate>
-          <fieldset [disabled]="busy">
+          <fieldset [disabled]="busy || !!replanReview">
             <legend>Edit event</legend>
             <div class="form-grid">
               <label>Event name <input name="name" [(ngModel)]="event.name" required /></label>
@@ -67,12 +67,59 @@
               <label class="full-width">Venue photo URL (optional) <input name="photoUrl" type="url" [(ngModel)]="event.venue.photoUrl" pattern="https?://[^\s]+" /></label>
             </div>
           </fieldset>
+          @if (replanReview; as review) {
+            <section class="replan-review" aria-labelledby="review-plan-heading">
+              <h2 id="review-plan-heading">Review plan changes</h2>
+              <dl class="overview-totals">
+                @if (review.original.date !== event.date) {
+                  <div><dt>Event date</dt><dd>{{ review.original.date | date:'mediumDate' }} → {{ event.date | date:'mediumDate' }}</dd></div>
+                }
+                @if (review.original.startTime !== event.startTime || review.original.endTime !== event.endTime) {
+                  <div><dt>Event time</dt><dd>{{ review.original.startTime }}–{{ review.original.endTime }} → {{ event.startTime }}–{{ event.endTime }}</dd></div>
+                }
+                @if (review.original.attendees !== event.attendees) {
+                  <div><dt>Attendees</dt><dd>{{ review.original.attendees }} → {{ event.attendees }}</dd></div>
+                }
+                @if (review.original.budget.total !== event.budget.total) {
+                  <div><dt>Planned budget (JOD)</dt><dd>{{ review.original.budget.total | number }} → {{ event.budget.total | number }}</dd></div>
+                }
+              </dl>
+              @if (review.original.attendees !== event.attendees && event.requirements.length) {
+                <p>Review quantities for the {{ event.requirements.length }} existing requirements for the new headcount.</p>
+              }
+              @if (review.bookings.length) {
+                <h3>Confirmed bookings</h3>
+                <ul>
+                  @for (booking of review.bookings; track booking.id) {
+                    <li>
+                      {{ (booking.serviceSnapshot && booking.serviceSnapshot.name) || booking.bookingNumber }}
+                      @if (bookingNeedsReview(booking, event)) {
+                        <strong> · Check timing or guest count with the supplier</strong>
+                      }
+                    </li>
+                  }
+                </ul>
+                <p>Saving changes updates the event plan only. Contact the supplier for any booking changes that need approval.</p>
+              } @else {
+                <p>No confirmed bookings are linked to this event.</p>
+              }
+            </section>
+          }
           @if (editError) {
             <p class="message error" role="alert">{{ editError }}</p>
           }
           <div class="actions">
-            <button class="button primary" type="submit" [disabled]="busy">{{ busy ? 'Saving…' : 'Save changes' }}</button>
-            <button class="button" type="button" [disabled]="busy" (click)="editingEvent = null">Cancel</button>
+            @if (replanReview) {
+              <button class="button primary" type="button" [disabled]="busy" (click)="confirmReplan(event)">
+                {{ busy ? 'Saving…' : 'Confirm plan changes' }}
+              </button>
+              <button class="button" type="button" [disabled]="busy" (click)="backToEdit()">Back to editing</button>
+            } @else {
+              <button class="button primary" type="submit" [disabled]="busy">
+                {{ busy ? 'Working…' : 'Save changes' }}
+              </button>
+            }
+            <button class="button" type="button" [disabled]="busy" (click)="backToEdit(); editingEvent = null">Cancel</button>
           </div>
         </form>
       }

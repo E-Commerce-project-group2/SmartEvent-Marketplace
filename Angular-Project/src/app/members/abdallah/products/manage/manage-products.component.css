@@ -49,3 +49,10 @@
 .ai-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); }
 .ai-compare figure { margin: 0; }
 .ai-compare img { width: 100%; max-height: 220px; object-fit: contain; background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
+.blocked-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: var(--space-3); align-items: end; margin-bottom: var(--space-3); }
+@media (max-width: 640px) { .blocked-row { grid-template-columns: 1fr; } }
+.view-tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); flex-wrap: wrap; }
+.package-line { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: var(--space-3); align-items: end; margin-bottom: var(--space-3); }
+.package-preview { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--selected-bg); border-radius: var(--radius-control); }
+.package-preview p { margin: 0 0 var(--space-1); }
+@media (max-width: 640px) { .package-line { grid-template-columns: 1fr 90px; } .package-line button { grid-column: 1 / -1; justify-self: start; } }

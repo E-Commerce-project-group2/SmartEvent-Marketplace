@@ -76,7 +76,7 @@ Category 7, "Transport, Delivery & Setup Services" (`transport-delivery-setup`),
 | Where | Change |
 |---|---|
 | `categories.kind` | A new value `delivery`, next to `product`, `service`, `venue` and `catering`. |
-| `core/models/category.model.ts` | `kind: 'product' | 'service' | 'venue' | 'catering' | 'delivery'` (one word added; not applied until approved). |
+| `core/models/category.model.ts` | `kind: 'product' | 'service' | 'venue' | 'catering' | 'delivery'`. **Not applied** (kept as it was): until Tariq explicitly approves a separate kind, Delivery stays a service category (`kind: 'service'`, slug `delivery-logistics`, Option B). `CategoryService.listProviderCategories()` and `provider-categories.ts` recognise both forms. The row is **not** posted. |
 | Sara's Manage Categories page | Its `kinds` list has the four current values. It only needs the new value if the admin should be able to create more delivery categories. Her file is not touched. |
 
 **Exact record to add** (MockAPI assigns `id` and `createdAt`; it is the 15th row in the sample file):
@@ -85,7 +85,7 @@ Category 7, "Transport, Delivery & Setup Services" (`transport-delivery-setup`),
 {
   "name": "Delivery & Logistics Services",
   "nameAr": "خدمات التوصيل واللوجستيات",
-  "kind": "delivery",
+  "kind": "service",
   "slug": "delivery-logistics",
   "icon": "route",
   "parentId": null,
@@ -98,6 +98,19 @@ Category 7, "Transport, Delivery & Setup Services" (`transport-delivery-setup`),
 **What is ready now** (`core/services/provider-categories.ts`, pure functions, tested, no MockAPI call): `providerCategories(rows)` returns the active service, venue, catering and delivery categories in order (the eight once the row exists), `serviceCategories(rows)` returns the ones a bookable service can use (never Delivery), `deliveryCategory(rows)`, `isDeliveryCategory(row)` and `hasAllProviderCategories(rows)`. They compare `kind` as text, so they work before and after the type change. Once the contract is approved, `CategoryService` gets a one-line `listProviderCategories()` that calls `providerCategories(await this.list())`.
 
 **What other owners do** (their files, not changed here): Tariq stores the chosen category on the company and guards the routes (`AUTH-09` to `AUTH-11`, `COMP-09`, `COMP-10`); Dana keeps services on `serviceCategories` and builds the delivery pages (`DEL-03` to `DEL-10`); Nada shows the eight (`HOME-04`).
+
+## Proposed optional fields on `products` (full-scope pass, 9 Dec 2026)
+
+The code reads and writes these fields, but **no live record has them and no live record is changed by the code until a company saves one**. Every field is optional and additive, so records without them keep working. `products` is the owner's resource; the team is asked to approve the additions (decisions 28 and 29 of [BUSINESS-RULES](BUSINESS-RULES.md)).
+
+| Field | Shape | Task | Rules |
+|---|---|---|---|
+| `availability` | `{ from: 'YYYY-MM-DD' | null, to: 'YYYY-MM-DD' | null, blocked: [{ from, to, reason }] }` | `PROD-01` (decision 28) | Rentals must start on or after `from`, end on or before `to`, and not cover the nights of a blocked period (a rental may end on the first blocked day). At most 10 blocked periods. Null or missing means no limit. `core/services/availability-periods.ts`. |
+| `stockAdjustments` | `[{ at, byUserId, pool: 'sale' | 'rent', from, to, reason, requestId, source: 'count' | 'order' | 'rental' | 'form' }]` | `O19` | Append only; the last 50 lines are kept; a `requestId` already present is ignored, so one adjustment applies once. A count made by the company needs a reason of 3 to 200 characters. `core/services/stock-adjustments.ts`. |
+| `tracking` | `{ prefix: 'CH', first: 1, count: 20 }` | `INV-05` | Unit codes are derived (`CH-0001` to `CH-0020`); nothing per unit is stored. `count` may not exceed the units owned. QR text: `SE-<companyId>-<productId>-<code>`. `core/services/unit-codes.ts`. |
+| `isPackage`, `package` | `true`, `{ items: [{ productId, quantity }] }` | `PROD-12` (decision 29, option 1) | A package is a record with empty `sale`, `rental` and `stock`: its price and availability are always calculated from the components. `ProductService.list()` hides packages; `listPackages()` returns them. |
+
+Not part of this proposal and not implemented: a package discount, per-unit records, `rentals.unitCodes` (Yaqeen's resource).
 
 ## Loading the sample data into an empty project
 

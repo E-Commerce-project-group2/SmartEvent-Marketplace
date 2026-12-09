@@ -7,11 +7,13 @@ import { ServiceProviderHomeComponent } from './pages/service-provider-home/serv
 import { ServiceProviderManageServicesComponent } from './pages/service-provider-manage-services/service-provider-manage-services.component';
 import { ServiceProviderManageBookingsComponent } from './pages/service-provider-manage-bookings/service-provider-manage-bookings.component';
 import { ServiceProviderAvailabilityCalendarComponent } from './pages/service-provider-availability-calendar/service-provider-availability-calendar.component';
+import { DanaDeliveryManagementComponent } from '../../members/dana/delivery/delivery-management.component';
 
 const routes: Routes = [
   { path: '', component: ServiceProviderHomeComponent },
   { path: 'services', component: ServiceProviderManageServicesComponent },
   { path: 'bookings', component: ServiceProviderManageBookingsComponent },
+  { path: 'deliveries', component: DanaDeliveryManagementComponent },
   { path: 'calendar', component: ServiceProviderAvailabilityCalendarComponent },
   { path: 'profile', component: CompanyProfileEditComponent },
 ];
@@ -22,6 +24,7 @@ const routes: Routes = [
     ServiceProviderManageServicesComponent,
     ServiceProviderManageBookingsComponent,
     ServiceProviderAvailabilityCalendarComponent,
+    DanaDeliveryManagementComponent,
   ],
   imports: [SharedModule, CompanyProfileEditComponent, RouterModule.forChild(routes)],
 })

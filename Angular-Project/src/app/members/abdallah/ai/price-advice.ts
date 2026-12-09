@@ -29,7 +29,18 @@ export interface PriceAdviceInput {
   now?: string;
 }
 
+/** A real listing the advice was compared with, as it is in the store now. A price the listing does not have is null. */
+export interface Comparable {
+  id: string;
+  name: string;
+  daily: number | null;
+  weekly: number | null;
+  sale: number | null;
+}
+
 export interface PriceAdvice {
+  /** The listings of the same category the advice is based on (O07/O11: a price suggestion must cite real comparables). */
+  comparables: Comparable[];
   daily: number | null;
   weekly: number | null;
   sale: number | null;
@@ -41,8 +52,12 @@ const peersOf = (input: PriceAdviceInput): Product[] =>
   publicProducts(input.catalog).filter((p) => p.id !== input.productId && p.categoryId === input.categoryId);
 
 export function priceAdvice(input: PriceAdviceInput): PriceAdvice {
-  const advice: PriceAdvice = { daily: null, weekly: null, sale: null, facts: [] };
   const peers = peersOf(input);
+  const advice: PriceAdvice = { comparables: [], daily: null, weekly: null, sale: null, facts: [] };
+  // only the listings that carry a price for what is being priced are comparable
+  advice.comparables = peers
+    .filter((p) => (input.offerType !== 'sale' && (p.rental?.dailyPrice ?? 0) > 0) || (input.offerType !== 'rent' && (p.sale?.price ?? 0) > 0))
+    .map((p) => ({ id: p.id, name: p.name, daily: p.rental?.dailyPrice ?? null, weekly: p.rental?.weeklyPrice ?? null, sale: p.sale?.price ?? null }));
   const rents = input.offerType !== 'sale';
   const sells = input.offerType !== 'rent';
 
@@ -82,6 +97,14 @@ export function priceAdvice(input: PriceAdviceInput): PriceAdvice {
     }
   }
   return advice;
+}
+
+/** "Banquet Chair: 2.5 JOD/day, 13.75 JOD/week, 32 JOD to buy", for the review list. At most `limit` listings, the rest counted. */
+export function comparableRows(advice: Pick<PriceAdvice, 'comparables'>, limit = 8): string[] {
+  const line = (c: Comparable): string => `${c.name}: ${[c.daily ? `${c.daily} JOD/day` : '', c.weekly ? `${c.weekly} JOD/week` : '', c.sale ? `${c.sale} JOD to buy` : ''].filter(Boolean).join(', ')}`;
+  const rows = advice.comparables.slice(0, limit).map(line);
+  if (advice.comparables.length > limit) rows.push(`and ${advice.comparables.length - limit} more`);
+  return rows;
 }
 
 /** The suggestions for the review list. Each one is applied only when the seller clicks Use. */
