@@ -3,7 +3,6 @@ import { SharedModule } from '../../../../shared/shared.module';
 
 export interface AdminContent {
   revision: string;
-  faq: { question: string; answer: string }[];
   pageText: { id: string; label: string; text: string }[];
 }
 
@@ -11,7 +10,7 @@ export interface AdminContent {
 export const ADMIN_CONTENT = new InjectionToken<{
   load(): Promise<AdminContent>;
   save(draft: AdminContent): Promise<AdminContent>;
-}>('Shared FAQ and public page content');
+}>('Editable public page text');
 
 @Component({
   selector: 'app-admin-content',
@@ -36,10 +35,10 @@ export class AdminContentComponent {
     this.error = '';
     try {
       const content = await this.source.load();
-      this.draft = structuredClone(content);
+      this.draft = structuredClone({ revision: content.revision, pageText: content.pageText });
       this.saved = false;
     } catch {
-      this.error = 'Could not load public content. Try again.';
+      this.error = 'Could not load page text. Try again.';
     } finally {
       this.busy = false;
     }
@@ -48,21 +47,19 @@ export class AdminContentComponent {
   async save(draft: AdminContent): Promise<void> {
     if (!this.source || this.busy) return;
     this.saved = false;
-    const faq = draft.faq.map(({ question, answer }) => ({ question: question.trim(), answer: answer.trim() }));
     const pageText = draft.pageText.map((block) => ({ ...block, text: block.text.trim() }));
-    if (faq.some(({ question, answer }) => !question || question.length > 200 || !answer || answer.length > 3000) ||
-        pageText.some(({ text }) => !text || text.length > 6000)) {
-      this.error = 'Fill in each question, answer and page text within the displayed limits.';
+    if (pageText.some(({ text }) => !text || text.length > 6000)) {
+      this.error = 'Fill in each page text field with up to 6000 characters.';
       return;
     }
     this.busy = true;
     this.error = '';
     try {
-      const content = await this.source.save({ revision: draft.revision, faq, pageText });
-      this.draft = structuredClone(content);
+      const content = await this.source.save({ revision: draft.revision, pageText });
+      this.draft = structuredClone({ revision: content.revision, pageText: content.pageText });
       this.saved = true;
     } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Could not save content. Your changes are still in the editor.';
+      this.error = error instanceof Error ? error.message : 'Could not save page text. Your changes are still in the editor.';
     } finally {
       this.busy = false;
     }

@@ -102,7 +102,7 @@ export class ReportService {
   private async activityFor(companyId?: string) {
     const [services, orders, rentals, bookings] = await Promise.allSettled([
       this.activity?.serviceCount?.(companyId),
-      this.activity?.orders?.(companyId) ?? (companyId === undefined ? this.transactions.adminSalesReport() : undefined),
+      this.activity?.orders?.(companyId) ?? this.transactions.salesReport(companyId),
       this.activity?.rentals?.(companyId) ?? this.transactions.rentalReport(companyId),
       this.activity?.bookingCount?.(companyId),
     ]);
