@@ -1,0 +1,22 @@
+<main class="booking-page" lang="en">
+  <p *ngIf="loading" class="state" role="status">Preparing the booking form…</p>
+  <section *ngIf="!loading && !service" class="state"><p role="alert">{{ error }}</p><a routerLink="/services">Back to services</a></section>
+  <section *ngIf="service" class="booking-layout">
+    <form class="booking-form" (ngSubmit)="submit()">
+      <a class="back-link" [routerLink]="[detailsRoute, service.id]">← Details</a>
+      <p class="eyebrow">Booking request</p><h1>{{ service.name }}</h1><p class="intro">Send your request to the provider for review and confirmation.</p>
+      <label>Event type<input type="text" name="eventType" [(ngModel)]="eventType" required maxlength="80" placeholder="e.g. Conference" /></label>
+      <label>Event date<input type="date" name="eventDate" [(ngModel)]="eventDate" [min]="minDate" required /></label>
+      <div class="time-fields"><label>Start time<input type="time" name="startTime" [(ngModel)]="startTime" required /></label><label>End time<input type="time" name="endTime" [(ngModel)]="endTime" required /></label></div>
+      <label>Guest count<input type="number" name="guests" [(ngModel)]="guests" [min]="minGuests" [max]="maxGuests || 10000" required /><small *ngIf="maxGuests">Available guest count: {{ minGuests }} to {{ maxGuests }} guests.</small></label>
+      <label *ngIf="service.packages.length">Package<select name="packageId" [(ngModel)]="selectedPackageId"><option value="">No package</option><option *ngFor="let item of service.packages" [value]="item.id">{{ item.name }} · {{ item.price }} {{ service.pricing.currency }}</option></select></label>
+      <label *ngIf="cateringMenu.length">Menu items<select name="menuSelection" [(ngModel)]="selectedMenuIds" multiple><option *ngFor="let item of cateringMenu" [value]="item.id">{{ item.name }} · {{ item.section }}</option></select></label>
+      <label>Event address<input type="text" name="address" [(ngModel)]="locationAddress" required maxlength="160" /></label>
+      <label>City<input type="text" name="city" [(ngModel)]="locationCity" required maxlength="80" /></label>
+      <label>Additional requirements<textarea name="notes" [(ngModel)]="notes" rows="4" maxlength="800"></textarea></label>
+      <p *ngIf="error" class="form-error" role="alert">{{ error }}</p>
+      <button type="submit" [disabled]="!canSubmit">{{ submitting ? 'Sending request…' : 'Send booking request' }}</button>
+    </form>
+    <aside class="booking-summary"><h2>Booking summary</h2><p>{{ service.name }}</p><p>Guests: {{ guests }}</p><p *ngIf="durationHours">Duration: {{ durationHours }} hour</p><div class="summary-total"><span>Estimated total</span><strong>{{ total }} {{ service.pricing.currency }}</strong></div><small>This request does not include payment. The provider confirms the price and date.</small></aside>
+  </section>
+</main>

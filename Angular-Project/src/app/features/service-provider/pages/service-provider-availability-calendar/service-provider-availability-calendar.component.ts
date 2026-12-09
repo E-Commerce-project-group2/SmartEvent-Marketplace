@@ -1,4 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { BookingService } from '../../../../core/services/booking.service';
+import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
+import type { BookingRecord } from '../../../../core/models/booking.model';
+import type { ServiceRecord } from '../../../../core/models/service.model';
+
+interface CalendarDay { date: string; number: number; reserved: boolean; blocked: boolean }
 
 @Component({
   selector: 'app-service-provider-availability-calendar',
@@ -6,4 +12,59 @@ import { Component } from '@angular/core';
   templateUrl: './service-provider-availability-calendar.component.html',
   styleUrls: ['./service-provider-availability-calendar.component.css'],
 })
-export class ServiceProviderAvailabilityCalendarComponent {}
+
+export class ServiceProviderAvailabilityCalendarComponent implements OnInit {
+  private readonly catalog = inject(ServiceCatalogService);
+  private readonly bookingService = inject(BookingService);
+  services: ServiceRecord[] = [];
+  bookings: BookingRecord[] = [];
+  selectedServiceId = '';
+  month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  selectedDate = '';
+  notice = '';
+
+  async ngOnInit(): Promise<void> {
+    this.services = await this.catalog.listPublished();
+    this.bookings = await this.bookingService.list();
+    this.selectedServiceId = this.services[0]?.id ?? '';
+  }
+
+  get selectedService(): ServiceRecord | undefined { return this.services.find((item) => item.id === this.selectedServiceId); }
+  get monthLabel(): string { return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(this.month); }
+  get days(): (CalendarDay | null)[] {
+    const count = new Date(this.month.getFullYear(), this.month.getMonth() + 1, 0).getDate();
+    const offset = this.month.getDay();
+    return [
+      ...Array.from({ length: offset }, () => null),
+      ...Array.from({ length: count }, (_, index) => {
+        const date = new Date(this.month.getFullYear(), this.month.getMonth(), index + 1);
+        const key = this.dateKey(date);
+        const service = this.selectedService;
+        return {
+          date: key,
+          number: index + 1,
+          blocked: !!service?.availability.blockedDates.includes(key),
+          reserved: this.bookings.some((booking) => booking.serviceId === this.selectedServiceId && booking.schedule.date === key && ['pending', 'confirmed'].includes(booking.status)),
+        };
+      }),
+    ];
+  }
+
+  get selectedDay(): CalendarDay | undefined {
+    return this.days.find((day) => day?.date === this.selectedDate) ?? undefined;
+  }
+
+  moveMonth(offset: number): void { this.month = new Date(this.month.getFullYear(), this.month.getMonth() + offset, 1); }
+
+  async toggleBlocked(): Promise<void> {
+    const service = this.selectedService;
+    if (!service || !this.selectedDate) return;
+    const dates = new Set(service.availability.blockedDates);
+    if (dates.has(this.selectedDate)) dates.delete(this.selectedDate); else dates.add(this.selectedDate);
+    const updated = await this.catalog.update(service.id, { availability: { ...service.availability, blockedDates: [...dates].sort() } });
+    if (updated) this.services = this.services.map((item) => item.id === updated.id ? updated : item);
+    this.notice = dates.has(this.selectedDate) ? 'Date blocked in the availability calendar.' : 'Date is available in the calendar.';
+  }
+
+  private dateKey(date: Date): string { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
+}

@@ -1,1 +1,21 @@
-<h1>Venues Listing</h1>
+<main class="catalog-page" lang="en">
+  <header class="page-heading"><p class="eyebrow">SmartEvent · Venues</p><h1>Event venues</h1><p>Compare capacity, location, and price before choosing.</p></header>
+  <section class="catalog-filters" aria-label="Filter venues">
+    <label>City or amenities<input type="search" [(ngModel)]="search" placeholder="e.g. Amman or parking" /></label>
+    <label>Required capacity<input type="number" min="0" [(ngModel)]="capacity" placeholder="Guest count" /></label>
+    <label>Maximum hourly price<input type="number" min="0" [(ngModel)]="maxPrice" placeholder="JOD" /></label>
+  </section>
+  <section *ngIf="filtered.length; else empty" class="catalog-grid" aria-label="Available venues">
+    <article class="catalog-card" *ngFor="let venue of filtered">
+      <div class="catalog-cover" aria-hidden="true"><span>Venue</span></div>
+      <div class="catalog-card__body">
+        <div class="meta"><span>{{ venue.venue?.city }}</span><span *ngIf="venue.rating.count">★ {{ venue.rating.avg }} ({{ venue.rating.count }})</span></div>
+        <h2>{{ venue.name }}</h2><p>{{ venue.venue?.address }} · Up to {{ venue.venue?.capacity?.max }} guests</p>
+        <p class="amenities">{{ venue.venue?.amenities?.slice(0, 3)?.join(' · ') }}</p>
+        <strong>{{ venue.pricing.amount }} {{ venue.pricing.currency }} per hour</strong>
+        <a [routerLink]="['/venues', venue.id]">Venue details <span aria-hidden="true">←</span></a>
+      </div>
+    </article>
+  </section>
+  <ng-template #empty><section class="empty-state" role="status"><h2>No matching venues</h2><p>Adjust the filters and try again.</p></section></ng-template>
+</main>

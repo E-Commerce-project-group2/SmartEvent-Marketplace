@@ -1,4 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
+import type { ServiceRecord } from '../../../../../core/models/service.model';
 
 @Component({
   selector: 'app-catering-listing',
@@ -6,4 +8,25 @@ import { Component } from '@angular/core';
   templateUrl: './catering-listing.component.html',
   styleUrls: ['./catering-listing.component.css'],
 })
-export class CateringListingComponent {}
+export class CateringListingComponent implements OnInit {
+  private readonly catalog = inject(ServiceCatalogService);
+  caterers: ServiceRecord[] = [];
+  search = '';
+  guests = 0;
+
+  async ngOnInit(): Promise<void> {
+    this.caterers = await this.catalog.listPublished('catering');
+  }
+
+  get filtered(): ServiceRecord[] {
+    const query = this.search.trim().toLowerCase();
+    return this.caterers.filter((item) => {
+      const searchable = `${item.name} ${item.description} ${item.coverage.cities.join(' ')} ${item.catering?.menu.map((menuItem) => menuItem.name).join(' ')}`.toLowerCase();
+      return (!query || searchable.includes(query)) && (!this.guests || (item.catering?.maxGuests ?? 0) >= this.guests);
+    });
+  }
+
+  menuPreview(item: ServiceRecord): string {
+    return item.catering?.menu.slice(0, 3).map((menuItem) => menuItem.name).join(' · ') ?? '';
+  }
+}

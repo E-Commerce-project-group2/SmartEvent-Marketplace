@@ -1,3 +1,23 @@
-:host {
-  display: block;
-}
+:host { display: block; }
+.bookings-page { max-width: var(--container-max); margin: 0 auto; padding: var(--space-7) var(--space-5); }
+.page-heading { margin-bottom: var(--space-6); }
+.page-heading h1 { margin: var(--space-2) 0; color: var(--text-primary); }
+.page-heading p:last-child { color: var(--text-muted); }
+.eyebrow, .booking-type { color: var(--gold); font-weight: 700; }
+.booking-list { display: grid; gap: var(--space-4); }
+.booking-card, .state { padding: var(--space-5); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); }
+.booking-heading { display: flex; align-items: start; justify-content: space-between; gap: var(--space-4); }
+.booking-heading h2, .empty h2 { margin: var(--space-2) 0; color: var(--text-primary); }
+.booking-type { margin: 0; }
+.status { padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); background: var(--warning-bg); color: var(--warning); font-weight: 700; }
+.status[data-status='confirmed'], .status[data-status='completed'] { background: var(--success-bg); color: var(--success); }
+.status[data-status='rejected'], .status[data-status='cancelled'] { background: var(--danger-bg); color: var(--danger); }
+.booking-meta { display: flex; flex-wrap: wrap; gap: var(--space-4); color: var(--text-muted); }
+.location { color: var(--text-muted); }
+.price { color: var(--text-primary); font-weight: 700; }
+.cancel-button { min-height: var(--control-height); padding: var(--space-2) var(--space-4); border: 1px solid var(--danger); border-radius: var(--radius-control); background: var(--surface); color: var(--danger); font: inherit; font-weight: 700; cursor: pointer; }
+.cancel-button:disabled { opacity: .6; cursor: wait; }
+.state { color: var(--text-muted); }
+.error { color: var(--danger); }
+.empty a { color: var(--primary); font-weight: 700; }
+@media (max-width: 600px) { .bookings-page { padding: var(--space-5) var(--space-4); } .booking-card, .state { padding: var(--space-4); } .booking-heading { display: block; } .status { display: inline-flex; margin: var(--space-2) 0; } }

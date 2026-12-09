@@ -1,1 +1,18 @@
-<h1>Service Details</h1>
+<main class="details-page" lang="en" *ngIf="service; else missing">
+  <a class="back-link" routerLink="/services">← All services</a>
+  <article class="details-card">
+    <div class="cover" aria-hidden="true"><span>{{ service.serviceType === 'venue' ? 'Venue' : service.serviceType === 'catering' ? 'Catering' : 'Event service' }}</span></div>
+    <div class="details-content">
+      <div class="title-row"><div><p class="eyebrow">{{ service.coverage.cities.join(',  ') }} · Provider #{{ service.companyId }}</p><h1>{{ service.name }}</h1></div><p class="rating" *ngIf="service.rating.count">★ {{ service.rating.avg }} <span>({{ service.rating.count }} reviews)</span></p></div>
+      <p class="description">{{ service.description }}</p>
+      <p class="price">{{ service.pricing.amount }} {{ service.pricing.currency }} {{ service.pricing.model === 'per_person' ? 'Per person' : service.pricing.model === 'per_hour' ? 'per hour' : 'per booking' }}</p>
+      <section *ngIf="service.venue" class="info-section"><h2>Venue details</h2><p>{{ service.venue.address }},  {{ service.venue.city }} · Capacity {{ service.venue.capacity.min }}–{{ service.venue.capacity.max }} guests</p><ul><li *ngFor="let amenity of service.venue.amenities">{{ amenity }}</li></ul></section>
+      <section *ngIf="service.catering" class="info-section"><h2>Menu</h2><p>From {{ service.catering.minGuests }} to {{ service.catering.maxGuests }} guests</p><ul><li *ngFor="let item of service.catering.menu">{{ item.name }} · {{ item.section }}</li></ul></section>
+      <section *ngIf="service.packages.length" class="info-section"><h2>Packages</h2><div class="package-grid"><article class="package" *ngFor="let item of service.packages"><h3>{{ item.name }}</h3><strong>{{ item.price }} {{ service.pricing.currency }}</strong><ul><li *ngFor="let detail of item.includes">{{ detail }}</li></ul></article></div></section>
+      <section class="info-section"><h2>Availability</h2><p>Book at least {{ service.availability.leadTimeDays }} days in advance<span *ngIf="service.availability.openingHours"> · {{ service.availability.openingHours.from }}–{{ service.availability.openingHours.to }}</span>.</p><p *ngIf="service.availability.blockedDates.length">Unavailable dates: {{ service.availability.blockedDates.join(',  ') }}</p></section>
+      <section class="info-section"><h2>Reviews</h2><p *ngIf="service.rating.count">Rating {{ service.rating.avg }} From {{ service.rating.count }} reviews.</p><p *ngIf="!service.rating.count">No reviews yet.</p></section>
+      <a class="primary-action" [routerLink]="['/services', service.id, 'book']">Request a booking</a>
+    </div>
+  </article>
+</main>
+<ng-template #missing><main class="details-page"><section class="empty-state"><h1>Service unavailable</h1><p>We could not find this service.</p><a routerLink="/services">Back to services</a></section></main></ng-template>
