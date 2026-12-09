@@ -1,9 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { OrderService } from '../../features/customer/cart/order.service';
+import type { OrderRecord } from '../../features/customer/cart/order.service';
 import { RentalService } from '../../features/customer/rentals/rental.service';
 import type { RentalRecord } from '../../features/customer/rentals/rental.service';
 import { AuthService } from '../auth/auth.service';
-import type { DeadlineReminder } from './notification-reminder.service';
+import type { DeadlineFeed, DeadlineReminder } from './notification-reminder.service';
 
 @Injectable({ providedIn: 'root' })
 export class TransactionDeadlinesService {
@@ -11,27 +12,48 @@ export class TransactionDeadlinesService {
   private readonly orders = inject(OrderService);
   private readonly rentals = inject(RentalService);
 
-  async listFor(userId: string): Promise<DeadlineReminder[]> {
+  async listFor(userId: string): Promise<DeadlineFeed> {
     const user = this.auth.user();
-    if (!user || user.id !== userId) return [];
+    if (!user || user.id !== userId) return { reminders: [], incomplete: false };
     if (this.auth.hasRole(['company']) && user.companyId) {
-      return (await this.rentals.getByCompany(user.companyId)).flatMap((rental) => rentalDeadlines(rental, '/dashboard/company/rentals'));
+      return this.collect(
+        this.orders.getByCompany(user.companyId), this.rentals.getByCompany(user.companyId),
+        () => '/dashboard/company/orders', () => '/dashboard/company/rentals',
+      );
     }
-    if (!this.auth.hasRole(['customer'])) return [];
+    if (!this.auth.hasRole(['customer'])) return { reminders: [], incomplete: false };
 
-    const [orders, rentals] = await Promise.all([
+    return this.collect(
       this.orders.getByCustomer(userId), this.rentals.getByCustomer(userId),
-    ]);
-    const deliveries = orders.filter((order) => ['placed', 'confirmed', 'shipped'].includes(order.status) &&
-      order.delivery?.expectedDate && !order.delivery.deliveredAt).map((order): DeadlineReminder => ({
-      type: 'delivery_due',
-      date: order.delivery.expectedDate?.slice(0, 10) ?? '',
-      label: `Delivery for order ${order.orderNumber || order.id}`,
-      link: `/cart/orders/${encodeURIComponent(order.id)}`,
-      relatedRef: { type: 'order', refId: order.id },
-    }));
-    return [...deliveries, ...rentals.flatMap((rental) => rentalDeadlines(rental, `/rentals/order/${encodeURIComponent(rental.id)}`))];
+      (id) => `/cart/orders/${encodeURIComponent(id)}`, (id) => `/rentals/order/${encodeURIComponent(id)}`,
+    );
   }
+
+  private async collect(
+    orders: Promise<OrderRecord[]>, rentals: Promise<RentalRecord[]>,
+    orderLink: (id: string) => string, rentalLink: (id: string) => string,
+  ): Promise<DeadlineFeed> {
+    const [orderResult, rentalResult] = await Promise.allSettled([orders, rentals]);
+    return {
+      incomplete: orderResult.status === 'rejected' || rentalResult.status === 'rejected',
+      reminders: [
+        ...(orderResult.status === 'fulfilled' ? orderResult.value.flatMap((order) => orderDeadlines(order, orderLink(order.id))) : []),
+        ...(rentalResult.status === 'fulfilled' ? rentalResult.value.flatMap((rental) => rentalDeadlines(rental, rentalLink(rental.id))) : []),
+      ],
+    };
+  }
+}
+
+function orderDeadlines(order: OrderRecord, link: string): DeadlineReminder[] {
+  const date = order.delivery?.expectedDate;
+  if (!date || order.delivery.deliveredAt || !['placed', 'confirmed', 'shipped'].includes(order.status)) return [];
+  return [{
+    type: 'delivery_due',
+    date: date.slice(0, 10),
+    label: `Delivery for order ${order.orderNumber || order.id}`,
+    link,
+    relatedRef: { type: 'order', refId: order.id },
+  }];
 }
 
 function rentalDeadlines(rental: RentalRecord, link: string): DeadlineReminder[] {

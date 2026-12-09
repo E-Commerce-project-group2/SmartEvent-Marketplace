@@ -17,8 +17,13 @@ interface Reminder {
 
 export type DeadlineReminder = Omit<Reminder, 'type'> & { type: 'delivery_due' | 'return_due' | 'payment_due' };
 
+export interface DeadlineFeed {
+  reminders: DeadlineReminder[];
+  incomplete: boolean;
+}
+
 export const NOTIFICATION_DEADLINES = new InjectionToken<{
-  listFor(userId: string): Promise<DeadlineReminder[]>;
+  listFor(userId: string): Promise<DeadlineReminder[] | DeadlineFeed>;
 }>('Notification deadlines from the order and rental owners', { providedIn: 'root', factory: () => inject(TransactionDeadlinesService) });
 
 const TITLES = {
@@ -44,11 +49,13 @@ export class NotificationReminderService {
       role === 'customer' ? this.eventReminders(userId) : Promise.resolve([]),
       this.deadlines?.listFor(userId) ?? Promise.resolve([]),
     ]);
+    const deadlines = deadlineResult.status === 'fulfilled' ? deadlineResult.value : [];
     const reminders = [
       ...(eventResult.status === 'fulfilled' ? eventResult.value : []),
-      ...(deadlineResult.status === 'fulfilled' ? deadlineResult.value : []),
+      ...(Array.isArray(deadlines) ? deadlines : deadlines.reminders),
     ];
-    let incomplete = eventResult.status === 'rejected' || deadlineResult.status === 'rejected';
+    let incomplete = eventResult.status === 'rejected' || deadlineResult.status === 'rejected' ||
+      (!Array.isArray(deadlines) && deadlines.incomplete);
     let added = false;
     for (const reminder of reminders) {
       if (reminder.date !== today && reminder.date !== nextDay) continue;
