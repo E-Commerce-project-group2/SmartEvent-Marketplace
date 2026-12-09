@@ -1,1 +1,84 @@
-<h1>Manage Orders</h1>
+<section class="page-container">
+  <app-page-header title="Manage Orders"></app-page-header>
+  <app-loading *ngIf="loading" label="Loading orders..."></app-loading>
+
+  <div *ngIf="errorMessage" class="card card-body">
+    <p class="form-error" role="alert">{{ errorMessage }}</p>
+    <button type="button" class="btn btn-secondary" (click)="load()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="!loading && !errorMessage">
+    <app-empty-state *ngIf="!orders.length" title="No orders" message="Orders for your company will appear here."></app-empty-state>
+
+    <div class="table-container" *ngIf="orders.length" role="region" aria-label="Sales orders" tabindex="0">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Order number</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Placed on</th>
+            <th scope="col">Total</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let order of orders">
+            <th scope="row">{{ order.orderNumber }}</th>
+            <td>{{ customerNames[order.customerId] || ('Customer #' + order.customerId) }}</td>
+            <td>{{ order.createdAt | date:'mediumDate' }}</td>
+            <td>{{ order.pricing.total | currency:order.pricing.currency:'code' }}</td>
+            <td><span [ngClass]="statusClass(order.status)">{{ order.status | titlecase }}</span></td>
+            <td><button type="button" class="btn btn-link" (click)="open(order)"
+              [attr.aria-label]="'Show details for ' + order.orderNumber">Show details</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+</section>
+
+<app-modal [open]="!!selectedOrder" [title]="selectedOrder?.orderNumber || 'Order details'"
+  size="md" [closeOnBackdrop]="!saving" (closed)="close()">
+  <ng-container *ngIf="selectedOrder as order">
+    <p>{{ customerNames[order.customerId] || ('Customer #' + order.customerId) }}</p>
+    <p><span [ngClass]="statusClass(order.status)">{{ order.status | titlecase }}</span></p>
+    <h3>Products</h3>
+    <ul>
+      <li *ngFor="let item of order.items">
+        {{ item.nameSnapshot }} &times; {{ item.quantity }} &middot; {{ item.lineTotal | currency:order.pricing.currency:'code' }}
+      </li>
+    </ul>
+    <dl class="order-details">
+      <dt>Total</dt><dd>{{ order.pricing.total | currency:order.pricing.currency:'code' }}</dd>
+      <dt>Method</dt><dd>{{ order.delivery.method | titlecase }}</dd>
+      <ng-container *ngIf="order.delivery.address as address">
+        <dt>Address</dt><dd>{{ address.line1 }}, {{ address.city }}</dd>
+      </ng-container>
+      <dt>{{ order.delivery.method === 'pickup' ? 'Expected pickup' : 'Expected delivery' }}</dt>
+      <dd>{{ (order.delivery.expectedDate | date:'mediumDate') || 'Not scheduled' }}</dd>
+      <ng-container *ngIf="order.delivery.deliveredAt as deliveredAt">
+        <dt>{{ order.delivery.method === 'pickup' ? 'Picked up on' : 'Delivered on' }}</dt>
+        <dd>{{ deliveredAt | date:'mediumDate' }}</dd>
+      </ng-container>
+    </dl>
+
+    <h3>Status history</h3>
+    <p *ngIf="!order.statusHistory.length">No status updates yet.</p>
+    <ol *ngIf="order.statusHistory.length">
+      <li *ngFor="let entry of order.statusHistory">{{ entry.status | titlecase }} &middot; {{ entry.at | date:'medium' }}</li>
+    </ol>
+
+    <p *ngIf="actionError" class="form-error" role="alert">{{ actionError }}</p>
+    <p *ngIf="saving" role="status">Saving...</p>
+  </ng-container>
+
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" [disabled]="saving" (click)="close()">Close</button>
+    <ng-container *ngIf="selectedOrder as order">
+      <button *ngFor="let action of actions(order)" type="button" class="btn"
+        [ngClass]="action === 'cancelled' ? 'btn-danger' : 'btn-primary'" [disabled]="saving"
+        (click)="update(order, action)">{{ labels[action] }}</button>
+    </ng-container>
+  </ng-container>
+</app-modal>

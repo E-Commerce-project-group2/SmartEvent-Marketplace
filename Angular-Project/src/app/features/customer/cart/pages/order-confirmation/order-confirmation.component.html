@@ -1,1 +1,48 @@
-<h1>Order Confirmation</h1>
+<section class="page-container">
+  <app-page-header title="Order Confirmation"></app-page-header>
+  <app-loading *ngIf="loading" label="Loading order confirmation..."></app-loading>
+
+  <div *ngIf="!loading && errorMessage" class="card card-body">
+    <p class="form-error" role="alert">{{ errorMessage }}</p>
+    <button type="button" class="btn btn-secondary" (click)="load()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="!loading && !errorMessage">
+    <app-empty-state *ngIf="!orders.length" title="Order not found"
+      message="Check My Orders for purchases placed with your account."></app-empty-state>
+
+    <p *ngIf="orders.length" class="status-confirmed status-block" role="status">
+      {{ orders.length === 1 ? 'Your order was placed successfully.' : 'Your orders were placed successfully.' }}
+    </p>
+
+    <article *ngFor="let order of orders" class="card order-card">
+      <div class="card-header">
+        <h2>{{ order.orderNumber }}</h2>
+        <p>{{ order.status | titlecase }}</p>
+      </div>
+      <div class="card-body">
+        <div class="table-container" role="region" tabindex="0" [attr.aria-label]="'Items in ' + order.orderNumber">
+          <table class="data-table">
+            <thead><tr><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Total</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let item of order.items">
+                <th scope="row">{{ item.nameSnapshot }}</th>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.lineTotal | currency:order.pricing.currency:'code' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Order total {{ order.pricing.total | currency:order.pricing.currency:'code' }}</strong></p>
+      </div>
+      <div class="card-footer">
+        <a class="btn btn-secondary" [routerLink]="['/cart/orders', order.id]">View order details</a>
+      </div>
+    </article>
+  </ng-container>
+
+  <div class="confirmation-links">
+    <a class="btn btn-primary" routerLink="/cart/orders">My Orders</a>
+    <a class="btn btn-link" routerLink="/rentals">My Rentals</a>
+  </div>
+</section>

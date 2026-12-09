@@ -15,6 +15,7 @@ import type { RentalRecord, RentalAction } from '../../../customer/rentals/renta
 export class CompanyManageRentalsComponent implements OnInit {
   rentalsList: RentalRecord[] = [];
   customerNames: Record<string, string> = {};
+  selectedRental: RentalRecord | null = null;
   loading = false;
   savingId = '';
   errorMessage = '';
@@ -58,6 +59,22 @@ export class CompanyManageRentalsComponent implements OnInit {
     }
   }
 
+  openDetails(rental: RentalRecord): void {
+    this.actionMessage = '';
+    this.selectedRental = rental;
+  }
+
+  closeDetails(): void {
+    if (!this.savingId) this.selectedRental = null;
+  }
+
+  statusClass(status: string): string {
+    if (status === 'pending') return 'status-pending';
+    if (status === 'rejected' || status === 'cancelled' || status === 'overdue') return 'status-error';
+    if (status === 'approved' || status === 'returned' || status === 'completed') return 'status-confirmed';
+    return 'status-info';
+  }
+
   days(rental: RentalRecord): number {
     return rentalDays(rental.period.startDate, rental.period.endDate);
   }
@@ -74,6 +91,7 @@ export class CompanyManageRentalsComponent implements OnInit {
         this.returnCondition[rental.id], this.returnNotes[rental.id],
       );
       this.rentalsList = this.rentalsList.map(item => item.id === updated.id ? updated : item);
+      this.selectedRental = updated;
     } catch (error) {
       this.actionMessage = error instanceof Error ? error.message : 'Could not update this rental.';
     } finally {

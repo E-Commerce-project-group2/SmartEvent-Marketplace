@@ -1,0 +1,203 @@
+import { Injectable } from '@angular/core';
+import type { CartLine } from '../../../core/models/cart.model';
+import type { Product } from '../../../core/models/product.model';
+import { CartService } from '../../../core/services/cart.service';
+import { ProductService } from '../../../core/services/product.service';
+import { UserService } from '../../../core/data/user.service';
+import type { Address } from '../../../core/data/user-company.models';
+import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../rentals/rental-estimate';
+import { RentalService } from '../rentals/rental.service';
+import { OrderService } from './order.service';
+
+interface CheckoutLine {
+  item: CartLine;
+  product: Product;
+  unitPrice: number;
+  subtotal: number;
+  deliveryFee: number;
+  deposit: number;
+  total: number;
+  days: number;
+}
+
+interface CheckoutDraft {
+  id: string;
+  customerId: string;
+  address: Address;
+  quoteKey: string;
+  lines: CheckoutLine[];
+  total: number;
+  paymentMethod?: string;
+  paidAt?: string;
+}
+
+const money = (value: number): number => Math.round(value * 1000) / 1000;
+const draftKey = 'smartevent-cart-checkout:';
+
+@Injectable({ providedIn: 'root' })
+export class CartCheckoutService {
+  constructor(
+    private carts: CartService,
+    private products: ProductService,
+    private users: UserService,
+    private orders: OrderService,
+    private rentals: RentalService,
+  ) {}
+
+  async quote(customerId: string, checkoutId?: string) {
+    const cart = await this.carts.open(customerId);
+    const items = cart?.items ?? [];
+    const products = new Map(await Promise.all([...new Set(items.map(item => item.productId))].map(
+      async id => [id, await this.products.getById(id)] as const,
+    )));
+    const reservations = new Map(await Promise.all([...new Set(items.filter(item => item.mode === 'rent').map(item => item.productId))].map(
+      async id => [id, (await this.rentals.getByProduct(id)).filter(rental =>
+        !checkoutId || rental.checkoutId !== checkoutId || rental.customerId !== customerId,
+      )] as const,
+    )));
+
+    const lines: CheckoutLine[] = [];
+    for (const item of items) {
+      const product = products.get(item.productId);
+      if (!product || product.status !== 'published' || !Number.isSafeInteger(item.quantity) || item.quantity < 1) {
+        throw new Error('An item is unavailable. Review your cart.');
+      }
+      if (item.mode === 'buy') {
+        const units = items.filter(line => line.mode === 'buy' && line.productId === item.productId)
+          .reduce((sum, line) => sum + line.quantity, 0);
+        if (!product.sale || units > product.stock.forSale) throw new Error(`Not enough sale stock for ${product.name}.`);
+        const subtotal = money(product.sale.price * item.quantity);
+        lines.push({ item, product, unitPrice: product.sale.price, subtotal, deliveryFee: 0, deposit: 0, total: subtotal, days: 0 });
+        continue;
+      }
+
+      const dates = item.rental;
+      const terms = product.rental;
+      if (!dates || !terms) throw new Error(`Review the rental dates for ${product.name}.`);
+      const error = rentalDateError(terms, dates.startDate, dates.endDate);
+      if (error) throw new Error(`${product.name}: ${error}`);
+      const otherLines = items.filter(line => line.mode === 'rent' && line.productId === item.productId &&
+        line.lineId !== item.lineId && line.rental).map(line => ({
+        quantity: line.quantity, status: 'pending', period: line.rental!,
+      }));
+      const available = availableQuantity(product.stock.forRent,
+        [...(reservations.get(item.productId) ?? []), ...otherLines], dates.startDate, dates.endDate);
+      if (available < item.quantity) throw new Error(`Not enough rental stock for ${product.name} on those dates.`);
+      const days = rentalDays(dates.startDate, dates.endDate);
+      lines.push({ item, product, unitPrice: terms.dailyPrice, days, ...rentalCost(terms, days, item.quantity, true) });
+    }
+
+    const key = JSON.stringify(lines.map(({ item, product, unitPrice, subtotal, deliveryFee, deposit }) =>
+      [item.lineId, item.productId, item.mode, item.quantity, item.rental?.startDate, item.rental?.endDate,
+        product.companyId, unitPrice, subtotal, deliveryFee, deposit],
+    ));
+    return { lines, key, total: money(lines.reduce((sum, line) => sum + line.total, 0)) };
+  }
+
+  start(customerId: string, address: Address, quote: Awaited<ReturnType<CartCheckoutService['quote']>>): string {
+    const draft: CheckoutDraft = {
+      id: crypto.randomUUID(), customerId, address, quoteKey: quote.key, lines: quote.lines, total: quote.total,
+    };
+    this.save(draft);
+    return draft.id;
+  }
+
+  get(id: string, customerId: string): CheckoutDraft | null {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(draftKey + id) ?? 'null') as CheckoutDraft | null;
+      return draft?.customerId === customerId && draft.id === id ? draft : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private save(draft: CheckoutDraft): void {
+    sessionStorage.setItem(draftKey + draft.id, JSON.stringify(draft));
+  }
+
+  async pay(draft: CheckoutDraft, method: string): Promise<string | null> {
+    const { customerId, id, address } = draft;
+    const groups = new Map<string, CheckoutLine[]>();
+    const rentalLines = draft.lines.filter(line => line.item.mode === 'rent');
+    for (const line of draft.lines.filter(entry => entry.item.mode === 'buy')) {
+      const companyId = line.product.companyId;
+      groups.set(companyId, [...(groups.get(companyId) ?? []), line]);
+    }
+
+    const [existingOrders, existingRentals] = await Promise.all([
+      this.orders.getByCustomer(customerId), this.rentals.getByCustomer(customerId),
+    ]);
+    const savedOrders = existingOrders.filter(order => order.checkoutId === id);
+    let confirmationId = savedOrders[0]?.id ?? null;
+    const doneOrders = new Set(savedOrders.map(order => order.companyId));
+    const doneRentals = new Set(existingRentals.filter(rental => rental.checkoutId === id).map(rental => rental.rentalNumber));
+    const rentalNumber = (index: number) => `RNT-${id.slice(-8).toUpperCase()}-${index + 1}`;
+    const missingOrders = [...groups.keys()].some(companyId => !doneOrders.has(companyId));
+    const missingRentals = rentalLines.some((_, index) => !doneRentals.has(rentalNumber(index)));
+
+    if (missingOrders || missingRentals) {
+      const [quote, user] = await Promise.all([this.quote(customerId, id), this.users.getById(customerId)]);
+      const currentAddress = user?.addresses.find(entry => entry.id === address.id);
+      if (quote.key !== draft.quoteKey || !currentAddress ||
+          JSON.stringify(currentAddress) !== JSON.stringify(address)) {
+        throw new Error('The cart, prices or address changed. Review checkout again before paying.');
+      }
+
+      draft.paymentMethod ??= method;
+      draft.paidAt ??= new Date().toISOString();
+      this.save(draft);
+      const paidAt = draft.paidAt;
+      const payment = (amount: number) => ({
+        provider: 'mock', method: draft.paymentMethod, status: 'paid', amount, currency: 'JOD',
+        ...(draft.paymentMethod === 'card' ? { card: { brand: 'visa', last4: '4242' } } : {}),
+        transactionRef: `MOCK-${id}`, paidAt, refunds: [],
+      });
+
+      let index = 0;
+      for (const [companyId, lines] of groups) {
+        index++;
+        if (doneOrders.has(companyId)) continue;
+        const total = money(lines.reduce((sum, line) => sum + line.total, 0));
+        const order = await this.orders.create({
+          orderNumber: `ORD-${id.slice(-8).toUpperCase()}-${index}`, customerId, companyId, eventId: null,
+          items: lines.map(({ item, product, unitPrice, subtotal }) => ({
+            productId: product.id, nameSnapshot: product.name, imageSnapshot: product.images[0]?.url ?? '',
+            quantity: item.quantity, unitPrice, lineTotal: subtotal,
+          })),
+          pricing: { subtotal: total, deliveryFee: 0, discount: 0, total, currency: 'JOD' },
+          delivery: { method: 'delivery', address, expectedDate: null, deliveredAt: null },
+          status: 'placed', statusHistory: [{ status: 'placed', at: paidAt, byUserId: customerId, note: '' }],
+          payment: payment(total), checkoutId: id, createdAt: paidAt,
+        });
+        confirmationId ??= order.id;
+      }
+
+      for (const [index, line] of rentalLines.entries()) {
+        const number = rentalNumber(index);
+        if (doneRentals.has(number)) continue;
+        const { item, product, unitPrice, subtotal, deliveryFee, deposit, total, days } = line;
+        const period = item.rental!;
+        await this.rentals.create({
+          rentalNumber: number, customerId, companyId: product.companyId, productId: product.id, eventId: null,
+          productSnapshot: { name: product.name, imageUrl: product.images[0]?.url ?? '' }, quantity: item.quantity,
+          period: { ...period, days },
+          pricing: { unitPricePerDay: unitPrice, subtotal, deliveryFee, deposit, total, extraFees: [],
+            depositStatus: deposit > 0 ? 'held' : null, currency: 'JOD' },
+          delivery: { method: 'delivery', address, deliveryDate: period.startDate,
+            returnDate: period.endDate, actualReturnDate: null },
+          status: 'pending', statusHistory: [{ status: 'pending', at: paidAt, byUserId: customerId, note: '' }],
+          returnCheck: { conditionBefore: '', conditionAfter: '', damageCharge: 0, notes: '' },
+          payment: payment(total), checkoutId: id, createdAt: paidAt,
+        });
+      }
+    }
+
+    const cart = await this.carts.get(customerId);
+    for (const item of cart?.items ?? []) {
+      if (draft.lines.some(line => JSON.stringify(line.item) === JSON.stringify(item))) {
+        await this.carts.remove(customerId, item.lineId);
+      }
+    }
+    return confirmationId;
+  }
+}

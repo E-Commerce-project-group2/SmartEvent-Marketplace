@@ -1,56 +1,64 @@
-<section class="rental-details">
-  <a routerLink="/rentals">Back to My Rentals</a>
-  <h1>Rental Order Details</h1>
+<section class="page-container">
+  <app-page-header title="Rental Order Details">
+    <a page-actions class="btn btn-secondary" routerLink="/rentals">Back to My Rentals</a>
+  </app-page-header>
 
-  <p *ngIf="loading" role="status">Loading rental...</p>
-  <div *ngIf="errorMessage" role="alert">
-    <p>{{ errorMessage }}</p>
-    <button type="button" (click)="loadDetails()">Try again</button>
+  <app-loading *ngIf="loading" label="Loading rental..."></app-loading>
+  <div *ngIf="errorMessage" class="card card-body">
+    <p class="form-error" role="alert">{{ errorMessage }}</p>
+    <button type="button" class="btn btn-secondary" (click)="loadDetails()">Try again</button>
   </div>
-  <p *ngIf="!loading && !errorMessage && !rental">Rental not found.</p>
+  <app-empty-state *ngIf="!loading && !errorMessage && !rental" title="Rental not found"
+    message="Check My Rentals for requests placed with your account."></app-empty-state>
 
   <ng-container *ngIf="!loading && !errorMessage && rental as order">
-    <p>{{ order.rentalNumber }} · {{ order.status | titlecase }}</p>
+    <section class="card rental-section">
+      <header class="card-header">
+        <h2>{{ order.rentalNumber }}</h2>
+        <span class="badge">{{ order.status | titlecase }}</span>
+      </header>
+      <div class="card-body">
+        <h3>Equipment and rental period</h3>
+        <p>{{ order.productSnapshot.name }} &times; {{ order.quantity }}</p>
+        <p>{{ order.period.startDate | date:'mediumDate' }} &ndash; {{ order.period.endDate | date:'mediumDate' }}</p>
+      </div>
+    </section>
 
-    <h2>Company</h2>
-    <ng-container *ngIf="company as seller; else companyUnavailable">
-      <p>{{ seller.name }}</p>
-      <p>{{ seller.address.line1 }}, {{ seller.address.city }}</p>
-      <p *ngIf="seller.contact.phone">{{ seller.contact.phone }}</p>
-    </ng-container>
-    <ng-template #companyUnavailable><p>Company details are unavailable.</p></ng-template>
-
-    <h2>Equipment and rental period</h2>
-    <p>{{ order.productSnapshot.name }} × {{ order.quantity }}</p>
-    <p>{{ order.period.startDate | date:'mediumDate' }} – {{ order.period.endDate | date:'mediumDate' }}</p>
-
-    <h2>Payment</h2>
-    <dl *ngIf="order.payment as payment; else noPayment">
-      <dt>Amount</dt>
-      <dd>{{ payment.amount | currency:payment.currency:'code' }}</dd>
-      <dt>Status</dt>
-      <dd>{{ payment.status.replace('_', ' ') | titlecase }}</dd>
-      <dt>Method</dt>
-      <dd>{{ payment.method | titlecase }}</dd>
-      <dt>Transaction reference</dt>
-      <dd>{{ payment.transactionRef || 'Unavailable' }}</dd>
-    </dl>
-    <ng-template #noPayment><p>Payment details are unavailable.</p></ng-template>
-
-    <h2>Delivery and return</h2>
-    <dl>
-      <dt>Method</dt>
-      <dd>{{ order.delivery.method | titlecase }}</dd>
-      <ng-container *ngIf="order.delivery.address as address">
-        <dt>Address</dt>
-        <dd>{{ address.line1 }}, {{ address.city }}</dd>
+    <section class="card card-body rental-section">
+      <h3>Company</h3>
+      <ng-container *ngIf="company as seller; else companyUnavailable">
+        <p>{{ seller.name }}</p>
+        <p>{{ seller.address.line1 }}, {{ seller.address.city }}</p>
+        <p *ngIf="seller.contact.phone">{{ seller.contact.phone }}</p>
       </ng-container>
-      <dt>{{ order.delivery.method === 'pickup' ? 'Pickup date' : 'Delivery date' }}</dt>
-      <dd>{{ (order.delivery.deliveryDate | date:'mediumDate') || 'Not scheduled' }}</dd>
-      <dt>Scheduled return</dt>
-      <dd>{{ (order.delivery.returnDate | date:'mediumDate') || 'Not scheduled' }}</dd>
-      <dt>Actual return</dt>
-      <dd>{{ (order.delivery.actualReturnDate | date:'mediumDate') || 'Not recorded' }}</dd>
-    </dl>
+      <ng-template #companyUnavailable><p>Company details are unavailable.</p></ng-template>
+    </section>
+
+    <section class="card card-body rental-section">
+      <h3>Payment</h3>
+      <dl *ngIf="order.payment as payment; else noPayment">
+        <dt>Amount</dt><dd>{{ payment.amount | currency:payment.currency:'code' }}</dd>
+        <dt>Status</dt><dd>{{ payment.status.replace('_', ' ') | titlecase }}</dd>
+        <dt>Method</dt><dd>{{ payment.method | titlecase }}</dd>
+        <dt>Transaction reference</dt><dd>{{ payment.transactionRef || 'Unavailable' }}</dd>
+      </dl>
+      <ng-template #noPayment><p>Payment details are unavailable.</p></ng-template>
+    </section>
+
+    <section class="card card-body rental-section">
+      <h3>Delivery and return</h3>
+      <dl>
+        <dt>Method</dt><dd>{{ order.delivery.method | titlecase }}</dd>
+        <ng-container *ngIf="order.delivery.address as address">
+          <dt>Address</dt><dd>{{ address.line1 }}, {{ address.city }}</dd>
+        </ng-container>
+        <dt>{{ order.delivery.method === 'pickup' ? 'Pickup date' : 'Delivery date' }}</dt>
+        <dd>{{ (order.delivery.deliveryDate | date:'mediumDate') || 'Not scheduled' }}</dd>
+        <dt>Scheduled return</dt>
+        <dd>{{ (order.delivery.returnDate | date:'mediumDate') || 'Not scheduled' }}</dd>
+        <dt>Actual return</dt>
+        <dd>{{ (order.delivery.actualReturnDate | date:'mediumDate') || 'Not recorded' }}</dd>
+      </dl>
+    </section>
   </ng-container>
 </section>
