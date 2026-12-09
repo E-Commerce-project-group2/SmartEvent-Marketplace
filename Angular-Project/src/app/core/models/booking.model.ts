@@ -9,7 +9,7 @@ export interface BookingRecord {
   companyId: string;
   serviceId: string;
   serviceType: ServiceType;
-  eventId?: string;
+  eventId?: string | null;
   serviceSnapshot: { name: string };
   eventType: string;
   schedule: { date: string; startTime: string; endTime: string };

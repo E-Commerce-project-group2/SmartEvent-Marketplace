@@ -5,6 +5,7 @@
     <form class="booking-form" (ngSubmit)="submit()">
       <a class="back-link" [routerLink]="[detailsRoute, service.id]">← Details</a>
       <p class="eyebrow">Booking request</p><h1>{{ service.name }}</h1><p class="intro">Send your request to the provider for review and confirmation.</p>
+      <app-add-to-event [(eventId)]="eventId"></app-add-to-event>
       <label>Event type<input type="text" name="eventType" [(ngModel)]="eventType" required maxlength="80" placeholder="e.g. Conference" /></label>
       <label>Event date<input type="date" name="eventDate" [(ngModel)]="eventDate" [min]="minDate" required /></label>
       <div class="time-fields"><label>Start time<input type="time" name="startTime" [(ngModel)]="startTime" required /></label><label>End time<input type="time" name="endTime" [(ngModel)]="endTime" required /></label></div>
