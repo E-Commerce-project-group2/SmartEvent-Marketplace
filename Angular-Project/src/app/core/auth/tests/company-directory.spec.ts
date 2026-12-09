@@ -112,7 +112,8 @@ const bad = (patch: object, c = provider(), slug: Parameters<typeof validateProf
 test('profile edit validation: images, contact, hours, location, texts', () => {
   assert.ok(bad({ logo: '' }).length);
   assert.ok(bad({ logo: 'javascript:alert(1)' }).length);
-  assert.ok(bad({ logo: 'data:image/png;base64,AAAA' }).length);
+  assert.ok(bad({ logo: 'data:text/html;base64,AAAA' }).length);
+  assert.equal(bad({ logo: 'data:image/jpeg;base64,/9j/4AAQ==' }).length, 0); // a logo uploaded at registration stays editable
   assert.equal(bad({ logo: 'https://img.example/x.png', cover: '' }).length, 0);
   assert.ok(bad({ gallery: ['not a link'] }).length);
   assert.ok(bad({ contact: { email: 'nope', phone: '', whatsapp: '', website: '' } }).length);

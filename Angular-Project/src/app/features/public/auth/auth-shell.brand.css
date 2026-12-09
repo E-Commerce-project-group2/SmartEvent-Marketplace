@@ -1,0 +1,35 @@
+/* Navy brand panel of the auth pages. Variant "plain" is the register look. */
+.brand {
+  position: relative; overflow: hidden; display: flex; color: var(--on-primary); font-family: var(--font-body);
+  padding: clamp(40px, 14vh, 170px) clamp(32px, 5.6vw, 120px) var(--space-6);
+  background:
+    radial-gradient(ellipse 34% 26% at 12% 6%, color-mix(in srgb, var(--gold) 30%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 80% 30%, color-mix(in srgb, color-mix(in srgb, var(--primary) 70%, #fff) 45%, transparent), transparent 70%),
+    linear-gradient(165deg, var(--primary-hover) 0%, var(--primary) 55%, color-mix(in srgb, var(--primary) 78%, #000) 100%);
+}
+.brand-body { position: relative; z-index: 1; display: flex; flex-direction: column; max-width: 520px; }
+.logo { margin: 0; font-family: var(--font-heading); font-weight: 600; letter-spacing: -.01em; font-size: clamp(56px, 8.4vh, 92px); line-height: 1.05; color: color-mix(in srgb, var(--background) 90%, var(--gold)); }
+.rule { display: block; width: 76px; height: 4px; margin: clamp(12px, 2vh, 24px) 0 clamp(16px, 2.6vh, 30px); border-radius: 4px; background: var(--gold); }
+.tagline { margin: 0; max-width: 24ch; font-size: clamp(20px, 2.7vh, 29px); line-height: 1.32; color: color-mix(in srgb, var(--on-primary) 94%, transparent); }
+ul { margin: clamp(28px, 5.4vh, 64px) 0 0; padding: 0; list-style: none; display: grid; gap: clamp(18px, 3.4vh, 38px); }
+li { display: flex; align-items: center; gap: var(--space-5); font-size: clamp(15px, 1.9vh, 19px); line-height: 1.45; color: color-mix(in srgb, var(--on-primary) 90%, transparent); }
+li svg { flex: none; width: clamp(32px, 4vh, 42px); height: clamp(32px, 4vh, 42px); fill: none; stroke: var(--gold); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+li span { padding-inline-start: var(--space-5); border-inline-start: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); max-width: 26ch; }
+.arc {
+  position: absolute; right: -40%; bottom: -62%; width: 96%; aspect-ratio: 1; border-radius: 50%;
+  border: clamp(30px, 6vh, 64px) solid color-mix(in srgb, color-mix(in srgb, var(--primary) 86%, #fff) 80%, transparent);
+}
+.arc::after {
+  content: ''; position: absolute; inset: calc(clamp(30px, 6vh, 64px) * -1); border-radius: 50%;
+  border: 3px solid transparent; border-top-color: color-mix(in srgb, var(--gold) 70%, #fff); border-left-color: color-mix(in srgb, var(--gold) 55%, transparent);
+  transform: rotate(-18deg); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--gold) 90%, transparent));
+}
+/* plain: the register look (gold dashes instead of icons, a quiet arc) */
+.plain { grid-template-columns: minmax(320px, 40.6fr) 59.4fr; }
+.plain .tagline { margin-top: clamp(10px, 2vh, 22px); font-size: clamp(19px, 2.6vh, 27px); }
+.plain ul { margin-top: clamp(20px, 4.4vh, 52px); gap: clamp(12px, 2.2vh, 24px); }
+.plain li svg { display: none; }
+.plain li::before { content: ''; flex: none; width: 30px; height: 2px; background: var(--gold); }
+.plain li span { padding: 0; border: 0; max-width: none; }
+.plain .arc { right: -30%; bottom: -52%; width: 86%; border-color: color-mix(in srgb, var(--text-muted) 55%, var(--primary)); }
+.plain .arc::after { display: none; }

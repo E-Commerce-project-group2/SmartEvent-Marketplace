@@ -166,8 +166,10 @@ test('login: password visibility toggles; the session notice and biometric entry
   p.c.showPassword.set(true);
   assert.equal(p.c.showPassword(), true);
   assert.match(p.c.notice(), /suspended/);
-  // the device-unlock entry point, verify() and the scan state stay; face is not offered
-  assert.deepEqual(p.c.methods.map((m) => m.method), ['fingerprint'], 'face sign-in is switched off');
+  // the Face ID and Fingerprint entry points, verify() and the scan state stay
+  assert.deepEqual(p.c.methods.map((m) => m.titleKey), ['bio.face-id', 'bio.fingerprint'], 'two buttons: Face ID and Fingerprint');
+  assert.deepEqual(p.c.methods.map((m) => m.method), ['face', 'fingerprint'], 'Face ID is the camera, Fingerprint the device passkey');
+  assert.deepEqual(p.c.methods.map((m) => m.icon), ['face', 'fingerprint']);
   assert.equal(typeof p.c.verify, 'function');
   assert.equal(p.c.available('face'), false, 'hidden until a method is enrolled on this device');
 });

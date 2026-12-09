@@ -1,0 +1,53 @@
+/* Register look (step bar, account type cards, Continue). Sizes follow the viewport height so a step fits between the
+   navbar and the footer on a desktop. */
+:host { --h: calc(100dvh - var(--auth-chrome, 140px)); --s: clamp(5px, calc(var(--h) * .025), 26px); --t: clamp(24px, calc(var(--h) * .062), 60px); --f: clamp(12px, calc(var(--h) * .02), 20px); --btn: clamp(34px, calc(var(--h) * .058), 58px); display: block; }
+.steps { margin-bottom: calc(var(--s) * 1.1); }
+.steps-count { margin: 0 0 calc(var(--s) * .6); font-size: var(--f); color: var(--text-muted); }
+.progress { display: flex; margin: 0; padding: 0; list-style: none; }
+.progress li { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: calc(var(--s) * .4); padding: 0; border: 0; font-size: var(--f); font-weight: 400; color: var(--text-primary); min-width: 0; white-space: nowrap; }
+.progress li + li::before { content: ''; position: absolute; top: calc(var(--btn) * .35); right: calc(50% + var(--btn) * .4); width: calc(100% - var(--btn) * .8); height: 1px; background: var(--border-color); }
+.progress li.on + li::before { background: color-mix(in srgb, var(--gold) 50%, var(--border-color)); }
+.num { display: grid; place-items: center; width: calc(var(--btn) * .7); aspect-ratio: 1; border: 1px solid var(--border-color); border-radius: 50%; background: #fff; font-size: calc(var(--f) - 1px); }
+.progress li.on .num { color: #fff; border-color: var(--gold); background: var(--gold); }
+.progress li.now { font-weight: 700; }
+.step-name, .step-link { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+.page-title { margin: 0; font-size: var(--t); line-height: 1.12; }
+.page-description { margin: calc(var(--s) * .3) 0 var(--s); font-size: var(--f); color: var(--text-muted); }
+.types { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--s) * .85); }
+.type { align-items: center; justify-content: flex-start; gap: calc(var(--s) * .3); padding: var(--s) 14px; text-align: center; border-radius: 14px; box-shadow: 0 6px 18px -14px var(--primary); }
+.type.on { box-shadow: inset 0 0 0 1px var(--primary), 0 6px 18px -14px var(--primary); }
+.type-icon { display: grid; place-items: center; width: calc(var(--btn) * 1.05); aspect-ratio: 1; margin-bottom: calc(var(--s) * .3); border-radius: 10px; color: var(--primary); background: var(--selected-bg); }
+.type-icon svg { width: 55%; height: 55%; }
+.type strong { font-size: calc(var(--f) + 4px); line-height: 1.2; }
+.type small { font-size: calc(var(--f) - 2px); line-height: 1.35; color: var(--text-muted); }
+.chips { display: flex; flex-direction: column; align-items: center; gap: calc(var(--s) * .4); margin-top: calc(var(--s) * .5); }
+.chip { padding: 5px 16px; font-size: calc(var(--f) - 3px); color: var(--text-primary); background: #fff; border: 1px solid var(--border-color); border-radius: 999px; }
+
+.nav { display: flex; gap: var(--space-2); margin-top: var(--s); }
+.nav .btn { min-height: var(--btn); border-radius: 10px; font-size: calc(var(--f) + 1px); }
+.grow { flex: 1; gap: 12px; background: linear-gradient(var(--primary-hover), var(--primary)); }
+.grow svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[dir='rtl'] .grow svg { transform: scaleX(-1); }
+.alt { margin: var(--s) 0 0; padding-top: var(--s); font-size: var(--f); }
+.alt a { margin-inline-start: 12px; font-weight: 700; color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 720px) {
+  .types { grid-template-columns: 1fr; }
+  .type { flex-direction: row; flex-wrap: wrap; text-align: start; }
+  .chips { flex-direction: row; flex-basis: 100%; }
+  .progress li { font-size: 11px; }
+}
+.status-block { margin: calc(var(--s) * .6) 0 0; padding-block: 6px; font-size: calc(var(--f) - 3px); }
+
+/* Desktop: the step bar and Continue stay put; only a step taller than the screen scrolls inside the card */
+@media (min-width: 861px) {
+  .steps, .alt { flex: none; }
+  .wizard { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .step { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 2px 2px; margin: -2px -4px -2px -2px; }
+  .nav { flex: none; }
+  .step .form-group { margin-bottom: calc(var(--s) * .5); font-size: calc(var(--f) - 1px); }
+  .step .form-control, .step .form-select { min-height: calc(var(--btn) * .82); padding-block: 4px; }
+  .step .form-hint, .step .form-error { margin: 2px 0 calc(var(--s) * .4); font-size: calc(var(--f) - 2px); }
+  .summary > div { padding-block: calc(var(--s) * .45); font-size: calc(var(--f) - 1px); }
+}

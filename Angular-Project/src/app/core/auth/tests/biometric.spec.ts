@@ -12,8 +12,8 @@ Object.defineProperty(globalThis, 'localStorage', {
 });
 const { biometricStore, toB64Url } = await import('../biometric-store');
 const { AuthFailure, AuthService } = await import('../auth.service');
-const { BiometricService, FACE_SIGN_IN_ENABLED } = await import('../biometric.service');
-const { BiometricError, WebAuthnService } = await import('../webauthn.service');
+const { BiometricService, DEVICE_HINT_KEYS, FACE_SIGN_IN_ENABLED } = await import('../biometric.service');
+const { BiometricError, WebAuthnService, deviceKindOf } = await import('../webauthn.service');
 const { FaceService } = await import('../face.service');
 const { BiometricSettingsComponent } = await import('../../../shared/ui/biometric-settings/biometric-settings.component');
 
@@ -159,22 +159,57 @@ function build(opts: { status?: string | null; confirmed?: boolean; locked?: boo
   return { bio, auth, state, calls, injector, lock };
 }
 
-test('face sign-in is switched off: no new template is stored, it never signs in, and nothing is offered', async () => {
+test('face ID is on: saving needs a recent password and an active account; only numbers are stored', async () => {
   await reset();
-  assert.equal(FACE_SIGN_IN_ENABLED, false);
-  const { bio, calls } = build({ locked: true });
-  assert.equal((await bio.support()).face, false, 'even with a camera');
-  assert.throws(() => bio.saveFace([Array.from({ length: 128 }, () => 0.1)]), (e: InstanceType<typeof BiometricError>) => e.code === 'unsupported');
-  assert.equal(biometricStore.getFace('uid-1'), null, 'no template stored');
-  biometricStore.setFace('uid-1', { descriptors: [Array.from({ length: 128 }, () => 0.1)], createdAt: '2027-01-01T00:00:00.000Z' }); // data an older version saved
-  assert.equal(bio.canSignIn('face'), false);
-  assert.deepEqual(bio.faceCandidates(), []);
-  await assert.rejects(() => bio.signInWithFace('uid-1'), (e: InstanceType<typeof BiometricError>) => e.code === 'unsupported');
-  assert.equal(calls.unlock, 0, 'a face never opens the saved session');
-  assert.equal(bio.canLock(), false, 'a saved face alone never keeps a session on the device');
+  assert.equal(FACE_SIGN_IN_ENABLED, true);
+  const sample = [Array.from({ length: 128 }, () => 0.1)];
+  const stale = build({ confirmed: false });
+  assert.throws(() => stale.bio.saveFace(sample), (e: InstanceType<typeof AuthFailure>) => e.code === 'auth/requires-recent-login');
+  assert.throws(() => build({ status: 'suspended' }).bio.saveFace(sample), BiometricError);
+  assert.equal(biometricStore.getFace('uid-1'), null, 'nothing stored without a password or for a restricted account');
+  const { bio } = build();
+  assert.equal((await bio.support()).face, true, 'a camera is enough');
+  bio.saveFace(sample);
+  assert.deepEqual(biometricStore.getFace('uid-1')?.descriptors, sample);
+  assert.deepEqual(bio.enrolled(), ['face']);
+  assert.equal(bio.canLock(), true, 'a saved face keeps the session locked on Logout, so Face ID can open it');
+  assert.ok(!/image|data:|password|token/i.test(JSON.stringify(biometricStore.getFace('uid-1'))), 'no picture or secret');
 });
 
-test('saved face data from an older version can still be seen and removed, without a password', async () => {
+test('face ID sign-in: only the account whose session waits on this device, then the account is re-checked', async () => {
+  await reset();
+  biometricStore.setFace('uid-1', { descriptors: [Array.from({ length: 128 }, () => 0.1)], createdAt: '2027-01-01T00:00:00.000Z' });
+  const none = build();
+  assert.equal(none.bio.canSignIn('face'), false, 'no saved session here: nothing to unlock');
+  assert.deepEqual(none.bio.faceCandidates(), []);
+  const { bio, calls } = build({ locked: true });
+  assert.equal(bio.canSignIn('face'), true);
+  assert.deepEqual(bio.faceCandidates().map((c: { userId: string }) => c.userId), ['uid-1'], 'the camera only compares with this account');
+  await assert.rejects(() => bio.signInWithFace('uid-2'), (e: InstanceType<typeof BiometricError>) => e.code === 'not-enrolled');
+  assert.equal(calls.unlock, 0);
+  await bio.signInWithFace('uid-1');
+  assert.equal(calls.unlock, 1, 'a match opens the saved session through the same unlock path as fingerprint');
+  const suspended = build({ locked: true, unlockFails: true });
+  await assert.rejects(() => suspended.bio.signInWithFace('uid-1'), (e: InstanceType<typeof AuthFailure>) => /suspended/.test(e.message));
+});
+
+test('face file: loads back for the same account only, after a recent password', async () => {
+  await reset();
+  biometricStore.setFace('uid-1', { descriptors: [Array.from({ length: 128 }, () => 0.1)], createdAt: '2027-01-01T00:00:00.000Z' });
+  const text = biometricStore.exportFace('uid-1')!;
+  biometricStore.setFace('uid-1', null);
+  const file = (t: string) => ({ size: t.length, text: async () => t }) as unknown as File;
+  const stale = build({ confirmed: false });
+  await assert.rejects(() => stale.bio.loadFaceFile(file(text)), (e: InstanceType<typeof AuthFailure>) => e.code === 'auth/requires-recent-login');
+  const { bio } = build();
+  await assert.rejects(() => bio.loadFaceFile(file('{}')), /not a valid face file/);
+  await assert.rejects(() => bio.loadFaceFile(file(text.replace('uid-1', 'uid-2'))), /different account/);
+  assert.equal(biometricStore.getFace('uid-1'), null);
+  await bio.loadFaceFile(file(text));
+  assert.deepEqual(bio.enrolled(), ['face']);
+});
+
+test('saved face data can be removed without a password (it only deletes data)', async () => {
   await reset();
   const { bio } = build({ confirmed: false });
   biometricStore.setFace('uid-1', { descriptors: [Array.from({ length: 128 }, () => 0.1)], createdAt: '2027-01-01T00:00:00.000Z' });
@@ -268,8 +303,8 @@ test('settings: availability is checked and an unsupported device keeps the pass
   let checked: boolean | null = null;
   c.checked.subscribe((v: boolean) => (checked = v));
   await c.ngOnInit();
-  assert.deepEqual(c.supported(), { face: false, fingerprint: false });
-  assert.equal(checked, false);
+  assert.deepEqual(c.supported(), { face: true, fingerprint: false }, 'no passkey support, but the camera still allows Face ID');
+  assert.equal(checked, true);
 });
 
 test('settings: turning on asks for the password first; a wrong password changes nothing; then it enrolls', async () => {
@@ -291,7 +326,7 @@ test('settings: turning on asks for the password first; a wrong password changes
   assert.match(c.since('fingerprint'), /\d/);
 });
 
-test('settings: a cancelled device prompt shows an error and counts as a failure; the face card cannot be turned on', async () => {
+test('settings: a cancelled device prompt shows an error and counts as a failure', async () => {
   await reset();
   const { c, bio } = settings();
   let failed = 0;
@@ -302,10 +337,59 @@ test('settings: a cancelled device prompt shows an error and counts as a failure
   assert.equal(c.message()?.ok, false);
   assert.equal(failed, 1);
   assert.deepEqual(bio.enrolled(), []);
+});
+
+test('settings: two cards, Face ID (camera) and Fingerprint (device passkey)', async () => {
+  await reset();
+  const { c, bio } = settings();
+  assert.deepEqual(c.cards().map((x: { id: string }) => x.id), ['face-id', 'fingerprint']);
+  assert.deepEqual(c.cards().map((x: { method: string }) => x.method), ['face', 'fingerprint']);
+  assert.deepEqual(c.cards().map((x: { icon: string }) => x.icon), ['face', 'fingerprint']);
+  assert.equal(bio.deviceHintKey, 'bio.device.other', 'a device the page cannot name gets the general label');
+});
+
+test('settings: Face ID asks for the password, then opens the camera; the samples are saved and the file is offered', async () => {
+  await reset();
+  const { c, bio } = settings({ confirmed: false });
+  await c.ngOnInit();
   await c.enable('face');
-  assert.match(c.message()?.text ?? '', /switched off/);
-  assert.equal(c.capturing(), false, 'the camera never opens');
-  assert.equal(c.cards().find((x: { method: string }) => x.method === 'fingerprint')?.title, 'Device unlock', 'not called "Fingerprint": the device decides');
+  assert.deepEqual(c.ask(), { method: 'face', action: 'enable' });
+  assert.equal(c.capturing(), false, 'no camera before the password');
+  await c.confirm('right');
+  await c.enable('face');
+  assert.equal(c.capturing(), true, 'the camera panel opens');
+  await c.onFaceDone({ mode: 'enroll', descriptors: [Array.from({ length: 128 }, () => 0.2)] });
+  assert.equal(c.capturing(), false);
+  assert.equal(c.state(), 'success');
+  assert.deepEqual(bio.enrolled(), ['face']);
+  assert.match(c.message()?.text ?? '', /file was not saved/, 'no file API in this test: it says so instead of claiming a saved file');
+  await c.disable('face');
+  assert.deepEqual(bio.enrolled(), []);
+});
+
+test('settings: loading a face file asks for the password first', async () => {
+  await reset();
+  const { c } = settings({ confirmed: false });
+  let clicked = 0;
+  const input = { value: 'x', click: () => clicked++ } as unknown as HTMLInputElement;
+  c.pickFaceFile(input);
+  assert.deepEqual(c.ask(), { method: 'face', action: 'load' });
+  assert.equal(clicked, 0);
+  await c.confirm('right');
+  c.pickFaceFile(input);
+  assert.equal(clicked, 1, 'the file picker opens after the password');
+});
+
+test('device names: only labels, from the user agent; the device still decides face, finger or PIN', () => {
+  const cases: [string, string][] = [
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15', 'apple'],
+    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15', 'apple'],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0', 'windows'],
+    ['Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/131.0 Mobile', 'android'],
+    ['Mozilla/5.0 (X11; Linux x86_64) Firefox/133.0', 'other'],
+  ];
+  for (const [ua, kind] of cases) assert.equal(deviceKindOf(ua), kind, ua);
+  for (const kind of ['apple', 'windows', 'android', 'other'] as const) assert.match(DEVICE_HINT_KEYS[kind], /^bio\.device\./);
 });
 
 test('settings: removing needs the password, then revokes and says the device may still list the passkey', async () => {

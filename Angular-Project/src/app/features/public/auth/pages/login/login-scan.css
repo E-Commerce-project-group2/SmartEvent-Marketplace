@@ -1,0 +1,16 @@
+/* The biometric check view of the login page (verifying, verified, not verified). Sizes come from the variables in login.component.css. */
+.scan { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: var(--s); }
+.center { text-align: center; }
+.scan-icon { display: grid; place-items: center; width: var(--big); aspect-ratio: 1; margin-bottom: calc(var(--s) * 1.6); border-radius: 28%; background: linear-gradient(#fff, color-mix(in srgb, var(--gold) 16%, var(--background))); box-shadow: 0 14px 30px -20px var(--primary); }
+.scan-icon[data-state='error'] { background: linear-gradient(#fff, color-mix(in srgb, var(--danger) 12%, var(--background))); }
+.scan-icon[data-state='success'] { background: linear-gradient(#fff, color-mix(in srgb, var(--success) 14%, var(--background))); }
+.scan-icon app-biometric-visual { width: 56% !important; height: 56% !important; }
+.scan .page-description { margin-bottom: 0; }
+.scan-error { margin: var(--s) 0 0; font-size: var(--d); color: var(--danger); }
+.scan-actions { align-self: stretch; display: grid; gap: var(--s); margin-top: calc(var(--s) * 1.8); }
+.scan-actions .action { position: relative; margin: 0; gap: 12px; }
+.action svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.action .arrow { position: absolute; inset-inline-end: 24px; }
+[dir='rtl'] .action .arrow { transform: scaleX(-1); }
+.action.ghost { background: #fff; border-color: var(--border-color); }
+

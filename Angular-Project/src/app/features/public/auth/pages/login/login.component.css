@@ -1,22 +1,44 @@
-.methods { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
-.method {
-  display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-2);
-  font: 600 14px/20px var(--font-body); color: var(--primary); cursor: pointer;
-  background: linear-gradient(180deg, var(--surface), var(--background)); border: 1px solid var(--border-color); border-radius: var(--radius-card);
-  transition: transform .2s, border-color .2s, box-shadow .2s;
+/* Login page and biometric check view. Design tokens only; sizes are variables that follow the viewport height, so the
+   page fits between the navbar and the footer on a desktop (see app-auth-shell). */
+:host {
+  --h: calc(100dvh - var(--auth-chrome, 140px));
+  --t: clamp(24px, calc(var(--h) * .057), 56px); --d: clamp(13px, calc(var(--h) * .02), 20px); --s: clamp(4px, calc(var(--h) * .017), 17px);
+  --tile: clamp(0px, calc(var(--h) * .185), 184px); --ico: clamp(28px, calc(var(--h) * .058), 58px); --tt: clamp(14px, calc(var(--h) * .022), 21px);
+  --th: clamp(11px, calc(var(--h) * .0155), 15px); --f: clamp(12px, calc(var(--h) * .0175), 17px); --in: clamp(32px, calc(var(--h) * .051), 50px);
+  --btn: clamp(34px, calc(var(--h) * .057), 56px); --big: clamp(90px, calc(var(--h) * .19), 184px);
+  display: block;
 }
-.method:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); box-shadow: 0 12px 24px -16px color-mix(in srgb, var(--primary) 40%, transparent); }
-.method:disabled { cursor: default; opacity: .5; }
-.form-hint { text-align: center; }
-.or { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-4) 0 0; font-size: 12px; color: var(--text-muted); }
+.page-title { margin: 0; font-size: var(--t); line-height: 1.1; }
+.page-description { margin: 4px 0 calc(var(--s) * 1.5); font-size: var(--d); color: var(--text-muted); }
+.page-description strong { color: var(--text-primary); }
+
+.methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s); }
+.method {
+  display: flex; flex-direction: column; align-items: center; gap: calc(var(--s) / 2); min-height: var(--tile); padding: var(--s) 12px;
+  font-family: var(--font-body); color: var(--primary); cursor: pointer; border: 1px solid var(--border-color); border-radius: 14px;
+  background: linear-gradient(#fff, color-mix(in srgb, #fff 40%, var(--background))); transition: transform .2s, border-color .2s;
+}
+.method.lead { border: 1.5px solid var(--gold); background: linear-gradient(color-mix(in srgb, var(--gold) 6%, #fff), color-mix(in srgb, var(--gold) 16%, var(--background))); }
+.method:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); }
+.method:disabled { cursor: default; opacity: .62; }
+.method app-biometric-visual { width: var(--ico) !important; height: var(--ico) !important; }
+.method-title { font-size: var(--tt); font-weight: 700; }
+.method-hint { max-width: 24ch; font-size: var(--th); line-height: 1.4; color: var(--text-muted); }
+.methods-hint { margin: var(--s) auto 0; max-width: 46ch; text-align: center; font-size: calc(var(--f) - 1px); color: var(--text-muted); }
+
+.or { display: flex; align-items: center; gap: 16px; margin: var(--s) 0 calc(var(--s) / 2); font-size: calc(var(--f) - 1px); color: var(--text-muted); }
 .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--border-color); }
-.forgot { align-self: flex-end; margin: calc(var(--space-2) * -1) 0 0; font-size: var(--label-size); }
+form { display: flex; flex-direction: column; }
+form .form-group { margin-bottom: calc(var(--s) * .7); font-size: var(--f); font-weight: 600; }
+form .form-control { min-height: var(--in); margin-top: 4px; border-radius: 10px; font-weight: 400; }
+.forgot { align-self: flex-end; font-size: calc(var(--f) - 1px); color: var(--primary); }
+.submit, .action { width: 100%; margin-top: var(--s); min-height: var(--btn); border-radius: 10px; font-size: calc(var(--f) + 2px); }
+.btn-primary.submit, .btn-primary.action { background: linear-gradient(var(--primary-hover), var(--primary)); box-shadow: 0 10px 20px -14px var(--primary); }
+.alt { margin: var(--s) 0 0; padding: 0; border: 0; text-align: center; font-size: var(--f); color: var(--text-muted); }
+.alt a { margin-inline-start: 8px; font-weight: 600; color: color-mix(in srgb, var(--gold) 70%, var(--primary)); }
 .pw { position: relative; display: block; }
-.pw .form-control { width: 100%; padding-right: 64px; }
-.pw-toggle { position: absolute; inset-block: 0; right: 0; padding: 0 14px; font: 600 13px/1 var(--font-body); color: var(--primary); background: none; border: 0; border-radius: 0 var(--radius-input, 8px) var(--radius-input, 8px) 0; cursor: pointer; }
-.pw-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-.scan { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 380px; text-align: center; }
-.center { text-align: center; }
-.scan h1 { margin-top: var(--space-5); }
-.scan [role=alert] { align-self: stretch; }
-@media (prefers-reduced-motion: reduce) { .method { transition: none; } .method:hover:not(:disabled) { transform: none; } }
+.pw .form-control { padding-inline-end: 64px; }
+.pw-toggle { position: absolute; top: 4px; bottom: 0; inset-inline-end: 0; padding: 0 14px; font: 600 14px var(--font-body); color: var(--primary); background: none; border: 0; cursor: pointer; }
+
+@media (max-width: 860px) { :host { --t: var(--h2-size); --tile: 0px; } .methods { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .method { transition: none; } }

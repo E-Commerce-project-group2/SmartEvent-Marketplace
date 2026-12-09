@@ -1,63 +1,112 @@
 import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
-import { Component, Input } from '@angular/core';
+import { NgIf } from '@angular/common';
+import { Component, DestroyRef, ElementRef, Input, afterNextRender, inject } from '@angular/core';
 
 /** Layout shared by the auth pages: brand panel on the left, the page's card on the right. */
 @Component({
   selector: 'app-auth-shell',
   standalone: true,
-  imports: [TranslatePipe, TranslateTextPipe],
+  imports: [NgIf, TranslatePipe, TranslateTextPipe],
   template: `
-    <div class="auth">
+    <div class="auth" [class.plain]="variant === 'plain'">
       <aside class="brand" aria-hidden="true">
-        <div class="orbit"></div>
-        <p class="logo">Ensemble</p>
-        <p class="tagline">{{ 'ui.venues-equipment-services-in-one-place' | t }}</p>
-        <ul>
-          <li>{{ 'ui.book-venues-rent-equipment-hire-services' | t }}</li>
-          <li>{{ 'ui.trusted-approved-companies-across-jordan' | t }}</li>
-          <li>{{ 'ui.sign-in-with-your-face-or-fingerprint' | t }}</li>
-        </ul>
+        <span class="arc"></span>
+        <div class="brand-body">
+          <p class="logo">Ensemble</p>
+          <span class="rule" *ngIf="variant === 'icons'"></span>
+          <p class="tagline">{{ 'ui.venues-equipment-services-in-one-place' | t }}</p>
+          <ul>
+            <li>
+              <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01" /></svg>
+              <span>{{ 'ui.book-venues-rent-equipment-hire-services' | t }}</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6L12 3z" /><path d="M8.6 12.2l2.3 2.3 4.6-4.8" /></svg>
+              <span>{{ 'ui.trusted-approved-companies-across-jordan' | t }}</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24"><path d="M6.5 7.2a7.5 7.5 0 0 1 11 0M4.6 11.4A7.6 7.6 0 0 1 12 5.6a7.6 7.6 0 0 1 7.4 7v1.6M7.2 19.5c-1-2-1.3-4-1-6 .5-3 2.8-4.9 5.8-4.9s5.6 2.4 5.6 5.4c0 1.6-2.2 2.2-3 .4M9.6 21c-1.7-2.8-2-5.8-1.1-7.8.6-1.3 2-2 3.6-2 2 0 3.4 1.6 3.4 3M13.2 21.4c-2-1.7-3-4-3-6.6 0-1.3 1-2 2.3-2s2 1 2.3 2.6c.6 2.4 2.4 2.8 4 1.7" /></svg>
+              <span>{{ 'ui.sign-in-with-your-face-or-fingerprint' | t }}</span>
+            </li>
+          </ul>
+        </div>
       </aside>
       <section class="panel">
-        <div class="card card-body auth-card" [class.wide]="wide"><ng-content></ng-content></div>
+        <div class="card card-body auth-card" [class.wide]="wide" [class.fit]="fit"><ng-content></ng-content></div>
       </section>
     </div>
   `,
-  // Only the two-column layout and the Navy brand panel are specific to the auth pages. The card is the global .card.
-  styles: [
-    `
-      :host { display: block; background: var(--background); }
-      .auth { display: grid; grid-template-columns: minmax(300px, 5fr) 7fr; min-height: calc(100vh - 120px); }
-      .brand {
-        position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: var(--space-3);
-        padding: var(--space-8) var(--space-7); color: var(--on-primary); font-family: var(--font-body);
-        background: radial-gradient(circle at 15% 10%, color-mix(in srgb, var(--gold) 34%, transparent), transparent 46%), linear-gradient(160deg, var(--primary-hover), var(--primary) 70%);
-      }
-      .orbit {
-        position: absolute; right: -180px; bottom: -180px; width: 460px; height: 460px; border-radius: 50%;
-        border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
-        box-shadow: 0 0 0 48px color-mix(in srgb, var(--gold) 6%, transparent), 0 0 0 49px color-mix(in srgb, var(--gold) 22%, transparent), 0 0 0 112px color-mix(in srgb, var(--gold) 4%, transparent);
-      }
-      .logo { margin: 0; font-family: var(--font-heading); font-weight: 600; font-size: var(--h1-size); line-height: var(--h1-line); }
-      .tagline { margin: 0; max-width: 26ch; font-size: 18px; line-height: 28px; }
-      ul { margin: var(--space-5) 0 0; padding: 0; list-style: none; display: grid; gap: var(--space-3); font-size: var(--label-size); line-height: var(--label-line); color: color-mix(in srgb, var(--on-primary) 82%, transparent); }
-      li::before { content: ''; display: inline-block; width: 16px; height: 1px; margin-inline-end: var(--space-3); vertical-align: middle; background: var(--gold); }
-      .panel { display: flex; justify-content: center; align-items: center; padding: var(--space-6) var(--space-4); }
-      .auth-card { width: 100%; max-width: 440px; animation: rise .45s ease backwards; /* not "both": a finished transform animation would keep the card a containing block and clip the Face ID modal */ }
-      .auth-card.wide { max-width: 580px; }
-      @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-      @media (max-width: 860px) {
-        .auth { grid-template-columns: 1fr; align-content: start; min-height: 0; }
-        .brand { padding: var(--space-5); gap: var(--space-1); }
-        .logo { font-size: var(--h2-size); line-height: var(--h2-line); }
-        .tagline { font-size: var(--label-size); line-height: var(--label-line); }
-        ul, .orbit { display: none; }
-        .panel { padding: var(--space-4) var(--space-3) var(--space-6); }
-      }
-      @media (prefers-reduced-motion: reduce) { .auth-card { animation: none; } }
-    `,
-  ],
+  // Colours and fonts are the design tokens only.
+  styleUrls: ['./auth-shell.brand.css', './auth-shell.layout.css'], // brand first: the layout file's media queries override it
 })
 export class AuthShellComponent {
   @Input() wide = false;
+  /** 'icons' (login): icons and a glowing arc. 'plain' (register): gold dashes and a quiet arc. */
+  @Input() variant: 'icons' | 'plain' = 'icons';
+  /** Desktop: the card never grows past the space between navbar and footer; the page marks which part may scroll inside it. */
+  @Input() fit = false;
+
+  /**
+   * The pages size themselves to the space between the navbar and the footer (--auth-chrome, read by the auth CSS). Those
+   * belong to the public layout, so their real height is measured instead of assumed. On a desktop, a card that is still
+   * taller than that space after the CSS has shrunk everything (a short browser window) is scaled down so the page never
+   * scrolls. A "fit" card is scaled to at least 80%; a step still taller than that scrolls inside the card.
+   */
+  private readonly host = inject(ElementRef<HTMLElement>);
+
+  constructor() {
+    const root = document.documentElement;
+    let observer: ResizeObserver | null = null;
+    let steps: MutationObserver | null = null;
+    const update = (): void => {
+      const navbar = document.querySelector<HTMLElement>('app-navbar');
+      const footer = document.querySelector<HTMLElement>('app-footer');
+      const chrome = (navbar?.offsetHeight ?? 60) + (footer?.offsetHeight ?? 80);
+      root.style.setProperty('--auth-chrome', `${chrome}px`);
+      this.scaleCard(chrome);
+    };
+    afterNextRender(() => {
+      update();
+      observer = new ResizeObserver(update);
+      const card = this.card();
+      // app-navbar and app-footer are inline elements, which a ResizeObserver does not report: watch the page body as well.
+      for (const el of [document.body, card, card?.firstElementChild ?? null]) {
+        if (el) observer.observe(el);
+      }
+      window.addEventListener('resize', update);
+      // A new wizard step swaps elements inside a card whose height is capped, so the size alone does not change.
+      steps = new MutationObserver(update);
+      if (card) steps.observe(card, { childList: true, subtree: true });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      observer?.disconnect();
+      steps?.disconnect();
+      window.removeEventListener('resize', update);
+      root.style.removeProperty('--auth-chrome');
+    });
+  }
+
+  private card(): HTMLElement | null {
+    return this.host.nativeElement.querySelector('.auth-card');
+  }
+
+  private scaleCard(chrome: number): void {
+    const card = this.card();
+    const panel = card?.parentElement;
+    if (!card || !panel) return;
+    card.style.zoom = '';
+    card.style.maxHeight = '';
+    if (window.innerWidth <= 860) return;
+    const padding = parseFloat(getComputedStyle(panel).paddingTop) * 2;
+    const free = window.innerHeight - chrome - padding - 4; // 4px for sub-pixel rounding
+    // A "fit" card clips its step: add back the part of the step that is hidden to get the card's full height.
+    const step = this.fit ? card.querySelector<HTMLElement>('.step') : null;
+    const natural = card.getBoundingClientRect().height + (step ? step.scrollHeight - step.clientHeight : 0);
+    if (free <= 0 || natural <= free) return;
+    // Scaled down, but never below a readable size: past that, a fit card's step scrolls inside it.
+    const zoom = Math.max(this.fit ? 0.8 : 0.6, free / natural);
+    card.style.zoom = String(zoom);
+    if (this.fit) card.style.maxHeight = `${free / zoom}px`;
+  }
+
 }

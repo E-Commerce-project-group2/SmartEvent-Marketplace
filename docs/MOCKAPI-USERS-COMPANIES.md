@@ -33,7 +33,7 @@ users.statusChangedBy / companies.reviewedBy / statusHistory[].byUserId  ->  use
 | `emailVerified` | Boolean | yes | | profile |
 | `name` | String | yes | 2-60 chars | header, orders, reviews |
 | `phone` | String | no | `+9627XXXXXXXX` or `''` | checkout, profile |
-| `avatar` | String | no | image URL or `''` | header, reviews |
+| `avatar` | String | no | image URL, a picture uploaded at registration (`data:image/jpeg;base64,...`, at most 200,000 characters) or `''` | header, reviews |
 | `role` | String | yes | `customer` `company` `service_provider` `admin` | guards, navigation |
 | `status` | String | yes | `pending` `active` `rejected` `suspended` | guards, Manage Users |
 | `statusReason` | String | no | shown to the user when rejected or suspended | login message, status page |
@@ -67,7 +67,7 @@ users.statusChangedBy / companies.reviewedBy / statusHistory[].byUserId  ->  use
 | `serviceCategoryId` | String | no | exactly one `categories.id` for a service provider, else `null` | Delivery directory, category dashboards |
 | `equipmentActivity` | String | no | `sale`, `rent` or `both` for an equipment company, else `null` | equipment pages |
 | `businessTypes` | Array of String | yes, at least 1 | `equipment` `venue` `catering` `services` | filters, register |
-| `logo`, `cover` | String | no | image URL | cards, company page |
+| `logo`, `cover` | String | no | image URL or a picture uploaded at registration (`data:image/jpeg;base64,...`, at most 200,000 characters) | cards, company page |
 | `gallery` | Array of String | no | image URLs | company page |
 | `portfolio` | Array of Object | no | `id`, `title`, `description`, `image`, `eventType`, `year` | company page |
 | `contact` | Object | yes | `email`, `phone`, `whatsapp`, `website` | company page, orders |

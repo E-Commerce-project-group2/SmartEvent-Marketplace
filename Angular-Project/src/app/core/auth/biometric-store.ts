@@ -5,6 +5,18 @@
  */
 export type BiometricMethod = 'face' | 'fingerprint';
 
+/**
+ * Face ID with the browser camera (@vladmandic/face-api) is ON by the owner's choice (Tareq, BIO-03). The team still has
+ * to approve it (TASKS.md). Its limits, which the screens and docs/BIOMETRICS-DECISION.md state:
+ * - NO liveness check: a photo or video of the person can pass.
+ * - Only numeric face descriptors are kept (localStorage and a JSON file the person saves on their own computer), never a
+ *   picture, and never in MockAPI or the project.
+ * - It only unlocks the Firebase session already saved in this browser (a convenience lock checked by the page alone, not
+ *   server-side security). The password always works.
+ * Set to false to switch it off again: nothing new is stored, the camera never opens, old data can still be removed.
+ */
+export const FACE_SIGN_IN_ENABLED: boolean = true;
+
 export interface DeviceEnrollment {
   credentialId: string; // base64url
   publicKey: string; // base64url SPKI
