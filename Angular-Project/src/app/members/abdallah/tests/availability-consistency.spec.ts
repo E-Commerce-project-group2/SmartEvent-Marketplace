@@ -18,7 +18,7 @@ type R = { id: string; productId: string; quantity: number; status: string; peri
 const rental = (id: string, startOffset: number, endOffset: number, quantity: number, status: string, extra: Partial<R> = {}): R =>
   ({ id, productId: '1', quantity, status, period: { startDate: day(startOffset), endDate: day(endOffset) }, ...extra });
 
-const rentals: R[] = [
+const allRentals: R[] = [
   rental('a', 5, 8, 3, 'approved'),
   rental('b', 6, 9, 2, 'pending', { createdAt: new Date().toISOString() }),                                   // fresh pending: holds
   rental('c', 6, 9, 4, 'pending', { createdAt: new Date(Date.now() - 5 * 864e5).toISOString() }),                // pending for 5 days: expired, holds nothing
@@ -36,6 +36,7 @@ for (const [label, availability] of [
 ] as [string, Record<string, unknown> | null][]) {
   test(`availability (${label}): Details, Compare and the date filter give the answer of the one calendar rule`, () => {
     const p = productsFor(availability);
+    const rentals = allRentals.filter((r) => r.id !== 'e'); // the overdue rental is tested on its own below: the pages keep its unit unavailable, the shared rule frees it for later dates
     for (const [s, e] of ranges) {
       const start = day(s), end = day(e);
       const rule = rentableUnits(10, availability as never, rentals as never, start, end, today);
@@ -52,6 +53,8 @@ for (const [label, availability] of [
     }
   });
 }
+
+const rentals = allRentals;
 
 test('inventory: the rental-stock floor is the peak of the held units from the same hold rule, with and without a buffer', () => {
   const future = rentals.filter((r) => r.id !== 'e'); // e is out and overdue: the floor keeps it forever (below), the calendar only releases it after today
@@ -81,4 +84,47 @@ test('inventory: a buffer makes the floor stricter exactly where the calendar ho
   const back2back = [rental('x', 3, 5, 4, 'approved'), rental('y', 5, 8, 4, 'approved')] as never;
   assert.equal(peakRentalDemand(back2back, '1', today, 0), 4, 'back-to-back rentals do not add up');
   assert.equal(peakRentalDemand(back2back, '1', today, 1), 8, 'with one buffer day each, the two holds overlap');
+});
+
+import { availableKeepingOverdue } from '../../../core/services/overdue-hold';
+
+test('overdue: a unit that is out past its end date stays unavailable on every later date until the return is recorded', () => {
+  const out = [rental('e', -6, -2, 3, 'delivered', { delivery: { actualReturnDate: null } })];
+  const stock10 = chair({ stock: { forSale: 0, forRent: 10 } } as never);
+  // the shared rule frees the 3 units for a future date (it only holds an overdue rental up to today); the pages do not
+  assert.equal(rentableUnits(10, null, out as never, day(8), day(10), today), 10);
+  assert.equal(checkRent(stock10, { startDate: day(8), endDate: day(10), quantity: 1 }, out as never, []).available, 7);
+  assert.equal(checkRent(stock10, { startDate: day(60), endDate: day(62), quantity: 8 }, out as never, []).error, 'Only 7 available for these dates.');
+  assert.equal(availableKeepingOverdue(10, out as never, day(30), day(32), today), 7);
+  // today and the days before keep being held by the shared rule too, with no double count
+  assert.equal(availableKeepingOverdue(10, out as never, day(0), day(3), today), 7);
+  // one unit, all out: nobody can rent it on any date, and the date filter agrees
+  const one = chair({ stock: { forSale: 0, forRent: 3 } } as never);
+  assert.equal(rentableOnDate(one, day(20), out as never), false);
+  assert.equal(checkRent(one, { startDate: day(20), endDate: day(22), quantity: 1 }, out as never, []).error, 'No units are available for these dates.');
+});
+
+test('overdue: the units come back the moment the company records the return, and other statuses never held them', () => {
+  const stock10 = chair({ stock: { forSale: 0, forRent: 10 } } as never);
+  const returned = [rental('e', -6, -2, 3, 'returned', { delivery: { actualReturnDate: day(-1) } })];
+  assert.equal(availableKeepingOverdue(10, returned as never, day(8), day(10), today), 10);
+  assert.equal(checkRent(stock10, { startDate: day(8), endDate: day(10), quantity: 10 }, returned as never, []).error, '');
+  for (const status of ['cancelled', 'rejected', 'pending', 'approved']) {
+    const other = [rental('z', -6, -2, 3, status, { createdAt: new Date(Date.now() - 9 * 864e5).toISOString() })];
+    assert.equal(availableKeepingOverdue(10, other as never, day(8), day(10), today), 10, status);
+  }
+  // a delivered rental that is still within its dates is a normal hold, not an overdue one
+  const running = [rental('r', -2, 3, 3, 'delivered', { delivery: { actualReturnDate: null } })];
+  assert.equal(availableKeepingOverdue(10, running as never, day(8), day(10), today), 10);
+  assert.equal(availableKeepingOverdue(10, running as never, day(1), day(2), today), 7);
+  // the status overdue itself (set by anyone) behaves like a delivered rental past its end
+  const marked = [rental('o', -9, -5, 2, 'overdue', { delivery: { actualReturnDate: null } })];
+  assert.equal(availableKeepingOverdue(10, marked as never, day(40), day(41), today), 8);
+});
+
+test('overdue: it composes with the buffer, the preparation days and a partner rental on the same dates', () => {
+  const out = [rental('e', -6, -2, 3, 'delivered', { delivery: { actualReturnDate: null } }), rental('a', 8, 10, 2, 'approved')];
+  assert.equal(availableKeepingOverdue(10, out as never, day(8), day(10), today), 5, '10 - 3 overdue - 2 approved');
+  assert.equal(availableKeepingOverdue(10, out as never, day(8), day(10), today, 1), 5);
+  assert.equal(availableKeepingOverdue(3, out as never, day(8), day(10), today), 0, 'never below zero');
 });

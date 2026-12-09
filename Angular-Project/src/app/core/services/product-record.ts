@@ -23,6 +23,9 @@ export interface ProductDraft {
   maxDays: number;
   deposit: number;
   deliveryFee: number;
+  /** Rental terms the platform already reads (decision 7, approved by Tariq): the late fee per day and the early-return refund policy. */
+  lateFeePerDay: number;
+  earlyReturnPolicy: 'no_refund' | 'prorated';
   rentalTerms: string;
   stockForSale: number;
   stockForRent: number;
@@ -60,7 +63,7 @@ export function emptyDraft(): ProductDraft {
   return {
     name: '', nameAr: '', description: '', descriptionAr: '', categoryId: '', offerType: 'sale', status: 'published',
     condition: 'new', conditionNote: '', salePrice: null, dailyPrice: null, weeklyPrice: null, minDays: 1, maxDays: 30,
-    deposit: 0, deliveryFee: 0, rentalTerms: '', stockForSale: 0, stockForRent: 0, images: [], brand: '', material: '',
+    deposit: 0, deliveryFee: 0, lateFeePerDay: 0, earlyReturnPolicy: 'no_refund', rentalTerms: '', stockForSale: 0, stockForRent: 0, images: [], brand: '', material: '',
     color: '', width: 0, depth: 0, height: 0, weightKg: null, city: '', tags: '',
     availFrom: '', availTo: '', blocked: [], bufferDays: null, trackingPrefix: '', trackingCount: null,
   };
@@ -72,6 +75,7 @@ export function toDraft(p: Product): ProductDraft {
     offerType: p.offerType, status: p.status === 'draft' ? 'draft' : 'published', condition: p.condition, conditionNote: p.conditionNote,
     salePrice: p.sale?.price ?? null, dailyPrice: p.rental?.dailyPrice ?? null, weeklyPrice: p.rental?.weeklyPrice ?? null,
     minDays: p.rental?.minDays ?? 1, maxDays: p.rental?.maxDays ?? 30, deposit: p.rental?.deposit ?? 0, deliveryFee: p.rental?.deliveryFee ?? 0,
+    lateFeePerDay: p.rental?.lateFeePerDay ?? 0, earlyReturnPolicy: p.rental?.earlyReturnPolicy === 'prorated' ? 'prorated' : 'no_refund',
     rentalTerms: (p.rental?.terms ?? []).join('\n'), stockForSale: p.stock.forSale, stockForRent: p.stock.forRent,
     images: p.images.map((image) => ({ ...image })),
     brand: p.specs.brand === 'Unspecified' ? '' : p.specs.brand, material: p.specs.material, color: p.specs.color === 'Unspecified' ? '' : p.specs.color,
@@ -113,6 +117,8 @@ export function validateDraft(d: ProductDraft): Record<string, string> {
   if (rents && (!isCount(d.maxDays) || d.maxDays < d.minDays || d.maxDays > MAX_RENTAL_DAYS)) errors['maxDays'] = `The maximum must be a whole number from the minimum up to ${MAX_RENTAL_DAYS} days.`;
   if (rents && !(d.deposit >= 0 && d.deposit <= MAX_PRICE)) errors['deposit'] = 'The deposit must be 0 or more.';
   if (rents && !(d.deliveryFee >= 0 && d.deliveryFee <= MAX_PRICE)) errors['deliveryFee'] = 'The delivery fee must be 0 or more.';
+  if (rents && !(d.lateFeePerDay >= 0 && d.lateFeePerDay <= MAX_PRICE && Math.abs(d.lateFeePerDay * 1000 - Math.round(d.lateFeePerDay * 1000)) < 1e-6)) errors['lateFeePerDay'] = 'The late fee per day must be 0 or more, with at most 3 decimals.';
+  if (rents && d.earlyReturnPolicy !== 'no_refund' && d.earlyReturnPolicy !== 'prorated') errors['earlyReturnPolicy'] = 'Choose an early-return policy.';
   if (sells && !(isCount(d.stockForSale) && d.stockForSale <= MAX_STOCK)) errors['stockForSale'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
   if (rents && !(isCount(d.stockForRent) && d.stockForRent <= MAX_STOCK)) errors['stockForRent'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
   if (d.images.length > MAX_IMAGES) errors['images'] = `Use at most ${MAX_IMAGES} photos.`;
@@ -172,7 +178,7 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product, b
   const rental = rents
     ? {
         dailyPrice: d.dailyPrice as number, weeklyPrice: d.weeklyPrice, minDays: d.minDays, maxDays: d.maxDays, deposit: d.deposit,
-        deliveryFee: d.deliveryFee, lateFeePerDay: old?.rental?.lateFeePerDay ?? 0, earlyReturnPolicy: old?.rental?.earlyReturnPolicy ?? 'no_refund', terms,
+        deliveryFee: d.deliveryFee, lateFeePerDay: Number(d.lateFeePerDay) || 0, earlyReturnPolicy: d.earlyReturnPolicy === 'prorated' ? 'prorated' : 'no_refund', terms,
       }
     : null;
   // O19: a stock number that changes through the form (a new product, or a pool that was just opened) is recorded like any other change

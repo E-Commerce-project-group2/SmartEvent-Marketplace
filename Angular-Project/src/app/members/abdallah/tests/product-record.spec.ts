@@ -84,3 +84,17 @@ test('record: units already taken stay out of the available count when the owner
   const record = buildRecord(valid({ stockForSale: 10, stockForRent: 12 }), '1', product) as Record<string, any>;
   assert.deepEqual([record['quantity'], record['availableQuantity']], [22, 17]);
 });
+
+test('PROD-01: the late fee and the early-return policy are edited in the form and saved in the approved rental fields', () => {
+  const base = { ...emptyDraft(), name: 'Gold chair', description: 'Gold banquet chair for events', categoryId: '8', offerType: 'rent' as const, dailyPrice: 2.5, stockForRent: 4 };
+  assert.deepEqual(validateDraft(base), {});
+  const rental = (buildRecord({ ...base, lateFeePerDay: 1.5, earlyReturnPolicy: 'prorated' }, '1') as { rental: { lateFeePerDay: number; earlyReturnPolicy: string } }).rental;
+  assert.deepEqual([rental.lateFeePerDay, rental.earlyReturnPolicy], [1.5, 'prorated']);
+  const fresh = (buildRecord(base, '1') as { rental: { lateFeePerDay: number; earlyReturnPolicy: string } }).rental;
+  assert.deepEqual([fresh.lateFeePerDay, fresh.earlyReturnPolicy], [0, 'no_refund'], 'the defaults are the ones the platform already assumes');
+  assert.match(validateDraft({ ...base, lateFeePerDay: -1 })['lateFeePerDay'], /0 or more/);
+  assert.match(validateDraft({ ...base, lateFeePerDay: 1.2345 })['lateFeePerDay'], /3 decimals/);
+  assert.match(validateDraft({ ...base, earlyReturnPolicy: 'whatever' as never })['earlyReturnPolicy'], /Choose/);
+  assert.equal(toDraft(chair({ rental: { ...(chair().rental as object), lateFeePerDay: 2, earlyReturnPolicy: 'prorated' } } as never)).earlyReturnPolicy, 'prorated');
+  assert.equal(toDraft(chair()).lateFeePerDay, 0);
+});

@@ -129,7 +129,8 @@ export class ManageProductsComponent implements OnInit {
       this.products = products;
       this.categories = categories;
       this.company = company;
-      await this.packages.load().catch(() => { this.packages.list = []; });
+      this.packages.error = '';
+      await this.packages.load().catch(() => { this.packages.list = []; this.packages.error = 'Your packages could not be loaded. Reload the page to try again.'; });
     } catch {
       this.error = 'Your products could not be loaded. Please try again.';
     } finally {
