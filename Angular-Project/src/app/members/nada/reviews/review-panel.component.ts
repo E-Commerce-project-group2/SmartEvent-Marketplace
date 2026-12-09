@@ -12,7 +12,7 @@ import type { ReviewTarget } from '../team-integrations';
   standalone: true,
   imports: [TranslatePipe, TranslateTextPipe, DatePipe, FormsModule],
   templateUrl: './review-panel.component.html',
-  styleUrls: ['../ensemble-page.css'],
+  styleUrls: ['../ensemble-page.css', './feedback-panel.css'],
 })
 export class ReviewPanelComponent implements OnChanges {
   @Input({ required: true }) target!: ReviewTarget;
@@ -25,13 +25,91 @@ export class ReviewPanelComponent implements OnChanges {
   rating = 5;
   title = '';
   body = '';
+  editing: { id: string; rating: number; title: string; body: string } | null = null;
+  confirmingId: string | null = null;
   private request = 0;
+  private readonly pageSize = 2;
+  page = 1;
+
+  get pageCount(): number {
+    return Math.max(1, Math.ceil(this.records.length / this.pageSize));
+  }
+
+  get visibleEntries() {
+    const start = (this.page - 1) * this.pageSize;
+    return this.records.slice(start, start + this.pageSize);
+  }
+
+  goToPage(page: number): void {
+    this.page = Math.max(1, Math.min(page, this.pageCount));
+  }
 
   get customer(): boolean { return this.auth.hasRole(['customer']); }
 
-  ngOnChanges(): void { void this.load(); }
+  owns(review: ReviewRecord): boolean {
+    return this.customer && this.auth.user()?.id === review.userId;
+  }
+
+  ngOnChanges(): void {
+    this.editing = null;
+    this.confirmingId = null;
+    void this.load();
+  }
+
+  beginEdit(review: ReviewRecord): void {
+    this.confirmingId = null;
+    this.error = '';
+    this.editing = { id: review.id, rating: review.rating, title: review.title, body: review.body };
+  }
+
+  confirmRemove(review: ReviewRecord): void {
+    this.editing = null;
+    this.error = '';
+    this.confirmingId = review.id;
+  }
+
+  async saveEdit(review: ReviewRecord): Promise<void> {
+    const userId = this.auth.user()?.id;
+    const draft = this.editing;
+    if (!userId || !this.owns(review) || this.saving || draft?.id !== review.id) return;
+    const request = this.request;
+    this.saving = true;
+    this.error = '';
+    try {
+      const saved = await this.reviews.save(userId, draft.id, draft.rating, draft.title, draft.body);
+      if (request === this.request) {
+        this.records = this.records.map(record => record.id === saved.id ? saved : record);
+        this.editing = null;
+      }
+    } catch (error) {
+      if (request === this.request) this.error = error instanceof Error ? error.message : 'Your edit could not be saved.';
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  async remove(review: ReviewRecord): Promise<void> {
+    const userId = this.auth.user()?.id;
+    if (!userId || !this.owns(review) || this.saving || this.confirmingId !== review.id) return;
+    const request = this.request;
+    this.saving = true;
+    this.error = '';
+    try {
+      await this.reviews.remove(userId, review.id);
+      if (request === this.request) {
+        this.records = this.records.filter(record => record.id !== review.id);
+        this.confirmingId = null;
+        this.goToPage(this.page);
+      }
+    } catch (error) {
+      if (request === this.request) this.error = error instanceof Error ? error.message : 'Your review could not be deleted.';
+    } finally {
+      this.saving = false;
+    }
+  }
 
   async load(): Promise<void> {
+    this.page = 1;
     const request = ++this.request;
     this.loading = true;
     this.error = '';
@@ -55,6 +133,7 @@ export class ReviewPanelComponent implements OnChanges {
       const review = await this.reviews.create(target, this.rating, this.title, this.body);
       if (target.targetType === this.target.targetType && target.targetId === this.target.targetId) {
         this.records = [review, ...this.records];
+        this.page = 1;
         this.title = '';
         this.body = '';
         this.rating = 5;

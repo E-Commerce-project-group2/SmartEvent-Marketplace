@@ -37,6 +37,7 @@ export class CompanyProfileComponent implements OnInit {
   readonly activity = computed(() => activityLabel(this.company()?.equipmentActivity));
   /** Real category name and the answers given at registration for it (COMP-09). */
   readonly categoryName = signal('');
+  readonly isDeliveryProvider = signal(false);
   readonly profileRows = signal<{ label: string; value: string }[]>([]);
   /** Catalog data comes from the owners' services; each part says honestly when it could not be loaded. */
   readonly products = signal<Product[]>([]);
@@ -82,11 +83,13 @@ export class CompanyProfileComponent implements OnInit {
   private async loadDetails(c: CompanyRecord): Promise<void> {
     const slug = await this.companies.categorySlugOf(c).catch(() => null);
     this.categoryName.set(categoryLabel(slug));
+    this.isDeliveryProvider.set(slug === 'delivery' && isPubliclyVisible(c));
     this.profileRows.set(categoryProfileRows(slug, c.categoryProfile));
     const published = companyKind(c) === 'equipment_company'
       ? this.productService.listByCompany(c.id).then((rows) => this.products.set(rows.filter((p) => p.status === 'published')))
       : this.serviceCatalog.listByCompany(c.id).then((rows) => this.services.set(rows.filter((s) => s.status === 'published')));
     await published.catch(() => this.catalogError.set(true));
+    if (this.isDeliveryProvider()) return;
     await this.reviewService.byTarget('company', c.id).then((r) => this.reviews.set(r)).catch(() => this.reviewsError.set(true));
   }
 

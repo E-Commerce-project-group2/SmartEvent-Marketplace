@@ -56,10 +56,13 @@ export interface ThreadComment {
   body: string;
   likes: number;
   liked: boolean;
+  ownedByViewer: boolean;
 }
 
 export const ENSEMBLE_COMMENTS = new InjectionToken<{
   list(target: CommentTarget): Promise<ThreadComment[]>;
   post(target: CommentTarget, body: string, parentId: string | null): Promise<ThreadComment>;
   setLiked(id: string, liked: boolean): Promise<ThreadComment>;
+  edit(target: CommentTarget, id: string, body: string): Promise<ThreadComment>;
+  remove(target: CommentTarget, id: string): Promise<void>;
 }>('Ensemble comment thread');
