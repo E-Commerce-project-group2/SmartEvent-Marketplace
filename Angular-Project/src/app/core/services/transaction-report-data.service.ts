@@ -30,19 +30,25 @@ export class TransactionReportDataService {
     return results.flat();
   }
 
-  async adminSalesReport(): Promise<ReportSale[]> {
-    return (await this.adminOrders()).map(toSale);
+  async salesReport(companyId?: string): Promise<ReportSale[]> {
+    if (companyId === undefined) return (await this.adminOrders()).map(toSale);
+    await this.requireSellerCompany(companyId);
+    return (await this.orders.getByCompany(companyId)).map(toSale);
   }
 
   async rentalReport(companyId?: string): Promise<ReportRental[]> {
     if (companyId === undefined) return (await this.adminRentals()).map(toRental);
+    await this.requireSellerCompany(companyId);
+    return (await this.rentals.getByCompany(companyId)).map(toRental);
+  }
+
+  private async requireSellerCompany(companyId: string): Promise<void> {
     const user = this.auth.user();
     if (!user || !this.auth.hasRole(['company', 'service_provider'])) {
-      throw new Error('Seller access is required to view company rentals.');
+      throw new Error('Seller access is required to view company transactions.');
     }
     const linkedId = user.companyId ?? (await this.companies.findByOwner(user.id))?.id;
     if (linkedId !== companyId) throw new Error('This company is unavailable for your account.');
-    return (await this.rentals.getByCompany(companyId)).map(toRental);
   }
 
   private requireAdmin(): void {
@@ -68,7 +74,7 @@ function toSale(order: OrderRecord): ReportSale {
   return {
     month: revenue > 0 ? (payment?.paidAt ?? order.createdAt ?? '').slice(0, 7) : '',
     revenue,
-    items: (order.items ?? []).map((item: OrderRecord['items'][number] & { productId?: string }) => ({
+    items: (order.items ?? []).map((item) => ({
       productId: item.productId ?? '',
       name: item.nameSnapshot,
       revenue: revenue > 0 ? item.lineTotal : 0,

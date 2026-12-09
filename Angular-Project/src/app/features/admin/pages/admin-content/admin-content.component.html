@@ -1,25 +1,11 @@
-<app-page-header title="Manage public content"></app-page-header>
-<p class="notice" *ngIf="!connected">Editing FAQ and page text requires the shared content storage to be connected.</p>
-<p *ngIf="busy && !draft" role="status">Loading public content…</p>
+<app-page-header title="Manage public page text"></app-page-header>
+<p class="notice" *ngIf="!connected">Editing public page text requires the shared content storage to be connected.</p>
+<p *ngIf="busy && !draft" role="status">Loading page text…</p>
 <p *ngIf="error" class="error" role="alert">{{ error }}</p>
 <button *ngIf="connected && !busy && !draft" type="button" class="btn" (click)="load()">Retry</button>
-<p *ngIf="saved" role="status">Public content saved.</p>
+<p *ngIf="saved" role="status">Page text saved.</p>
 
 <form *ngIf="draft as content" (ngSubmit)="save(content)" (input)="saved = false">
-  <fieldset class="form-section" [disabled]="busy">
-    <legend>Frequently asked questions</legend>
-    <p *ngIf="!content.faq.length">No questions yet.</p>
-    <article class="record" *ngFor="let entry of content.faq; let i = index">
-      <label>Question (up to 200 characters)
-        <input [name]="'question-' + i" [(ngModel)]="entry.question" maxlength="200" required>
-      </label>
-      <label>Answer (up to 3000 characters)
-        <textarea [name]="'answer-' + i" [(ngModel)]="entry.answer" maxlength="3000" required></textarea>
-      </label>
-      <button type="button" class="btn btn-secondary" (click)="content.faq.splice(i, 1); saved = false">Remove question</button>
-    </article>
-    <button type="button" class="btn btn-secondary" (click)="content.faq.push({ question: '', answer: '' }); saved = false">Add question</button>
-  </fieldset>
   <fieldset class="form-section" [disabled]="busy">
     <legend>Public page text</legend>
     <p *ngIf="!content.pageText.length">No editable page text is available.</p>
@@ -27,5 +13,5 @@
       <textarea [name]="'text-' + block.id" [(ngModel)]="block.text" maxlength="6000" required></textarea>
     </label>
   </fieldset>
-  <button type="submit" class="btn btn-primary" [disabled]="busy">{{ busy ? 'Saving…' : 'Save content' }}</button>
+  <button type="submit" class="btn btn-primary" [disabled]="busy || !content.pageText.length">{{ busy ? 'Saving…' : 'Save page text' }}</button>
 </form>
