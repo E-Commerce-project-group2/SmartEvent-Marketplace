@@ -1,5 +1,6 @@
 <main class="bookings-page" lang="en">
   <header class="page-heading"><p class="eyebrow">Your requests</p><h1>My Bookings</h1><p>Track service, venue, and catering booking requests.</p></header>
+  <p *ngIf="notice" class="notice" role="status">{{ notice }}</p>
   <p *ngIf="loading" class="state" role="status">Loading your bookings…</p>
   <p *ngIf="error" class="state error" role="alert">{{ error }}</p>
   <section *ngIf="!loading && !error && !bookings.length" class="state empty" role="status"><h2>No bookings yet</h2><p>Explore services and send a booking request.</p><a routerLink="/services">Browse services</a></section>
@@ -9,6 +10,38 @@
       <div class="booking-meta"><span>{{ booking.eventType }}</span><span>{{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</span><span>{{ booking.guests }} guests</span></div>
       <p class="location">{{ booking.location.address }},  {{ booking.location.city }}</p>
       <p class="price">{{ booking.pricing.total }} {{ booking.pricing.currency }} · {{ booking.package.name }}</p>
+      <section *ngIf="booking.execution" class="execution-panel" aria-label="Service execution">
+        <h3>Execution: {{ executionLabel(booking.execution.status) }}</h3>
+        <ol class="execution-history">
+          <li *ngFor="let entry of booking.execution?.history">
+            {{ executionLabel(entry.status) }} · {{ entry.at | date:'short' }}<span *ngIf="entry.note"> · {{ entry.note }}</span>
+            <ul *ngIf="entry.evidenceUrls.length"><li *ngFor="let evidence of entry.evidenceUrls"><a [href]="evidence" target="_blank" rel="noopener noreferrer">View evidence</a></li></ul>
+          </li>
+        </ol>
+        <p *ngIf="booking.execution?.status === 'disputed'" class="error">Your issue is recorded; this booking remains open for review.</p>
+        <div *ngIf="booking.execution?.status === 'awaiting_customer'" class="execution-review">
+          <p>The provider submitted evidence. Confirm completion or describe the issue.</p>
+          <label>Issue details (required to dispute)<textarea [name]="'executionNote' + booking.id" [(ngModel)]="executionNotes[booking.id]" rows="3" maxlength="800"></textarea></label>
+          <p *ngIf="executionError" class="error" role="alert">{{ executionError }}</p>
+          <button type="button" class="change-button" [disabled]="executionBusyId === booking.id" (click)="decideExecution(booking, 'confirm')">Confirm completion</button>
+          <button type="button" class="cancel-button" [disabled]="executionBusyId === booking.id" (click)="decideExecution(booking, 'dispute')">Report an issue</button>
+        </div>
+      </section>
+      <section *ngIf="booking.rescheduleRequest" class="reschedule-status" aria-label="Schedule change status">
+        <p>Schedule change {{ booking.rescheduleRequest.status }}.</p>
+        <p>Requested time: {{ booking.rescheduleRequest.proposedSchedule.date | date:'mediumDate' }}, {{ booking.rescheduleRequest.proposedSchedule.startTime }}–{{ booking.rescheduleRequest.proposedSchedule.endTime }}</p>
+        <p *ngIf="booking.rescheduleRequest.note">Provider note: {{ booking.rescheduleRequest.note }}</p>
+      </section>
+      <button *ngIf="booking.status === 'confirmed' && booking.rescheduleRequest?.status !== 'pending' && reschedulingId !== booking.id" type="button" class="change-button" (click)="beginReschedule(booking)">Request schedule change</button>
+      <form *ngIf="reschedulingId === booking.id" class="reschedule-form" (ngSubmit)="submitReschedule(booking)">
+        <h3>Proposed schedule</h3>
+        <label>New date<input name="rescheduleDate" type="date" [(ngModel)]="rescheduleDraft.date" [min]="minDate" required /></label>
+        <label>Start time<input name="rescheduleStart" type="time" [(ngModel)]="rescheduleDraft.startTime" required /></label>
+        <label>End time<input name="rescheduleEnd" type="time" [(ngModel)]="rescheduleDraft.endTime" required /></label>
+        <p *ngIf="rescheduleError" class="error" role="alert">{{ rescheduleError }}</p>
+        <button class="change-button" type="submit" [disabled]="rescheduleBusyId === booking.id">{{ rescheduleBusyId === booking.id ? 'Checking…' : 'Send request' }}</button>
+        <button class="cancel-button" type="button" (click)="reschedulingId = ''; rescheduleError = ''">Cancel</button>
+      </form>
       <button *ngIf="booking.status === 'pending'" type="button" class="cancel-button" [disabled]="cancellingId === booking.id" (click)="cancel(booking)">{{ cancellingId === booking.id ? 'Cancelling…' : 'Cancel request' }}</button>
     </article>
   </section>

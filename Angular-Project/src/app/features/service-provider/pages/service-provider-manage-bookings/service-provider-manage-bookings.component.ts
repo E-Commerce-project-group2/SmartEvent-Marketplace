@@ -1,8 +1,13 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { BookingService } from '../../../../core/services/booking.service';
+import { BookingAvailabilityService } from '../../../../core/services/booking-availability.service';
+import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
 import { NotificationService } from '../../../../core/data/notification.service';
+import { DanaServiceAiService } from '../../../../members/dana/services/dana-service-ai.service';
+import type { LogisticsAdvice } from '../../../../members/dana/services/dana-service-ai.service';
 import type { BookingRecord, BookingStatus } from '../../../../core/models/booking.model';
+import type { BookingExecutionStatus } from '../../../../core/models/booking.model';
 
 @Component({
   selector: 'app-service-provider-manage-bookings',
@@ -13,14 +18,23 @@ import type { BookingRecord, BookingStatus } from '../../../../core/models/booki
 export class ServiceProviderManageBookingsComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly bookingService = inject(BookingService);
+  private readonly bookingAvailability = inject(BookingAvailabilityService);
+  private readonly catalog = inject(ServiceCatalogService);
   private readonly notifications = inject(NotificationService);
+  private readonly serviceAi = inject(DanaServiceAiService);
   bookings: BookingRecord[] = [];
   filter: BookingStatus | 'all' = 'all';
   busyId = '';
   notice = '';
+  executionNotes: Record<string, string> = {};
+  executionEvidence: Record<string, string> = {};
+  logisticsBusyId = '';
+  logisticsAdvice: Record<string, LogisticsAdvice> = {};
+  logisticsError: Record<string, string> = {};
 
   async ngOnInit(): Promise<void> {
-    const companyId = this.auth.user()?.companyId ?? '2';
+    const companyId = this.auth.user()?.companyId;
+    if (!companyId) { this.bookings = []; this.notice = 'Your provider account is not linked to a company profile yet.'; return; }
     this.bookings = await this.bookingService.listByCompany(companyId);
   }
 
@@ -32,6 +46,18 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
     this.busyId = booking.id;
     const userId = this.auth.user()?.id ?? booking.companyId;
     try {
+      if (status === 'confirmed') {
+        const service = await this.catalog.getById(booking.serviceId);
+        if (!service) {
+          this.notice = 'This service is no longer available, so the booking cannot be confirmed.';
+          return;
+        }
+        const availability = await this.bookingAvailability.check(service, { ...booking.schedule, guests: booking.guests }, booking.id);
+        if (!availability.available) {
+          this.notice = `Cannot confirm this booking. ${availability.reason}`;
+          return;
+        }
+      }
       const updated = await this.bookingService.updateStatus(booking.id, status, userId);
       if (!updated) {
         this.notice = 'Booking status was already updated. No notification was sent.';
@@ -55,5 +81,74 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
     } finally {
       this.busyId = '';
     }
+  }
+
+  async respondToReschedule(booking: BookingRecord, accepted: boolean): Promise<void> {
+    const user = this.auth.user();
+    const request = booking.rescheduleRequest;
+    const companyId = user?.companyId;
+    if (!user?.id || !companyId || !request || request.status !== 'pending') return;
+    this.busyId = booking.id;
+    try {
+      if (accepted) {
+        const service = await this.catalog.getById(booking.serviceId);
+        if (!service) { this.notice = 'This service is no longer available, so the schedule cannot be changed.'; return; }
+        const availability = await this.bookingAvailability.check(service, { ...request.proposedSchedule, guests: booking.guests }, booking.id);
+        if (!availability.available) { this.notice = `Cannot accept the new schedule. ${availability.reason}`; return; }
+      }
+      const updated = await this.bookingService.respondToReschedule(booking.id, companyId, user.id, accepted, accepted ? '' : 'The provider could not accept the proposed schedule.');
+      if (!updated) { this.notice = 'The booking changed while you were reviewing it. Refresh the requests and try again.'; return; }
+      this.bookings = this.bookings.map((item) => item.id === updated.id ? updated : item);
+      const decision = accepted ? 'accepted' : 'declined';
+      const notified = await this.notifications.notifyUser(
+        updated.customerId,
+        'booking_status',
+        'Schedule change reviewed',
+        `Your schedule change for ${updated.serviceSnapshot.name} was ${decision}.`,
+        '/services/my-bookings',
+        { type: 'booking', refId: updated.id },
+      );
+      this.notice = notified ? `Schedule change ${decision}. The customer was notified.` : `Schedule change ${decision}, but the customer notification could not be sent.`;
+    } catch {
+      this.notice = 'Could not review the schedule change. No notification was sent.';
+    } finally {
+      this.busyId = '';
+    }
+  }
+
+  executionLabel(status: string | undefined): string { return status?.replaceAll('_', ' ') ?? 'scheduled'; }
+
+  async prepareLogisticsChecklist(booking: BookingRecord): Promise<void> {
+    this.logisticsBusyId = booking.id;
+    this.logisticsError[booking.id] = '';
+    delete this.logisticsAdvice[booking.id];
+    try {
+      const service = (await this.catalog.listAll()).find((item) => item.id === booking.serviceId && item.companyId === booking.companyId);
+      if (!service) { this.logisticsError[booking.id] = 'The provider service details could not be verified for this booking.'; return; }
+      this.logisticsAdvice[booking.id] = await this.serviceAi.logisticsChecklist(service, booking);
+    } catch {
+      this.logisticsError[booking.id] = 'AI is unavailable. Use your verified service details and continue with a manual checklist.';
+    } finally { this.logisticsBusyId = ''; }
+  }
+
+  async updateExecution(booking: BookingRecord, status: BookingExecutionStatus): Promise<void> {
+    const user = this.auth.user();
+    const companyId = user?.companyId;
+    if (!user?.id || !companyId || this.busyId) return;
+    const evidence = (this.executionEvidence[booking.id] ?? '').split('\n').map((item) => item.trim()).filter(Boolean);
+    this.busyId = booking.id;
+    try {
+      const updated = await this.bookingService.updateExecutionByProvider(booking.id, companyId, user.id, status, this.executionNotes[booking.id] ?? '', evidence);
+      if (!updated) { this.notice = 'This execution update is not allowed for the current booking state.'; return; }
+      this.bookings = this.bookings.map((item) => item.id === updated.id ? updated : item);
+      const notified = await this.notifications.notifyUser(
+        updated.customerId, 'booking_status', 'Booking progress updated',
+        status === 'awaiting_customer' ? `The provider submitted completion evidence for ${updated.serviceSnapshot.name}. Please review it.` : `${updated.serviceSnapshot.name} is now marked ${this.executionLabel(status)}.`,
+        '/services/my-bookings', { type: 'booking', refId: updated.id },
+      );
+      this.notice = notified ? 'Execution update saved. The customer was notified.' : 'Execution update saved, but the customer notification could not be sent.';
+    } catch {
+      this.notice = 'Could not save the execution update. No notification was sent.';
+    } finally { this.busyId = ''; }
   }
 }
