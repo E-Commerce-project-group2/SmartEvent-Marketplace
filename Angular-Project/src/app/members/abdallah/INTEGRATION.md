@@ -122,3 +122,13 @@ The new `kind` value and the 15th row are a **proposal** until the team approves
 - `SearchService.searchProducts(query)` and `filterProducts()` (`core/services/product-search.ts`): text, category, company, price range, offer type, location, condition, rating, in-stock and sort (newest, name, price, rating, popular). `ofApprovedCompanies()` hides products of companies that are not approved.
 - Services, venues and catering join Advanced Search through Dana's `SRCH-02`, and companies through Tareq's `SRCH-03`; this folder only provides the product results (`SRCH-01`).
 - `toCartProduct(product)` (`products/cart-product.ts`) is the product as Nada's cart needs it.
+
+## Full-scope pass (9 Dec 2026): what other owners can rely on
+
+- **`ProductService.list()` no longer returns packages.** A package is a `products` record with `isPackage: true` (`PROD-12`). Anything that must see packages calls `listPackages()`. `getById` still returns them.
+- **Optional fields on `products`** (`availability`, `stockAdjustments`, `tracking`, `isPackage`, `package`): see [the contract doc](../../../../../docs/MOCKAPI-PRODUCTS-CATEGORIES.md#proposed-optional-fields-on-products-full-scope-pass-9-dec-2026). Records without them are unchanged.
+- **`StockService.set / reduce / restore`** take an optional last argument `{ byUserId, reason, requestId }`. Callers that do not pass it still work: the change is recorded with an automatic reason ("Units taken by a confirmed order", and so on).
+- **`checkRent`** (and so Details, packages and the cart helpers that use it) now also refuses dates outside `products.availability`.
+- **`SEARCH_PROVIDERS` and `SearchService.searchAll`** (`SRCH-01`): providers for services and companies register with `{ provide: SEARCH_PROVIDERS, multi: true, useClass: … }`.
+- **`CategoryService.listProviderCategories()`** and `Category.kind: 'delivery'` (`CAT-03`).
+- **Wiring touched outside my folders:** `marketplace.module.ts` (declares `PackageDetailsComponent`, imports `SafeImageComponent`, both mine). No other module, route or shared file changed.

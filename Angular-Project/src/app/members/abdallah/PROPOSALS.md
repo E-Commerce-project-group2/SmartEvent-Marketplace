@@ -112,3 +112,48 @@ The record stores no price, stock or rating. Status reuses the product values (`
 | Sara | Her admin product page lists through `ProductService.list`, so packages would not appear there. Moderation of packages needs a decision. |
 | Yaqeen, Nada | Only if a discount or cart grouping is wanted. |
 | Abdallah (after approval) | `ProductService.listPackages`, the record shape, Manage packages, the card and details, the archive and delete interplay. |
+
+## Exact patches for other owners' files (not applied; full-scope pass, 9 Dec 2026)
+
+Each patch is small and is written so its owner can paste it. Nothing here is applied by Abdallah.
+
+### Yaqeen, `INV-06` (condition at hand-over) and `INV-05` (unit codes)
+
+`features/customer/rentals/rental.service.ts`, `updateCompanyStatus`: take the condition (and the unit codes) when the company marks a rental `delivered`, and store them in the fields that already exist or are proposed.
+
+```ts
+// signature: add two optional parameters at the end
+async updateCompanyStatus(id, companyId, actorId, status, demo, condition?, notes?, damageCharge = 0, unitCodes?: string[]) {
+  ...
+  if (status === 'delivered') {
+    // INV-06: the condition at hand-over, in the existing field (no schema change)
+    update.returnCheck = { conditionBefore: condition ?? '', conditionAfter: '', damageCharge: 0, notes: '', ...(rental.returnCheck?.settlement ? { settlement: rental.returnCheck.settlement } : {}) };
+    // INV-05 (optional, needs the team's approval of rentals.unitCodes)
+    if (unitCodes?.length) (update as { unitCodes?: string[] }).unitCodes = unitCodes;
+  }
+```
+The Manage Rentals form pre-fills the select with `conditionLabel(normalizeCondition(product.condition))` from `core/services/condition.ts`, and on return shows `conditionChange(before, after)` ("worse" flags a possible damage charge). Inventory already reads `returnCheck.conditionAfter` to offer the listing update.
+
+### Yaqeen, `PROD-01` (availability periods in the checkout)
+
+`features/customer/rentals/availability.service.ts`, `availableUnits`, after the existing `rentalDateError` line:
+
+```ts
+import { periodError } from '../../../core/services/availability-periods';
+...
+if (periodError(product.availability, startDate, endDate)) return 0;
+```
+and `rental-estimate.ts` / `RentalService.getRentalProduct` need nothing else. Until then the pages of Products & Inventory refuse a rental that breaks the periods, but his checkout does not.
+
+### Starter owner, `IMG-01`
+
+Move `members/abdallah/images/safe-image.component.ts` and `image-url-field.component.ts` into `shared/` (they are standalone and use only design-system variables). In `features/company/company.module.ts` add `ImageUrlFieldComponent` to `imports`, so Manage Products can replace its inline photo rows with `<app-image-url-field [(links)]="draft.images">`.
+
+### Dana and Tariq, `SRCH-02`, `SRCH-03`
+
+```ts
+// in their own module
+providers: [{ provide: SEARCH_PROVIDERS, multi: true, useClass: ServiceSearchProvider }]
+// ServiceSearchProvider implements SearchProvider { kind: 'service'; search(request: SearchRequest): Promise<SearchHit[]> }
+```
+`SearchService.searchAll()` then returns products and theirs together, sorted by price, rating or popularity.

@@ -2,6 +2,20 @@
 
 Written for the team after the end-to-end verification of 9 Dec 2026. Each decision says what is being asked, what exists today, the options, a recommendation, who must approve, and what is already prepared so work can start the day it is approved. Nothing here is implemented against a shared contract or live MockAPI data. QR tracking (`INV-05`) and the AI packages (`AI-PROD-01` to `AI-PROD-05`) stay postponed and are not part of this document; the QR proposal remains in [PROPOSALS.md](PROPOSALS.md).
 
+## Status of every task of Abdallah after the full-scope pass (9 Dec 2026)
+
+| Task | Built (local, in code) | Still needs |
+|---|---|---|
+| `CAT-03` Delivery category | `Category.kind` accepts `delivery`; `CategoryService.listProviderCategories()`; pure rules and tests | Team approval, then the owner POSTs the row (payload in the contract doc). Tariq stores it on companies. |
+| `INV-05` QR tracking | `products.tracking` range, derived unit codes, a dependency-free QR encoder, printable labels, code lookup (typed, or camera where the browser has `BarcodeDetector`) in Inventory | Team approval of the field. Yaqeen: `rentals.unitCodes` and the scan at hand-over and return (patch text in PROPOSALS.md). The QR image is checked against the standard's test vectors, **not yet decoded by an independent reader** (see verification). |
+| `INV-06` Condition records | One vocabulary; "set the listing to the returned condition" in Inventory | Yaqeen's hand-over form fills `returnCheck.conditionBefore` (exact patch in PROPOSALS.md). |
+| `PROD-12` Equipment packages | Storage as `products` records with `isPackage`; Packages tab in Manage Products; package page (price, dates, availability, cargo); packages on the listing; component archive warning | Team approval of decision 29. A package discount needs Nada's `packageId` and Yaqeen's repricing. Cart rentals need the provider in section 0. |
+| `O19` Stock adjustment history | `products.stockAdjustments`, required reason, apply-once request id, history dialog, automatic lines for orders and rentals; stock numbers that are already set are no longer edited in the product form | Team approval of the field (section 6). |
+| `IMG-01` Image management | Decision: external links plus a placeholder; one link rule; `SafeImageComponent` (Details, Compare, packages); `ImageUrlFieldComponent` (built, not yet used) | Starter owner: move both to `shared/`; the module of Manage Products must import the field (one line, PROPOSALS.md). |
+| `PROD-01` Availability periods | `products.availability`; enforced in `checkRent` (Details, packages), the date filter, Compare; edited in Manage Products | Team approval (decision 28). Yaqeen's checkout and `AvailabilityService` do not read it yet (one-line patch in PROPOSALS.md), so a periods violation is stopped on the product pages but not by his checkout. |
+| `SRCH-01` Advanced search | Product section with filters and sort (done earlier); `SearchProvider` contract and `SearchService.searchAll` with one sort across kinds | Dana (`SRCH-02`) and Tariq (`SRCH-03`) register their providers; the page can then call `searchAll`. |
+| `AI-PROD-01` to `AI-PROD-05` | All five built | See "AI verification" in `ai/README.md`: what ran for real and what did not. |
+
 ## 0. A blocker found in testing that is not in my scope
 
 **A customer cannot check out a cart that contains a rental.**
