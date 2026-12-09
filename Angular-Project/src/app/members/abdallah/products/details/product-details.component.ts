@@ -148,6 +148,15 @@ export class ProductDetailsComponent {
     return this.product?.rental ? describePeriods(this.product.availability) : [];
   }
 
+  /** Not signed in: purchases and rentals still go in the cart (kept in this browser); sign in is asked at checkout. */
+  get isGuest(): boolean { return !this.auth.user(); }
+
+  /** A guest or a customer shops. A company, provider or admin account has no cart: it cannot check out. */
+  private get canShop(): boolean {
+    const user = this.auth.user();
+    return !user || user.role === 'customer';
+  }
+
   get canRent(): boolean {
     return !!this.product && rentUnits(this.product) > 0;
   }
@@ -178,8 +187,9 @@ export class ProductDetailsComponent {
   async addBuy(): Promise<void> {
     const p = this.product;
     if (!p?.sale || !this.canBuy) return;
-    this.busy = true;
     this.cartMessage = this.cartError = '';
+    if (!this.canShop) { this.cartError = 'Only customer accounts can add items to a cart. Sign in with a customer account.'; return; }
+    this.busy = true;
     try {
       await this.refreshCartLines(); // the cart may have changed in another tab or on another page
       const check = checkBuy(p, Number(this.buyQty), this.cartLines);
@@ -195,8 +205,9 @@ export class ProductDetailsComponent {
   async addRent(): Promise<void> {
     const p = this.product;
     if (!p?.rental || !this.canRent) return;
-    this.busy = true;
     this.cartMessage = this.cartError = '';
+    if (!this.canShop) { this.cartError = 'Only customer accounts can add items to a cart. Sign in with a customer account.'; return; }
+    this.busy = true;
     try {
       const reservations = await this.rentalsApi.getByProduct(p.id).catch(() => null); // the latest reservations, not the ones from page load
       if (reservations === null) { this.reservations = null; this.cartError = 'Availability could not be checked. Please try again.'; return; }
@@ -226,7 +237,7 @@ export class ProductDetailsComponent {
   /** Signed-in shoppers have the cart in MockAPI; guests have it in the browser (Nada's CartService). */
   private async refreshCartLines(): Promise<void> {
     const user = this.auth.user();
-    this.cartLines = user ? (await this.cart.get(user.id))?.items ?? [] : guestCartLines();
+    this.cartLines = user ? (await this.cart.get(user.id))?.items ?? [] : this.cart.guestItems();
   }
 
   /** Saves the line. The caller has already checked it and owns the busy flag. */
@@ -240,15 +251,4 @@ export class ProductDetailsComponent {
   }
 
   similarImage(product: Product): string { return product.images[0]?.url ?? ''; }
-}
-
-/** The guest cart is kept in the browser by CartService under this key; it has no public reader yet (see the report). */
-const GUEST_CART_KEY = 'ensemble.guest-cart';
-function guestCartLines(): CartLine[] {
-  try {
-    const data: unknown = JSON.parse(localStorage.getItem(GUEST_CART_KEY) ?? '[]');
-    return Array.isArray(data) ? (data as CartLine[]) : [];
-  } catch {
-    return [];
-  }
 }

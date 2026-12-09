@@ -76,7 +76,8 @@
             <ng-template #noRent><button type="button" class="btn btn-secondary" disabled>{{ 'ui.out-of-stock' | t }}</button></ng-template>
           </div>
         </div>
-        <p class="status-confirmed status-block" *ngIf="cartMessage" role="status">{{ cartMessage | tr }} <a routerLink="/cart">{{ 'ui.view-cart' | t }}</a></p>
+        <p class="status-confirmed status-block" *ngIf="cartMessage" role="status">{{ cartMessage | tr }} <a class="btn btn-secondary" routerLink="/cart">{{ 'ui.view-cart' | t }}</a></p>
+        <p class="text-caption text-muted guest-note" *ngIf="isGuest" role="note">{{ 'ui.guest-add-note' | t }}</p>
         <p class="form-error" *ngIf="cartError" role="alert">{{ cartError | tr }}</p>
         <p class="stock-note" role="status">{{ stockMessage | tr }}</p>
         <p class="text-caption text-muted">{{ 'ui.availability-is-checked-when-you-add-to' | t }}</p>
