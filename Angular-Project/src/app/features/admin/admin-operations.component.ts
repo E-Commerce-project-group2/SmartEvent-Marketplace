@@ -3,6 +3,7 @@ import { Component, Input, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InjectionToken } from '@angular/core';
 import { AdminRecords } from './admin-records';
+import { AdminTransactionsService } from './admin-transactions.service';
 
 export type AdminOperationsView = 'catalog' | 'transactions' | 'bookings';
 
@@ -32,7 +33,7 @@ export const ADMIN_SERVICE_CATALOG = new InjectionToken<{
 
 export const ADMIN_TRANSACTIONS = new InjectionToken<{
   list(): Promise<AdminOperationRow[]>;
-}>('Admin order and rental monitoring');
+}>('Admin order and rental monitoring', { providedIn: 'root', factory: () => inject(AdminTransactionsService) });
 
 export const ADMIN_BOOKINGS = new InjectionToken<{
   list(): Promise<AdminOperationRow[]>;

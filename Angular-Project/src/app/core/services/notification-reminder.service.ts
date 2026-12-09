@@ -5,6 +5,7 @@ import { EventService } from '../../features/customer/events/services/event.serv
 import type { UserRole } from '../auth/auth.models';
 import { NotificationService } from '../data/notification.service';
 import type { NotificationRecord, NotificationReference } from '../models/notification.model';
+import { TransactionDeadlinesService } from './transaction-deadlines.service';
 
 interface Reminder {
   type: 'event_upcoming' | 'delivery_due' | 'return_due' | 'payment_due';
@@ -18,7 +19,7 @@ export type DeadlineReminder = Omit<Reminder, 'type'> & { type: 'delivery_due' |
 
 export const NOTIFICATION_DEADLINES = new InjectionToken<{
   listFor(userId: string): Promise<DeadlineReminder[]>;
-}>('Notification deadlines from the order and rental owners');
+}>('Notification deadlines from the order and rental owners', { providedIn: 'root', factory: () => inject(TransactionDeadlinesService) });
 
 const TITLES = {
   event_upcoming: 'Upcoming event',

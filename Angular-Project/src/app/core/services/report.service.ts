@@ -2,6 +2,7 @@ import { Injectable, InjectionToken, inject } from '@angular/core';
 import { CompanyService } from '../data/company.service';
 import { UserService } from '../data/user.service';
 import { ProductService } from './product.service';
+import { TransactionReportDataService } from './transaction-report-data.service';
 
 export interface ReportMetric {
   label: string;
@@ -14,6 +15,7 @@ export interface DashboardReport {
   breakdown: ReportMetric[];
   unavailable: string[];
   topProducts: { label: string; quantity: number }[] | null;
+  topProductsTitle: string;
   revenueByMonth: { month: string; sales: number | null; rentals: number | null }[];
 }
 
@@ -44,6 +46,7 @@ export class ReportService {
   private readonly companies = inject(CompanyService);
   private readonly products = inject(ProductService);
   private readonly activity = inject(REPORT_ACTIVITY, { optional: true });
+  private readonly transactions = inject(TransactionReportDataService);
 
   async platform(): Promise<DashboardReport> {
     const [users, companies, products, activity] = await Promise.allSettled([
@@ -69,6 +72,7 @@ export class ReportService {
       ],
       unavailable: activityReport.unavailable,
       topProducts: activityReport.topProducts,
+      topProductsTitle: activityReport.topProductsTitle,
       revenueByMonth: activityReport.revenueByMonth,
     };
   }
@@ -90,6 +94,7 @@ export class ReportService {
       ],
       unavailable: activity.unavailable,
       topProducts: activity.topProducts,
+      topProductsTitle: activity.topProductsTitle,
       revenueByMonth: activity.revenueByMonth,
     };
   }
@@ -97,8 +102,8 @@ export class ReportService {
   private async activityFor(companyId?: string) {
     const [services, orders, rentals, bookings] = await Promise.allSettled([
       this.activity?.serviceCount?.(companyId),
-      this.activity?.orders?.(companyId),
-      this.activity?.rentals?.(companyId),
+      this.activity?.orders?.(companyId) ?? (companyId === undefined ? this.transactions.adminSalesReport() : undefined),
+      this.activity?.rentals?.(companyId) ?? this.transactions.rentalReport(companyId),
       this.activity?.bookingCount?.(companyId),
     ]);
     return summarizeActivity(fulfilled(services), fulfilled(orders), fulfilled(rentals), fulfilled(bookings));
@@ -125,22 +130,25 @@ function summarizeActivity(services: number | null, orders: ReportSale[] | null,
   ];
 
   const topProducts = mostRequestedProducts(orders, rentals);
+  const topProductsTitle = orders && rentals ? 'Most requested products'
+    : orders ? 'Most requested purchase products' : rentals ? 'Most requested rental products' : 'Most requested products';
   const months = new Set([...(orders ?? []).map((row) => row.month), ...(rentals ?? []).map((row) => row.month)]);
   const revenueByMonth = [...months].filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month)).sort().map((month) => ({
     month,
     sales: orders ? money(orders.filter((order) => order.month === month)) : null,
     rentals: rentals ? money(rentals.filter((rental) => rental.month === month)) : null,
   }));
-  return { metrics, topProducts, revenueByMonth, unavailable: metrics.filter(({ value }) => value === null).map(({ label }) => label) };
+  return { metrics, topProducts, topProductsTitle, revenueByMonth, unavailable: metrics.filter(({ value }) => value === null).map(({ label }) => label) };
 }
 
 function mostRequestedProducts(orders: ReportSale[] | null, rentals: ReportRental[] | null): DashboardReport['topProducts'] {
-  if (!orders || !rentals || rentals.some((rental) => !rental.requestedItems)) return null;
-  const items = [...orders.flatMap((order) => order.items), ...rentals.flatMap((rental) => rental.requestedItems ?? [])];
+  if ((!orders && !rentals) || rentals?.some((rental) => !rental.requestedItems)) return null;
+  const items = [...(orders ?? []).flatMap((order) => order.items), ...(rentals ?? []).flatMap((rental) => rental.requestedItems ?? [])];
   const products = new Map<string, { label: string; quantity: number }>();
   for (const { productId, name, requestedQuantity } of items) {
     if (requestedQuantity === undefined || !Number.isSafeInteger(requestedQuantity) || requestedQuantity < 0) return null;
     if (requestedQuantity === 0) continue;
+    if (!productId) return null;
     const previous = products.get(productId);
     products.set(productId, { label: name, quantity: (previous?.quantity ?? 0) + requestedQuantity });
   }
