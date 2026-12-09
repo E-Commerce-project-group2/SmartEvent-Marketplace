@@ -5,14 +5,33 @@
     } @else {
       <a routerLink="/events">Back to My Events</a>
     }
-    <h1>Event Requirements</h1>
+    <header class="requirements-header">
+      <div>
+        <h1>Event Requirements</h1>
+        @if (event) { <p>{{ event.name }}</p> }
+      </div>
+      @if (event && canRequestQuotes) {
+        <a class="btn btn-gold" [routerLink]="['/events', event.id, 'quotes']">Quote requests</a>
+      }
+    </header>
 
     @if (loading) {
       <p role="status">Loading requirements…</p>
     } @else if (loadError) {
       <p class="message error" role="alert">{{ loadError }}</p>
     } @else if (event) {
-      <p>{{ event.name }}</p>
+      @if (canEdit) {
+        <div class="recommendation-actions">
+          <button class="btn btn-secondary" type="button" [attr.aria-expanded]="recommendationsOpen"
+            (click)="recommendationsOpen = !recommendationsOpen">
+            {{ recommendationsOpen ? 'Hide equipment recommendations' : 'Get equipment recommendations' }}
+          </button>
+        </div>
+        @if (recommendationsOpen) {
+          <app-equipment-recommendation [event]="event" [disabled]="saving || pickerBusy || cartBusy"
+            (addToChecklist)="addRecommendation($event)"></app-equipment-recommendation>
+        }
+      }
       <form #form="ngForm" (ngSubmit)="saveRequirements(form)" novalidate>
         <fieldset [disabled]="saving || pickerBusy || cartBusy || !canEdit">
           <legend>Checklist</legend>
@@ -39,7 +58,7 @@
               </div>
 
               <div class="actions">
-                <label class="checkbox"><input type="checkbox" [checked]="row.status === 'done'" (change)="setDone(row, $any($event.target).checked)" /> Done</label>
+                <label class="checkbox" [class.completed]="row.status === 'done'"><input type="checkbox" [checked]="row.status === 'done'" (change)="setDone(row, $any($event.target).checked)" /> Done</label>
                 <button type="button" (click)="pickingFor = row">Choose from catalog</button>
                 @if (selectedProducts[row.id]; as picked) {
                   <span>{{ picked.name }}</span>

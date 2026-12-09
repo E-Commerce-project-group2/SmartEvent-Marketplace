@@ -121,3 +121,12 @@ textarea { resize: vertical; }
 .event-overview select { width: auto; max-width: 100%; }
 .overview-totals { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); margin-bottom: 0; }
 .overview-totals dd { font-size: 1.125rem; font-weight: 600; }
+
+.replan-review {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border-color);
+  border-inline-start: var(--space-1) solid var(--gold);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}

@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import type { NgForm } from '@angular/forms';
+import { BookingService } from '../../../../../core/services/booking.service';
+import type { BookingRecord } from '../../../../../core/models/booking.model';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { EVENT_TYPES, exceedsPlannedBudget, formatEventDate, getEventRole, isValidEventDate, isValidEventTimeRange, isValidVenuePhotoUrl } from '../../event.helpers';
 import type { EventModel } from '../../models/event.model';
@@ -14,12 +16,14 @@ import { EventService } from '../../services/event.service';
 })
 export class MyEventsComponent implements OnInit {
   private readonly eventService = inject(EventService);
+  private readonly bookingService = inject(BookingService);
   readonly auth = inject(AuthService);
   readonly events = signal<EventModel[]>([]);
   readonly eventTypes = EVENT_TYPES;
 
   selectedEventId = '';
   editingEvent: EventModel | null = null;
+  replanReview: { original: EventModel; bookings: BookingRecord[] } | null = null;
 
   get selectedEvent(): EventModel | undefined {
     const events = this.events();
@@ -72,6 +76,7 @@ export class MyEventsComponent implements OnInit {
     this.actionError = '';
     this.editError = '';
     this.successMessage = '';
+    this.replanReview = null;
     this.editingEvent = {
       ...event,
       venue: { ...event.venue },
@@ -79,8 +84,8 @@ export class MyEventsComponent implements OnInit {
     };
   }
 
-  saveEvent(form: NgForm, event: EventModel): void {
-    if (this.busy) return;
+  async saveEvent(form: NgForm, event: EventModel): Promise<void> {
+    if (this.busy || this.replanReview) return;
 
     this.editError = '';
     const original = this.events().find((item) => item.id === event.id);
@@ -123,11 +128,79 @@ export class MyEventsComponent implements OnInit {
       return;
     }
 
+    if (this.hasPlanChanges(original, event)) {
+      this.busy = true;
+      try {
+        const bookings = await this.bookingService.getByEvent(event.id);
+        this.replanReview = {
+          original,
+          bookings: bookings.filter(booking => booking.status === 'confirmed'),
+        };
+      } catch {
+        this.editError = 'Could not check the linked bookings. Try reviewing the changes again.';
+      } finally {
+        this.busy = false;
+      }
+      return;
+    }
+
+    this.updateEvent(event);
+  }
+
+  hasPlanChanges(original: EventModel, draft: EventModel): boolean {
+    return original.date !== draft.date || original.startTime !== draft.startTime ||
+      original.endTime !== draft.endTime || original.attendees !== draft.attendees ||
+      original.budget.total !== draft.budget.total;
+  }
+
+  bookingNeedsReview(booking: BookingRecord, event: EventModel): boolean {
+    const schedule = booking.schedule;
+    return !schedule || schedule.date !== event.date ||
+      schedule.startTime < event.startTime || schedule.endTime > event.endTime ||
+      booking.guests !== event.attendees;
+  }
+
+  backToEdit(): void {
+    this.replanReview = null;
+    this.editError = '';
+  }
+
+  confirmReplan(event: EventModel): void {
+    if (this.busy || !this.replanReview || this.editingEvent !== event) return;
+    const original = this.replanReview.original;
+    if (!this.canEditEvent(original)) {
+      this.editError = 'This event is no longer available to edit.';
+      return;
+    }
+
+    this.busy = true;
+    this.editError = '';
+    this.eventService.getEvent(event.id).subscribe({
+      next: (latest) => {
+        if (JSON.stringify(latest) !== JSON.stringify(original) || !this.canEditEvent(latest)) {
+          this.busy = false;
+          this.replanReview = null;
+          this.editingEvent = null;
+          this.actionError = 'This event changed while you were editing. Open it again to review the latest plan.';
+          this.loadEvents();
+          return;
+        }
+        this.updateEvent(event);
+      },
+      error: () => {
+        this.busy = false;
+        this.editError = 'Could not verify the latest event before saving. Please try again.';
+      },
+    });
+  }
+
+  private updateEvent(event: EventModel): void {
     this.busy = true;
     this.eventService.updateEvent(event).subscribe({
       next: (updated) => {
         this.events.update((events) => events.map((item) => item.id === updated.id ? updated : item));
         this.editingEvent = null;
+        this.replanReview = null;
         this.successMessage = 'Event updated.';
         this.busy = false;
       },

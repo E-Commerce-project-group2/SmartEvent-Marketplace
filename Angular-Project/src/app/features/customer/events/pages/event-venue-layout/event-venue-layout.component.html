@@ -1,0 +1,59 @@
+<section class="venue-layout">
+  <a [routerLink]="['/events', eventId]">Back to Event Details</a>
+  <header>
+    <h1>Venue Layout</h1>
+    @if (event) { <p>{{ event.name }}</p> }
+  </header>
+  @if (loading) { <p role="status">Loading event…</p> }
+  @if (error) { <p class="notice" role="alert">{{ error }}</p> }
+  @if (!loading && !event) {
+    <button class="btn btn-secondary" type="button" (click)="load()">Try again</button>
+  }
+
+  @if (event; as current) {
+    <form class="layout-panel" (ngSubmit)="draw()" novalidate>
+      <dl class="layout-grid">
+        <div><dt>Attendees</dt><dd>{{ current.attendees }}</dd></div>
+        <div>
+          <dt>Confirmed venue capacity</dt>
+          <dd>{{ capacityLoading ? 'Checking…' : (capacity ?? 'Unavailable') }}</dd>
+        </div>
+      </dl>
+      @if (capacity !== null && current.attendees > capacity) {
+        <p class="warning" role="status">The guest count exceeds the published capacity of the booked venue.</p>
+      }
+      <p>Enter measured room dimensions. The drawing is a planning sketch.</p>
+      <fieldset [disabled]="busy">
+        <div class="layout-grid">
+          <label class="form-label">Room width (m)
+            <input class="form-control" type="number" name="width" [(ngModel)]="width" min="3" max="200" step="any" required />
+          </label>
+          <label class="form-label">Room length (m)
+            <input class="form-control" type="number" name="length" [(ngModel)]="length" min="3" max="200" step="any" required />
+          </label>
+          <label class="form-label">Seating style
+            <select class="form-select" name="style" [(ngModel)]="style">
+              @for (option of seatingStyles; track option) {
+                <option [value]="option">{{ option | titlecase }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <div class="page-actions">
+          <label class="form-check"><input type="checkbox" name="stage" [(ngModel)]="stage" /> Include stage</label>
+          <label class="form-check"><input type="checkbox" name="screen" [(ngModel)]="screen" /> Include screen</label>
+        </div>
+      </fieldset>
+      <div class="page-actions">
+        <button class="btn btn-primary" type="submit" [disabled]="busy">Draw layout</button>
+        @if (busy) { <button class="btn btn-secondary" type="button" (click)="cancel()">Cancel</button> }
+      </div>
+      @if (busy) { <p role="status">Preparing your layout…</p> }
+    </form>
+
+    @if (blocks.length) {
+      <h2 class="section-title">Proposed layout</h2>
+      <app-ai-result [blocks]="blocks"></app-ai-result>
+    }
+  }
+</section>

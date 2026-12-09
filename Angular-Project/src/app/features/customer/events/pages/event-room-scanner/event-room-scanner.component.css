@@ -1,0 +1,15 @@
+.scanner { max-width: 68rem; margin-inline: auto; padding: var(--space-6) var(--space-4); }
+.scanner header { margin-block: var(--space-4); }
+.scanner header p, small { color: var(--text-muted); }
+.scanner-panel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border-color);
+  border-block-start: var(--space-1) solid var(--gold);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+fieldset { min-width: 0; border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.scanner-panel p { margin: 0; }
+.notice { padding: var(--space-3); border-radius: var(--radius-control); color: var(--danger); background: var(--danger-bg); }

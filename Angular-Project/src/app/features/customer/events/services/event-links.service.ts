@@ -4,6 +4,7 @@ import { CompanyService } from '../../../../core/data/company.service';
 import { BookingService } from '../../../../core/services/booking.service';
 import { OrderService } from '../../cart/order.service';
 import { RentalService } from '../../rentals/rental.service';
+import { isValidEventDate } from '../event.helpers';
 import type { EventLinks, EventLinksSource } from './event-links';
 
 @Injectable()
@@ -37,6 +38,11 @@ export class EventLinksService implements EventLinksSource {
         name: order.orderNumber,
         status: order.status,
         spendJod: this.paidAmount(order.payment),
+        delivery: order.delivery?.method ? {
+          method: order.delivery.method,
+          scheduledOn: this.deliveryDay(order.delivery.expectedDate),
+          completedOn: this.deliveryDay(order.delivery.deliveredAt),
+        } : undefined,
         supplier: suppliers.get(order.companyId),
       })),
       rentals: rentals.map(rental => ({
@@ -44,6 +50,12 @@ export class EventLinksService implements EventLinksSource {
         name: rental.productSnapshot?.name || rental.rentalNumber,
         status: rental.status,
         spendJod: this.paidAmount(rental.payment),
+        delivery: rental.delivery?.method ? {
+          method: rental.delivery.method,
+          scheduledOn: this.deliveryDay(rental.delivery.deliveryDate),
+          returnOn: this.deliveryDay(rental.delivery.returnDate),
+          returnedOn: this.deliveryDay(rental.delivery.actualReturnDate),
+        } : undefined,
         supplier: suppliers.get(rental.companyId),
       })),
       bookings: bookings.map(booking => ({
@@ -59,6 +71,12 @@ export class EventLinksService implements EventLinksSource {
           : undefined,
       })),
     };
+  }
+
+  private deliveryDay(value?: string | null): string | undefined {
+    if (typeof value !== 'string') return undefined;
+    const day = value.split('T')[0];
+    return isValidEventDate(day) ? day + 'T00:00:00Z' : undefined;
   }
 
   private paidAmount(payment: {

@@ -1,9 +1,16 @@
 <section class="create-event">
   <div class="event-content">
     <a class="back-link" routerLink="/events">Back to My Events</a>
-    <h1>Create Event</h1>
+    <h1>{{ sourceId ? 'Duplicate Event' : 'Create Event' }}</h1>
 
-    @if (auth.user()?.role === 'customer') {
+    @if (sourceLoading) {
+      <p role="status">Loading event to duplicate…</p>
+    } @else if (sourceId && !sourceEvent && auth.user()?.role === 'customer') {
+      <p class="form-message error" role="alert">{{ errorMessage }}</p>
+      @if (sourceLoadFailed) {
+        <button class="btn btn-secondary" type="button" (click)="loadSource()">Try again</button>
+      }
+    } @else if (auth.user()?.role === 'customer') {
       <form class="event-form" #form="ngForm" (ngSubmit)="saveEvent(form)" novalidate>
         <fieldset [disabled]="saving">
           <legend>Event details</legend>
@@ -55,6 +62,16 @@
               <input id="event-photo" name="photoUrl" type="url" [(ngModel)]="eventForm.photoUrl" pattern="https?://[^\s]+" />
             </label>
           </div>
+
+          @if (sourceEvent; as source) {
+            <p>Copying {{ source.requirements.length }} requirements from {{ source.name }}. Choose a date for the new event.</p>
+            @if (source.schedule.length) {
+              <label class="checkbox-row">
+                <input type="checkbox" name="copySchedule" [(ngModel)]="copySchedule" />
+                Copy schedule ({{ source.schedule.length }} items)
+              </label>
+            }
+          }
         </fieldset>
 
         @if (errorMessage) {
@@ -64,7 +81,7 @@
           <p class="form-message success" role="status">{{ successMessage }}</p>
         }
 
-        <button type="submit" [disabled]="saving">{{ saving ? 'Saving…' : 'Create event' }}</button>
+        <button type="submit" [disabled]="saving">{{ saving ? 'Saving…' : sourceId ? 'Create event copy' : 'Create event' }}</button>
       </form>
     } @else {
       <p class="form-message error" role="alert">A customer account is required to create an event.</p>
