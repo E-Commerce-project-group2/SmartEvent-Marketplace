@@ -1,8 +1,4 @@
 <div class="public-wrap">
-  <div class="brand-line">
-    <a class="brand-mark" routerLink="/"><img class="brand-emblem" src="/ensemble-public/ensemble-emblem.webp" width="60" height="58" alt="">Ensemble</a>
-    <nav class="brand-links" [attr.aria-label]="'ui.ensemble-pages' | t"><a routerLink="/">{{ 'page.explore' | t }}</a><a routerLink="/about">{{ 'page.about' | t }}</a><a routerLink="/contact" aria-current="page">{{ 'footer.contact' | t }}</a></nav>
-  </div>
   <section class="split-hero contact-hero" aria-labelledby="contact-title">
     <div class="split-hero-text"><h1 id="contact-title" class="public-title">{{ 'contact.title' | t }}</h1><p class="public-copy">{{ 'contact.intro' | t }}</p></div>
     <img class="feature-image" src="/ensemble-public/concierge.webp" [alt]="'ui.a-hospitality-professional-helping-a-visitor' | t" fetchpriority="high">
@@ -11,7 +7,7 @@
     <div class="panel contact-form-panel">
       <h2 class="public-title">{{ 'contact.send.title' | t }}</h2>
       @if (sent) { <p class="notice" role="status">{{ 'contact.sent' | t }}</p> }
-      @if (error) { <p class="error" role="alert">{{ error | tr }}</p> }
+      @if (error) { <p class="error" role="alert">{{ error }}</p> }
       <form class="form" [formGroup]="form" (ngSubmit)="submit()">
         <div class="contact-fields">
           <label>{{ 'field.fullName' | t }}<input formControlName="name" autocomplete="name" required maxlength="100">
@@ -27,12 +23,12 @@
         <label>{{ 'field.message' | t }}<textarea formControlName="message" required rows="6" maxlength="3000"></textarea>
           @if (form.controls.message.touched && form.controls.message.invalid) { <small class="error">{{ 'contact.err.message' | t }}</small> }
         </label>
-        <div><button type="submit" [disabled]="sending">{{ (sending ? 'Sending…' : 'Send message') | tr }}</button></div>
+        <div><button type="submit" [disabled]="sending">{{ sending ? 'Sending…' : 'Send message' }}</button></div>
       </form>
     </div>
     <aside class="contact-side">
       <div class="panel"><h2 class="public-title">{{ 'contact.options' | t }}</h2><p>{{ 'contact.options.text' | t }}</p><a class="text-link" routerLink="/companies">{{ 'contact.find' | t }} <span aria-hidden="true">↗</span></a></div>
-      <div class="panel contact-faq"><h2 class="public-title">{{ 'contact.faq' | t }}</h2>
+      <div class="panel contact-faq" id="faq" #faqPanel tabindex="-1"><h2 class="public-title">{{ 'contact.faq' | t }}</h2>
         @for (item of faq; track item.question) { <details><summary>{{ item.question }}</summary><p>{{ item.answer }}</p></details> }
       </div>
     </aside>

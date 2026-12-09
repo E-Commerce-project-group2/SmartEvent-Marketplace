@@ -1,3 +1,4 @@
+.about-hero{margin-block-start:clamp(18px,3vw,40px)}
 .about-hero .feature-image{object-position:53% center}
 .about-hero h1{max-width:12ch}
 .about-hero .split-hero-text{border-block-start:3px solid var(--gold)}

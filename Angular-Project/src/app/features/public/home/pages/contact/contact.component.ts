@@ -1,7 +1,6 @@
-import { FaqService } from '../../../../../core/integration/faq.service';
-import type { FaqRecord } from '../../../../../core/integration/faq-knowledge';
-import { LanguageService } from '../../../../../core/i18n/language.service';
-import { Component, inject, signal } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
 import { ContactService } from '../../../../../core/services/contact.service';
 import { emailValidator } from '../../../../../shared/validators';
@@ -17,6 +16,9 @@ import { ENSEMBLE_CONTACT } from '../../../../../members/nada/team-integrations'
 export class ContactComponent {
   private readonly forms = inject(NonNullableFormBuilder);
   private readonly contact = inject(ENSEMBLE_CONTACT);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroy = inject(DestroyRef);
+  private readonly faqPanel = viewChild.required<ElementRef<HTMLElement>>('faqPanel');
   sending = false;
   sent = false;
   error = '';
@@ -26,25 +28,21 @@ export class ContactComponent {
     subject: ['', [Validators.required, Validators.maxLength(150)]],
     message: ['', [Validators.required, Validators.maxLength(3000)]],
   });
-  /** Decision 18: published entries from the FAQ store replace the built-in list once the store is set up. */
-  private readonly faqStore = inject(FaqService);
-  private readonly language = inject(LanguageService);
-  readonly published = signal<FaqRecord[] | null>(null);
-  readonly builtInFaq = [
+  readonly faq = [
     { question: 'Can I rent equipment and buy items in the same cart?', answer: 'Yes. Rental items keep their own dates, and purchased items are listed separately.' },
     { question: 'Where do I enter rental dates?', answer: 'Choose your dates on the equipment page before adding it to your cart.' },
     { question: 'Where can I find my reviews?', answer: 'Sign in and open My Reviews from your account.' },
   ];
 
   constructor() {
-    this.faqStore.published().then((rows) => this.published.set(rows.length ? rows : null)).catch(() => this.published.set(null));
-  }
-
-  get faq(): { question: string; answer: string }[] {
-    const rows = this.published();
-    if (!rows) return this.builtInFaq;
-    const ar = this.language.lang() === 'ar';
-    return rows.map((r) => ({ question: ar ? r.questionAr : r.questionEn, answer: ar ? r.answerAr : r.answerEn }));
+    afterNextRender(() => {
+      this.route.fragment.pipe(takeUntilDestroyed(this.destroy)).subscribe(fragment => {
+        if (fragment !== 'faq') return;
+        const panel = this.faqPanel().nativeElement;
+        panel.scrollIntoView({ block: 'start' });
+        panel.focus({ preventScroll: true });
+      });
+    });
   }
 
   async submit(): Promise<void> {
