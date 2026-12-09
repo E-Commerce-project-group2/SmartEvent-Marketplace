@@ -10,6 +10,7 @@ import type { ProductDraft } from '../../../../core/services/product-record';
 import { ProductService } from '../../../../core/services/product.service';
 import { StockService } from '../../../../core/services/stock.service';
 import { cargoGapText, unitCargo } from '../../../../core/services/cargo';
+import { offerChangeError } from '../../../../core/services/inventory-conflicts';
 import { archiveBlockedByRentals, archiveError, archiveImpact, archiveMessage, countTransactions, deleteBlocker, KEPT_STATUS_NOTES, restoreError } from '../../../../core/services/product-archive';
 import type { ArchiveImpact, Dependencies } from '../../../../core/services/product-archive';
 import { ReviewService } from '../../../../core/services/review.service';
@@ -187,6 +188,17 @@ export class ManageProductsComponent implements OnInit {
     this.saveError = '';
     try {
       const record = buildRecord(this.draft, this.companyId, this.editing ?? undefined);
+      if (this.editing && (this.editing.sale && !record['sale'] || this.editing.rental && !record['rental'])) {
+        // INV-04: the product stops being for sale or for rent, so customers' promises must be settled first
+        let blocked: string | null;
+        try {
+          const [orders, rentals] = await Promise.all([this.ordersApi.getByCompany(this.companyId), this.rentalsApi.getByCompany(this.companyId)]);
+          blocked = offerChangeError(this.editing, { sale: !!record['sale'], rent: !!record['rental'] }, orders, rentals);
+        } catch {
+          blocked = 'The open orders and rentals could not be checked, so the offer type cannot change now. Please try again.';
+        }
+        if (blocked) { this.saveError = blocked; return; }
+      }
       const forRent = (record['stock'] as { forRent: number }).forRent;
       if (this.editing && forRent < this.editing.stock.forRent) {
         try {

@@ -5,7 +5,9 @@ import { ProductService } from '../../../core/services/product.service';
 import { StockService } from '../../../core/services/stock.service';
 import { buildProductStats, topRequested } from '../../../core/services/product-stats';
 import type { ProductStat } from '../../../core/services/product-stats';
-import { unitsRentedOut, unitsReserved, unitsSold, unitsWaiting } from '../../../core/services/stock-rules';
+import { todayInAmman, unitsRentedOut, unitsReserved, unitsSold, unitsWaiting } from '../../../core/services/stock-rules';
+import { inventoryConflicts, saleCountWarning } from '../../../core/services/inventory-conflicts';
+import type { InventoryConflict } from '../../../core/services/inventory-conflicts';
 import { OrderService } from '../../../features/customer/cart/order.service';
 import type { OrderRecord } from '../../../features/customer/cart/order.service';
 import { RentalService } from '../../../features/customer/rentals/rental.service';
@@ -93,8 +95,23 @@ export class InventoryComponent implements OnInit {
   waiting(p: Product): number { return unitsWaiting(this.orders, p.id); }
   rentedOut(p: Product): number { return unitsRentedOut(this.rentals, p.id); }
   reserved(p: Product): number { return unitsReserved(this.rentals, p.id); }
-  /** Orders are waiting for more units than sale stock holds, so the company cannot confirm all of them. */
-  overCommitted(p: Product): boolean { return !!p.sale && this.waiting(p) > p.stock.forSale; }
+  /**
+   * INV-04: where the sale pool or the rental pool can no longer cover what customers were promised from it.
+   * Needs the orders and rentals, so it is empty while they could not be read.
+   */
+  conflictsOf(p: Product): InventoryConflict[] {
+    return this.countsReady ? inventoryConflicts(p, this.orders, this.rentals, todayInAmman()) : [];
+  }
+
+  get conflictCount(): number {
+    return this.listed.filter((p) => this.conflictsOf(p).length > 0).length;
+  }
+
+  /** Shown while correcting the stock: fewer sale units than the orders waiting for the company. */
+  get saleNote(): string {
+    const p = this.editing;
+    return p?.sale && this.countsReady && this.forSale !== null && Number.isInteger(Number(this.forSale)) ? saleCountWarning(Number(this.forSale), this.waiting(p)) : '';
+  }
 
   /** PROD-10: archived products are off the market, so they are not part of the stock list (Manage products restores them). */
   get listed(): Product[] {
@@ -111,6 +128,7 @@ export class InventoryComponent implements OnInit {
       if (text && !`${p.name} ${p.nameAr}`.toLowerCase().includes(text)) return false;
       if (this.filter === 'out') return !this.hasStock(p);
       if (this.filter === 'low') return this.hasStock(p) && this.stock.isLow(p);
+      if (this.filter === 'conflict') return this.conflictsOf(p).length > 0;
       return true;
     });
   }

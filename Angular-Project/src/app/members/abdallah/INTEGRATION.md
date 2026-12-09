@@ -31,6 +31,25 @@ const best = topRequested(rows, 5);
 - Low-stock alerts use the `low_stock` entry of the notification catalogue ([sara/INTEGRATION.md](../sara/INTEGRATION.md)): `Low stock · {product name} has {n} available for sale.` to the company owner (`companies.ownerUserId`), link `/dashboard/company/inventory`, `relatedRef { type: 'product' }`. A pool alerts once when it falls to 3 units or fewer and once more when it runs out; rising stock or staying low never repeats it. Direct edits in Manage Products do not alert, because the owner typed the number.
 - Order approval: Yaqeen's `OrderService.updateCompanyStatus` checks sale stock and then calls `StockService.reduce`, which refuses to go below zero.
 
+## Sale and rental conflicts (`INV-04`)
+
+`core/services/inventory-conflicts.ts` (pure functions) finds where one pool can no longer cover what customers were promised from it. The pools stay **separate** (open decision 9, proposed default): a sale never takes a rental unit and a rental never takes a sale unit, so the conflict is a pool that is short, or a pool the product no longer offers.
+
+| Code | Level | Meaning |
+|---|---|---|
+| `rent-over-active` | error | Active rentals (pending, approved, delivered, overdue) need more units at the same time than `stock.forRent`. Back-to-back rentals do not add up; overdue ones hold their units until returned. |
+| `rent-not-offered` | error | The product is no longer for rent but rentals are still active. |
+| `sale-not-offered` | error | The product is no longer for sale but orders are still waiting for the company. |
+| `sale-over-waiting` | warning | Orders waiting for the company (`placed`) need more units than `stock.forSale`. Confirmed orders already left the pool (decision 24), so they never count. |
+| `pool-not-offered` | warning | Units are counted in a pool the product does not offer. |
+| `flat-fields` | warning | `quantity` or `availableQuantity` disagree with the two pools. |
+
+- **Inventory page:** each product lists its conflicts, with a "Need attention" count and filter. While orders or rentals cannot be read, no conflict is shown (the counts show a dash).
+- **Manage Products:** a product cannot stop being for rent while rentals are active, or stop being for sale while orders wait (`offerChangeError`). If the orders and rentals cannot be read, the offer type does not change.
+- **Stock correction:** lowering rental stock below what active rentals need is refused (`StockService.set`). Lowering sale stock below the waiting orders is only a **note**, because the owner may truly have fewer units.
+- **For Yaqeen:** `updateCompanyStatus` and `RentalService.updateStatus` already re-check stock before confirming or approving; nothing is needed from you. These helpers only read your orders and rentals.
+- **Live data today:** product 5 "Reception Desk" (sale only) has active rentals and 20 units waiting against no stock, so it shows both errors. That is test data, not a code fault.
+
 ## Cargo details for delivery (`PROD-11`)
 
 `core/services/cargo.ts` (pure functions, no Angular, no MockAPI, no new service) turns the cargo details of a product into what the delivery module needs. Call it with the products you already read through `ProductService`.
