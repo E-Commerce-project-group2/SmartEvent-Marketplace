@@ -6,15 +6,25 @@
     </ng-container>
     <ng-template #result>
     <div class="scan" aria-live="polite">
-      <app-biometric-visual [method]="scanIcon()" [state]="scanState()" [size]="132"></app-biometric-visual>
+      <div class="scan-icon" [attr.data-state]="scanState()">
+        <app-biometric-visual [method]="scanIcon()" [state]="scanState()" [size]="96"></app-biometric-visual>
+      </div>
       <h1 class="page-title">{{ (scanState() === 'success' ? 'Verified' : scanState() === 'error' ? 'Not verified' : 'Verifying it’s you') | tr }}</h1>
       <p class="page-description" *ngIf="scanState() === 'scanning'">
         {{ (method === 'face' ? 'Opening your account…' : bio.mode === 'provider' ? 'Follow the prompt from your passkey provider.' : 'Touch the fingerprint sensor when your device asks. It may offer its PIN instead.') | tr }}
       </p>
       <ng-container *ngIf="scanState() === 'error'">
-        <p class="form-error" role="alert">{{ scanError() | tr }}</p>
-        <button type="button" class="btn btn-primary btn-block" (click)="verify(method)">{{ 'common.retry' | t }}</button>
-        <button type="button" class="btn btn-secondary btn-block" (click)="closeScan()">{{ 'login.useEmail' | t }}</button>
+        <p class="scan-error" role="alert">{{ scanError() | tr }}</p>
+        <div class="scan-actions">
+          <button type="button" class="btn btn-primary btn-block action" (click)="verify(method)">
+            <span>{{ 'reg.tryAgain' | t }}</span>
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </button>
+          <button type="button" class="btn btn-secondary btn-block action ghost" (click)="closeScan()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3.5 6.5l8.5 6.5 8.5-6.5" /></svg>
+            <span>{{ 'login.useEmail' | t }}</span>
+          </button>
+        </div>
       </ng-container>
     </div>
     </ng-template>
@@ -26,15 +36,14 @@
     <ng-template #plain><p class="page-description">{{ 'login.intro' | t }}</p></ng-template>
 
     <div class="methods" role="group" [attr.aria-label]="'ui.sign-in-with-biometrics' | t">
-      <button type="button" class="method" *ngFor="let m of methods" (click)="verify(m.method, m.icon)" [disabled]="!available(m.method) || loading()">
-        <app-biometric-visual [method]="m.icon" [size]="44"></app-biometric-visual>
-        <span>{{ m.titleKey | t }}</span>
+      <button type="button" class="method" *ngFor="let m of methods; let first = first" [class.lead]="first && methods.length > 1" (click)="verify(m.method, m.icon)" [disabled]="!available(m.method) || loading()">
+        <app-biometric-visual [method]="m.icon" [size]="52"></app-biometric-visual>
+        <span class="method-title">{{ m.titleKey | t }}</span>
         <small class="method-hint">{{ m.hintKey | t }}</small>
       </button>
     </div>
-    <p class="form-hint" *ngIf="supported() && !available('face') && !available('fingerprint')">{{ 'ui.to-use-device-unlock-sign-in-with' | t }}</p>
-    <p class="form-hint" *ngIf="available('face')">{{ 'bio.face-id-login-note' | t }}</p>
-    <p class="form-hint" *ngIf="bio.mode === 'device' && available('fingerprint')">{{ bio.deviceHintKey | t }}. {{ 'bio.device-decides' | t }}</p>
+    <p class="form-hint methods-hint" *ngIf="supported() && !available('face') && !available('fingerprint')">{{ 'ui.to-use-device-unlock-sign-in-with' | t }}</p>
+    <p class="form-hint methods-hint" *ngIf="available('face') || available('fingerprint')">{{ 'bio.login-methods-note' | t }}</p>
 
     <p class="or">{{ 'login.or' | t }}</p>
 
@@ -59,7 +68,7 @@
       <a class="forgot" routerLink="/auth/reset-password">{{ 'login.forgot' | t }}</a>
 
       <p class="form-error" *ngIf="error()" role="alert">{{ error() | tr }}</p>
-      <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()" [attr.aria-busy]="loading()">{{ (loading() ? 'Signing in…' : 'Sign in') | tr }}</button>
+      <button type="submit" class="btn btn-primary btn-block submit" [disabled]="loading()" [attr.aria-busy]="loading()">{{ (loading() ? 'Signing in…' : 'Sign in') | tr }}</button>
     </form>
     <p class="alt">{{ 'login.new' | t }} <a routerLink="/auth/register">{{ 'login.create' | t }}</a></p>
   </ng-template>

@@ -103,7 +103,7 @@ type AnswerControl = FormControl<string | number | string[] | null>;
   selector: 'app-register',
   standalone: false,
   templateUrl: './register.component.html',
-  styleUrls: ['../../auth-shell.css', './register.component.css'],
+  styleUrls: ['../../auth-shell.css', './register.component.css', './register-look.css'],
 })
 export class RegisterComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);

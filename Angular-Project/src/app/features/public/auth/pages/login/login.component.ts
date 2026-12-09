@@ -17,7 +17,7 @@ import { emailValidator } from '../../../../../shared/validators';
   selector: 'app-login',
   standalone: false,
   templateUrl: './login.component.html',
-  styleUrls: ['../../auth-shell.css', './login.component.css'],
+  styleUrls: ['../../auth-shell.css', './login.component.css', './login-scan.css'],
 })
 export class LoginComponent {
   private readonly auth = inject(AuthService);
