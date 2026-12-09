@@ -2,6 +2,21 @@
 
 Written for the team after the end-to-end verification of 9 Dec 2026. Each decision says what is being asked, what exists today, the options, a recommendation, who must approve, and what is already prepared so work can start the day it is approved. Nothing here is implemented against a shared contract or live MockAPI data. QR tracking (`INV-05`) and the AI packages (`AI-PROD-01` to `AI-PROD-05`) stay postponed and are not part of this document; the QR proposal remains in [PROPOSALS.md](PROPOSALS.md).
 
+## Team approval checklist (what is in the code but not yet approved)
+
+**Nothing below is in live MockAPI data. Every field is optional; records without them behave as before. The branch must not be merged into main until the team approves these.**
+
+| # | Change | Approver | If not approved |
+|---|---|---|---|
+| 1 | `products.availability` `{ from, to, blocked[] }` (decision 28) | Team, Yaqeen (checkout patch) | Remove the section in Manage Products; the checks stay inert |
+| 2 | `products.stockAdjustments[]` (O19) | Team | Inventory still works but cannot keep history |
+| 3 | `products.tracking` `{ prefix, first, count }` (INV-05) | Team | Hide the "Unit codes" section |
+| 4 | `products.isPackage` and `products.package.items[]` (decision 29) | Team, Sara (moderation), Nada (optional `packageId`) | Hide the Packages tab |
+| 5 | Delivery category row: `kind: 'service'`, slug `delivery-logistics` | Tariq confirms the final slug; the owner posts it | Not posted; the code finds it by slug or by a `delivery` kind |
+| 6 | Root providers (`RENTAL_AVAILABILITY_PROVIDER`, `ENSEMBLE_COMMENTS`, `ENSEMBLE_REVIEW_LINKS`) | Starter owner | Cart rentals stay blocked, comments stay empty, ratings never update |
+
+**Package behaviour (item 4).** A package is a `products` record with `isPackage: true`, empty `sale`, `rental` and `stock`, and the list of components. It stores no price and no stock: both are calculated from the components exactly as the checkout charges them (no package discount). `ProductService.list()` and `listByCompany()` no longer return packages; `listPackages()` and `listPackagesByCompany()` do, and `getById` still returns one. A package is available only while every component is published and in stock; archiving a component warns the company. Customers add the components to the cart as ordinary lines, so the cart and checkout are unchanged.
+
 ## Status of every task of Abdallah after the full-scope pass (9 Dec 2026)
 
 | Task | Built (local, in code) | Still needs |
