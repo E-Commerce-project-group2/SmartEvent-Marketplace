@@ -10,6 +10,9 @@ import type { ProductDraft } from '../../../../core/services/product-record';
 import { ProductService } from '../../../../core/services/product.service';
 import { StockService } from '../../../../core/services/stock.service';
 import { cargoGapText, unitCargo } from '../../../../core/services/cargo';
+import { applySuggestion, SuggestionPanel } from '../../ai/ai-suggestions';
+import type { Suggestion } from '../../ai/ai-suggestions';
+import { priceAdvice, priceSuggestions } from '../../ai/price-advice';
 import { offerChangeError } from '../../../../core/services/inventory-conflicts';
 import { archiveBlockedByRentals, archiveError, archiveImpact, archiveMessage, countTransactions, deleteBlocker, KEPT_STATUS_NOTES, restoreError } from '../../../../core/services/product-archive';
 import type { ArchiveImpact, Dependencies } from '../../../../core/services/product-archive';
@@ -70,6 +73,8 @@ export class ManageProductsComponent implements OnInit {
   saveError = '';
 
   deleting: Product | null = null;
+  /** AI-PROD-04: price advice for the form. It only suggests; the seller clicks Use to put a price in the form. */
+  readonly pricePanel = new SuggestionPanel();
   archiving: { product: Product; message: string } | null = null;
   restoring: Product | null = null;
   /** True while the orders, rentals and reviews of a product are being read. */
@@ -148,6 +153,7 @@ export class ManageProductsComponent implements OnInit {
 
   // ---------- add and edit ----------
   openAdd(): void {
+    this.pricePanel.clear();
     this.editing = null;
     this.draft = emptyDraft();
     this.errors = {};
@@ -157,6 +163,7 @@ export class ManageProductsComponent implements OnInit {
 
   openEdit(p: Product): void {
     if (p.companyId !== this.companyId || p.status === 'archived') return; // an archived product is restored first
+    this.pricePanel.clear();
     this.editing = p;
     this.draft = toDraft(p);
     this.errors = {};
@@ -165,7 +172,41 @@ export class ManageProductsComponent implements OnInit {
   }
 
   closeForm(): void {
-    if (!this.saving) this.formOpen = false;
+    if (this.saving) return;
+    this.pricePanel.clear();
+    this.formOpen = false;
+  }
+
+  /** AI-PROD-04: price advice from the real catalog and this product's rentals. Calculated, not generated. */
+  async getPriceAdvice(): Promise<void> {
+    const draft = this.draft;
+    if (!draft.categoryId) {
+      this.pricePanel.clear();
+      this.pricePanel.error = 'Choose a category first, so the advice compares similar listings.';
+      return;
+    }
+    await this.pricePanel.run(async (_signal, status) => {
+      status('Reading similar listings…');
+      const [catalog, rentals] = await Promise.all([this.productsApi.list(), this.editing ? this.rentalsApi.getByProduct(this.editing.id) : Promise.resolve([])]);
+      const advice = priceAdvice({
+        productId: this.editing?.id ?? null, categoryId: draft.categoryId, offerType: draft.offerType, currentDaily: draft.dailyPrice,
+        stockForRent: draft.stockForRent, catalog, rentals,
+      });
+      return { items: priceSuggestions(draft, advice), facts: advice.facts };
+    });
+  }
+
+  /** The seller clicks Use: the suggestion goes into a copy of the form only if it passes the product rules. */
+  useSuggestion(panel: SuggestionPanel, suggestion: Suggestion): void {
+    const result = applySuggestion(this.draft, suggestion, this.categories.map((category) => category.id));
+    if (result.error) {
+      panel.refused.set(suggestion.id, result.error);
+      return;
+    }
+    this.draft = result.draft;
+    panel.refused.delete(suggestion.id);
+    panel.applied.add(suggestion.id);
+    this.revalidate();
   }
 
   addImage(): void {

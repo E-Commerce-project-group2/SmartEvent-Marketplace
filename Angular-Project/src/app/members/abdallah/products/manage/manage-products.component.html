@@ -130,6 +130,13 @@
           <option value="both">Sale and rental</option>
         </select>
       </label>
+      <div class="ai-row">
+        <button type="button" class="btn btn-secondary" (click)="getPriceAdvice()" [disabled]="pricePanel.busy">Price advice</button>
+        <span class="text-caption text-muted">Compares similar listings. A suggestion, not a rule.</span>
+      </div>
+      <ng-container *ngIf="pricePanel.busy || pricePanel.error || pricePanel.items.length || pricePanel.facts.length">
+        <ng-container *ngTemplateOutlet="aiReview; context: { panel: pricePanel }"></ng-container>
+      </ng-container>
       <div *ngIf="draft.offerType !== 'rent'">
         <label class="form-group form-label" for="pf-sale">Sale price (JOD)
           <input id="pf-sale" name="salePrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.salePrice" />
@@ -254,3 +261,28 @@
 
 <app-confirm-dialog [open]="!!deleting" title="Delete draft?" [message]="'“' + (deleting?.name || '') + '” has no orders, rentals, reviews or comments, so it will be deleted for good. This cannot be undone.'"
   confirmText="Delete" [danger]="true" (confirmed)="confirmDelete()" (cancelled)="deleting = null"></app-confirm-dialog>
+
+<!-- One review list for every AI panel: suggestions are shown, and only the Use button changes the form (nothing is saved until Save product). -->
+<ng-template #aiReview let-panel="panel">
+  <div class="ai-panel" role="group" aria-label="AI suggestions">
+    <p class="text-caption text-muted">AI suggestion. Check it before you use it. Nothing is saved until you save the product.</p>
+    <p class="text-caption" *ngIf="panel.busy" role="status">{{ panel.status || 'Working…' }}</p>
+    <p class="form-error" *ngIf="panel.error" role="alert">{{ panel.error }}</p>
+    <p class="text-caption" *ngIf="panel.notice" role="status">{{ panel.notice }}</p>
+    <ul class="ai-facts text-caption text-muted" *ngIf="panel.facts.length">
+      <li *ngFor="let fact of panel.facts">{{ fact }}</li>
+    </ul>
+    <ul class="ai-list" *ngIf="panel.items.length">
+      <li *ngFor="let s of panel.items">
+        <div class="ai-item-head">
+          <strong>{{ s.label }}</strong>
+          <span class="text-caption text-muted" *ngIf="s.current">Now: {{ s.current }}</span>
+        </div>
+        <p class="ai-value" dir="auto">{{ s.display }}</p>
+        <p class="text-caption text-muted">{{ s.why }}</p>
+        <button type="button" class="btn btn-secondary" [disabled]="panel.applied.has(s.id)" (click)="useSuggestion(panel, s)" [attr.aria-label]="'Use the suggested ' + s.label">{{ panel.applied.has(s.id) ? 'Used' : 'Use' }}</button>
+        <p class="form-error" *ngIf="panel.refused.get(s.id)" role="alert">{{ panel.refused.get(s.id) }}</p>
+      </li>
+    </ul>
+  </div>
+</ng-template>
