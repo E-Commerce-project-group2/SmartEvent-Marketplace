@@ -15,7 +15,7 @@
 .packages-heading h3 { margin: 0 0 var(--space-1); color: var(--text-primary); }
 .packages-heading p, .packages-empty { margin: 0; color: var(--text-muted); }
 .package-draft { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
-.category-details, .menu-editor { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
+.category-details, .menu-editor, .portfolio-editor { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
 .category-details h3, .menu-editor h3 { margin: 0; color: var(--text-primary); }
 .category-details > p, .menu-editor p { margin: 0; color: var(--text-muted); }
 .check-field { display: flex; align-items: center; gap: var(--space-2); color: var(--text-primary); }

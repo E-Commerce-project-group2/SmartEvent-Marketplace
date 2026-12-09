@@ -58,6 +58,21 @@
       </article>
       <p *ngIf="!draft.packages.length" class="packages-empty">No packages added.</p>
     </section>
+    <section class="portfolio-editor" aria-labelledby="portfolio-title">
+      <div class="packages-heading"><div><h3 id="portfolio-title">Work portfolio</h3><p>Share only work you have permission to publish. Concepts are labeled separately from completed work.</p></div><button class="secondary-button" type="button" (click)="addPortfolioItem()">Add work sample</button></div>
+      <article class="package-draft" *ngFor="let item of draft.portfolio; let i = index">
+        <div class="form-grid">
+          <label>Title<input [name]="'portfolioTitle' + i" [(ngModel)]="item.title" maxlength="120" /></label>
+          <label>Sample type<select [name]="'portfolioKind' + i" [(ngModel)]="item.kind"><option value="completed_work">Completed work</option><option value="concept">Concept</option></select></label>
+          <label class="wide">Image URL (HTTPS)<input [name]="'portfolioImage' + i" type="url" [(ngModel)]="item.imageUrl" placeholder="https://…" maxlength="500" /></label>
+          <label class="wide">Image description for accessibility<input [name]="'portfolioAlt' + i" [(ngModel)]="item.altText" maxlength="200" /></label>
+          <label class="wide">Description<textarea [name]="'portfolioDescription' + i" [(ngModel)]="item.description" rows="2" maxlength="600"></textarea></label>
+          <label class="check-field wide"><input [name]="'portfolioPermission' + i" type="checkbox" [(ngModel)]="item.permissionConfirmed" />I have permission to publish this work and image</label>
+        </div>
+        <button class="secondary-button" type="button" (click)="removePortfolioItem(i)">Remove work sample</button>
+      </article>
+      <p *ngIf="!draft.portfolio.length" class="packages-empty">No work samples added.</p>
+    </section>
     <div class="form-actions"><button class="primary-button" type="submit">{{ editingId ? 'Save changes' : 'Add service' }}</button><button *ngIf="editingId" class="secondary-button" type="button" (click)="cancelEdit()">Cancel edit</button></div>
   </form>
   <section class="service-list"><h2>Your offers</h2>

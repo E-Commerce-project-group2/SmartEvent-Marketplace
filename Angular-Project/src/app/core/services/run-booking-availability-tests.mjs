@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { build } from 'esbuild';
 
 const output = 'node_modules/.cache/dana-booking-availability';
-const specs = ['booking-availability-rules', 'service-package-rules', 'service-category-forms', 'booking-reschedule-rules', 'booking-execution-rules'];
+const specs = ['booking-availability-rules', 'service-package-rules', 'service-category-forms', 'booking-reschedule-rules', 'booking-execution-rules', 'service-portfolio-rules'];
 await mkdir(output, { recursive: true });
 await build({
   entryPoints: specs.map((name) => `src/app/core/services/${name}.spec.ts`),

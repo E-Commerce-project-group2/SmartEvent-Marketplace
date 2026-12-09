@@ -7,6 +7,8 @@ import { CategoryService } from '../../../../core/services/category.service';
 import type { Category } from '../../../../core/models/category.model';
 import { normalizeServiceCategoryDetails, serviceCategoryForm, serviceTypeForCategory, validateServiceCategoryDetails } from '../../../../core/services/service-category-forms';
 import type { ServiceCategoryField, ServiceProviderDetail } from '../../../../core/services/service-category-forms';
+import { buildServicePortfolio, validateServicePortfolio } from '../../../../core/services/service-portfolio-rules';
+import type { ServicePortfolioDraft } from '../../../../core/services/service-portfolio-rules';
 import type { ServiceRecord, ServiceType } from '../../../../core/models/service.model';
 
 interface ServiceDraft {
@@ -26,6 +28,7 @@ interface ServiceDraft {
   minCapacity: number;
   maxCapacity: number;
   packages: ServicePackageDraft[];
+  portfolio: ServicePortfolioDraft[];
   providerDetails: Record<string, ServiceProviderDetail>;
   blockedDates: string;
   leadTimeDays: number;
@@ -72,6 +75,7 @@ export class ServiceProviderManageServicesComponent implements OnInit {
       pricingModel: item.pricing.model, minCapacity: item.venue?.capacity.min ?? item.catering?.minGuests ?? 1,
       maxCapacity: item.venue?.capacity.max ?? item.catering?.maxGuests ?? 100,
       packages: item.packages.map((itemPackage) => ({ id: itemPackage.id, name: itemPackage.name, price: itemPackage.price, includes: itemPackage.includes.join(', ') })),
+      portfolio: (item.portfolio ?? []).map((sample) => ({ ...sample })),
       providerDetails: Object.fromEntries(Object.entries(item.providerDetails ?? {}).map(([key, value]) => [key, Array.isArray(value) ? value.join(', ') : value])),
       blockedDates: item.availability.blockedDates.join(', '), leadTimeDays: item.availability.leadTimeDays,
       openingFrom: item.availability.openingHours?.from ?? '08:00', openingTo: item.availability.openingHours?.to ?? '22:00',
@@ -97,6 +101,8 @@ export class ServiceProviderManageServicesComponent implements OnInit {
     })) { this.notice = 'Complete each menu item with a name, section, valid price, and confirmed dietary/allergen notes (or Unknown).'; return; }
     const packageError = validateServicePackageDrafts(this.draft.packages);
     if (packageError) { this.notice = packageError; return; }
+    const portfolioError = validateServicePortfolio(this.draft.portfolio);
+    if (portfolioError) { this.notice = portfolioError; return; }
     const record = this.buildRecord();
     if (this.editingId) {
       const status = this.services.find((item) => item.id === this.editingId)?.status ?? 'published';
@@ -130,6 +136,14 @@ export class ServiceProviderManageServicesComponent implements OnInit {
     this.draft.cateringMenus.splice(index, 1);
   }
 
+  addPortfolioItem(): void {
+    this.draft.portfolio.push({ id: '', title: '', description: '', imageUrl: '', altText: '', kind: 'completed_work', permissionConfirmed: false });
+  }
+
+  removePortfolioItem(index: number): void {
+    this.draft.portfolio.splice(index, 1);
+  }
+
   categoryChanged(categoryId: string): void {
     this.draft.categoryId = categoryId;
     const category = this.categories.find((item) => item.id === categoryId);
@@ -150,6 +164,7 @@ export class ServiceProviderManageServicesComponent implements OnInit {
       name: this.draft.name.trim(), description: this.draft.description.trim(), images: [],
       pricing: { model: this.draft.pricingModel, amount: this.draft.amount, currency: 'JOD' },
       packages: buildServicePackages(this.draft.packages),
+      portfolio: buildServicePortfolio(this.draft.portfolio),
       coverage: { cities: [city] },
       availability: { leadTimeDays: this.draft.leadTimeDays, blockedDates: this.draft.blockedDates.split(',').map((date) => date.trim()).filter(Boolean), openingHours: { from: this.draft.openingFrom, to: this.draft.openingTo } },
       venue: this.draft.serviceType === 'venue' ? { capacity: { min: this.draft.minCapacity, max: this.draft.maxCapacity }, areaM2: this.draft.areaM2 || undefined, amenities: this.splitList(this.draft.amenities), address: this.draft.address.trim(), city, rules: this.draft.venueRules.split('\n').map((item) => item.trim()).filter(Boolean) } : null,
@@ -185,6 +200,6 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   private newId(prefix: string): string { return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`; }
 
   private emptyDraft(): ServiceDraft {
-    return { categoryId: '', serviceType: 'service', name: '', description: '', city: '', address: '', areaM2: 0, amenities: '', venueRules: '', cateringMenus: [], staffIncluded: false, amount: 0, pricingModel: 'fixed', minCapacity: 1, maxCapacity: 100, packages: [], providerDetails: {}, blockedDates: '', leadTimeDays: 1, openingFrom: '08:00', openingTo: '22:00' };
+    return { categoryId: '', serviceType: 'service', name: '', description: '', city: '', address: '', areaM2: 0, amenities: '', venueRules: '', cateringMenus: [], staffIncluded: false, amount: 0, pricingModel: 'fixed', minCapacity: 1, maxCapacity: 100, packages: [], portfolio: [], providerDetails: {}, blockedDates: '', leadTimeDays: 1, openingFrom: '08:00', openingTo: '22:00' };
   }
 }

@@ -12,6 +12,8 @@ export interface ServiceRecord {
   images: { url: string; alt?: string }[];
   pricing: { model: 'per_hour' | 'per_person' | 'fixed' | string; amount: number; currency: string; minOrder?: number };
   packages: { id: string; name: string; price: number; includes: string[] }[];
+  /** Per-service work samples; company-wide portfolio remains in the company owner's model. */
+  portfolio?: { id: string; title: string; description: string; imageUrl: string; altText: string; kind: 'completed_work' | 'concept'; permissionConfirmed: boolean }[];
   coverage: { cities: string[]; notes?: string };
   availability: { leadTimeDays: number; blockedDates: string[]; openingHours?: { from: string; to: string } };
   venue?: { capacity: { min: number; max: number }; areaM2?: number; amenities: string[]; address: string; city: string; lat?: number; lng?: number; rules: string[] } | null;
