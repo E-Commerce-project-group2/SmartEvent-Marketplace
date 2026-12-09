@@ -1,5 +1,5 @@
 <main class="manage-page" lang="en">
-  <header class="page-heading"><p class="eyebrow">Service Provider</p><h1>Booking Requests</h1><p>Review venue, service, and catering requests and update their status.</p></header>
+  <header class="page-heading"><p class="eyebrow">Service Provider</p><h1>Booking Requests</h1><p>Review venue, service, and catering requests and update their status.</p><a class="delivery-link" routerLink="/dashboard/service-provider/deliveries">Delivery management</a></header>
   <p *ngIf="notice" class="notice" role="status">{{ notice }}</p>
   <label class="filter-field">Status<select [(ngModel)]="filter"><option value="all">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option><option value="cancelled">Cancelled</option></select></label>
   <section *ngIf="filtered.length; else empty" class="booking-list" aria-label="Booking requests">
