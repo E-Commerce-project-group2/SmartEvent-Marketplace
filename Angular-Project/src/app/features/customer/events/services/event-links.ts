@@ -8,6 +8,7 @@ export interface EventLinkedRecord {
   status: string;
   // Confirmed amount counted toward actual spending. Omit if it is unavailable.
   spendJod?: number;
+  venueAddress?: string;
   supplier?: { id: string; name: string };
 }
 
@@ -21,5 +22,4 @@ export interface EventLinksSource {
   getByEvent(eventId: string): Observable<EventLinks>;
 }
 
-// Supply this in the events feature when ORD-08 and BOOK-07 are available.
 export const EVENT_LINKS_SOURCE = new InjectionToken<EventLinksSource>('Event links source');

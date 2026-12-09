@@ -36,7 +36,7 @@
           @if (event.venue.photoUrl) {
             <img class="venue-photo" [src]="event.venue.photoUrl" alt="Venue for {{ event.name }}" />
           }
-          <p>{{ event.venue.address || 'Venue undecided' }}</p>
+          <p>{{ bookedVenueAddress || event.venue.address || 'Venue undecided' }}</p>
         </section>
 
         <section class="panel">

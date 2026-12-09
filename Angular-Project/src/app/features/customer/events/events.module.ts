@@ -9,6 +9,9 @@ import { CreateEventComponent } from './pages/create-event/create-event.componen
 import { EventRequirementsComponent } from './pages/event-requirements/event-requirements.component';
 import { EventDetailsComponent } from './pages/event-details/event-details.component';
 
+import { EVENT_LINKS_SOURCE } from './services/event-links';
+import { EventLinksService } from './services/event-links.service';
+
 const routes: Routes = [
   { path: '', component: MyEventsComponent, canActivate: [authGuard] },
   { path: 'create', component: CreateEventComponent, canActivate: [authGuard] },
@@ -23,6 +26,7 @@ const routes: Routes = [
     EventRequirementsComponent,
     EventDetailsComponent,
   ],
+  providers: [{ provide: EVENT_LINKS_SOURCE, useClass: EventLinksService }],
   imports: [SharedModule, ItemPickerComponent, RouterModule.forChild(routes)],
 })
 export class EventsModule {}
