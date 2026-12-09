@@ -39,10 +39,18 @@
       </div>
       <aside class="panel summary">
         <h2>Order summary</h2>
+        @let charges = rentalCharges;
         <dl>
-          <dt>Estimated items subtotal</dt><dd>{{ subtotal | currency:'JOD':'code':'1.2-2' }}</dd>
-          @if (deliveryEstimate !== null) {
-            <dt>Rental delivery estimate</dt><dd>{{ deliveryEstimate | currency:'JOD':'code':'1.2-2' }}</dd>
+          <dt>Estimated items subtotal</dt><dd>{{ subtotal | currency:'JOD':'code':'1.2-3' }}</dd>
+          @if (charges) {
+            <dt>Rental delivery estimate</dt><dd>{{ charges.delivery | currency:'JOD':'code':'1.2-3' }}</dd>
+            @if (charges.deposit > 0) {
+              <dt>Refundable rental deposit</dt><dd>{{ charges.deposit | currency:'JOD':'code':'1.2-3' }}</dd>
+            }
+            @if (!unavailable && !unverified) {
+              <dt><strong>Estimated due at checkout</strong></dt>
+              <dd><strong>{{ (subtotal + charges.delivery + charges.deposit) | currency:'JOD':'code':'1.2-3' }}</strong></dd>
+            }
           }
         </dl>
         <p class="muted">Checkout confirms delivery charges and any deposits.</p>
