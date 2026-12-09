@@ -26,3 +26,14 @@ test('excludes other categories, pricing models, currencies, and suspended recor
   ], 'current');
   assert.deepEqual(evidence, { count: 1, min: 90, median: 90, max: 90 });
 });
+
+test('compares prices only in overlapping service areas', () => {
+  const current = row('current', 100, { coverage: { cities: ['Amman'] } });
+  const evidence = servicePriceEvidence(current, [
+    row('same-area', 90, { coverage: { cities: ['amman'] } }),
+    row('different-area', 20, { coverage: { cities: ['Aqaba'] } }),
+    row('no-area', 10, { coverage: { cities: [] } }),
+  ], 'current');
+  assert.deepEqual(evidence, { count: 1, min: 90, median: 90, max: 90 });
+  assert.deepEqual(servicePriceEvidence({ ...current, coverage: { cities: [] } }, [row('other', 90)]), { count: 0, min: null, median: null, max: null });
+});

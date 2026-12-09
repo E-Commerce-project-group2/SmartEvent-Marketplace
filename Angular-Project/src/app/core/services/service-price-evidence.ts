@@ -7,11 +7,13 @@ export interface ServicePriceEvidence {
   max: number | null;
 }
 
-export function servicePriceEvidence(current: Pick<ServiceRecord, 'categoryId' | 'serviceType' | 'pricing'>, listings: readonly ServiceRecord[], currentId = ''): ServicePriceEvidence {
+export function servicePriceEvidence(current: Pick<ServiceRecord, 'categoryId' | 'serviceType' | 'pricing' | 'coverage'>, listings: readonly ServiceRecord[], currentId = ''): ServicePriceEvidence {
+  const cities = current.coverage.cities.map((city) => city.trim().toLocaleLowerCase()).filter(Boolean);
   const prices = listings
     .filter((item) => item.id !== currentId && item.status === 'published'
       && item.categoryId === current.categoryId && item.serviceType === current.serviceType
       && item.pricing.model === current.pricing.model && item.pricing.currency === current.pricing.currency
+      && cities.length > 0 && item.coverage.cities.some((city) => cities.includes(city.trim().toLocaleLowerCase()))
       && Number.isFinite(item.pricing.amount) && item.pricing.amount > 0)
     .map((item) => item.pricing.amount)
     .sort((a, b) => a - b);
