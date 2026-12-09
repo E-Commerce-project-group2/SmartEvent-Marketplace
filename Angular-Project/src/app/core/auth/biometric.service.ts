@@ -2,10 +2,11 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { AuthFailure, AuthService } from './auth.service';
 import type { AppUser } from './auth.models';
-import { biometricStore } from './biometric-store';
+import { FACE_SIGN_IN_ENABLED, biometricStore } from './biometric-store';
 import type { BiometricMethod, FaceEnrollment } from './biometric-store';
 import { FaceService } from './face.service';
 import { BiometricError, WebAuthnService } from './webauthn.service';
+import type { DeviceKind } from './webauthn.service';
 
 interface FileHandle {
   queryPermission(o: object): Promise<string>;
@@ -14,13 +15,18 @@ interface FileHandle {
 }
 
 /**
- * Face sign-in is OFF. Matching a face in the browser (@vladmandic/face-api) has no liveness check (a photo or video
- * passes), keeps numeric templates in localStorage, and nothing but this page verifies the result, so it cannot be
- * trusted to open an account or to establish a Firebase session. Turn it on only after a trusted verification service
- * with liveness detection exists (docs/BIOMETRICS-DECISION.md). Nothing new is stored while it is off; face data an
- * earlier version saved can still be seen and removed in My Profile.
+ * How the device's own face and fingerprint check is named on screen (i18n keys), by device family.
+ * Face ID, Windows Hello face, Touch ID and Android face or fingerprint unlock all come through the same WebAuthn passkey.
  */
-export const FACE_SIGN_IN_ENABLED: boolean = false;
+export const DEVICE_HINT_KEYS: Record<DeviceKind, string> = {
+  apple: 'bio.device.apple',
+  windows: 'bio.device.windows',
+  android: 'bio.device.android',
+  other: 'bio.device.other',
+};
+
+/** The switch and its limits live in biometric-store.ts (AuthService needs it too, without importing this file). */
+export { FACE_SIGN_IN_ENABLED };
 export const FACE_DISABLED_REASON =
   'Face sign-in is switched off: a face matched in the browser has no liveness check and cannot be trusted to open an account.';
 
@@ -54,8 +60,10 @@ const handleStore = {
 
 /**
  * The one entry point for face and fingerprint sign in.
- * - Face: the camera in this browser (FaceService). No device PIN. Always unlocks the session saved here.
- * - Fingerprint: WebAuthn, so the DEVICE does the check and may offer its PIN. With
+ * - 'face' (shown as "Face ID"): the camera in this browser (FaceService). No device PIN. Always unlocks the session saved
+ *   here. No liveness check (see FACE_SIGN_IN_ENABLED). The face numbers are also saved to a JSON file on this computer.
+ * - 'fingerprint': a WebAuthn passkey, so the DEVICE does the check (Touch ID, Windows Hello, Android) and may offer
+ *   its PIN instead; the page cannot choose. With
  *   environment.passkeyProviderId set ('provider' mode) it signs in from scratch through that provider;
  *   otherwise ('device' mode) it unlocks the saved session.
  * Unlocking a saved session is a convenience lock, not server-side security.
@@ -70,6 +78,10 @@ export class BiometricService {
   private readonly version = signal(0);
 
   readonly mode: 'provider' | 'device' = this.providerId ? 'provider' : 'device';
+  /** The device family, only to name its face and fingerprint check on screen (Face ID, Windows Hello). */
+  readonly deviceKind: DeviceKind = this.webauthn.deviceKind();
+  /** i18n key of that name. */
+  readonly deviceHintKey = DEVICE_HINT_KEYS[this.deviceKind];
 
   /** Methods turned on for the signed-in account. */
   readonly enrolled = computed<BiometricMethod[]>(() => {
@@ -88,10 +100,10 @@ export class BiometricService {
   readonly canLock = computed(() => {
     this.version();
     const me = this.auth.user();
-    return !!me && !!biometricStore.get(me.firebaseUid); // only a device passkey can unlock a saved session
+    return !!me && (!!biometricStore.get(me.firebaseUid) || (FACE_SIGN_IN_ENABLED && !!biometricStore.getFace(me.firebaseUid)));
   });
 
-  /** What this device can do: a camera for Face, a platform authenticator for Fingerprint. */
+  /** What this device can do: a camera for Face ID, a built-in authenticator (passkey) for Fingerprint. */
   async support(): Promise<Record<BiometricMethod, boolean>> {
     return { face: FACE_SIGN_IN_ENABLED && this.face.isCameraSupported(), fingerprint: await this.webauthn.isSupported() };
   }
@@ -114,7 +126,7 @@ export class BiometricService {
     this.requireChangeAllowed();
     biometricStore.setFace(this.requireUser().firebaseUid, { descriptors, createdAt: new Date().toISOString() });
     this.changed();
-    void this.autoSaveFaceFile(); // the local file follows every save, without another click
+    // the caller (settings) then calls autoSaveFaceFile() so the face also goes to the file on this computer
   }
 
   /**
@@ -123,10 +135,11 @@ export class BiometricService {
    * without a click, so a new copy is downloaded instead. Cancelling the file dialog means "do not save".
    * Removing the face does not delete the file: delete it yourself.
    */
-  async autoSaveFaceFile(): Promise<void> {
+  /** Resolves true when the file was written or downloaded, false when the person cancelled the file dialog. */
+  async autoSaveFaceFile(): Promise<boolean> {
     const uid = this.requireUser().firebaseUid;
     const text = biometricStore.exportFace(uid);
-    if (!text) return;
+    if (!text) return false;
     const picker = (window as unknown as { showSaveFilePicker?: (o: object) => Promise<FileHandle> }).showSaveFilePicker;
     if (picker) {
       try {
@@ -139,13 +152,14 @@ export class BiometricService {
         const out = await handle.createWritable();
         await out.write(text);
         await out.close();
-        return;
+        return true;
       } catch (e) {
-        if ((e as { name?: string })?.name === 'AbortError') return; // the person cancelled
+        if ((e as { name?: string })?.name === 'AbortError') return false; // the person cancelled
         // any other problem: fall back to a plain download below
       }
     }
     this.downloadFaceFile();
+    return true;
   }
 
   /**
@@ -163,10 +177,19 @@ export class BiometricService {
     URL.revokeObjectURL(url);
   }
 
-  /** Loads a face file saved earlier. It only works for the same account that created it. */
+  /**
+   * Loads a face file saved earlier, so the face is not lost when this browser's storage is cleared or on another browser.
+   * It only works for the same account that created it, and like setting up a face it needs a recently confirmed password.
+   */
   async loadFaceFile(file: File): Promise<void> {
+    if (!FACE_SIGN_IN_ENABLED) throw new BiometricError('unsupported', FACE_DISABLED_REASON);
+    this.requireChangeAllowed();
     if (file.size > 200_000) throw new BiometricError('not-enrolled', 'This is not a valid face file.');
-    biometricStore.importFace(this.requireUser().firebaseUid, await file.text());
+    try {
+      biometricStore.importFace(this.requireUser().firebaseUid, await file.text());
+    } catch (err) {
+      throw new BiometricError('not-enrolled', err instanceof Error ? err.message : 'This is not a valid face file.');
+    }
     this.changed();
   }
 

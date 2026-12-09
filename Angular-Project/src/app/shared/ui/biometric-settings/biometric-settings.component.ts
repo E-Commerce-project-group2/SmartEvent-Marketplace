@@ -11,17 +11,24 @@ import { FaceCaptureComponent } from '../face-capture/face-capture.component';
 import type { FaceCaptureResult } from '../face-capture/face-capture.component';
 
 interface Card {
+  /** Unique per card (Face ID and Fingerprint share one method). */
+  id: string;
+  /** What the service turns on or removes. */
   method: BiometricMethod;
-  title: string;
-  hint: string;
+  /** i18n keys */
+  titleKey: string;
+  hintKey: string;
+  /** Picture shown on the card. */
+  icon: BiometricMethod;
 }
 
 /**
- * Device unlock settings (BIO-04): check availability, turn on, see the status, remove. Turning on or removing needs the
- * password to be confirmed first. Used by the enrollment step after registration and by My Profile.
- *
- * Honest labels: a passkey asks the DEVICE to verify the user (fingerprint, face or screen lock, the device decides), so
- * the card is called "Device unlock", not "Fingerprint". Face sign-in is switched off (see FACE_SIGN_IN_ENABLED).
+ * Face ID and Fingerprint settings (BIO-04): check availability, turn on, see the status, remove. Turning on, loading a face
+ * file or removing Fingerprint needs the password to be confirmed first. Used by the enrolment step after registration
+ * and by My Profile.
+ * - Face ID: the browser camera (no liveness check: a photo could pass). The face numbers are saved in this browser and to
+ *   a JSON file on this computer, and can be loaded back from that file.
+ * - Fingerprint: a device passkey. The DEVICE decides whether it checks the finger, the face or its PIN; the page cannot.
  */
 @Component({
   selector: 'app-biometric-settings',
@@ -40,12 +47,18 @@ export class BiometricSettingsComponent implements OnInit {
 
   readonly faceOff = !FACE_SIGN_IN_ENABLED;
   readonly faceReason = FACE_DISABLED_REASON;
-  readonly cards = computed<Card[]>(() => [
-    { method: 'face', title: 'Face', hint: this.faceOff ? 'Switched off' : 'Your camera, no PIN' },
-    this.bio.mode === 'provider'
-      ? { method: 'fingerprint', title: 'Passkey', hint: 'Sign in with your passkey provider' }
-      : { method: 'fingerprint', title: 'Device unlock', hint: 'Your device checks it is you: fingerprint, face or screen lock' },
-  ]);
+  readonly cards = computed<Card[]>(() => {
+    const list: Card[] = [];
+    if (!this.faceOff || this.bio.enrolled().includes('face')) {
+      list.push({ id: 'face-id', method: 'face', titleKey: 'bio.face-id', hintKey: this.faceOff ? 'bio.face-camera-off' : 'bio.face-id-camera-hint', icon: 'face' });
+    }
+    list.push(
+      this.bio.mode === 'provider'
+        ? { id: 'passkey', method: 'fingerprint', titleKey: 'bio.passkey', hintKey: 'bio.passkey-hint', icon: 'fingerprint' }
+        : { id: 'fingerprint', method: 'fingerprint', titleKey: 'bio.fingerprint', hintKey: 'bio.fingerprint-hint', icon: 'fingerprint' },
+    );
+    return list;
+  });
   /** null while checking */
   readonly supported = signal<Record<BiometricMethod, boolean> | null>(null);
   /** The camera panel is open for enrolment. */
@@ -54,7 +67,7 @@ export class BiometricSettingsComponent implements OnInit {
   readonly state = signal<ScanState>('idle');
   readonly message = signal<{ ok: boolean; text: string } | null>(null);
   /** Set while the password has to be confirmed before turning a method on or removing it. */
-  readonly ask = signal<{ method: BiometricMethod; action: 'enable' | 'remove' } | null>(null);
+  readonly ask = signal<{ method: BiometricMethod; action: 'enable' | 'remove' | 'load' } | null>(null);
   readonly confirming = signal(false);
 
   async ngOnInit(): Promise<void> {
@@ -75,12 +88,16 @@ export class BiometricSettingsComponent implements OnInit {
 
   async enable(method: BiometricMethod): Promise<void> {
     this.message.set(null);
-    if (method === 'face') {
+    if (method === 'face' && this.faceOff) {
       this.message.set({ ok: false, text: FACE_DISABLED_REASON });
       return;
     }
     if (!this.auth.recentlyConfirmed()) {
       this.ask.set({ method, action: 'enable' });
+      return;
+    }
+    if (method === 'face') {
+      this.capturing.set(true); // the camera panel calls onFaceDone with the samples
       return;
     }
     this.active.set(method);
@@ -90,22 +107,33 @@ export class BiometricSettingsComponent implements OnInit {
       this.succeed(
         this.bio.mode === 'provider'
           ? 'Passkey linked. You can now sign in without your password.'
-          : 'Device unlock is on. After you log out on this device, use it on the login page. Your password still works.',
+          : 'Fingerprint is on. After you log out on this device, use it on the login page. Your password still works.',
       );
     } catch (err) {
       this.fail(err);
     }
   }
 
-  /** Face capture is only reachable when face sign-in is on; the service refuses to store anything otherwise. */
-  onFaceDone(result: FaceCaptureResult): void {
+  /** After the camera panel collected the samples: saves them here and to the face file on this computer. */
+  async onFaceDone(result: FaceCaptureResult): Promise<void> {
     this.capturing.set(false);
     if (result.mode !== 'enroll') return;
     try {
       this.bio.saveFace(result.descriptors);
-      this.succeed('Face ID is on. After you log out on this device, use it on the login page.');
     } catch (err) {
       this.fail(err);
+      return;
+    }
+    let saved = false;
+    try {
+      saved = await this.bio.autoSaveFaceFile();
+    } catch {
+      saved = false;
+    }
+    if (saved) {
+      this.succeed('Face ID is on. Your face was also saved to a file on this computer, so you can load it again if it is lost. After you log out on this device, use Face ID on the login page.');
+    } else {
+      this.succeed('Face ID is on. The face file was not saved; press Save to file to keep a copy. After you log out on this device, use Face ID on the login page.');
     }
   }
 
@@ -121,8 +149,39 @@ export class BiometricSettingsComponent implements OnInit {
       await this.bio.remove(method);
       this.message.set({
         ok: true,
-        text: method === 'face' ? 'Saved face data removed from this browser.' : 'Device unlock removed from this account on this device. Your device may still list the passkey in its own settings.',
+        text: method === 'face' ? 'Saved face data removed from this browser.' : 'Fingerprint removed from this account on this device. Your device may still list the passkey in its own settings.',
       });
+    } catch (err) {
+      this.message.set({ ok: false, text: this.reason(err) });
+    }
+  }
+
+  /** Opens the file picker for a face file saved earlier (after the password is confirmed). */
+  pickFaceFile(input: HTMLInputElement): void {
+    this.message.set(null);
+    if (!this.auth.recentlyConfirmed()) {
+      this.ask.set({ method: 'face', action: 'load' });
+      return;
+    }
+    input.value = '';
+    input.click();
+  }
+
+  async loadFaceFile(file: File | null | undefined): Promise<void> {
+    if (!file) return;
+    try {
+      await this.bio.loadFaceFile(file);
+      this.succeed('Face ID loaded from your file. After you log out on this device, use Face ID on the login page.');
+    } catch (err) {
+      this.fail(err);
+    }
+  }
+
+  /** Writes the face file again (the browser asks where the first time). */
+  async saveFaceFile(): Promise<void> {
+    try {
+      if (!(await this.bio.autoSaveFaceFile())) return; // the file dialog was cancelled
+      this.message.set({ ok: true, text: 'Face file saved on this computer. Keep it private: it holds your face numbers.' });
     } catch (err) {
       this.message.set({ ok: false, text: this.reason(err) });
     }
@@ -140,7 +199,7 @@ export class BiometricSettingsComponent implements OnInit {
     try {
       await this.auth.confirmPassword(password);
       this.ask.set(null);
-      this.message.set({ ok: true, text: `Password confirmed. Press ${pending.action === 'enable' ? 'Set up' : 'Remove'} again.` });
+      this.message.set({ ok: true, text: pending.action === 'enable' ? 'Password confirmed. Press Set up again.' : pending.action === 'load' ? 'Password confirmed. Press Load from file again.' : 'Password confirmed. Press Remove again.' });
     } catch (err) {
       this.message.set({ ok: false, text: this.reason(err) });
     } finally {

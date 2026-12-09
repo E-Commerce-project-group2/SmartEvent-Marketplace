@@ -25,6 +25,8 @@ import type {
   RegisterInput,
   RegistrationBusiness,
 } from '../../../../../core/auth/registration.models';
+import { imageFileToDataUrl } from '../../../../../core/auth/image-upload';
+import type { UploadKind } from '../../../../../core/auth/image-upload';
 import { CategoryService } from '../../../../../core/services/category.service';
 import { GOVERNORATES } from '../../../../../core/data/user-company.models';
 import type { EquipmentActivity, Governorate } from '../../../../../core/data/user-company.models';
@@ -103,7 +105,7 @@ type AnswerControl = FormControl<string | number | string[] | null>;
   selector: 'app-register',
   standalone: false,
   templateUrl: './register.component.html',
-  styleUrls: ['../../auth-shell.css', './register.component.css'],
+  styleUrls: ['../../auth-shell.css', './register.component.css', './register-look.css'],
 })
 export class RegisterComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
@@ -168,6 +170,9 @@ export class RegisterComponent implements OnInit, OnDestroy {
   // ---------- state ----------
   readonly step = signal<StepId>('type');
   readonly loading = signal(false);
+  /** Which picture is being prepared, and the last problem per picture (shown under it). */
+  readonly uploading = signal<UploadKind | null>(null);
+  readonly pictureError = signal<Partial<Record<UploadKind, string>>>({});
   readonly error = signal('');
   readonly catalog = signal<CatalogCategory[]>([]);
   readonly catalogState = signal<'loading' | 'ready' | 'failed'>('loading');
@@ -324,6 +329,37 @@ export class RegisterComponent implements OnInit, OnDestroy {
     ctrl.markAsTouched();
   }
 
+  // ---------- pictures ----------
+  /** A picture chosen from the computer: shrunk in the browser and kept in the field, then saved with the account. */
+  async pickPicture(control: FormControl<string>, kind: UploadKind, input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = ''; // choosing the same file again still fires a change
+    if (!file) return;
+    this.uploading.set(kind);
+    this.pictureError.update((e) => ({ ...e, [kind]: '' }));
+    try {
+      control.setValue(await imageFileToDataUrl(file, kind));
+    } catch (err) {
+      this.pictureError.update((e) => ({ ...e, [kind]: err instanceof Error ? err.message : 'Could not read the image.' }));
+    } finally {
+      control.markAsTouched();
+      control.markAsDirty();
+      this.uploading.set(null);
+    }
+  }
+
+  /** The problem shown under a picture: a file that could not be used, otherwise the field's own rule. */
+  pictureMsg(control: FormControl<string>, kind: UploadKind, label: string): string {
+    return this.pictureError()[kind] || this.msg(control, label);
+  }
+
+  clearPicture(control: FormControl<string>, kind: UploadKind): void {
+    this.pictureError.update((e) => ({ ...e, [kind]: '' }));
+    control.setValue('');
+    control.markAsTouched();
+    control.markAsDirty();
+  }
+
   /** The text shown under a field. Empty until the person has touched it. */
   msg(c: AbstractControl | null | undefined, label: string): string {
     if (!c || !c.touched || !c.errors) return '';
@@ -334,7 +370,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
     if (e['bizPhone']) return 'Enter a Jordanian phone number, for example 06 123 4567 or 079 123 4567.';
     if (e['name']) return `${label} must be 2 to 60 characters.`;
     if (e['weakPassword']) return 'Use at least 8 characters with a letter and a number.';
-    if (e['image']) return 'Use an image address that starts with https://.';
+    if (e['image']) return 'Choose a JPG, PNG or WEBP picture.';
     if (e['minlength']) return `${label} needs at least ${e['minlength'].requiredLength} characters.`;
     if (e['maxlength']) return `${label} can have at most ${e['maxlength'].requiredLength} characters.`;
     if (e['min'] || e['max']) return `${label} must be a whole number between ${e['min']?.min ?? 1} and ${e['max']?.max ?? 100000}.`;

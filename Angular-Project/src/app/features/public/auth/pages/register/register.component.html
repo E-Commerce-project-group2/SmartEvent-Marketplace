@@ -1,10 +1,11 @@
-<app-auth-shell [wide]="true">
+<app-auth-shell [wide]="true" [fit]="true" variant="plain">
   <nav class="steps" [attr.aria-label]="'ui.registration-progress' | t">
     <p class="steps-count">{{ 'ui.step' | t }} {{ stepIndex() + 1 }} {{ 'ui.of' | t }} {{ steps().length }}</p>
     <ol class="progress">
-      <li *ngFor="let s of steps(); let i = index" [class.on]="i <= stepIndex()" [attr.aria-current]="i === stepIndex() ? 'step' : null">
+      <li *ngFor="let s of steps(); let i = index" [class.on]="i <= stepIndex()" [class.now]="i === stepIndex()" [attr.aria-current]="i === stepIndex() ? 'step' : null">
+        <span class="num" aria-hidden="true">{{ i + 1 }}</span>
         <button type="button" class="step-link" *ngIf="i < stepIndex(); else plain" (click)="goTo(s.id)">{{ s.label | tr }}</button>
-        <ng-template #plain>{{ s.label | tr }}</ng-template>
+        <ng-template #plain><span class="step-name">{{ s.label | tr }}</span></ng-template>
       </li>
     </ol>
   </nav>
@@ -76,10 +77,7 @@
     <section class="step" *ngIf="step() === 'extras'" [formGroup]="extras" aria-labelledby="step-title">
       <h1 class="page-title" id="step-title" tabindex="-1">{{ 'reg.makeYours' | t }} <span class="optional">{{ 'reg.optional' | t }}</span></h1>
       <p class="page-description">{{ 'reg.skipLater' | t }}</p>
-      <label class="form-group form-label">{{ 'ui.profile-picture-link' | t }}
-        <input class="form-control" type="url" formControlName="avatar" [placeholder]="'ui.https-2' | t" aria-describedby="e-avatar" />
-      </label>
-      <p class="form-error" id="e-avatar" *ngIf="msg(extras.controls.avatar, 'Profile picture') as m" role="alert">{{ m | tr }}</p>
+      <ng-container *ngTemplateOutlet="picture; context: { $implicit: extras.controls.avatar, kind: 'avatar', label: 'reg.profilePicture', name: 'Profile picture' }"></ng-container>
       <fieldset class="form-section">
         <legend>{{ 'reg.deliveryAddress' | t }}</legend>
         <label class="form-group form-label">{{ 'ui.street-address' | t }}
@@ -161,20 +159,9 @@
       <p class="form-error" id="e-bdesc" *ngIf="msg(business.controls.description, 'Description') as m" role="alert">{{ m | tr }}</p>
       <fieldset class="form-section">
         <legend>{{ 'reg.pictures' | t }}</legend>
-        <p class="form-hint">{{ 'reg.pasteImage' | t }}</p>
-        <div class="media">
-          <div>
-            <label class="form-group form-label"><span>{{ 'reg.logoLink' | t }} <span class="req" aria-hidden="true">*</span></span>
-              <input class="form-control" type="url" formControlName="logo" [placeholder]="'ui.https-2' | t" required aria-describedby="e-logo" />
-            </label>
-            <p class="form-error" id="e-logo" *ngIf="msg(business.controls.logo, 'Logo') as m" role="alert">{{ m | tr }}</p>
-          </div>
-          <img class="thumb" *ngIf="business.controls.logo.valid && business.controls.logo.value" [src]="business.controls.logo.value" [alt]="'ui.logo-preview' | t" (error)="$any($event.target).style.display = 'none'" (load)="$any($event.target).style.display = ''" />
-        </div>
-        <label class="form-group form-label"><span>{{ 'reg.coverLink' | t }} <span class="optional">{{ 'reg.optional' | t }}</span></span>
-          <input class="form-control" type="url" formControlName="cover" [placeholder]="'ui.https-2' | t" aria-describedby="e-cover" />
-        </label>
-        <p class="form-error" id="e-cover" *ngIf="msg(business.controls.cover, 'Cover image') as m" role="alert">{{ m | tr }}</p>
+        <p class="form-hint">{{ 'reg.uploadHint' | t }}</p>
+        <ng-container *ngTemplateOutlet="picture; context: { $implicit: business.controls.logo, kind: 'logo', label: 'reg.logo', name: 'Logo', required: true }"></ng-container>
+        <ng-container *ngTemplateOutlet="picture; context: { $implicit: business.controls.cover, kind: 'cover', label: 'reg.cover', name: 'Cover image' }"></ng-container>
       </fieldset>
     </section>
 
@@ -295,9 +282,32 @@
     <div class="nav">
       <button type="button" class="btn btn-secondary" *ngIf="stepIndex() > 0" (click)="back()" [disabled]="loading()">{{ 'reg.back' | t }}</button>
       <button type="submit" class="btn btn-primary grow" [disabled]="loading() || (step() === 'category' && catalogState() !== 'ready')">
-        {{ (loading() ? 'Creating your account…' : isLast() ? 'Create account' : 'Continue') | tr }}
+        <span>{{ (loading() ? 'Creating your account…' : isLast() ? 'Create account' : 'Continue') | tr }}</span>
+        <svg *ngIf="!loading()" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </button>
     </div>
   </form>
   <p class="alt">{{ 'reg.haveAccount' | t }} <a routerLink="/auth/login" [queryParams]="returnUrl ? { returnUrl } : null">{{ 'nav.signIn' | t }}</a></p>
 </app-auth-shell>
+
+<!-- One picture chosen from the computer: preview, choose or change, remove. The picture is kept in the form as text. -->
+<ng-template #picture let-c let-kind="kind" let-label="label" let-name="name" let-required="required">
+  <div class="form-group upload" [class.wide-pic]="kind === 'cover'">
+    <span class="form-label">{{ label | t }}
+      <span class="req" *ngIf="required" aria-hidden="true">*</span>
+      <span class="optional" *ngIf="!required">{{ 'reg.optional' | t }}</span>
+    </span>
+    <div class="upload-row">
+      <span class="upload-preview" [class.empty]="!c.value">
+        <img *ngIf="c.value" [src]="c.value" [alt]="label | t" />
+        <svg *ngIf="!c.value" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 9"/></svg>
+      </span>
+      <label class="btn btn-secondary upload-btn" [class.disabled]="uploading() === kind">
+        {{ (uploading() === kind ? 'reg.preparing' : c.value ? 'reg.changePicture' : 'reg.choosePicture') | t }}
+        <input class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" [attr.aria-describedby]="'e-' + kind" [disabled]="uploading() === kind" (change)="pickPicture(c, kind, $any($event.target))" />
+      </label>
+      <button class="btn btn-link" type="button" *ngIf="c.value" (click)="clearPicture(c, kind)">{{ 'reg.removePicture' | t }}</button>
+    </div>
+    <p class="form-error" [id]="'e-' + kind" *ngIf="pictureMsg(c, kind, name) as m" role="alert">{{ m | tr }}</p>
+  </div>
+</ng-template>

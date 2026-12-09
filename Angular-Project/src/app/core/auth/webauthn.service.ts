@@ -39,6 +39,20 @@ const concat = (a: Uint8Array, b: Uint8Array): Uint8Array => {
   return out;
 };
 
+/** Which family of built-in authenticator this device has. Used only to name it on screen, never to decide anything. */
+export type DeviceKind = 'apple' | 'windows' | 'android' | 'other';
+
+/**
+ * Guesses the device family from the browser's user agent, only to show a familiar name (Face ID, Windows Hello).
+ * The page still cannot tell whether the device will check a face, a finger or its PIN: the device decides.
+ */
+export function deviceKindOf(userAgent: string): DeviceKind {
+  if (/Android/i.test(userAgent)) return 'android';
+  if (/iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(userAgent)) return 'apple';
+  if (/Windows/i.test(userAgent)) return 'windows';
+  return 'other';
+}
+
 /** What WebAuthn gives back at registration: an id and a public key. */
 export type PasskeyKey = Pick<DeviceEnrollment, 'credentialId' | 'publicKey' | 'algorithm' | 'createdAt'>;
 
@@ -57,6 +71,11 @@ export class WebAuthnService {
     } catch {
       return false;
     }
+  }
+
+  /** The device family, for labels only (see deviceKindOf). */
+  deviceKind(): DeviceKind {
+    return typeof navigator === 'undefined' ? 'other' : deviceKindOf(navigator.userAgent ?? '');
   }
 
   async create(uid: string, email: string, name: string): Promise<PasskeyKey> {
