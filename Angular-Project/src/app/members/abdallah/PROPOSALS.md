@@ -1,6 +1,6 @@
 # Proposals that need team approval (Abdallah)
 
-Nothing in this file is implemented against shared contracts or live MockAPI data. Each proposal says what exists today, the options, a recommendation, who must approve, and what is already prepared. Source: *Updated Team Work Packages, revision 02* (9 Dec 2026): `INV-05` QR Tracking ("equipment identifiers"), `INV-06` Condition Records ("document the condition before and after a rental"), `PROD-12` Equipment Packages. Decision 6 of that document says QR and similar packages are **expansion proposals that need team approval**, not confirmed requirements, and [BUSINESS-RULES](../../../../../docs/BUSINESS-RULES.md) lists unit tracking as postponed (`AIF-23`).
+Nothing in this file is implemented against shared contracts or live MockAPI data. Each proposal says what exists today, the options, a recommendation, who must approve, and what is already prepared. Source: *Updated Team Work Packages, revision 02* (9 Dec 2026): `INV-05` QR Tracking ("equipment identifiers"), `INV-06` Condition Records ("document the condition before and after a rental"), `PROD-12` Equipment Packages (open decision 29: where packages are stored). Decision 6 of that document says QR and similar packages are **expansion proposals that need team approval**, not confirmed requirements, and [BUSINESS-RULES](../../../../../docs/BUSINESS-RULES.md) lists unit tracking as postponed (`AIF-23`).
 
 ## INV-05: QR tracking (equipment identifiers)
 
@@ -65,3 +65,50 @@ Nothing to ship. The design above is the preparation; no code depends on it.
 
 ### Prepared now
 `core/services/condition.ts` and `tests/condition.spec.ts`. They change nothing in the running app until Yaqeen's screens call them.
+
+## PROD-12: equipment packages
+
+### What exists today
+- Services have their own `packages` inside `services` (Dana, `SERV-09`). Equipment has none.
+- Open decision 29 asks where a package that combines products is stored, and has no answer. There are exactly 14 resources.
+- A cart line, an order and a rental each point to **one** product, and the checkout prices, reserves and reduces stock **per product**.
+
+### What is prepared and tested now (no storage needed)
+`members/abdallah/products/package-rules.ts` is a pure engine. A package is a list of `{ productId, quantity }` of one company.
+- **Validation** (`packageProblems`): 2 to 20 different products, whole quantities, all of the same company, all published and active.
+- **Price, sale** (`checkPackageBuy`): the sum of the components. **Price, rental** (`checkPackageRent`): `rentalCost` per component, which is exactly what the cart checkout charges (each component keeps its own weekly rate, delivery fee and deposit).
+- **Availability:** the number of whole packages every component can still supply. Sale stock, rental stock, the rentals on the dates and the lines already in the cart all count, through the same `checkBuy` and `checkRent` that Product Details uses. The strictest component decides the dates, and an error names the component.
+- **Cargo** (`packageCargo`): `cargoForLines` over the components times the count. One component without weight or size makes the package a manual assessment.
+- **Cart** (`packageCartLines`): one ordinary line per component, with the same line ids and prices as a single product, so the cart, its checks and the checkout need **no change**.
+- 17 tests, including that a package's rental cost equals renting its components one by one.
+
+Price, availability and stock are **calculated, never stored**, so a package can never be out of step with its products.
+
+### Where to store the definition (needs the team)
+| | Option | Verdict |
+|---|---|---|
+| 1 | A record in `products` with `isPackage: true` and `package: { items: [{ productId, quantity }] }`, name, description, images, category and a status. `ProductService.list / listByCompany / getById` return only ordinary products unless asked; a new `listPackages(companyId?)` returns packages. | **Recommended.** Keeps 14 resources and my ownership. The products URL is used only inside `ProductService`, so no other page sees a package by accident. |
+| 2 | `services.packages` (Dana) | No: that is for services, and it is her resource. |
+| 3 | A 15th resource `packages` | Cleanest, but it breaks "exactly 14 resources" and needs the team and the Starter owner. The fallback if option 1 is refused. |
+| 4 | `companies.packages` (Tariq) | No: mixes two owners and bloats the company record. |
+
+The record stores no price, stock or rating. Status reuses the product values (`draft`, `published`, `suspended`, `archived`).
+
+### Behaviour after approval
+- **Manage packages** in Manage Products: choose products from the company's own list and a quantity for each, name it, publish. The price and availability preview comes from the engine.
+- **Listing and details:** a package card says "Package, N items". Details show the components, the sale price or the rental price for the chosen dates, how many packages are free, and the cargo. Add to cart adds the component lines.
+- **A component changes:** if a component is archived (PROD-10), suspended or deleted, the package shows as unavailable and is hidden from customers, and the archive dialog lists the packages it breaks. A product that is in a package counts as a reference, so it cannot be hard-deleted.
+- **Orders and rentals** appear per component, as they do today. No change for Yaqeen.
+
+### Not included, and why
+- **No package discount.** The checkout (Yaqeen) and cart (Nada) price each component on its own, so a discount shown on the package would not be charged. A discount needs a package id on the cart line (Nada's model) and a repricing step in the checkout (Yaqeen). It is the one thing that needs their code.
+- **No grouping in the cart.** Components show as separate lines. Grouping by package needs an optional `packageId` on `CartLine` (Nada).
+- **Equipment plus services** (decision 29's combined package) is a different, larger question for the team.
+
+### Approvals and dependencies
+| Who | What |
+|---|---|
+| Team | Option 1 (or 3) for storage; decision 29 for equipment-only packages. |
+| Sara | Her admin product page lists through `ProductService.list`, so packages would not appear there. Moderation of packages needs a decision. |
+| Yaqeen, Nada | Only if a discount or cart grouping is wanted. |
+| Abdallah (after approval) | `ProductService.listPackages`, the record shape, Manage packages, the card and details, the archive and delete interplay. |

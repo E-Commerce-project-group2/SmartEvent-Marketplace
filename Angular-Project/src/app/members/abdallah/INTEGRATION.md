@@ -50,6 +50,10 @@ const best = topRequested(rows, 5);
 - **For Yaqeen:** `updateCompanyStatus` and `RentalService.updateStatus` already re-check stock before confirming or approving; nothing is needed from you. These helpers only read your orders and rentals.
 - **Live data today:** product 5 "Reception Desk" (sale only) has active rentals and 20 units waiting against no stock, so it shows both errors. That is test data, not a code fault.
 
+## Equipment packages (`PROD-12`, engine only)
+
+`products/package-rules.ts` prices and checks a package (a list of `{ productId, quantity }`) with the same rules as single products: `checkPackageBuy`, `checkPackageRent`, `packageCargo`, `packageCartLines`. A package becomes ordinary cart lines, one per component, so **Nada's cart and Yaqeen's checkout need no change**, and there is no package discount (they price per component). Where a package is stored is a proposal: see [PROPOSALS.md](PROPOSALS.md#prod-12-equipment-packages). Until it is approved nothing in the running app uses the engine.
+
 ## Cargo details for delivery (`PROD-11`)
 
 `core/services/cargo.ts` (pure functions, no Angular, no MockAPI, no new service) turns the cargo details of a product into what the delivery module needs. Call it with the products you already read through `ProductService`.
