@@ -35,26 +35,31 @@
     <div class="table-container" *ngIf="visible.length">
       <table class="data-table">
         <thead>
-          <tr><th>Product</th><th>For sale</th><th>For rent</th><th>Sold</th><th>Rented</th><th>Stock level</th><th>Actions</th></tr>
+          <tr><th>Product</th><th>For sale</th><th>For rent</th><th>Sold</th><th>Rented now</th><th>Reserved</th><th>Stock level</th><th>Actions</th></tr>
         </thead>
         <tbody>
           <tr *ngFor="let p of visible">
             <td class="wrap"><a [routerLink]="['/products', p.id]">{{ p.name }}</a></td>
             <td>{{ p.sale ? p.stock.forSale : '—' }}</td>
             <td>{{ p.rental ? p.stock.forRent : '—' }}</td>
-            <td class="text-muted" title="Comes from orders when they are connected">—</td>
-            <td class="text-muted" title="Comes from rentals when they are connected">—</td>
+            <td [class.text-muted]="!countsReady" title="Units on confirmed orders">{{ countsReady && p.sale ? sold(p) : '—' }}</td>
+            <td [class.text-muted]="!countsReady" title="Units with customers now">{{ countsReady && p.rental ? rentedOut(p) : '—' }}</td>
+            <td [class.text-muted]="!countsReady" title="Approved rentals and requests waiting for an answer">{{ countsReady && p.rental ? reserved(p) : '—' }}</td>
             <td>
               <span class="status-error" *ngIf="!hasStock(p)">Out of stock</span>
               <span class="status-pending" *ngIf="hasStock(p) && isLow(p)">Low stock</span>
               <span class="status-confirmed" *ngIf="hasStock(p) && !isLow(p)">In stock</span>
+              <span class="status-error stock-flag" *ngIf="countsReady && overCommitted(p)" role="status">{{ waiting(p) }} waiting to be confirmed, only {{ p.stock.forSale }} in stock</span>
+              <span class="status-pending stock-flag" *ngIf="countsReady && !overCommitted(p) && p.sale && waiting(p)" role="status">{{ waiting(p) }} waiting to be confirmed</span>
             </td>
             <td><button type="button" class="btn btn-link" (click)="openEdit(p)" [attr.aria-label]="'Update stock of ' + p.name">Update stock</button></td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="text-caption text-muted note">Sold and rented counts will appear when orders and rentals are connected. Stock changes are checked against the latest saved number; if two people edit at the same time, the last save wins.</p>
+    <p class="text-caption text-muted note" *ngIf="!countsReady" role="alert">Sold, rented and reserved counts could not be loaded.
+      <button type="button" class="btn btn-link" (click)="load()">Try again</button></p>
+    <p class="text-caption text-muted note">Sale stock and rental stock are separate. Sold, rented and reserved counts come from your orders and rentals. Rental stock cannot be set below the units your active rentals need at the same time. Stock changes are checked against the latest saved number; if two people edit at the same time, the last save wins.</p>
   </ng-container>
 </div>
 

@@ -4,3 +4,4 @@
 .summary p { margin: 0; }
 .data-table td.wrap { white-space: normal; min-width: 140px; }
 .note { margin-top: var(--space-3); }
+.stock-flag { display: block; margin-top: var(--space-1); }

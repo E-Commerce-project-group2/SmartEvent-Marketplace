@@ -146,6 +146,15 @@ export class ManageProductsComponent implements OnInit {
     this.saveError = '';
     try {
       const record = buildRecord(this.draft, this.companyId, this.editing ?? undefined);
+      const forRent = (record['stock'] as { forRent: number }).forRent;
+      if (this.editing && forRent < this.editing.stock.forRent) {
+        try {
+          await this.stock.assertRentStock(this.editing.id, forRent); // active rentals still need these units
+        } catch (error) {
+          this.saveError = error instanceof Error ? error.message : 'The rental stock could not be checked. Please try again.';
+          return;
+        }
+      }
       if (this.editing) await this.productsApi.update(this.editing.id, record);
       else await this.productsApi.create(record);
       this.toast.success(this.editing ? 'Product saved' : 'Product added');

@@ -3,11 +3,20 @@ import { AuthService } from '../../../core/auth/auth.service';
 import type { Product } from '../../../core/models/product.model';
 import { ProductService } from '../../../core/services/product.service';
 import { StockService } from '../../../core/services/stock.service';
+import { unitsRentedOut, unitsReserved, unitsSold, unitsWaiting } from '../../../core/services/stock-rules';
+import { OrderService } from '../../../features/customer/cart/order.service';
+import type { OrderRecord } from '../../../features/customer/cart/order.service';
+import { RentalService } from '../../../features/customer/rentals/rental.service';
+import type { RentalRecord } from '../../../features/customer/rentals/rental.service';
 import { ToastService } from '../../../shared/components/toast/toast.service';
 
 /**
- * INV-01: a company sees the stock of its products and corrects it. Sold and rented counts come from the orders and
- * rentals (Yaqeen's resources); they are not connected yet, so only the available units are managed here.
+ * INV-01: a company sees the stock of its products and corrects it. Sale stock and rental stock are separate pools.
+ * Sold, rented and reserved counts are calculated from the company's orders and rentals (Yaqeen's resources), never stored:
+ * - Sold: units on confirmed, shipped, delivered and completed orders (they have left sale stock).
+ * - Rented: units with customers now (delivered or overdue rentals).
+ * - Reserved: units promised for a later hand-over (approved rentals and requests waiting for an answer).
+ * - Waiting: units on orders the company has not confirmed yet. They are still in sale stock.
  */
 @Component({
   selector: 'app-inventory',
@@ -19,10 +28,16 @@ export class InventoryComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly productsApi = inject(ProductService);
   private readonly stock = inject(StockService);
+  private readonly ordersApi = inject(OrderService);
+  private readonly rentalsApi = inject(RentalService);
   private readonly toast = inject(ToastService);
 
   companyId = '';
   products: Product[] = [];
+  orders: OrderRecord[] = [];
+  rentals: RentalRecord[] = [];
+  /** False when the orders or rentals could not be read; the counts then show a dash instead of a wrong number. */
+  countsReady = false;
   loading = true;
   error = '';
 
@@ -45,13 +60,34 @@ export class InventoryComponent implements OnInit {
     this.error = '';
     this.companyId = this.auth.user()?.companyId ?? '';
     try {
-      if (this.companyId) this.products = await this.productsApi.listByCompany(this.companyId);
+      if (this.companyId) {
+        this.products = await this.productsApi.listByCompany(this.companyId);
+        await this.loadCounts();
+      }
     } catch {
       this.error = 'Your inventory could not be loaded. Please try again.';
     } finally {
       this.loading = false;
     }
   }
+
+  private async loadCounts(): Promise<void> {
+    try {
+      [this.orders, this.rentals] = await Promise.all([this.ordersApi.getByCompany(this.companyId), this.rentalsApi.getByCompany(this.companyId)]);
+      this.countsReady = true;
+    } catch {
+      this.orders = [];
+      this.rentals = [];
+      this.countsReady = false;
+    }
+  }
+
+  sold(p: Product): number { return unitsSold(this.orders, p.id); }
+  waiting(p: Product): number { return unitsWaiting(this.orders, p.id); }
+  rentedOut(p: Product): number { return unitsRentedOut(this.rentals, p.id); }
+  reserved(p: Product): number { return unitsReserved(this.rentals, p.id); }
+  /** Orders are waiting for more units than sale stock holds, so the company cannot confirm all of them. */
+  overCommitted(p: Product): boolean { return !!p.sale && this.waiting(p) > p.stock.forSale; }
 
   get visible(): Product[] {
     const text = this.query.trim().toLowerCase();
@@ -107,10 +143,11 @@ export class InventoryComponent implements OnInit {
     this.saving = true;
     this.stockError = '';
     try {
-      await this.stock.set(p.id, sale, rent); // reads the product again right before writing
+      await this.stock.set(p.id, sale, rent); // reads the product again right before writing; refuses rental stock below active rentals
       this.toast.success('Stock updated');
       this.editing = null;
       this.products = await this.productsApi.listByCompany(this.companyId);
+      await this.loadCounts();
     } catch (error) {
       this.stockError = error instanceof Error ? error.message : 'The stock could not be updated. Please try again.';
     } finally {
