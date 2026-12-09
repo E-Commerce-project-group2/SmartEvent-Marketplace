@@ -38,6 +38,12 @@ export class CartComponent implements OnInit {
   saved = new Set<string>();
 
   get items(): CartLine[] { return this.cart?.items ?? []; }
+  /** Not signed in: the cart is the one kept in this browser. Viewing, changing and removing work the same; checkout asks for sign in. */
+  get isGuest(): boolean { return !this.auth.user(); }
+  /** Set after a guest cart was merged into this customer's cart; the page says what happened. */
+  readonly mergeNotice = this.carts.mergeNotice;
+  dismissMergeNotice(): void { this.carts.mergeNotice.set(null); }
+  productName(lineId: string): string { return this.checks.get(lineId)?.product?.name ?? ''; }
   private readonly serviceCart = inject(ServiceCartService);
   private readonly services = inject(ServiceCatalogService);
   serviceNames: Record<string, string> = {};
@@ -130,7 +136,7 @@ export class CartComponent implements OnInit {
     this.guidanceStatus = 'idle';
     try {
       const user = this.auth.user();
-      this.cart = user ? await this.carts.open(user.id) : null;
+      this.cart = user ? await this.carts.open(user.id) : this.carts.guestCart();
       this.checks = await this.catalog.check(this.items);
       void this.loadServiceNames();
       this.saved = new Set(user ? this.wishlist.list(user.id).filter((item) => item.type === 'product').map((item) => item.refId) : []);
@@ -179,12 +185,12 @@ export class CartComponent implements OnInit {
   async setQuantity(item: CartLine, input: HTMLInputElement): Promise<void> {
     const quantity = input.valueAsNumber;
     if (item.quantity === quantity) return;
-    const saved = await this.save((userId) => this.carts.setQuantity(userId, item.lineId, quantity));
+    const saved = await this.save(async (userId) => userId ? this.carts.setQuantity(userId, item.lineId, quantity) : this.carts.setGuestQuantity(item.lineId, quantity));
     if (!saved) input.value = String(item.quantity);
   }
 
   remove(item: CartLine): void {
-    void this.save((userId) => this.carts.remove(userId, item.lineId));
+    void this.save(async (userId) => userId ? this.carts.remove(userId, item.lineId) : this.carts.removeGuest(item.lineId));
   }
 
   toggleSaved(item: CartLine): void {
@@ -197,9 +203,9 @@ export class CartComponent implements OnInit {
     }
   }
 
-  private async save(operation: (userId: string) => Promise<Cart>): Promise<boolean> {
-    const id = this.auth.user()?.id;
-    if (!id || this.busy) return false;
+  private async save(operation: (userId: string | null) => Promise<Cart>): Promise<boolean> {
+    const id = this.auth.user()?.id ?? null;
+    if (this.busy) return false;
     this.busy = true;
     this.error = '';
     try {
