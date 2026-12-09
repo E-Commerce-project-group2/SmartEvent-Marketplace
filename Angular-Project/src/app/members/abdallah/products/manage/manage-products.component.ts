@@ -15,6 +15,7 @@ import { prepareImage } from '../../../../core/ai/utils/media';
 import { checkAvailability } from '../../ai/ai-availability';
 import { applySuggestion, SuggestionPanel } from '../../ai/ai-suggestions';
 import { suggestListing } from '../../ai/seller-assistant';
+import { checkStale, staleMessage } from '../stale-update';
 import { browserEnhanceIo } from '../../ai/image-canvas';
 import { enhanceImage, LIGHTING_CHOICES } from '../../ai/image-enhancer';
 import type { Enhanced, Lighting } from '../../ai/image-enhancer';
@@ -22,7 +23,7 @@ import { aiErrorMessage } from '../../ai/ai-suggestions';
 import { checkCondition, conditionSuggestions, MAX_PHOTOS } from '../../ai/condition-checker';
 import type { ConditionReview } from '../../ai/condition-checker';
 import type { Suggestion } from '../../ai/ai-suggestions';
-import { priceAdvice, priceSuggestions } from '../../ai/price-advice';
+import { comparableRows, priceAdvice, priceSuggestions } from '../../ai/price-advice';
 import { offerChangeError } from '../../../../core/services/inventory-conflicts';
 import { archiveBlockedByRentals, archiveError, archiveImpact, archiveMessage, countTransactions, deleteBlocker, KEPT_STATUS_NOTES, restoreError } from '../../../../core/services/product-archive';
 import type { ArchiveImpact, Dependencies } from '../../../../core/services/product-archive';
@@ -82,6 +83,8 @@ export class ManageProductsComponent implements OnInit {
   errors: Record<string, string> = {};
   saving = false;
   saveError = '';
+  /** O13: the newer saved copy, when the product changed after the form was opened. "Load the latest version" opens it. */
+  staleLatest: Product | null = null;
 
   deleting: Product | null = null;
   /** AI-PROD-04: price advice for the form. It only suggests; the seller clicks Use to put a price in the form. */
@@ -183,6 +186,7 @@ export class ManageProductsComponent implements OnInit {
     this.draft = emptyDraft();
     this.errors = {};
     this.saveError = '';
+    this.staleLatest = null;
     this.formOpen = true;
   }
 
@@ -193,6 +197,7 @@ export class ManageProductsComponent implements OnInit {
     this.draft = toDraft(p);
     this.errors = {};
     this.saveError = '';
+    this.staleLatest = null;
     this.formOpen = true;
   }
 
@@ -200,6 +205,18 @@ export class ManageProductsComponent implements OnInit {
     if (this.saving) return;
     this.resetAi();
     this.formOpen = false;
+  }
+
+  /** O13: the seller chose the newer saved version: the form shows it and the unsaved edits are dropped. */
+  loadLatest(): void {
+    const latest = this.staleLatest;
+    if (!latest) return;
+    this.resetAi();
+    this.editing = latest;
+    this.draft = toDraft(latest);
+    this.errors = {};
+    this.saveError = '';
+    this.staleLatest = null;
   }
 
   private resetAi(): void {
@@ -332,7 +349,7 @@ export class ManageProductsComponent implements OnInit {
         productId: this.editing?.id ?? null, categoryId: draft.categoryId, offerType: draft.offerType, currentDaily: draft.dailyPrice,
         stockForRent: draft.stockForRent, catalog, rentals,
       });
-      return { items: priceSuggestions(draft, advice), facts: advice.facts };
+      return { items: priceSuggestions(draft, advice), facts: advice.facts, rows: comparableRows(advice) };
     });
   }
 
@@ -367,29 +384,43 @@ export class ManageProductsComponent implements OnInit {
     if (Object.keys(this.errors).length) return;
     this.saving = true;
     this.saveError = '';
+    this.staleLatest = null;
     try {
-      const record = buildRecord(this.draft, this.companyId, this.editing ?? undefined);
-      if (this.editing && (this.editing.sale && !record['sale'] || this.editing.rental && !record['rental'])) {
+      // O13: read the product again; never overwrite a newer version silently. The newest copy is the base of the saved record, so
+      // what the form does not edit (ratings, units already taken) is kept as it is now, not as it was when the form opened.
+      let base: Product | undefined;
+      if (this.editing) {
+        const latest = await this.productsApi.getById(this.editing.id);
+        const stale = checkStale(this.editing, latest);
+        if (stale.kind !== 'fresh') {
+          this.staleLatest = stale.kind === 'changed' ? latest : null;
+          this.saveError = staleMessage(stale);
+          return;
+        }
+        base = latest as Product;
+      }
+      const record = buildRecord(this.draft, this.companyId, base);
+      if (base && (base.sale && !record['sale'] || base.rental && !record['rental'])) {
         // INV-04: the product stops being for sale or for rent, so customers' promises must be settled first
         let blocked: string | null;
         try {
           const [orders, rentals] = await Promise.all([this.ordersApi.getByCompany(this.companyId), this.rentalsApi.getByCompany(this.companyId)]);
-          blocked = offerChangeError(this.editing, { sale: !!record['sale'], rent: !!record['rental'] }, orders, rentals);
+          blocked = offerChangeError(base, { sale: !!record['sale'], rent: !!record['rental'] }, orders, rentals);
         } catch {
           blocked = 'The open orders and rentals could not be checked, so the offer type cannot change now. Please try again.';
         }
         if (blocked) { this.saveError = blocked; return; }
       }
       const forRent = (record['stock'] as { forRent: number }).forRent;
-      if (this.editing && forRent < this.editing.stock.forRent) {
+      if (base && forRent < base.stock.forRent) {
         try {
-          await this.stock.assertRentStock(this.editing.id, forRent); // active rentals still need these units
+          await this.stock.assertRentStock(base.id, forRent); // active rentals still need these units
         } catch (error) {
           this.saveError = error instanceof Error ? error.message : 'The rental stock could not be checked. Please try again.';
           return;
         }
       }
-      if (this.editing) await this.productsApi.update(this.editing.id, record);
+      if (base) await this.productsApi.update(base.id, record);
       else await this.productsApi.create(record);
       this.toast.success(this.editing ? 'Product saved' : 'Product added');
       this.formOpen = false;

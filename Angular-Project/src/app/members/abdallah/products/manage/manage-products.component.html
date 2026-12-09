@@ -151,7 +151,7 @@
         <button type="button" class="btn btn-secondary" (click)="getPriceAdvice()" [disabled]="pricePanel.busy">Price advice</button>
         <span class="text-caption text-muted">Compares similar listings. A suggestion, not a rule.</span>
       </div>
-      <ng-container *ngIf="pricePanel.busy || pricePanel.error || pricePanel.items.length || pricePanel.facts.length">
+      <ng-container *ngIf="pricePanel.busy || pricePanel.error || pricePanel.items.length || pricePanel.facts.length || pricePanel.rows.length">
         <ng-container *ngTemplateOutlet="aiReview; context: { panel: pricePanel }"></ng-container>
       </ng-container>
       <div *ngIf="draft.offerType !== 'rent'">
@@ -317,6 +317,7 @@
     </fieldset>
 
     <p class="form-error" *ngIf="saveError" role="alert">{{ saveError }}</p>
+    <div class="ai-row" *ngIf="staleLatest"><button type="button" class="btn btn-secondary" (click)="loadLatest()">Load the latest version</button></div>
   </form>
 
   <ng-container modal-footer>
@@ -344,6 +345,12 @@
     <ul class="ai-facts text-caption text-muted" *ngIf="panel.facts.length">
       <li *ngFor="let fact of panel.facts">{{ fact }}</li>
     </ul>
+    <div *ngIf="panel.rows.length">
+      <p class="text-caption"><strong>Compared with these listings:</strong></p>
+      <ul class="ai-facts text-caption text-muted">
+        <li *ngFor="let row of panel.rows">{{ row }}</li>
+      </ul>
+    </div>
     <ul class="ai-list" *ngIf="panel.items.length">
       <li *ngFor="let s of panel.items">
         <div class="ai-item-head">

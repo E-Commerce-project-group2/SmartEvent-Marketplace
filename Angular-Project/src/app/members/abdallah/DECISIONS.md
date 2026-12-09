@@ -104,7 +104,19 @@ Written for the team after the end-to-end verification of 9 Dec 2026. Each decis
 | **Marwa** | Nothing. The item picker works with Products (tested) and hides archived products. | none |
 | **Team** | Decision 28 (availability periods on products), decision 29 (packages), decision 13 (photos), decision 9 (two stock pools, which `INV-04` assumes), and companies entering real weights and sizes (nothing is invented). | open decisions |
 
-## 6. Suggested order of decisions
+## 6. `O19` stock adjustment reason (blocked: contract change needed)
+
+**Ask:** record why a stock number was changed, and make sure one adjustment is applied only once (Equipment DFD, cycle O19: "record reason; adjustment applied once; conflict: stop").
+
+**What exists today.** The approved contracts have an append-only history only for *status* changes (`statusHistory` on users, companies, orders, rentals and bookings; `StatusHistoryEntry` in `SET-05`). `products` has no history and the 14 resources cannot grow. Nothing stores a stock adjustment or a request id. A notification is a message to a person, not a record, so it is not an audit. What the code does today: `StockService` re-reads the product right before every write, refuses to go below zero, refuses to lower rental stock below active rentals, and the form disables Save while saving. MockAPI cannot make two requests atomic (a documented limit), so "applied once" cannot be guaranteed.
+
+**Required contract change (needs team approval).** An optional, append-only `products.stockAdjustments` array, the same shape idea as `statusHistory`:
+```json
+{ "at": "2026-12-09T10:00:00Z", "byUserId": "5", "pool": "sale", "from": 10, "to": 8, "reason": "Two chairs damaged in storage", "requestId": "adj-5-1760000000000" }
+```
+`requestId` is created once per click and checked against the last entries, so a repeated click or retry is ignored. The reason would be required in Inventory's "Update stock" (and the stock fields would leave the product form, as the DFD says "stock adjustments use cycle 19"). Order and rental stock moves (confirm, cancel, return) would append their own entries with the order or rental id as the reason. Alternative: a separate `stockLog` resource, which breaks "exactly 14 resources". **Not implemented.**
+
+## 7. Suggested order of decisions
 
 1. Section 0 (one line, unblocks every cart with a rental).
 2. `CAT-03` (smallest, unblocks Tariq).
