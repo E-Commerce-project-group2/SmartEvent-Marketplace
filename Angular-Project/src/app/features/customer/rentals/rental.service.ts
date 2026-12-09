@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 import { firstValueFrom } from 'rxjs';
 import { MockApiService } from '../../../core/data/mock-api.service';
 import { availableQuantity } from './rental-estimate';
@@ -43,6 +44,7 @@ export interface RentalRecord {
   id: string;
   rentalNumber: string;
   checkoutId?: string;
+  eventId?: string | null;
   customerId: string;
   productId: string;
   companyId: string;
@@ -71,6 +73,7 @@ export interface RentalRecord {
 
 @Injectable({ providedIn: 'root' })
 export class RentalService {
+  private readonly auth = inject(AuthService);
   private readonly url = 'https://6b150741aa93651fbc3617a0.mockapi.io/api/v1/my-store/rentals';
 
   constructor(private http: HttpClient, private api: MockApiService) {}
@@ -169,6 +172,23 @@ export class RentalService {
     return firstValueFrom(this.http.put<RentalRecord>(url, update));
   }
 
+
+  async getByEvent(eventId: string): Promise<RentalRecord[]> {
+    const customer = this.auth.user();
+    if (!customer || customer.role !== 'customer' || !eventId) return [];
+    const customerId = customer.id;
+
+    try {
+      const records = await firstValueFrom(
+        this.http.get<RentalRecord[]>(this.url, { params: { eventId, customerId } }),
+      );
+      if (this.auth.user()?.id !== customerId) return [];
+      return records.filter(record => record.eventId === eventId && record.customerId === customerId);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return [];
+      throw error;
+    }
+  }
 
   async getByCustomer(customerId: string): Promise<RentalRecord[]> {
     try {

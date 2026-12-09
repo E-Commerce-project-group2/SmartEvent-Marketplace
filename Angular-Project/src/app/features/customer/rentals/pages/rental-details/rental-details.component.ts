@@ -15,6 +15,7 @@ export class RentalDetailsComponent implements OnInit {
   product: RentalProduct | null = null;
   companyName = '';
   reservations: RentalRecord[] = [];
+  eventId: string | null = null;
   startDate = '';
   endDate = '';
   quantity: number | null = 1;
@@ -39,6 +40,7 @@ export class RentalDetailsComponent implements OnInit {
 
     const params = this.route.snapshot.queryParamMap;
     this.demo = id === '5' && params.get('demo') === '1';
+    this.eventId = params.get('eventId');
     this.startDate = params.get('startDate') ?? '';
     this.endDate = params.get('endDate') ?? '';
     this.quantity = Number(params.get('quantity')) || 1;

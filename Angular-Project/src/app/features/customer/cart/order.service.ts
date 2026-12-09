@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 import { firstValueFrom } from 'rxjs';
 import { ProductService } from '../../../core/services/product.service';
 import { StockService } from '../../../core/services/stock.service';
@@ -8,6 +9,7 @@ export interface OrderRecord {
   id: string;
   orderNumber: string;
   checkoutId?: string;
+  eventId?: string | null;
   customerId: string;
   companyId: string;
   createdAt: string;
@@ -43,6 +45,7 @@ export function orderActions(status: string, method: string): OrderAction[] {
 
 @Injectable({ providedIn: 'root' })
 export class OrderService {
+  private readonly auth = inject(AuthService);
   private readonly url = 'https://6b150741aa93651fbc3617a0.mockapi.io/api/v1/my-store/orders';
 
   constructor(
@@ -142,6 +145,23 @@ export class OrderService {
     }
   }
 
+
+  async getByEvent(eventId: string): Promise<OrderRecord[]> {
+    const customer = this.auth.user();
+    if (!customer || customer.role !== 'customer' || !eventId) return [];
+    const customerId = customer.id;
+
+    try {
+      const records = await firstValueFrom(
+        this.http.get<OrderRecord[]>(this.url, { params: { eventId, customerId } }),
+      );
+      if (this.auth.user()?.id !== customerId) return [];
+      return records.filter(record => record.eventId === eventId && record.customerId === customerId);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return [];
+      throw error;
+    }
+  }
 
   async getByCustomer(customerId: string): Promise<OrderRecord[]> {
     try {

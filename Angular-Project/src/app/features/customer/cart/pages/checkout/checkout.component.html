@@ -11,7 +11,7 @@
     <ng-container *ngIf="summary.lines.length">
       <div class="table-container" role="region" tabindex="0" aria-label="Checkout items">
         <table class="data-table">
-          <thead><tr><th>Product</th><th>Quantity</th><th>Price</th><th>Fees and deposit</th><th>Total</th></tr></thead>
+          <thead><tr><th>Product</th><th>Quantity</th><th>Price</th><th>Fees and deposit</th><th>Total</th><th>Event</th></tr></thead>
           <tbody>
             <tr *ngFor="let line of summary.lines">
               <th scope="row">
@@ -24,6 +24,12 @@
               <td>{{ line.subtotal | currency:'JOD':'code' }}</td>
               <td>{{ line.deliveryFee + line.deposit | currency:'JOD':'code' }}</td>
               <td>{{ line.total | currency:'JOD':'code' }}</td>
+              <td>
+                <p *ngIf="eventIds[line.item.lineId] as eventId" class="text-muted">Linked to event #{{ eventId }}</p>
+                <ng-container *ngComponentOutlet="eventSelector; inputs: {
+                  selectedEventId: eventIds[line.item.lineId], onSelection: eventSelections[line.item.lineId]
+                }"></ng-container>
+              </td>
             </tr>
           </tbody>
         </table>
