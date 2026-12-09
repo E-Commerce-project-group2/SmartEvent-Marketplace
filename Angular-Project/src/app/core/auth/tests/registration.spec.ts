@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SERVICE_CATEGORY_SLUGS } from '../authorization.models';
 import {
-  CATEGORY_FIELDS, EQUIPMENT_ACTIVITIES, PUBLIC_ACCOUNT_TYPES, availableCategoryCount, businessTypesFor, isAcceptableImageFile,
+  CATEGORY_FIELDS, EQUIPMENT_ACTIVITIES, PUBLIC_ACCOUNT_TYPES, availableCategoryCount, businessTypesFor, isAcceptableImageFile, MAX_IMAGE_DATA_LENGTH,
   isBusinessPhone, isEmail, isImageReference, isStrongPassword, normalizeJordanNumber, registrationErrorCode, sanitizeDraft, validateRegistration,
 } from '../registration.models';
 import { BIZ, FULL_CATALOG, WITHOUT_DELIVERY, companyInput, customerInput, providerInput } from './support';
@@ -181,14 +181,20 @@ test('small format helpers', () => {
   assert.equal(normalizeJordanNumber('06-123-4567'), '+96261234567');
   assert.equal(normalizeJordanNumber('00962791234567'), '+962791234567');
   assert.equal(normalizeJordanNumber('+962791234567'), '+962791234567');
-  assert.ok(isImageReference('') && isImageReference('https://a.b/c.png') && !isImageReference('data:image/png;base64,AAAA') && !isImageReference('//a.b/c.png'));
+  assert.ok(isImageReference('') && isImageReference('https://a.b/c.png') && !isImageReference('//a.b/c.png'));
+  // an uploaded picture is kept as a data address: JPG, PNG or WEBP only, and never larger than MAX_IMAGE_DATA_LENGTH
+  assert.ok(isImageReference('data:image/jpeg;base64,/9j/4AAQ==') && isImageReference('data:image/png;base64,AAAA'));
+  assert.ok(!isImageReference('data:image/svg+xml;base64,AAAA') && !isImageReference('data:text/html;base64,AAAA'));
+  assert.ok(!isImageReference('data:image/png;base64,AA AA') && !isImageReference('data:image/png,<svg>'));
+  assert.ok(!isImageReference('data:image/jpeg;base64,' + 'A'.repeat(MAX_IMAGE_DATA_LENGTH)));
 });
 
-test('upload checks exist for the day a media API is approved (type and size)', () => {
+test('a picture file is accepted before shrinking only if it is JPG, PNG or WEBP and at most 10 MB', () => {
   assert.ok(isAcceptableImageFile({ type: 'image/png', size: 1000 }));
   assert.ok(!isAcceptableImageFile({ type: 'image/svg+xml', size: 1000 }));
   assert.ok(!isAcceptableImageFile({ type: 'application/pdf', size: 1000 }));
-  assert.ok(!isAcceptableImageFile({ type: 'image/png', size: 3 * 1024 * 1024 }));
+  assert.ok(isAcceptableImageFile({ type: 'image/jpeg', size: 4 * 1024 * 1024 }));
+  assert.ok(!isAcceptableImageFile({ type: 'image/png', size: 11 * 1024 * 1024 }));
   assert.ok(!isAcceptableImageFile({ type: 'image/png', size: 0 }));
 });
 

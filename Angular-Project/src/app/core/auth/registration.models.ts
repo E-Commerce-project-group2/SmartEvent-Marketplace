@@ -180,12 +180,17 @@ export const EMAIL_RULE = /^[^ @]+@[^ @]+[.][^ @]{2,}$/;
 const JO_MOBILE = /^(?:[+]962|00962|0)7[789][0-9]{7}$/;
 const JO_LANDLINE = /^(?:[+]962|00962|0)[2-6][0-9]{7}$/;
 const IMAGE_URL = /^https?:[/][/][^ ]+$/;
+/** Largest uploaded picture kept in a text field, in characters (about 150 KB), so one MockAPI row stays light. */
+export const MAX_IMAGE_DATA_LENGTH = 200_000;
+const IMAGE_DATA = /^data:image[/](?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const NORMALISED = /^[+]9627[789][0-9]{7}$/;
 
 export const isEmail = (v: string): boolean => EMAIL_RULE.test(v.trim());
 export const isJordanMobile = (v: string): boolean => JO_MOBILE.test(spaceless(v));
 export const isBusinessPhone = (v: string): boolean => JO_MOBILE.test(spaceless(v)) || JO_LANDLINE.test(spaceless(v));
-export const isImageReference = (v: string): boolean => v === '' || (v.length <= 500 && IMAGE_URL.test(v));
+/** An image link (http/https, up to 500 characters) or a picture uploaded from the computer and stored as a data address. */
+export const isImageReference = (v: string): boolean =>
+  v === '' || (v.length <= 500 && IMAGE_URL.test(v)) || (v.length <= MAX_IMAGE_DATA_LENGTH && IMAGE_DATA.test(v));
 /** A password Firebase accepts (6+) that is also at least 8 with a letter and a number (this app's rule). */
 export const isStrongPassword = (v: string): boolean => v.length >= 8 && v.length <= 128 && /[A-Za-z]/.test(v) && /[0-9]/.test(v);
 /** '079 123 4567' -> '+962791234567' and '06 123 4567' -> '+96261234567'. Anything that is not a Jordan number is returned unchanged. */
@@ -227,8 +232,8 @@ export interface RegistrationIssue {
 
 const len = (v: unknown, min: number, max: number): boolean => typeof v === 'string' && v.trim().length >= min && v.trim().length <= max;
 
-/** Image upload checks for the day an approved media API exists. Today only an image address is accepted. */
-export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+/** A picture file chosen from the computer (before it is shrunk, see image-upload.ts). */
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
 export const isAcceptableImageFile = (file: { type: string; size: number }): boolean => IMAGE_TYPES.includes(file.type) && file.size > 0 && file.size <= MAX_IMAGE_BYTES;
 
@@ -289,7 +294,7 @@ export function validateRegistration(input: RegisterInput, catalog: Registration
 
   if (input.accountType === 'customer') {
     if (input.company !== undefined) add('company', 'A customer account has no company.');
-    if (input.avatar !== undefined && !isImageReference(input.avatar)) add('avatar', 'Use an image address starting with https://.');
+    if (input.avatar !== undefined && !isImageReference(input.avatar)) add('avatar', 'Choose a JPG, PNG or WEBP picture.');
     const a = input.address;
     if (a !== undefined) {
       if (!len(a.line1, 5, 120)) add('address.line1', 'Enter the street address (5 to 120 characters).');
@@ -317,8 +322,8 @@ export function validateRegistration(input: RegisterInput, catalog: Registration
   if (!len(b.city, 2, 60)) add('company.city', 'Enter the city.');
   if (!len(b.address, 5, 120)) add('company.address', 'Enter the business address (5 to 120 characters).');
   if (!len(b.description, 20, 500)) add('company.description', 'Describe the business in 20 to 500 characters.');
-  if (!isImageReference(b.logo ?? '')) add('company.logo', 'Use an image address starting with https://.');
-  if (!isImageReference(b.cover ?? '')) add('company.cover', 'Use an image address starting with https://.');
+  if (!isImageReference(b.logo ?? '')) add('company.logo', 'Choose a JPG, PNG or WEBP picture.');
+  if (!isImageReference(b.cover ?? '')) add('company.cover', 'Choose a JPG, PNG or WEBP picture.');
 
   if (input.accountType === 'company') {
     if (b.serviceCategoryId !== undefined) add('company.serviceCategoryId', 'An equipment company has no service category.');

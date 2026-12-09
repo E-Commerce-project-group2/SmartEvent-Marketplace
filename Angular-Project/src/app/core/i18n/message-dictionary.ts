@@ -1565,4 +1565,11 @@ export const MESSAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "msg-bio.11": { en: "load your face file", ar: "لتحميل ملف وجهك" },
   "msg-bio.12": { en: "remove this", ar: "لإزالة هذا" },
   "msg-bio.13": { en: "Face ID is on. The face file was not saved; press Save to file to keep a copy. After you log out on this device, use Face ID on the login page.", ar: "بصمة الوجه مفعّلة. لم يُحفظ ملف الوجه؛ اضغط «حفظ في ملف» للاحتفاظ بنسخة. بعد تسجيل الخروج على هذا الجهاز، استخدم بصمة الوجه في صفحة تسجيل الدخول." },
+  "msg-img.1": { en: "Choose a JPG, PNG or WEBP picture.", ar: "اختر صورة بصيغة JPG أو PNG أو WEBP." },
+  "msg-img.2": { en: "This picture is too detailed to save. Try a smaller or simpler picture.", ar: "هذه الصورة كبيرة التفاصيل ولا يمكن حفظها. جرّب صورة أصغر أو أبسط." },
+  "msg-img.3": { en: "Use a JPG, PNG or WEBP image.", ar: "استخدم صورة بصيغة JPG أو PNG أو WEBP." },
+  "msg-img.4": { en: "The image is larger than 10 MB.", ar: "حجم الصورة أكبر من 10 ميغابايت." },
+  "msg-img.5": { en: "This file is not a readable image.", ar: "هذا الملف ليس صورة يمكن قراءتها." },
+  "msg-img.6": { en: "Could not read the image.", ar: "تعذّرت قراءة الصورة." },
+  "msg-img.7": { en: "Choose a JPG, PNG or WEBP picture up to 10 MB.", ar: "اختر صورة بصيغة JPG أو PNG أو WEBP بحجم 10 ميغابايت أو أقل." },
 };
