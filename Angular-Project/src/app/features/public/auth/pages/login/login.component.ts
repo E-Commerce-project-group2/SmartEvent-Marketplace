@@ -28,10 +28,20 @@ export class LoginComponent {
 
   /** Account whose session is waiting on this device (device mode). */
   readonly locked = this.auth.lockedAccount;
-  readonly methods: { method: BiometricMethod; title: string }[] = [
-    // face sign-in is switched off (no liveness check, see FACE_SIGN_IN_ENABLED), so it is not offered here
-    { method: 'fingerprint', title: 'Device unlock' },
-  ];
+  /**
+   * Face ID and Fingerprint are two buttons (the member's choice) that make the SAME device passkey check: the device
+   * decides whether it reads the face, the finger or asks for its PIN, and the page cannot force either. The old
+   * browser-camera face matcher is switched off (no liveness check, see FACE_SIGN_IN_ENABLED), so it is not offered here.
+   */
+  readonly methods: { method: BiometricMethod; titleKey: string; hintKey: string; icon: BiometricMethod }[] =
+    this.bio.mode === 'provider'
+      ? [{ method: 'fingerprint', titleKey: 'bio.passkey', hintKey: 'bio.passkey-hint', icon: 'fingerprint' }]
+      : [
+          { method: 'fingerprint', titleKey: 'bio.face-id', hintKey: 'bio.face-id-hint', icon: 'face' },
+          { method: 'fingerprint', titleKey: 'bio.fingerprint', hintKey: 'bio.fingerprint-hint', icon: 'fingerprint' },
+        ];
+  /** Picture of the button that started the scan. */
+  readonly scanIcon = signal<BiometricMethod>('fingerprint');
   readonly supported = signal<Record<BiometricMethod, boolean> | null>(null);
   /** The method being verified; while set, the scan view replaces the form. */
   readonly scan = signal<BiometricMethod | null>(null);
@@ -86,7 +96,8 @@ export class LoginComponent {
     }
   }
 
-  async verify(method: BiometricMethod): Promise<void> {
+  async verify(method: BiometricMethod, icon: BiometricMethod = this.scanIcon()): Promise<void> {
+    this.scanIcon.set(icon);
     this.error.set('');
     this.scanError.set('');
     this.scan.set(method);

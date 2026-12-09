@@ -6,10 +6,10 @@
     </ng-container>
     <ng-template #result>
     <div class="scan" aria-live="polite">
-      <app-biometric-visual [method]="method" [state]="scanState()" [size]="132"></app-biometric-visual>
+      <app-biometric-visual [method]="scanIcon()" [state]="scanState()" [size]="132"></app-biometric-visual>
       <h1 class="page-title">{{ (scanState() === 'success' ? 'Verified' : scanState() === 'error' ? 'Not verified' : 'Verifying it’s you') | tr }}</h1>
       <p class="page-description" *ngIf="scanState() === 'scanning'">
-        {{ (method === 'face' ? 'Opening your account…' : bio.mode === 'provider' ? 'Follow the prompt from your passkey provider.' : 'Follow the prompt from your device.') | tr }}
+        {{ (method === 'face' ? 'Opening your account…' : bio.mode === 'provider' ? 'Follow the prompt from your passkey provider.' : 'Look at your camera or touch the fingerprint sensor when your device asks. It may offer its PIN instead.') | tr }}
       </p>
       <ng-container *ngIf="scanState() === 'error'">
         <p class="form-error" role="alert">{{ scanError() | tr }}</p>
@@ -26,11 +26,13 @@
     <ng-template #plain><p class="page-description">{{ 'login.intro' | t }}</p></ng-template>
 
     <div class="methods" role="group" [attr.aria-label]="'ui.sign-in-with-biometrics' | t">
-      <button type="button" class="method" *ngFor="let m of methods" (click)="verify(m.method)" [disabled]="!available(m.method) || loading()">
-        <app-biometric-visual [method]="m.method" [size]="44"></app-biometric-visual>
-        <span>{{ m.title }}</span>
+      <button type="button" class="method" *ngFor="let m of methods" (click)="verify(m.method, m.icon)" [disabled]="!available(m.method) || loading()">
+        <app-biometric-visual [method]="m.icon" [size]="44"></app-biometric-visual>
+        <span>{{ m.titleKey | t }}</span>
+        <small class="method-hint">{{ m.hintKey | t }}</small>
       </button>
     </div>
+    <p class="form-hint" *ngIf="bio.mode === 'device' && supported()?.fingerprint">{{ bio.deviceHintKey | t }}. {{ 'bio.device-decides' | t }}</p>
     <p class="form-hint" *ngIf="supported() && !supported()?.fingerprint">{{ 'ui.this-device-has-no-built-in-unlock' | t }}</p>
     <p class="form-hint" *ngIf="supported()?.fingerprint && !available('fingerprint')">
       {{ 'ui.to-use-device-unlock-sign-in-with' | t }}

@@ -6,6 +6,7 @@ import { biometricStore } from './biometric-store';
 import type { BiometricMethod, FaceEnrollment } from './biometric-store';
 import { FaceService } from './face.service';
 import { BiometricError, WebAuthnService } from './webauthn.service';
+import type { DeviceKind } from './webauthn.service';
 
 interface FileHandle {
   queryPermission(o: object): Promise<string>;
@@ -14,13 +15,25 @@ interface FileHandle {
 }
 
 /**
- * Face sign-in is OFF. Matching a face in the browser (@vladmandic/face-api) has no liveness check (a photo or video
+ * How the device's own face and fingerprint check is named on screen (i18n keys), by device family.
+ * Face ID, Windows Hello face, Touch ID and Android face or fingerprint unlock all come through the same WebAuthn passkey.
+ */
+export const DEVICE_HINT_KEYS: Record<DeviceKind, string> = {
+  apple: 'bio.device.apple',
+  windows: 'bio.device.windows',
+  android: 'bio.device.android',
+  other: 'bio.device.other',
+};
+
+/**
+ * The BROWSER CAMERA face matcher is OFF (face through the device's own authenticator, such as Face ID or Windows Hello,
+ * is on: it is the device passkey, see 'fingerprint' below). Matching a face in the browser (@vladmandic/face-api) has no liveness check (a photo or video
  * passes), keeps numeric templates in localStorage, and nothing but this page verifies the result, so it cannot be
  * trusted to open an account or to establish a Firebase session. Turn it on only after a trusted verification service
  * with liveness detection exists (docs/BIOMETRICS-DECISION.md). Nothing new is stored while it is off; face data an
  * earlier version saved can still be seen and removed in My Profile.
  */
-export const FACE_SIGN_IN_ENABLED: boolean = false;
+export const FACE_SIGN_IN_ENABLED: boolean = false; // the browser camera matcher only
 export const FACE_DISABLED_REASON =
   'Face sign-in is switched off: a face matched in the browser has no liveness check and cannot be trusted to open an account.';
 
@@ -54,8 +67,10 @@ const handleStore = {
 
 /**
  * The one entry point for face and fingerprint sign in.
- * - Face: the camera in this browser (FaceService). No device PIN. Always unlocks the session saved here.
- * - Fingerprint: WebAuthn, so the DEVICE does the check and may offer its PIN. With
+ * - 'face': the old camera matcher in this browser (FaceService). Switched off; old data can only be removed.
+ * - 'fingerprint' (shown as "Face ID or fingerprint"): a WebAuthn passkey, so the DEVICE checks the face or the finger
+ *   (Face ID, Touch ID, Windows Hello face or fingerprint, Android) and may offer its PIN instead. The page cannot choose
+ *   between face and finger, and one passkey per account and device covers both. With
  *   environment.passkeyProviderId set ('provider' mode) it signs in from scratch through that provider;
  *   otherwise ('device' mode) it unlocks the saved session.
  * Unlocking a saved session is a convenience lock, not server-side security.
@@ -70,6 +85,10 @@ export class BiometricService {
   private readonly version = signal(0);
 
   readonly mode: 'provider' | 'device' = this.providerId ? 'provider' : 'device';
+  /** The device family, only to name its face and fingerprint check on screen (Face ID, Windows Hello). */
+  readonly deviceKind: DeviceKind = this.webauthn.deviceKind();
+  /** i18n key of that name. */
+  readonly deviceHintKey = DEVICE_HINT_KEYS[this.deviceKind];
 
   /** Methods turned on for the signed-in account. */
   readonly enrolled = computed<BiometricMethod[]>(() => {
@@ -91,7 +110,7 @@ export class BiometricService {
     return !!me && !!biometricStore.get(me.firebaseUid); // only a device passkey can unlock a saved session
   });
 
-  /** What this device can do: a camera for Face, a platform authenticator for Fingerprint. */
+  /** What this device can do: 'fingerprint' = a built-in face or fingerprint authenticator; 'face' = the camera matcher (off). */
   async support(): Promise<Record<BiometricMethod, boolean>> {
     return { face: FACE_SIGN_IN_ENABLED && this.face.isCameraSupported(), fingerprint: await this.webauthn.isSupported() };
   }
@@ -214,7 +233,7 @@ export class BiometricService {
     if (this.mode === 'provider') return this.auth.signInWithProvider(this.providerId);
     const lock = this.auth.lockedAccount();
     const saved = lock ? biometricStore.get(lock.firebaseUid) : null;
-    if (!saved) throw new BiometricError('not-enrolled', 'Fingerprint is not set up on this device. Sign in with your email first.');
+    if (!saved) throw new BiometricError('not-enrolled', 'Face ID or fingerprint is not set up on this device. Sign in with your email first.');
     await this.webauthn.verify(saved);
     return this.auth.unlock();
   }

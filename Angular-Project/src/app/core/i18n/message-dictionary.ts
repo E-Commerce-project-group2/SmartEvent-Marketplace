@@ -1552,4 +1552,8 @@ export const MESSAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "msg-sig.3": { en: "The signature picture is too large. Clear it and draw a simpler signature.", ar: "صورة التوقيع كبيرة جدًا. امسحها وارسم توقيعًا أبسط." },
   "msg-sig.4": { en: "The contract terms changed after the supplier signed. Ask the supplier to propose it again.", ar: "تغيّرت شروط العقد بعد توقيع المورّد. اطلب من المورّد اقتراحه من جديد." },
   "msg-sig.5": { en: "Contract signed and proposed. It becomes active when the provider signs and accepts.", ar: "تم توقيع العقد واقتراحه. يصبح فعّالًا عندما يوقّع مزوّد التوصيل ويقبل." },
+  "msg-bio.1": { en: "Face ID or fingerprint is not set up on this device. Sign in with your email first.", ar: "بصمة الوجه أو الإصبع غير مُعدّة على هذا الجهاز. سجّل الدخول ببريدك أولًا." },
+  "msg-bio.4": { en: "Look at your camera or touch the fingerprint sensor when your device asks. It may offer its PIN instead.", ar: "انظر إلى الكاميرا أو المس مستشعر البصمة عندما يطلب جهازك ذلك. قد يعرض رقمه السري بدلًا من ذلك." },
+  "msg-bio.5": { en: "Face ID and Fingerprint are on (they share one device passkey). After you log out on this device, use either on the login page. Your password still works.", ar: "بصمة الوجه وبصمة الإصبع مفعّلتان (تتشاركان مفتاح مرور واحدًا على الجهاز). بعد تسجيل الخروج على هذا الجهاز، استخدم أيًّا منهما في صفحة تسجيل الدخول. كلمة المرور ما زالت تعمل." },
+  "msg-bio.6": { en: "Face ID and Fingerprint removed from this account on this device. Your device may still list the passkey in its own settings.", ar: "تمت إزالة بصمة الوجه وبصمة الإصبع من هذا الحساب على هذا الجهاز. قد يظل جهازك يعرض مفتاح المرور في إعداداته." },
 };

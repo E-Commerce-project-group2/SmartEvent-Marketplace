@@ -12,8 +12,8 @@ Object.defineProperty(globalThis, 'localStorage', {
 });
 const { biometricStore, toB64Url } = await import('../biometric-store');
 const { AuthFailure, AuthService } = await import('../auth.service');
-const { BiometricService, FACE_SIGN_IN_ENABLED } = await import('../biometric.service');
-const { BiometricError, WebAuthnService } = await import('../webauthn.service');
+const { BiometricService, DEVICE_HINT_KEYS, FACE_SIGN_IN_ENABLED } = await import('../biometric.service');
+const { BiometricError, WebAuthnService, deviceKindOf } = await import('../webauthn.service');
 const { FaceService } = await import('../face.service');
 const { BiometricSettingsComponent } = await import('../../../shared/ui/biometric-settings/biometric-settings.component');
 
@@ -305,7 +305,37 @@ test('settings: a cancelled device prompt shows an error and counts as a failure
   await c.enable('face');
   assert.match(c.message()?.text ?? '', /switched off/);
   assert.equal(c.capturing(), false, 'the camera never opens');
-  assert.equal(c.cards().find((x: { method: string }) => x.method === 'fingerprint')?.title, 'Device unlock', 'not called "Fingerprint": the device decides');
+  const deviceCards = c.cards().filter((x: { method: string }) => x.method === 'fingerprint');
+  assert.deepEqual(deviceCards.map((x: { titleKey: string }) => x.titleKey), ['bio.face-id', 'bio.fingerprint'], 'two cards, Face ID and Fingerprint');
+  assert.deepEqual(deviceCards.map((x: { icon: string }) => x.icon), ['face', 'fingerprint']);
+});
+
+test('settings: Face ID and Fingerprint share one device passkey; the old camera card only shows while old face data exists', async () => {
+  await reset();
+  const { c, bio } = settings();
+  const ids = () => c.cards().map((x: { id: string }) => x.id);
+  assert.deepEqual(ids(), ['face-id', 'fingerprint'], 'no switched-off camera card to confuse with Face ID');
+  assert.equal(bio.deviceHintKey, 'bio.device.other', 'a device the page cannot name gets the general label');
+  biometricStore.setFace('uid-1', { descriptors: [Array.from({ length: 128 }, () => 0.1)], createdAt: '2027-01-01T00:00:00.000Z' }); // an older version saved it
+  await bio.enrollFingerprint(); // turning on Face ID or Fingerprint turns on the one passkey behind both cards
+  assert.deepEqual(ids(), ['face-id', 'fingerprint', 'camera-face'], 'old face data can still be found and removed');
+  assert.equal(c.cards()[2].hintKey, 'bio.face-camera-off');
+  assert.ok(c.cards().slice(0, 2).every((x: { method: 'face' | 'fingerprint' }) => bio.enrolled().includes(x.method)), 'both device cards show as on');
+  await c.disable('face');
+  assert.deepEqual(ids(), ['face-id', 'fingerprint']);
+  assert.deepEqual(bio.enrolled(), ['fingerprint'], 'removing the old face data keeps Face ID and Fingerprint on');
+});
+
+test('device names: only labels, from the user agent; the device still decides face, finger or PIN', () => {
+  const cases: [string, string][] = [
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15', 'apple'],
+    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15', 'apple'],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0', 'windows'],
+    ['Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/131.0 Mobile', 'android'],
+    ['Mozilla/5.0 (X11; Linux x86_64) Firefox/133.0', 'other'],
+  ];
+  for (const [ua, kind] of cases) assert.equal(deviceKindOf(ua), kind, ua);
+  for (const kind of ['apple', 'windows', 'android', 'other'] as const) assert.match(DEVICE_HINT_KEYS[kind], /^bio\.device\./);
 });
 
 test('settings: removing needs the password, then revokes and says the device may still list the passkey', async () => {

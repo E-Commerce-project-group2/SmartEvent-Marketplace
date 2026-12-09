@@ -1,6 +1,6 @@
 # Face and fingerprint sign-in: decision (BIO-01)
 
-Owner: Tareq. Status: **Phase 05 assessment done; device unlock and settings implemented; face sign-in switched off; real biometric login blocked** (see the table below). TASKS.md still asks the team to approve this decision.
+Owner: Tareq. Status: **Phase 05 assessment done; Face ID and fingerprint through the device passkey implemented; the browser-camera face matcher stays switched off; real biometric login blocked** (see the table below). TASKS.md still asks the team to approve this decision.
 
 ## 0. Phase 05 result (read this first)
 
@@ -8,7 +8,7 @@ Owner: Tareq. Status: **Phase 05 assessment done; device unlock and settings imp
 | --- | --- | --- |
 | BIO-01 Feasibility | **Done** (assessment) | Section 2 and this table. |
 | BIO-02 Fingerprint | **Partial: enrolment, settings, cancel, fallback and revoke done; secure login BLOCKED** | The page cannot ask for a fingerprint, only for "the device verifies the user" (fingerprint, face or PIN, the device decides), so it is called **Device unlock**. It is verified in the browser against a locally stored public key and then unlocks a Firebase session that is already saved in this browser. That is a convenience lock, not server-verified authentication. A new Firebase session from a passkey needs a trusted verifier (provider mode: an OpenID Connect provider with passkeys, behind Firebase Identity Platform). None is configured, so this is **blocked on external infrastructure**. |
-| BIO-03 Face | **Assessment done; sign-in switched off (blocked)** | The browser face matcher has no liveness check (a photo passes), keeps numeric templates in localStorage and is verified only by the page. It must never open an account, so `FACE_SIGN_IN_ENABLED = false`: no new face is stored, the camera is never opened, the login page does not offer it. Older saved face data is shown as "saved earlier, not used" and can be removed. A WebAuthn credential cannot be forced to be a face. Enabling it needs an external verification service with liveness. No general AI vision model is used for identity. |
+| BIO-03 Face | **Face through the device: implemented, not verified on a real device. Browser-camera matcher: switched off (blocked)** | **Device face (Face ID, Windows Hello face, Android face unlock)** is the same WebAuthn passkey as fingerprint. By the member's choice, login, the enrolment step after registration and My Profile show **two buttons, Face ID and Fingerprint**, but both make the same passkey call: **neither button forces a face or a finger**. The device decides whether it checks the face, the finger or its PIN, and the screens say so. One passkey per account and device covers both (a second passkey for the same account would replace the first on most devices), so turning on one turns on both and removing one removes both. A line under the buttons names the device's check (Apple: Face ID or Touch ID; Windows: Windows Hello face, fingerprint or PIN; Android: face unlock or fingerprint); the name comes from the user agent and is only a label. No face or fingerprint data reaches the page. The browser face matcher has no liveness check (a photo passes), keeps numeric templates in localStorage and is verified only by the page. It must never open an account, so `FACE_SIGN_IN_ENABLED = false`: no new face is stored, the camera is never opened, the login page does not offer it. Older saved face data is shown as "saved earlier, not used" and can be removed (that card only appears while such data exists). A WebAuthn credential cannot be forced to be a face. Enabling it needs an external verification service with liveness. No general AI vision model is used for identity. |
 | BIO-04 Settings | **Done** | My Profile and the enrolment step: availability check, status with date, turn on, remove, password confirmation (last 5 minutes) before turning on or removing, password fallback always available, no raw biometric ever handled. |
 
 Rules that always hold: the password always works; unlock re-checks Firebase, the account status, the company approval and the role (the same `applyIdentity` path as a password login); a suspended, rejected or pending account cannot turn it on and is refused on unlock; nothing biometric goes to MockAPI.
@@ -91,8 +91,8 @@ Face data an older version saved stays in these keys until removed in My Profile
 
 ## 8. Hand test (needs a real device)
 
-1. On `http://localhost:4200`, register a test account and set up Face (allow the camera, follow the three head positions).
-2. Choose *Logout*, then use the Face card on the login page. Also try with another person: it must be refused.
+1. On `http://localhost:4200`, register a test account and press *Face ID* or *Fingerprint* on the enrolment step (Windows Hello face, Face ID, Touch ID or a fingerprint sensor must be set up on the device first).
+2. Choose *Logout*, then press *Face ID* on the login page and look at the camera, then repeat with *Fingerprint* (the device may show the same prompt for both). Cancel the prompt once: nothing must open.
 3. Lock again, type a wrong password, reload: you must still be signed out.
 4. In My Profile remove both methods; the next *Logout* is a full sign out.
 5. Provider mode: enrol, *Sign out completely*, then sign in with a card without typing anything.

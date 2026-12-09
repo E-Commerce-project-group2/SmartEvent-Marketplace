@@ -11,17 +11,26 @@ import { FaceCaptureComponent } from '../face-capture/face-capture.component';
 import type { FaceCaptureResult } from '../face-capture/face-capture.component';
 
 interface Card {
+  /** Unique per card (Face ID and Fingerprint share one method). */
+  id: string;
+  /** What the service turns on or removes. */
   method: BiometricMethod;
-  title: string;
-  hint: string;
+  /** i18n keys */
+  titleKey: string;
+  hintKey: string;
+  /** Picture shown on the card. */
+  icon: BiometricMethod;
 }
 
 /**
  * Device unlock settings (BIO-04): check availability, turn on, see the status, remove. Turning on or removing needs the
  * password to be confirmed first. Used by the enrollment step after registration and by My Profile.
  *
- * Honest labels: a passkey asks the DEVICE to verify the user (fingerprint, face or screen lock, the device decides), so
- * the card is called "Device unlock", not "Fingerprint". Face sign-in is switched off (see FACE_SIGN_IN_ENABLED).
+ * Face ID and Fingerprint are two cards (the member's choice) backed by ONE device passkey: the DEVICE verifies the user
+ * (Face ID, Windows Hello face, Touch ID or another fingerprint, or the screen lock: the device decides, the page cannot).
+ * A second passkey for the same account would replace the first on most devices, so turning on either card turns on
+ * both, removing either removes both, and the cards say so. The old browser-camera face matcher is switched off (see FACE_SIGN_IN_ENABLED); its card only appears
+ * when old face data is still saved, so it can be removed.
  */
 @Component({
   selector: 'app-biometric-settings',
@@ -40,12 +49,18 @@ export class BiometricSettingsComponent implements OnInit {
 
   readonly faceOff = !FACE_SIGN_IN_ENABLED;
   readonly faceReason = FACE_DISABLED_REASON;
-  readonly cards = computed<Card[]>(() => [
-    { method: 'face', title: 'Face', hint: this.faceOff ? 'Switched off' : 'Your camera, no PIN' },
-    this.bio.mode === 'provider'
-      ? { method: 'fingerprint', title: 'Passkey', hint: 'Sign in with your passkey provider' }
-      : { method: 'fingerprint', title: 'Device unlock', hint: 'Your device checks it is you: fingerprint, face or screen lock' },
-  ]);
+  readonly cards = computed<Card[]>(() => {
+    const list: Card[] = [
+      this.bio.mode === 'provider'
+        ? { id: 'passkey', method: 'fingerprint', titleKey: 'bio.passkey', hintKey: 'bio.passkey-hint', icon: 'fingerprint' }
+        : { id: 'face-id', method: 'fingerprint', titleKey: 'bio.face-id', hintKey: 'bio.face-id-hint', icon: 'face' },
+    ];
+    if (this.bio.mode === 'device') list.push({ id: 'fingerprint', method: 'fingerprint', titleKey: 'bio.fingerprint', hintKey: 'bio.fingerprint-hint', icon: 'fingerprint' });
+    if (!this.faceOff || this.bio.enrolled().includes('face')) {
+      list.push({ id: 'camera-face', method: 'face', titleKey: 'bio.face-camera', hintKey: this.faceOff ? 'bio.face-camera-off' : 'bio.face-camera-hint', icon: 'face' });
+    }
+    return list;
+  });
   /** null while checking */
   readonly supported = signal<Record<BiometricMethod, boolean> | null>(null);
   /** The camera panel is open for enrolment. */
@@ -90,7 +105,7 @@ export class BiometricSettingsComponent implements OnInit {
       this.succeed(
         this.bio.mode === 'provider'
           ? 'Passkey linked. You can now sign in without your password.'
-          : 'Device unlock is on. After you log out on this device, use it on the login page. Your password still works.',
+          : 'Face ID and Fingerprint are on (they share one device passkey). After you log out on this device, use either on the login page. Your password still works.',
       );
     } catch (err) {
       this.fail(err);
@@ -121,7 +136,7 @@ export class BiometricSettingsComponent implements OnInit {
       await this.bio.remove(method);
       this.message.set({
         ok: true,
-        text: method === 'face' ? 'Saved face data removed from this browser.' : 'Device unlock removed from this account on this device. Your device may still list the passkey in its own settings.',
+        text: method === 'face' ? 'Saved face data removed from this browser.' : 'Face ID and Fingerprint removed from this account on this device. Your device may still list the passkey in its own settings.',
       });
     } catch (err) {
       this.message.set({ ok: false, text: this.reason(err) });

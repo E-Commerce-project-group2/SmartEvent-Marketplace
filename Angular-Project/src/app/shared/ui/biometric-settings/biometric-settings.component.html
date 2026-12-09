@@ -3,14 +3,14 @@
 <ng-template #grid>
 <div class="cards">
   <article class="card card-body" *ngFor="let c of cards()" [class.on]="bio.enrolled().includes(c.method)">
-    <app-biometric-visual [method]="c.method" [state]="stateOf(c.method)" [size]="64"></app-biometric-visual>
-    <h3>{{ c.title }}</h3>
-    <p class="hint text-muted text-caption">{{ c.hint | tr }}</p>
+    <app-biometric-visual [method]="c.icon" [state]="stateOf(c.method)" [size]="64"></app-biometric-visual>
+    <h3>{{ c.titleKey | t }}</h3>
+    <p class="hint text-muted text-caption">{{ c.hintKey | t }}</p>
 
     <ng-container *ngIf="bio.enrolled().includes(c.method); else off">
       <span class="badge badge-success" *ngIf="c.method !== 'face'">{{ 'ui.on-2' | t }}<ng-container *ngIf="since(c.method) as d"> {{ 'ui.since' | t }} {{ d }}</ng-container></span>
       <span class="badge" *ngIf="c.method === 'face'">{{ 'ui.saved-earlier-not-used-to-sign-in' | t }}</span>
-      <button type="button" class="btn btn-link remove" (click)="disable(c.method)" [attr.aria-label]="('Remove ' | tr) + c.title">{{ 'ui.remove' | t }}</button>
+      <button type="button" class="btn btn-link remove" (click)="disable(c.method)" [attr.aria-label]="('Remove ' | tr) + (c.titleKey | t)">{{ 'ui.remove' | t }}</button>
     </ng-container>
     <ng-template #off>
       <button type="button" class="btn btn-primary btn-block" (click)="enable(c.method)" [disabled]="(c.method === 'face' && faceOff) || !supported()?.[c.method] || state() === 'scanning'">
@@ -30,11 +30,12 @@
 </form>
 </ng-template>
 
-<p class="status-block" *ngIf="message() as m" [class.status-confirmed]="m.ok" [class.status-error]="!m.ok" role="status">{{ m.text }}</p>
+<p class="status-block" *ngIf="message() as m" [class.status-confirmed]="m.ok" [class.status-error]="!m.ok" role="status">{{ m.text | tr }}</p>
 <p class="status-pending status-block" *ngIf="supported() && !supported()?.fingerprint" role="status">
   {{ 'ui.this-device-or-browser-has-no-built' | t }}
 </p>
+<p class="foot text-muted text-caption" *ngIf="bio.mode === 'device'"><strong>{{ bio.deviceHintKey | t }}.</strong> {{ 'bio.same-passkey-note' | t }}</p>
 <p class="foot text-muted text-caption">
-  {{ 'ui.device-unlock-lets-your-device-check-it' | t }}
+  {{ (bio.mode === 'provider' ? 'ui.device-unlock-lets-your-device-check-it' : 'bio.face-or-fingerprint-foot') | t }}
 </p>
-<p class="foot text-muted text-caption" *ngIf="faceOff">{{ faceReason }}</p>
+<p class="foot text-muted text-caption" *ngIf="faceOff && bio.enrolled().includes('face')">{{ faceReason | tr }}</p>
