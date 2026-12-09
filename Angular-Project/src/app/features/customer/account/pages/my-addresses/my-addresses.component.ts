@@ -132,7 +132,7 @@ export class MyAddressesComponent implements OnInit {
     if (!rec) return false;
     this.saving.set(true);
     try {
-      const updated = await this.users.update(rec.id, { addresses: next });
+      const updated = await this.users.setAddresses(rec.id, next);
       this.record.set(updated);
       this.addresses.set(updated.addresses);
       return true;

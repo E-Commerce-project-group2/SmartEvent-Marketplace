@@ -170,7 +170,7 @@ export class CompanyProfileEditComponent implements OnInit {
     const phone = (s: string) => (s.trim() ? normalizeJordanPhone(s) : '');
     this.saving.set(true);
     try {
-      const updated = await this.companies.update(c.id, {
+      const updated = await this.companies.updateOwnProfile(c.id, {
         name: v.name.trim(),
         legalName: v.legalName.trim(),
         tagline: v.tagline.trim(),
@@ -187,7 +187,7 @@ export class CompanyProfileEditComponent implements OnInit {
         offersDelivery: v.offersDelivery,
         foundedYear: v.foundedYear,
         workingHours: v.workingHours as WorkingHours[],
-      });
+      }, this.auth.user()!);
       this.company.set(updated);
       this.message.set({ ok: true, text: 'Company profile saved.' });
     } catch {

@@ -35,8 +35,8 @@ users.statusChangedBy / companies.reviewedBy / statusHistory[].byUserId  ->  use
 | `phone` | String | no | `+9627XXXXXXXX` or `''` | checkout, profile |
 | `avatar` | String | no | image URL or `''` | header, reviews |
 | `role` | String | yes | `customer` `company` `service_provider` `admin` | guards, navigation |
-| `status` | String | yes | `pending` `active` `suspended` | guards, Manage Users |
-| `statusReason` | String | no | shown to the user when suspended | login message |
+| `status` | String | yes | `pending` `active` `rejected` `suspended` | guards, Manage Users |
+| `statusReason` | String | no | shown to the user when rejected or suspended | login message, status page |
 | `statusChangedAt` | Date | no | ISO or `null` | Manage Users |
 | `statusChangedBy` | String | no | admin `users.id` or `null` | audit |
 | `companyId` | String | no | `companies.id` or `null` | seller dashboards |
@@ -48,7 +48,7 @@ users.statusChangedBy / companies.reviewedBy / statusHistory[].byUserId  ->  use
 
 `preferences`: `language` (`en` or `ar`), `currency` (`JOD`), `emailNotifications`, `smsNotifications`, `marketingEmails`, `favoriteCategoryIds` (array of `categories.id`).
 
-**Status rules:** customers register as `active`. Company and provider accounts register as `pending` and become `active` when the admin approves their company. `suspended` blocks sign in with `statusReason`.
+**Status rules:** customers register as `active`. Company and provider accounts register as `pending` and become `active` when the admin approves their company. `rejected` is its own state (never stored as `suspended`): the owner of a rejected company is `rejected` with the same reason; a rejected seller can sign in only to read the decision on `/auth/pending`, a rejected customer cannot sign in. `suspended` blocks sign in with `statusReason`. Allowed moves: `pending` to `active` or `rejected`; `active` to `suspended`; `suspended` to `active`; `rejected` to `pending` (reopen) or `active` (overturn, needs a reason). `needs_correction` is prepared but **not approved**, so it is not a valid value. Full rules: [AUTHORIZATION.md](AUTHORIZATION.md).
 
 ## `companies`
 
@@ -63,6 +63,9 @@ users.statusChangedBy / companies.reviewedBy / statusHistory[].byUserId  ->  use
 | `legalName` | String | no | | admin review |
 | `tagline` | String | no | one line, max 100 | cards |
 | `description` | String | yes | | company page |
+| `companyType` | String | yes | `equipment_company` or `service_provider` | permissions, listings |
+| `serviceCategoryId` | String | no | exactly one `categories.id` for a service provider, else `null` | Delivery directory, category dashboards |
+| `equipmentActivity` | String | no | `sale`, `rent` or `both` for an equipment company, else `null` | equipment pages |
 | `businessTypes` | Array of String | yes, at least 1 | `equipment` `venue` `catering` `services` | filters, register |
 | `logo`, `cover` | String | no | image URL | cards, company page |
 | `gallery` | Array of String | no | image URLs | company page |
@@ -84,6 +87,9 @@ users.statusChangedBy / companies.reviewedBy / statusHistory[].byUserId  ->  use
 | `featured` | Boolean | yes | admin only | home page |
 | `rating` | Number | yes | 0-5 | listing, sorting |
 | `reviewCount` | Number | yes | | listing |
+| `serviceScope` | String | no | proposed (Phase 02), provider only; may be missing on older rows | company page |
+| `specializationCategoryIds` | Array of String | no | proposed (Phase 02), equipment company only: `categories.id` of kind product | company page, search |
+| `categoryProfile` | Object | no | proposed (Phase 02), provider only: answers to the category questions | category dashboards, company page |
 
 **Status rules:** a new company is `pending` with one history entry. Approve, reject and suspend always append a history entry and set `reviewedBy`, `reviewedAt` and `statusReason`; reject and suspend require a reason. Only `approved` companies appear in public lists or receive requests (`isPubliclyVisible`). Counts of products, services and orders are **not stored** here: they are derived from the other resources.
 
@@ -105,18 +111,18 @@ Behaviour checked against the live endpoint (test records were deleted afterward
 2. **Done:** `node scripts/seed-firebase-users.mjs` (run from `Angular-Project`) created the 10 demo Firebase accounts and wrote the real uids into `firebaseUid` and `ownerFirebaseUid` in the sample files. All demo accounts share one demo password (the script default, or `SEED_PASSWORD`). Never reuse it for a real account.
 3. POST `companies.json` first, then `users.json` (each array item as one POST). Ids are assigned in order `1..n`, which keeps `companyId` and `ownerUserId` valid. Use a fresh resource so the ids start at 1.
 
-Sample data covers every state: admin; customers (active with addresses, suspended); companies (two approved, one pending); providers (approved, approved but company **suspended**, pending with company **rejected**).
+Sample data covers every state: admin; customers (active with addresses, suspended); companies (two approved, one pending); providers (approved, approved but company **suspended**, **rejected** with its company). Service providers have a `serviceCategoryId` only where their own business text states the category (Taste of Jordan Catering: `2`, Pixel Moments Photography: `5`); Bloom Wedding Planners is `null` until the team confirms (see [CATEGORY-MIGRATION.md](CATEGORY-MIGRATION.md)).
 
 ## Needs team approval
 
 - **`service_provider` role.** TASKS.md (SET-05, AUTH-02, COMP-01) defines three roles and says one Company account covers equipment owners and service providers. The code already has a fourth role. The schema supports both: if the team drops `service_provider`, remove it from `UserRole` and use `company` with `businessTypes: ['services']`.
-- **Rejected companies.** `AccountStatus` has no `rejected`; the owner keeps `status: 'pending'` and sees the company's `statusReason`. Add `rejected` to `AccountStatus` if the team wants it on the account.
+- **`needs_correction`.** The admin DFD (AD07) mentions a correction-required status. It is prepared in `core/auth/account-lifecycle.ts` (switch `NEEDS_CORRECTION_ENABLED`, currently `false`) but not active until the team approves it.
 - **`AppUser` still uses `uid`.** AUTH-02 renames it to `firebaseUid`; it is not changed here because `AuthService` and the guards use it. The new `UserRecord` already uses `firebaseUid`.
 
 ## How the app uses these resources (AUTH-02, AUTH-03, AUTH-05, COMP-01, COMP-02)
 
 - `MockApiService` (`core/data/mock-api.service.ts`) is the only code that calls MockAPI. A filter with no match answers 404; it returns `[]` / `null`.
-- `UserService` and `CompanyService` build complete records, compare filters exactly (MockAPI filters are substring matches) and keep the links consistent. `CompanyService.approve / reject / suspend` append `statusHistory`; approving also activates the owner account.
-- `AuthService`: sign in with Firebase, then load the profile by `firebaseUid`. A missing profile is recovered by email, otherwise created as an active customer. Suspended accounts are signed out with the admin's reason. A profile that cannot be loaded signs the user out instead of guessing a role.
-- Register creates the Firebase account, the `users` record and (companies and providers) a `pending` company. If any step fails everything created so far is deleted again.
-- Company and provider accounts that are not active are sent to `/auth/pending`, which shows the company status and reason and a "Check again" button.
+- `UserService` and `CompanyService` build complete records, compare filters exactly (MockAPI filters are substring matches) and keep the links consistent. `CompanyService.approve / reject / suspend / reopen / reinstate` check the move, append `statusHistory` and keep the owner account in step (approved -> active, rejected -> rejected). The administrator is the signed-in account, re-read from the API.
+- `AuthService`: sign in with Firebase, then load the profile by `firebaseUid`. A missing profile is created as an active customer only when the Firebase email is verified and no profile uses that email; a profile with the same email but another Firebase login is refused (never re-linked by email). Suspended accounts are signed out with the admin's reason. A profile that cannot be loaded signs the user out instead of guessing a role.
+- Register creates the Firebase account, the `users` record and (companies and providers) a `pending` company. If any step fails everything created so far is deleted again. The wizard, the fields and the three proposed `companies` fields are described in [REGISTRATION.md](REGISTRATION.md).
+- Company and provider accounts that are pending or rejected are sent to `/auth/pending`, which shows the company status and reason and a "Check again" button.

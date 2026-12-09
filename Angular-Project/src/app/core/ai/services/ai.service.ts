@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, effect, inject } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
+import { AuthorizationService } from '../../auth/authorization.service';
 import { AiAgentService } from './ai-agent.service';
 import type { StructuredRequest } from './ai-agent.service';
 import { AiCatalogService } from './ai-catalog.service';
@@ -37,6 +38,7 @@ export const PLACES: Record<string, [number, number]> = {
 @Injectable({ providedIn: 'root' })
 export class AiService {
   private readonly auth = inject(AuthService);
+  private readonly authz = inject(AuthorizationService);
   private readonly http = inject(HttpClient);
   private readonly agent = inject(AiAgentService);
   private readonly gateway = inject(AiGatewayService);
@@ -52,11 +54,35 @@ export class AiService {
     image: async (description, _userId, signal) => (await this.picture(description, { signal })).url,
   });
 
+  constructor() {
+    // Signing out or switching account removes every saved conversation of the old one from this tab.
+    try {
+      effect(() => {
+        if (!this.auth.ready()) return; // until the saved session is checked "nobody" would wipe the history on every reload
+        this.memory.keepOnly(this.auth.user()?.id ?? '');
+      });
+    } catch {
+      // no effect scheduler (plain unit tests): context() still drops other accounts' conversations on the next call
+    }
+  }
+
+  /** Light check for reading or clearing your own history. Use authorized() before anything that calls a model or a tool. */
   context(): AiContext {
     const user = this.auth.user();
-    if (!user) throw new AiError('input', 'Please sign in first.');
+    if (!user || user.status !== 'active') throw new AiError('input', 'Please sign in first.');
     this.memory.keepOnly(user.id); // another account's conversation never stays behind
     return { userId: user.id, role: user.role, companyId: user.companyId };
+  }
+
+  /**
+   * The context for a model call: AuthorizationService.aiContext() is the only source. It re-reads the account from the
+   * API, so a suspended, rejected or unapproved account, or one the API cannot confirm, is refused here.
+   */
+  async authorized(): Promise<AiContext> {
+    const ai = await this.authz.aiContext();
+    if (!ai) throw new AiError('input', 'The assistant is not available for this account.');
+    this.memory.keepOnly(ai.userId);
+    return { userId: ai.userId, role: ai.role, companyId: ai.companyId, capabilities: ai.capabilities, serviceCategorySlug: ai.serviceCategorySlug };
   }
 
   features() {
@@ -76,8 +102,8 @@ export class AiService {
     return this.eyes.analyze<T>(task, images, schema, signal);
   }
 
-  generate(request: Omit<ImageRequest, 'userId'>): Promise<ImageResult> {
-    return this.images.generate({ ...request, userId: this.context().userId });
+  async generate(request: Omit<ImageRequest, 'userId'>): Promise<ImageResult> {
+    return this.images.generate({ ...request, userId: (await this.authorized()).userId });
   }
 
   /** Any-language description → English SDXL prompt → image. */
@@ -100,7 +126,7 @@ export class AiService {
     text: string,
     options: { confirm: (tool: string, args: Record<string, unknown>) => Promise<boolean>; signal?: AbortSignal },
   ): Promise<AgentReply & { sources: string[]; flagged: boolean }> {
-    const ctx = this.context();
+    const ctx = await this.authorized();
     const question = this.security.requireText(text, 'a message');
     const flagged = this.security.looksLikeInjection(question);
     const hits = await this.rag.search(question, 4, options.signal);
@@ -114,6 +140,7 @@ export class AiService {
       // support can only look things up and navigate
       tools: scope === 'support' ? this.tools.filter((t) => t.name === 'get_order_status' || t.name === 'navigate_to_page') : this.tools,
       ctx,
+      revalidate: async () => (await this.authz.aiContext())?.userId === ctx.userId,
       confirm: options.confirm,
       signal: options.signal,
     });

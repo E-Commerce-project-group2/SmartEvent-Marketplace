@@ -20,6 +20,8 @@ export interface AgentRun {
   tools: ToolDefinition[];
   ctx: AiContext;
   confirm: (tool: string, args: Record<string, unknown>) => Promise<boolean>;
+  /** Asked right before every tool runs: false when the account changed or lost access since the run started. */
+  revalidate?: () => Promise<boolean>;
   signal?: AbortSignal;
 }
 
@@ -83,6 +85,10 @@ export class AiAgentService {
         if (tool.needsConfirm && !(await run.confirm(name, args))) {
           answer({ cancelled: true, reason: 'The user did not confirm. Do not retry.' });
           continue;
+        }
+        // each tool call is authorized again on its own: the account may have been suspended while the model was thinking
+        if (!this.security.canUseTool(tool, run.ctx) || (run.revalidate && !(await run.revalidate()))) {
+          throw new AiError('input', 'Your account can no longer use the assistant. Sign in again.');
         }
         try {
           const result = await tool.execute(args, run.ctx, run.signal);

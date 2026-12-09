@@ -90,7 +90,7 @@ export class MyProfileComponent implements OnInit {
     const v = this.profileForm.getRawValue();
     this.savingProfile.set(true);
     try {
-      const updated = await this.users.update(rec.id, {
+      const updated = await this.users.updateProfile(rec.id, {
         name: v.name.trim(),
         phone: v.phone.trim() ? normalizeJordanPhone(v.phone) : '',
         avatar: v.avatar.trim(),

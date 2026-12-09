@@ -41,7 +41,9 @@ export class AiSecurityService {
     return `<data source="${label.replace(/[^\w .-]/g, '')}">\n${content.replace(/<(\/?)data/gi, '‹$1data')}\n</data>`;
   }
 
+  /** A tool needs the right role and, when the context carries capabilities, the 'ai:use' capability. */
   canUseTool(tool: ToolDefinition, ctx: AiContext): boolean {
-    return tool.roles.includes(ctx.role);
+    if (!tool.roles.includes(ctx.role)) return false;
+    return !ctx.capabilities || ctx.capabilities.includes('ai:use');
   }
 }

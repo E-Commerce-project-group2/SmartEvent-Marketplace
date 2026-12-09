@@ -1,0 +1,102 @@
+import { Injectable, inject } from '@angular/core';
+import { CompanyService } from '../data/company.service';
+import { UserService } from '../data/user.service';
+import { CategoryService } from '../services/category.service';
+import { AuthService } from './auth.service';
+import { effectiveAccountStatus } from './account-lifecycle';
+import { ANONYMOUS_CONTEXT, buildAiPermissionContext, effectivePermissions, hasCategory, hasPermission, hasRole, isServiceCategorySlug, ownsCompany } from './authorization.models';
+import type { AiPermissionContext, AuthorizationContext, Permission, ServiceCategorySlug } from './authorization.models';
+import type { UserRole } from './auth.models';
+
+/**
+ * One place that answers "who is this and what may they do?". It starts from the profile AuthService loaded from
+ * the API for the Firebase uid, then re-reads the company and category from the API. A role, company id or category
+ * found in localStorage, a URL or a request is never used.
+ *
+ * Client-side only: it shapes the UI and the AI context. It is not server-side security.
+ */
+@Injectable({ providedIn: 'root' })
+export class AuthorizationService {
+  private readonly auth = inject(AuthService);
+  private readonly users = inject(UserService);
+  private readonly companies = inject(CompanyService);
+  private readonly categories = inject(CategoryService);
+
+  /**
+   * Resolves the full context. Signed out, or an account that is not active, gets no permissions.
+   * { fresh: true } re-reads the account from the API instead of trusting the profile cached at sign in, so a change an
+   * administrator made a moment ago (suspension, role) applies. Use it before anything sensitive. If the API cannot
+   * confirm the account, the answer is "nobody": it fails safe.
+   */
+  async context(options: { fresh?: boolean } = {}): Promise<AuthorizationContext> {
+    await this.auth.whenReady();
+    const cached = this.auth.user();
+    if (!cached) return ANONYMOUS_CONTEXT;
+
+    let user = cached;
+    if (options.fresh) {
+      try {
+        const record = await this.users.getById(cached.id);
+        if (!record || record.firebaseUid !== cached.firebaseUid) return ANONYMOUS_CONTEXT; // account gone or reassigned
+        user = { ...cached, role: record.role, status: record.status, companyId: record.companyId, serviceCategoryId: record.serviceCategoryId ?? null, emailVerified: record.emailVerified };
+      } catch {
+        return ANONYMOUS_CONTEXT;
+      }
+    }
+
+    const isSeller = user.role === 'company' || user.role === 'service_provider';
+    let company = null;
+    try {
+      company = isSeller ? await this.companies.getForUser(user) : null;
+    } catch {
+      return ANONYMOUS_CONTEXT; // the company cannot be confirmed
+    }
+    // the most restrictive of the person and the business decides
+    const status = effectiveAccountStatus(user.role, user.status, isSeller ? company?.status ?? null : null);
+    const companyApproved = company?.status === 'approved' && user.status === 'active';
+    const categoryId = user.role === 'service_provider' ? company?.serviceCategoryId ?? user.serviceCategoryId : null;
+    const categorySlug = await this.slugOf(categoryId);
+
+    return {
+      authenticated: true,
+      userId: user.id,
+      firebaseUid: user.firebaseUid,
+      role: user.role,
+      status,
+      emailVerified: user.emailVerified,
+      companyId: company?.id ?? null,
+      companyApproved,
+      serviceCategoryId: categoryId,
+      serviceCategorySlug: categorySlug,
+      permissions: effectivePermissions(user.role, status, companyApproved, categorySlug),
+    };
+  }
+
+  private async slugOf(categoryId: string | null): Promise<ServiceCategorySlug | null> {
+    if (!categoryId) return null;
+    const row = (await this.categories.list()).find((c) => c.id === categoryId && c.kind === 'service' && c.isActive);
+    return row && isServiceCategorySlug(row.slug) ? row.slug : null;
+  }
+
+  async can(permission: Permission): Promise<boolean> {
+    return hasPermission(await this.context(), permission);
+  }
+
+  async hasRole(roles: readonly UserRole[]): Promise<boolean> {
+    return hasRole(await this.context(), roles);
+  }
+
+  async hasCategory(slugs: readonly ServiceCategorySlug[]): Promise<boolean> {
+    return hasCategory(await this.context(), slugs);
+  }
+
+  /** Cross-company check: true only for the approved company this account owns. */
+  async ownsCompany(companyId: string): Promise<boolean> {
+    return ownsCompany(await this.context(), companyId);
+  }
+
+  /** The context handed to the Central AI, or null when this account may not use it. Contains no token or secret. */
+  async aiContext(): Promise<AiPermissionContext | null> {
+    return buildAiPermissionContext(await this.context({ fresh: true }));
+  }
+}

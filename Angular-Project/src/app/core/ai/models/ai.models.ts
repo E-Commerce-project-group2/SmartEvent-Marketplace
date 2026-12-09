@@ -6,6 +6,12 @@ export interface AiContext {
   userId: string;
   role: UserRole;
   companyId: string | null;
+  /**
+   * What this account may do, from AuthorizationService.aiContext() (admin powers already removed). When present, a
+   * tool is offered only if 'ai:use' is in it. No uid, token, password or biometric data is ever in here.
+   */
+  capabilities?: readonly string[];
+  serviceCategorySlug?: string | null;
 }
 
 export interface ToolCall {
