@@ -6,6 +6,7 @@ import { authGuard } from '../../../core/auth/auth.guards';
 import { CateringListingComponent } from './pages/catering-listing/catering-listing.component';
 import { CateringBookingComponent } from './pages/catering-booking/catering-booking.component';
 import { CateringDetailsComponent } from './pages/catering-details/catering-details.component';
+import { BookingRequestFormComponent } from '../../../members/dana/components/booking-request-form.component';
 
 const routes: Routes = [
   { path: '', component: CateringListingComponent },
@@ -19,6 +20,6 @@ const routes: Routes = [
     CateringBookingComponent,
     CateringDetailsComponent,
   ],
-  imports: [SharedModule, RouterModule.forChild(routes)],
+  imports: [SharedModule, BookingRequestFormComponent, RouterModule.forChild(routes)],
 })
 export class CateringModule {}

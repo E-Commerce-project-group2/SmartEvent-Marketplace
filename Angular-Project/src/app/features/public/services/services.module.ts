@@ -7,6 +7,7 @@ import { ServicesListingComponent } from './pages/services-listing/services-list
 import { MyBookingsComponent } from './pages/my-bookings/my-bookings.component';
 import { ServiceBookingComponent } from './pages/service-booking/service-booking.component';
 import { ServiceDetailsComponent } from './pages/service-details/service-details.component';
+import { BookingRequestFormComponent } from '../../../members/dana/components/booking-request-form.component';
 
 const routes: Routes = [
   { path: '', component: ServicesListingComponent },
@@ -22,6 +23,6 @@ const routes: Routes = [
     ServiceBookingComponent,
     ServiceDetailsComponent,
   ],
-  imports: [SharedModule, RouterModule.forChild(routes)],
+  imports: [SharedModule, BookingRequestFormComponent, RouterModule.forChild(routes)],
 })
 export class ServicesModule {}

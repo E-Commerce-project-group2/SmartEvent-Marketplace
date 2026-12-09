@@ -1,1 +1,14 @@
-<h1>Manage Bookings</h1>
+<main class="manage-page" lang="en">
+  <header class="page-heading"><p class="eyebrow">Service Provider</p><h1>Booking Requests</h1><p>Review venue, service, and catering requests and update their status.</p></header>
+  <p *ngIf="notice" class="notice" role="status">{{ notice }}</p>
+  <label class="filter-field">Status<select [(ngModel)]="filter"><option value="all">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option><option value="cancelled">Cancelled</option></select></label>
+  <section *ngIf="filtered.length; else empty" class="booking-list" aria-label="Booking requests">
+    <article class="booking-card" *ngFor="let booking of filtered">
+      <div class="card-heading"><div><p class="eyebrow">{{ booking.bookingNumber }} · {{ booking.eventType }}</p><h2>{{ booking.serviceSnapshot.name }}</h2></div><span class="status" [attr.data-status]="booking.status">{{ booking.status === 'pending' ? 'Pending' : booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'rejected' ? 'Rejected' : booking.status }}</span></div>
+      <div class="booking-meta"><span>Date: {{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</span><span>{{ booking.guests }} guests</span><span>{{ booking.pricing.total }} {{ booking.pricing.currency }}</span></div>
+      <p class="location">{{ booking.location.address }},  {{ booking.location.city }}</p><p *ngIf="booking.notes" class="notes">{{ booking.notes }}</p>
+      <div *ngIf="booking.status === 'pending'" class="actions"><button type="button" class="accept" [disabled]="busyId === booking.id" (click)="update(booking, 'confirmed')">Accept request</button><button type="button" class="reject" [disabled]="busyId === booking.id" (click)="update(booking, 'rejected')">Reject request</button></div>
+    </article>
+  </section>
+  <ng-template #empty><section class="empty-state" role="status"><h2>No requests in this status</h2><p>New booking requests will appear here.</p></section></ng-template>
+</main>

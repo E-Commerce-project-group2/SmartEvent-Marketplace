@@ -1,1 +1,33 @@
-<h1>Manage Services</h1>
+<main class="manage-page" lang="en">
+  <header class="page-heading"><p class="eyebrow">Service Provider</p><h1>Manage Services</h1><p>Add offers and manage pricing, details, and publication status.</p></header>
+  <p *ngIf="notice" class="notice" role="status">{{ notice }}</p>
+  <form class="service-form" (ngSubmit)="save()">
+    <h2>{{ editingId ? 'Edit service' : 'Add a service' }}</h2>
+    <div class="form-grid">
+      <label>Offer type<select name="serviceType" [(ngModel)]="draft.serviceType"><option value="service">Service</option><option value="venue">Venue</option><option value="catering">Catering</option></select></label>
+      <label>Category ID<input name="categoryId" [(ngModel)]="draft.categoryId" required /></label>
+      <label>Service name<input name="name" [(ngModel)]="draft.name" required maxlength="100" /></label>
+      <label>City<input name="city" [(ngModel)]="draft.city" required maxlength="80" /></label>
+      <label>Price<input name="amount" type="number" min="1" [(ngModel)]="draft.amount" required /></label>
+      <label>Pricing model<select name="pricingModel" [(ngModel)]="draft.pricingModel"><option value="fixed">Fixed price</option><option value="per_hour">Per hour</option><option value="per_person">Per person</option></select></label>
+      <label *ngIf="draft.serviceType === 'venue'">Venue address<input name="address" [(ngModel)]="draft.address" maxlength="160" /></label>
+      <label>Minimum guests<input name="minCapacity" type="number" min="1" [(ngModel)]="draft.minCapacity" /></label>
+      <label>Maximum guests<input name="maxCapacity" type="number" min="1" [(ngModel)]="draft.maxCapacity" /></label>
+      <label>Package name (optional)<input name="packageName" [(ngModel)]="draft.packageName" maxlength="100" /></label>
+      <label>Package price<input name="packagePrice" type="number" min="0" [(ngModel)]="draft.packagePrice" /></label>
+      <label>Booking lead time (days)<input name="leadTimeDays" type="number" min="0" [(ngModel)]="draft.leadTimeDays" /></label>
+      <label>Available from<input name="openingFrom" type="time" [(ngModel)]="draft.openingFrom" /></label>
+      <label>Available until<input name="openingTo" type="time" [(ngModel)]="draft.openingTo" /></label>
+      <label class="wide">Blocked dates (YYYY-MM-DD, comma-separated)<input name="blockedDates" [(ngModel)]="draft.blockedDates" placeholder="2027-03-20, 2027-03-21" /></label>
+      <label class="wide">Description<textarea name="description" [(ngModel)]="draft.description" rows="3" maxlength="600"></textarea></label>
+    </div>
+    <div class="form-actions"><button class="primary-button" type="submit">{{ editingId ? 'Save changes' : 'Add preview offer' }}</button><button *ngIf="editingId" class="secondary-button" type="button" (click)="cancelEdit()">Cancel edit</button></div>
+  </form>
+  <section class="service-list"><h2>Your offers</h2>
+    <article class="service-row" *ngFor="let item of services">
+      <div><p class="eyebrow">{{ typeLabel(item.serviceType) }} · {{ item.coverage.cities.join(',  ') }}</p><h3>{{ item.name }}</h3><p>{{ item.pricing.amount }} {{ item.pricing.currency }} · {{ item.pricing.model }}</p></div>
+      <span class="status" [attr.data-status]="item.status">{{ item.status === 'published' ? 'Published' : 'Suspended' }}</span>
+      <div class="row-actions"><button type="button" class="secondary-button" (click)="edit(item)">Edit</button><button type="button" class="secondary-button" (click)="toggleStatus(item)">{{ item.status === 'published' ? 'Suspend' : 'Republish' }}</button></div>
+    </article>
+  </section>
+</main>
