@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { ValidatorFn } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { SharedModule } from '../../../../shared/shared.module';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../core/data/company.service';
 import { BUSINESS_TYPES, BUSINESS_TYPE_LABELS, GOVERNORATES } from '../../../../core/data/user-company.models';
@@ -19,7 +20,7 @@ const DAYS: Record<string, string> = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesd
 @Component({
   selector: 'app-company-profile-edit',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterModule, SharedModule],
   templateUrl: './company-profile-edit.component.html',
   styleUrls: ['./company-profile-edit.component.css'],
 })

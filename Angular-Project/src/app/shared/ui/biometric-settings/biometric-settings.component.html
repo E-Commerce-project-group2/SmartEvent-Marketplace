@@ -2,17 +2,17 @@
 
 <ng-template #grid>
 <div class="cards">
-  <article class="card" *ngFor="let c of cards" [class.on]="bio.enrolled().includes(c.method)">
+  <article class="card card-body" *ngFor="let c of cards" [class.on]="bio.enrolled().includes(c.method)">
     <app-biometric-visual [method]="c.method" [state]="stateOf(c.method)" [size]="64"></app-biometric-visual>
     <h3>{{ c.title }}</h3>
-    <p class="hint">{{ c.hint }}</p>
+    <p class="hint text-muted text-caption">{{ c.hint }}</p>
 
     <ng-container *ngIf="bio.enrolled().includes(c.method); else off">
-      <span class="badge">✓ On</span>
-      <button type="button" class="text" (click)="disable(c.method)" [attr.aria-label]="'Remove ' + c.title">Remove</button>
+      <span class="badge badge-success">✓ On</span>
+      <button type="button" class="btn btn-link remove" (click)="disable(c.method)" [attr.aria-label]="'Remove ' + c.title">Remove</button>
     </ng-container>
     <ng-template #off>
-      <button type="button" class="turn" (click)="enable(c.method)" [disabled]="!supported()?.[c.method] || state() === 'scanning'">
+      <button type="button" class="btn btn-primary btn-block" (click)="enable(c.method)" [disabled]="!supported()?.[c.method] || state() === 'scanning'">
         {{ stateOf(c.method) === 'scanning' ? 'Waiting for your device…' : stateOf(c.method) === 'error' ? 'Try again' : 'Set up' }}
       </button>
     </ng-template>
@@ -20,10 +20,10 @@
 </div>
 </ng-template>
 
-<p class="msg" *ngIf="message() as m" [class.err]="!m.ok" role="status">{{ m.text }}</p>
-<p class="msg warn" *ngIf="supported() && !supported()?.face && !supported()?.fingerprint" role="status">
+<p class="status-block" *ngIf="message() as m" [class.status-confirmed]="m.ok" [class.status-error]="!m.ok" role="status">{{ m.text }}</p>
+<p class="status-pending status-block" *ngIf="supported() && !supported()?.face && !supported()?.fingerprint" role="status">
   This device or browser cannot do face or fingerprint sign-in. Your email and password keep working.
 </p>
-<p class="foot">
+<p class="foot text-muted text-caption">
   Face keeps a numeric signature of your face (no photo) in this browser; a picture of you could fool it. Fingerprint is checked by your device, which may offer its PIN.
 </p>

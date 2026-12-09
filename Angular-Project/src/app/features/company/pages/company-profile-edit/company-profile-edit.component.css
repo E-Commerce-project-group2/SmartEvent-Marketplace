@@ -1,22 +1,13 @@
-.page { max-width: 760px; margin: 24px auto; padding: 0 16px; font-family: system-ui, sans-serif; }
-fieldset { border: 1px solid #e5e7eb; border-radius: 12px; margin: 0 0 16px; padding: 12px 18px 16px; }
-legend { font-weight: 700; padding: 0 6px; }
-label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 14px; }
-label.check { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 4px 0; }
-input:not([type=checkbox]), select, textarea { display: block; width: 100%; box-sizing: border-box; padding: 8px 10px; margin-top: 4px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
-.row { display: flex; gap: 10px; align-items: flex-end; margin: 6px 0; flex-wrap: wrap; }
+/* Page layout only. Buttons, form fields, cards and status text come from the global classes in src/styles. */
+.page { max-width: 760px; margin: var(--space-5) auto; padding: 0 var(--space-4); }
+.group > .form-label { display: block; margin: var(--space-3) 0 var(--space-1); }
+.row { display: flex; gap: var(--space-3); align-items: flex-end; margin: var(--space-2) 0; flex-wrap: wrap; }
 .row > * { flex: 1 1 140px; }
+.row .form-group { margin-bottom: 0; }
 .hours { align-items: center; }
-.day { flex: 0 0 90px; font-size: 14px; }
-.chips { display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.chips label { flex: 0 0 auto; }
-.lbl { font-weight: 600; font-size: 14px; display: block; margin: 10px 0 4px; }
-.card { border: 1px dashed #d1d5db; border-radius: 10px; padding: 8px 14px 12px; margin-bottom: 10px; }
-button { margin-top: 8px; padding: 6px 14px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; cursor: pointer; }
-button.primary { background: #4338ca; border-color: #4338ca; color: #fff; font-weight: 600; padding: 8px 20px; }
-button:disabled { opacity: .6; cursor: default; }
-.status { padding: 10px 14px; border-radius: 8px; background: #f0fdf4; color: #166534; }
-.status.warn { background: #fffbeb; color: #92400e; }
-.view { margin-left: 12px; }
-.field-error, .err { color: #b91c1c; font-size: 13px; margin: 6px 0 0; }
-.ok { color: #166534; }
+.day { flex: 0 0 90px; font-size: var(--label-size); }
+.chips { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+.chips .form-check { flex: 0 0 auto; }
+.card { margin-bottom: var(--space-3); }
+fieldset .btn { margin-top: var(--space-2); }
+.view { margin-inline-start: var(--space-3); }

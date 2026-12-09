@@ -1,15 +1,6 @@
-.page { max-width: 640px; margin: 24px auto; padding: 0 16px; font-family: system-ui, sans-serif; }
-.list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 12px; }
-.card { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border: 1px solid #e5e7eb; border-radius: 12px; }
-.card.form { display: block; margin-top: 16px; }
-.badge { font-size: 12px; background: #e0e7ff; color: #1e1b4b; padding: 2px 8px; border-radius: 99px; margin-left: 4px; }
-.actions { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; margin-top: 8px; }
-button { padding: 6px 14px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; cursor: pointer; }
-button.primary { background: #4338ca; border-color: #4338ca; color: #fff; font-weight: 600; }
-button.danger { color: #b91c1c; }
-button:disabled { opacity: .6; }
-label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: 14px; }
-label.check { font-weight: 400; display: flex; gap: 8px; align-items: center; }
-input:not([type=checkbox]), select { display: block; width: 100%; box-sizing: border-box; padding: 8px 10px; margin-top: 4px; border: 1px solid #d1d5db; border-radius: 8px; }
-.muted, .empty { color: #6b7280; font-size: 13px; }
-.field-error, .err { color: #b91c1c; font-size: 13px; margin: 6px 0 0; }
+/* Page layout only. Buttons, form fields, cards and badges come from the global classes in src/styles. */
+.page { max-width: 640px; margin: var(--space-5) auto; padding: 0 var(--space-4); }
+.list { list-style: none; padding: 0; margin: 0 0 var(--space-4); display: grid; gap: var(--space-3); }
+.list li { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.form { margin-top: var(--space-4); }
+.actions { display: flex; gap: var(--space-2); align-items: flex-start; flex-wrap: wrap; }

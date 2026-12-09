@@ -1,13 +1,13 @@
-<section class="card">
-  <h1>Waiting for approval</h1>
+<section class="card card-body">
+  <h1 class="section-title">Waiting for approval</h1>
   <ng-container *ngIf="user() as u">
     <p>Hello {{ u.name }}, your account <strong>{{ u.email }}</strong> is not active yet.</p>
   </ng-container>
 
-  <p *ngIf="loading()">Checking your status...</p>
+  <app-loading *ngIf="loading()" label="Checking your status..."></app-loading>
 
   <ng-container *ngIf="!loading() && company() as c">
-    <p class="status" [attr.data-status]="c.status">
+    <p class="status-block" [class.status-error]="c.status === 'rejected' || c.status === 'suspended'" [class.status-pending]="c.status !== 'rejected' && c.status !== 'suspended'" [attr.data-status]="c.status">
       <strong>{{ c.name }}</strong>: {{ c.status }}
     </p>
     <ng-container [ngSwitch]="c.status">
@@ -17,10 +17,10 @@
     </ng-container>
   </ng-container>
 
-  <p *ngIf="error()" role="alert">{{ error() }}</p>
+  <p class="form-error" *ngIf="error()" role="alert">{{ error() }}</p>
 
   <div class="actions">
-    <button type="button" (click)="check()" [disabled]="loading()">Check again</button>
-    <button type="button" class="secondary" (click)="logout()">Logout</button>
+    <button type="button" class="btn btn-primary" (click)="check()" [disabled]="loading()">Check again</button>
+    <button type="button" class="btn btn-secondary" (click)="logout()">Logout</button>
   </div>
 </section>

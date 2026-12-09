@@ -1,11 +1,11 @@
-<section class="denied" role="alert">
+<section class="denied card card-body" role="alert">
   <p class="code">403</p>
-  <h1>Access denied</h1>
+  <h1 class="page-title">Access denied</h1>
   <p>You do not have permission to open this page<ng-container *ngIf="user() as u"> with a <strong>{{ u.role }}</strong> account</ng-container>.</p>
-  <p class="hint">If you think this is a mistake, sign in with the right account or contact support.</p>
+  <p class="text-muted">If you think this is a mistake, sign in with the right account or contact support.</p>
   <div class="actions">
-    <a class="btn" routerLink="/">Back to home</a>
-    <a class="btn secondary" *ngIf="user()" [routerLink]="homeUrl()">My area</a>
-    <a class="btn secondary" *ngIf="!user()" routerLink="/auth/login">Sign in</a>
+    <a class="btn btn-primary" routerLink="/">Back to home</a>
+    <a class="btn btn-secondary" *ngIf="user()" [routerLink]="homeUrl()">My area</a>
+    <a class="btn btn-secondary" *ngIf="!user()" routerLink="/auth/login">Sign in</a>
   </div>
 </section>

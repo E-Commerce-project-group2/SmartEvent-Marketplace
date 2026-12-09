@@ -1,3 +1,29 @@
+/* Dashboard layout: Sidebar on the left, Topbar + page on the right. The sidebar moves above the page on mobile. */
 :host {
-  display: block;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--background);
+}
+
+.dashboard-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+main {
+  flex: 1 0 auto;
+  padding: var(--space-5);
+}
+
+@media (max-width: 1023px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  main {
+    padding: var(--space-4);
+  }
 }

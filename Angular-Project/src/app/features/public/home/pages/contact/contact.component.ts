@@ -1,9 +1,58 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { NonNullableFormBuilder, Validators } from '@angular/forms';
+import { emailValidator } from '../../../../../shared/validators';
+import { ENSEMBLE_CONTACT } from '../../../../../members/nada/team-integrations';
 
 @Component({
   selector: 'app-contact',
   standalone: false,
   templateUrl: './contact.component.html',
-  styleUrls: ['./contact.component.css'],
+  styleUrls: ['../../../../../members/nada/ensemble-page.css', '../../../../../members/nada/public-pages.css', './contact.component.css'],
 })
-export class ContactComponent {}
+export class ContactComponent {
+  private readonly forms = inject(NonNullableFormBuilder);
+  private readonly contact = inject(ENSEMBLE_CONTACT, { optional: true });
+  readonly canSend = this.contact !== null;
+  sending = false;
+  sent = false;
+  error = '';
+  readonly form = this.forms.group({
+    name: ['', [Validators.required, Validators.maxLength(100)]],
+    email: ['', [Validators.required, emailValidator, Validators.maxLength(254)]],
+    subject: ['', [Validators.required, Validators.maxLength(150)]],
+    message: ['', [Validators.required, Validators.maxLength(3000)]],
+  });
+  readonly faq = [
+    { question: 'Can I rent equipment and buy items in the same cart?', answer: 'Yes. Rental items keep their own dates, and purchased items are listed separately.' },
+    { question: 'Where do I enter rental dates?', answer: 'Choose your dates on the equipment page before adding it to your cart.' },
+    { question: 'Where can I find my reviews?', answer: 'Sign in and open My Reviews from your account.' },
+  ];
+
+  async submit(): Promise<void> {
+    if (!this.contact || this.sending) return;
+    this.form.markAllAsTouched();
+    this.error = '';
+    this.sent = false;
+    const value = this.form.getRawValue();
+    const draft = {
+      name: value.name.trim(),
+      email: value.email.trim(),
+      subject: value.subject.trim(),
+      message: value.message.trim(),
+    };
+    if (this.form.invalid || Object.values(draft).some((field) => !field)) {
+      this.error = 'Check all fields and enter a valid email address.';
+      return;
+    }
+    this.sending = true;
+    try {
+      await this.contact.send(draft);
+      this.form.reset();
+      this.sent = true;
+    } catch {
+      this.error = 'Your message could not be sent. Your draft is still here. Please try again.';
+    } finally {
+      this.sending = false;
+    }
+  }
+}

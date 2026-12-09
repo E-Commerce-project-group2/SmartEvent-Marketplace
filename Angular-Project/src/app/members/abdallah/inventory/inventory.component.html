@@ -1,0 +1,75 @@
+<div class="page-container">
+  <app-page-header title="Inventory" description="See how many units of each product you have and correct the numbers when you count your stock."></app-page-header>
+
+  <app-loading *ngIf="loading" label="Loading your inventory…"></app-loading>
+
+  <div class="card card-body" *ngIf="!loading && error">
+    <p class="form-error" role="alert">{{ error }}</p>
+    <div><button type="button" class="btn btn-secondary" (click)="load()">Try again</button></div>
+  </div>
+
+  <app-empty-state *ngIf="!loading && !error && !companyId" title="No company linked to your account" message="Ask the administrator to link your account to a company before you manage stock."></app-empty-state>
+  <app-empty-state *ngIf="!loading && !error && companyId && !products.length" title="No products yet" message="Add products first, then manage their stock here.">
+    <a class="btn btn-primary" routerLink="/dashboard/company/products">Manage products</a>
+  </app-empty-state>
+
+  <ng-container *ngIf="!loading && !error && products.length">
+    <div class="summary" aria-label="Stock summary">
+      <div class="card card-body"><p class="figure">{{ products.length }}</p><p class="text-muted">Products</p></div>
+      <div class="card card-body"><p class="figure">{{ totalUnits }}</p><p class="text-muted">Units in stock</p></div>
+      <div class="card card-body"><p class="figure">{{ lowCount }}</p><p class="text-muted">Low stock</p></div>
+      <div class="card card-body"><p class="figure">{{ outCount }}</p><p class="text-muted">Out of stock</p></div>
+    </div>
+
+    <div class="filter-bar" role="search" aria-label="Filter your inventory">
+      <input class="form-control" type="search" [(ngModel)]="query" placeholder="Search by name" aria-label="Search your inventory" />
+      <select class="form-select" [(ngModel)]="filter" aria-label="Stock level">
+        <option value="">All products</option>
+        <option value="low">Low stock</option>
+        <option value="out">Out of stock</option>
+      </select>
+    </div>
+
+    <app-empty-state *ngIf="!visible.length" title="No products match" message="Try a different search or stock level."></app-empty-state>
+
+    <div class="table-container" *ngIf="visible.length">
+      <table class="data-table">
+        <thead>
+          <tr><th>Product</th><th>For sale</th><th>For rent</th><th>Sold</th><th>Rented</th><th>Stock level</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of visible">
+            <td class="wrap"><a [routerLink]="['/products', p.id]">{{ p.name }}</a></td>
+            <td>{{ p.sale ? p.stock.forSale : '—' }}</td>
+            <td>{{ p.rental ? p.stock.forRent : '—' }}</td>
+            <td class="text-muted" title="Comes from orders when they are connected">—</td>
+            <td class="text-muted" title="Comes from rentals when they are connected">—</td>
+            <td>
+              <span class="status-error" *ngIf="!hasStock(p)">Out of stock</span>
+              <span class="status-pending" *ngIf="hasStock(p) && isLow(p)">Low stock</span>
+              <span class="status-confirmed" *ngIf="hasStock(p) && !isLow(p)">In stock</span>
+            </td>
+            <td><button type="button" class="btn btn-link" (click)="openEdit(p)" [attr.aria-label]="'Update stock of ' + p.name">Update stock</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-caption text-muted note">Sold and rented counts will appear when orders and rentals are connected. Stock changes are checked against the latest saved number; if two people edit at the same time, the last save wins.</p>
+  </ng-container>
+</div>
+
+<app-modal [open]="!!editing" [title]="'Update stock: ' + (editing?.name || '')" size="sm" (closed)="closeEdit()">
+  <form id="stock-form" (ngSubmit)="saveStock()" novalidate>
+    <label class="form-group form-label" for="stock-sale" *ngIf="editing?.sale">Units for sale
+      <input id="stock-sale" name="forSale" class="form-control" type="number" min="0" [(ngModel)]="forSale" />
+    </label>
+    <label class="form-group form-label" for="stock-rent" *ngIf="editing?.rental">Units for rent
+      <input id="stock-rent" name="forRent" class="form-control" type="number" min="0" [(ngModel)]="forRent" />
+    </label>
+    <p class="form-error" *ngIf="stockError" role="alert">{{ stockError }}</p>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" (click)="closeEdit()" [disabled]="saving">Cancel</button>
+    <button type="submit" form="stock-form" class="btn btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save stock' }}</button>
+  </ng-container>
+</app-modal>

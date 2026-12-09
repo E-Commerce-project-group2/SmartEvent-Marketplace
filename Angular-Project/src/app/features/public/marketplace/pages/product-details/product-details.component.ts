@@ -1,9 +1,2 @@
-import { Component } from '@angular/core';
-
-@Component({
-  selector: 'app-product-details',
-  standalone: false,
-  templateUrl: './product-details.component.html',
-  styleUrls: ['./product-details.component.css'],
-})
-export class ProductDetailsComponent {}
+// Temporary bridge for the existing /products/:id route until member routes are integrated.
+export { ProductDetailsComponent } from '../../../../../members/abdallah/products/details/product-details.component';

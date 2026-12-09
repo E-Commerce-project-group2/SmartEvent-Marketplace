@@ -1,1 +1,45 @@
-<h1>Cart</h1>
+<section class="shell"><div class="wrap">
+  <span class="eyebrow">Ensemble</span>
+  <h1>Shopping cart</h1>
+  <p class="intro">Review your equipment before continuing to checkout.</p>
+  @if (loading) { <p role="status">Loading your cart…</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (!loading && !cart && error) {
+    <button type="button" (click)="load()">Try again</button>
+  } @else if (!loading && !items.length) {
+    <div class="panel empty"><h2>Your cart is empty</h2><a class="button" routerLink="/products">Explore equipment</a></div>
+  } @else if (!loading) {
+    <div class="grid">
+      <div>
+        @for (item of items; track item.lineId) {
+          <article class="panel">
+            @let check = checks.get(item.lineId);
+            <div class="row"><h2><a [routerLink]="['/products', item.productId]">{{ check?.product?.name || ('Equipment #' + item.productId) }}</a></h2><span class="badge">{{ item.mode === 'rent' ? 'Rental' : 'Purchase' }}</span></div>
+            @if (check?.product?.imageUrl; as imageUrl) { <img class="product-image" [src]="imageUrl" alt="" loading="lazy"> }
+            @if (item.rental) { <p>{{ item.rental.startDate }} – {{ item.rental.endDate }} · {{ days(item) }} days</p> }
+            <p class="muted">{{ unitPrice(item) | currency:'JOD':'code':'1.2-2' }} {{ item.mode === 'rent' ? 'per day' : 'per unit' }}</p>
+            @if (unitPrice(item) !== item.unitPriceAtAdd) { <p class="notice">Price updated from {{ item.unitPriceAtAdd | currency:'JOD':'code':'1.2-2' }}.</p> }
+            @if (check?.message; as message) { <p [class.error]="check?.status === 'unavailable'" [class.notice]="check?.status !== 'unavailable'">{{ message }}</p> }
+            <div class="row">
+              <label class="quantity">Quantity <input #quantity type="number" min="1" step="1" [value]="item.quantity" [disabled]="busy" (change)="setQuantity(item, quantity)"></label>
+              <strong>{{ lineTotal(item) | currency:'JOD':'code':'1.2-2' }}</strong>
+            </div>
+            <div class="actions line-actions">
+              <button class="secondary" type="button" (click)="toggleSaved(item)" [attr.aria-pressed]="saved.has(item.productId)">{{ saved.has(item.productId) ? 'Remove from wishlist' : 'Save to wishlist' }}</button>
+              <button class="secondary" type="button" [disabled]="busy" (click)="remove(item)">Remove item</button>
+            </div>
+          </article>
+        }
+      </div>
+      <aside class="panel summary">
+        <h2>Order summary</h2>
+        <dl><dt>Estimated subtotal</dt><dd>{{ subtotal | currency:'JOD':'code':'1.2-2' }}</dd></dl>
+        @if (unverified) { <p class="notice">Checkout is available after all prices and rental dates are verified.</p> }
+        @if (unavailable) { <p class="error">Update or remove unavailable items to continue.</p> }
+        @if (busy) { <span role="status">Updating cart…</span> }
+        @else if (!unavailable && !unverified) { <a class="button" routerLink="/cart/checkout">Continue to checkout</a> }
+        @else { <button type="button" disabled>Continue to checkout</button> }
+      </aside>
+    </div>
+  }
+</div></section>

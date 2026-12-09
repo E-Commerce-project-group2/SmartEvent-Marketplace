@@ -1,3 +1,12 @@
-:host {
-  display: block;
-}
+.about-hero .feature-image{object-position:53% center}
+.about-hero h1{max-width:12ch}
+.about-hero .split-hero-text{border-block-start:3px solid var(--gold)}
+.public-card .card-image{height:auto;aspect-ratio:1.65}
+.about-admin{max-width:none;padding-inline-start:16px;border-inline-start:2px solid var(--gold);margin-block-start:22px}
+.about-process{border-top:1px solid var(--border-color)}
+.about-process ol{list-style-position:inside;list-style-type:decimal-leading-zero;padding:0;margin:0;color:#765921}
+.about-process li{padding:18px;border-top:2px solid var(--gold);background:var(--surface);border-radius:0 0 var(--radius-card) var(--radius-card)}
+.about-process h3{margin:8px 0 4px;color:var(--primary);font:600 1.35rem var(--font-heading)}
+.about-process p{color:var(--text-muted);line-height:1.6;margin:0}
+.about-ai{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;padding:clamp(23px,4vw,44px);border-radius:var(--radius-card);background:var(--primary);color:var(--background)}
+.about-ai h2{color:inherit}.about-ai p{max-width:62ch;line-height:1.6;margin:12px 0 0}

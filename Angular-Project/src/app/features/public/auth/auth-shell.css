@@ -1,46 +1,18 @@
-/* Shared form styles of the auth pages, built on the Ensemble tokens in styles.css. Layout is in auth-shell.component.ts. */
-:host { display: block; font-family: var(--font-ui); color: var(--color-ink); }
-
-h1 { margin: 0 0 var(--space-1); font: 600 32px/40px var(--font-display); color: var(--color-navy); }
-.sub { margin: 0 0 var(--space-5); font-size: 15px; line-height: 22px; color: var(--color-muted); }
-
+/* Content of the auth pages (login, register, reset password, enrol). Cards, form fields, buttons, messages and headings
+   are the global classes in src/styles. This file only has the few things that belong to these pages. */
+:host { display: block; }
 form { display: flex; flex-direction: column; }
-label { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-3); font-size: 14px; line-height: 20px; font-weight: 500; }
-input:not([type=checkbox]):not([type=radio]), select, textarea {
-  box-sizing: border-box; width: 100%; min-height: var(--control-height); padding: 0 var(--space-3);
-  font: 400 16px/24px var(--font-ui); color: var(--color-ink); background: var(--color-white);
-  border: 1px solid var(--color-input-border); border-radius: var(--radius-control); outline: none; transition: border-color .15s, box-shadow .15s;
-}
-textarea { padding: var(--space-3); min-height: 80px; resize: vertical; }
-input:focus-visible, select:focus, textarea:focus { border-color: var(--color-focus); box-shadow: 0 0 0 3px rgba(66, 99, 143, .3); }
-input.ng-touched.ng-invalid, select.ng-touched.ng-invalid, textarea.ng-touched.ng-invalid { border-color: var(--status-error); }
-label.check { flex-direction: row; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-weight: 400; cursor: pointer; }
-input[type=checkbox] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--color-navy); }
 
-[role=alert], .info, .note { margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); font-size: 13px; line-height: 18px; border-radius: var(--radius-control); }
-[role=alert] { color: var(--status-error); background: var(--status-error-bg); }
-.info { color: var(--status-info); background: var(--status-info-bg); }
-.note { color: var(--status-pending); background: var(--status-pending-bg); }
-
-button[type=submit], .btn-primary, .btn-secondary {
-  display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--control-height);
-  margin-top: var(--space-4); padding: 0 var(--space-5); font: 600 14px/20px var(--font-ui); border: 1px solid var(--color-navy);
-  border-radius: var(--radius-control); cursor: pointer; transition: background .15s;
-}
-button[type=submit], .btn-primary { color: var(--color-white); background: var(--color-navy); }
-button[type=submit]:hover:not(:disabled), .btn-primary:hover:not(:disabled) { background: var(--color-navy-hover); }
-.btn-secondary { color: var(--color-navy); background: var(--color-white); }
-.btn-secondary:hover:not(:disabled) { background: var(--color-selected); }
-button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-button[type=submit]:disabled, .btn-primary:disabled { color: var(--color-muted); background: var(--color-disabled); border-color: var(--color-disabled); cursor: default; }
-
-a, .link { color: var(--color-navy); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
-.link { padding: 0; font: 500 14px/20px var(--font-ui); background: none; border: 0; cursor: pointer; }
-.alt { margin: var(--space-5) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--color-divider); font-size: 14px; color: var(--color-muted); text-align: center; }
+.page-description { margin: var(--space-1) 0 var(--space-5); }
+.btn-block { margin-top: var(--space-4); }
+.btn-block + .btn-block { margin-top: var(--space-2); }
+.form-hint { margin-top: var(--space-2); }
+.status-block { margin: var(--space-2) 0 0; }
+.alt { margin: var(--space-5) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--border-color); font-size: var(--label-size); color: var(--text-muted); text-align: center; }
 
 /* registration progress */
 .progress { display: flex; gap: var(--space-2); margin: 0 0 var(--space-5); padding: 0; list-style: none; }
-.progress li { flex: 1; padding-top: var(--space-2); font-size: 12px; font-weight: 500; color: var(--color-muted); border-top: 3px solid var(--color-divider); transition: border-color .3s; }
-.progress li.on { color: var(--color-navy); border-color: var(--color-gold); }
+.progress li { flex: 1; padding-top: var(--space-2); font-size: var(--caption-size); font-weight: 500; color: var(--text-muted); border-top: 3px solid var(--border-color); transition: border-color .3s; }
+.progress li.on { color: var(--primary); border-color: var(--gold); }
 
-@media (max-width: 860px) { h1 { font-size: 26px; line-height: 34px; } }
+@media (prefers-reduced-motion: reduce) { .progress li { transition: none; } }

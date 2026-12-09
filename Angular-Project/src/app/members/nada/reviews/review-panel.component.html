@@ -1,0 +1,26 @@
+<section class="panel">
+  <h2>Reviews</h2>
+  @if (loading) { <p role="status">Loading reviews…</p> }
+  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (!loading && !error && records.length === 0) { <p>No reviews yet.</p> }
+  @for (review of records; track review.id) {
+    <article class="panel">
+      <div class="row"><h3>{{ review.title }}</h3><span class="badge">{{ review.rating }} / 5</span></div>
+      @if (review.verified) { <span class="badge">Verified purchase or booking</span> }
+      <p>{{ review.body }}</p>
+      <small class="muted">{{ review.createdAt | date:'mediumDate' }}</small>
+      @if (review.reply; as reply) { <p class="notice"><strong>Company reply</strong> · {{ reply.body }}</p> }
+    </article>
+  }
+  @if (customer) {
+    <form #reviewForm="ngForm" class="form" (ngSubmit)="publish()">
+      <h3>Write a review</h3>
+      <label>Rating <select name="rating" [(ngModel)]="rating" required>
+        @for (option of [1,2,3,4,5]; track option) { <option [ngValue]="option">{{ option }} / 5</option> }
+      </select></label>
+      <label>Title <input name="title" [(ngModel)]="title" maxlength="100" required></label>
+      <label>Review <textarea name="body" [(ngModel)]="body" rows="4" maxlength="2000" required></textarea></label>
+      <div><button type="submit" [disabled]="saving || reviewForm.invalid">{{ saving ? 'Publishing…' : 'Publish review' }}</button></div>
+    </form>
+  }
+</section>

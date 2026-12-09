@@ -1,9 +1,2 @@
-import { Component } from '@angular/core';
-
-@Component({
-  selector: 'app-compare-products',
-  standalone: false,
-  templateUrl: './compare-products.component.html',
-  styleUrls: ['./compare-products.component.css'],
-})
-export class CompareProductsComponent {}
+// Temporary bridge for the existing /products/compare route.
+export { CompareProductsComponent } from '../../../../../members/abdallah/products/compare/compare-products.component';

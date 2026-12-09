@@ -1,0 +1,135 @@
+/* Forms.
+   <div class="form-group">
+     <label class="form-label" for="name">Name</label>
+     <input id="name" class="form-control" />
+     <p class="form-error">Name is required.</p>
+   </div> */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.form-label {
+  font-size: var(--label-size);
+  line-height: var(--label-line);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.form-control,
+.form-select {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-size: var(--body-size); /* 16px also stops iOS from zooming on focus */
+  line-height: var(--body-line);
+}
+
+textarea.form-control {
+  min-height: calc(var(--control-height) * 2.5);
+  resize: vertical;
+}
+
+.form-control::placeholder {
+  color: var(--text-muted);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--focus-ring);
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 0;
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  background: var(--disabled-bg);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+/* Invalid: add .is-invalid yourself, or let Angular add ng-invalid ng-touched */
+.form-control.is-invalid,
+.form-select.is-invalid,
+.form-control.ng-invalid.ng-touched,
+.form-select.ng-invalid.ng-touched {
+  border-color: var(--danger);
+}
+
+.form-error {
+  margin: 0;
+  font-size: var(--label-size);
+  line-height: var(--label-line);
+  color: var(--danger);
+}
+
+.form-hint {
+  margin: 0;
+  font-size: var(--caption-size);
+  line-height: var(--caption-line);
+  color: var(--text-muted);
+}
+
+/* Checkbox or radio with its label: <label class="form-check"><input type="checkbox" /> Text</label> */
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  font-size: var(--body-size);
+  cursor: pointer;
+}
+
+.form-check input[type='checkbox'],
+.form-check input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+/* Row of buttons at the bottom of a form */
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 767px) {
+  .form-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* A field followed directly by its error message: keep them together, then leave space before the next field */
+.form-group:has(+ .form-error) {
+  margin-bottom: var(--space-2);
+}
+
+.form-group + .form-error {
+  margin-bottom: var(--space-4);
+}
+
+/* Titled group of fields: <fieldset class="form-section"><legend>Contact</legend> ...fields... </fieldset> */
+.form-section {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+}
+
+.form-section > legend {
+  padding: 0 var(--space-2);
+  color: var(--primary);
+  font-weight: 600;
+}

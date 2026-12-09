@@ -1,0 +1,40 @@
+/* Page layout only. Cards, form fields, buttons, badges and statuses come from the global classes in src/styles,
+   and the product card, page header, loading and empty state are the shared components. */
+.catalog { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.filters { position: sticky; top: var(--space-4); }
+.filters-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
+.filters-title { margin: 0; font-size: var(--h3-size); line-height: var(--h3-line); }
+.price-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.price-hint { margin: calc(var(--space-2) * -1) 0 var(--space-4); }
+.filters-toggle, .filters-done { display: none; }
+
+.toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4); }
+.count { margin: 0 0 var(--space-2); }
+.sort { margin: 0; min-width: 200px; }
+
+.card-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.company, .meta { margin: 0 0 var(--space-1); }
+.meta { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.offers { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 0; }
+.offers div { display: flex; flex-direction: column; }
+.offers dt { font-size: var(--caption-size); line-height: var(--caption-line); color: var(--text-muted); }
+.offers dd { margin: 0; font-weight: 600; }
+.availability { width: fit-content; max-width: 100%; margin: var(--space-3) 0 0; padding: 0 var(--space-2); border-radius: var(--radius-control); }
+.more { display: flex; justify-content: center; margin-top: var(--space-5); }
+.compare-select { padding:var(--space-2) 0 0; }
+.compare-bar { position:sticky; bottom:var(--space-3); z-index:5; display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-3); padding:var(--space-3) var(--space-4); margin-top:var(--space-4); }
+.compare-bar span { margin-right:auto; }
+
+@media (max-width: 1023px) {
+  .catalog { grid-template-columns: 1fr; }
+  .filters { position: static; display: none; }
+  .filters.open { display: block; }
+  .filters-toggle, .filters-done { display: inline-flex; }
+  .filters-done { width: 100%; }
+}
+
+@media (max-width: 560px) {
+  .toolbar { flex-direction: column; align-items: stretch; gap: 0; }
+  .sort { min-width: 0; }
+  .card-grid { grid-template-columns: 1fr; }
+}
