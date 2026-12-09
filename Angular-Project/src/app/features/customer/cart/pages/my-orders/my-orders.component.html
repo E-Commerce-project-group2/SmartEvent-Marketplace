@@ -1,1 +1,33 @@
-<h1>My Orders</h1>
+<section class="my-orders">
+  <h1>My Orders</h1>
+  <p *ngIf="loading" role="status">Loading orders...</p>
+
+  <div *ngIf="errorMessage" role="alert">
+    <p>{{ errorMessage }}</p>
+    <button type="button" (click)="loadOrders()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="!loading && !errorMessage">
+    <p *ngIf="orders.length === 0">You have no orders yet.</p>
+
+    <ng-container *ngIf="orders.length > 0">
+      <label for="order-status">Filter by status</label>
+      <select id="order-status" [(ngModel)]="selectedStatus">
+        <option value="">All statuses</option>
+        <option *ngFor="let status of statuses" [value]="status">{{ status | titlecase }}</option>
+      </select>
+
+      <p *ngIf="visibleOrders.length === 0">No orders match this status.</p>
+
+      <article *ngFor="let order of visibleOrders" class="order">
+        <h2>{{ order.orderNumber }}</h2>
+        <p>{{ order.status | titlecase }} · {{ order.createdAt | date:'mediumDate' }}</p>
+        <ul>
+          <li *ngFor="let item of order.items">{{ item.nameSnapshot }} × {{ item.quantity }}</li>
+        </ul>
+        <p>Total {{ order.pricing.total | currency:order.pricing.currency:'code' }}</p>
+        <a [routerLink]="['/cart/orders', order.id]">View order details</a>
+      </article>
+    </ng-container>
+  </ng-container>
+</section>

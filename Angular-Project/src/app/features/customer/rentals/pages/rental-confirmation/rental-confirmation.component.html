@@ -1,1 +1,37 @@
-<h1>Rental Confirmation</h1>
+<section class="confirmation">
+  <h1>Rental Confirmation</h1>
+  <p *ngIf="loading" role="status">Loading confirmation...</p>
+
+  <div *ngIf="errorMessage" role="alert">
+    <p>{{ errorMessage }}</p>
+    <button type="button" (click)="loadConfirmation()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="!loading && !errorMessage">
+    <p *ngIf="!rental">Rental not found.</p>
+
+    <ng-container *ngIf="rental as order">
+      <p>Your rental request was submitted.</p>
+      <p *ngIf="order.status === 'pending'">The company is reviewing your request.</p>
+
+      <dl>
+        <dt>Rental number</dt>
+        <dd>{{ order.rentalNumber }}</dd>
+        <dt>Company</dt>
+        <dd>{{ companyName }}</dd>
+        <dt>Equipment</dt>
+        <dd>{{ order.productSnapshot.name }} &times; {{ order.quantity }}</dd>
+        <dt>Rental period</dt>
+        <dd>{{ order.period.startDate | date:'mediumDate' }} &ndash; {{ order.period.endDate | date:'mediumDate' }}</dd>
+        <dt>Total cost</dt>
+        <dd>{{ (order.pricing?.total ?? order.payment?.amount) | currency:(order.pricing?.currency ?? order.payment?.currency ?? 'JOD'):'code' }}</dd>
+        <dt>Order status</dt>
+        <dd>{{ order.status | titlecase }}</dd>
+      </dl>
+
+      <p><a [routerLink]="['/rentals/order', order.id]">View rental details</a></p>
+    </ng-container>
+  </ng-container>
+
+  <a routerLink="/rentals">Back to My Rentals</a>
+</section>

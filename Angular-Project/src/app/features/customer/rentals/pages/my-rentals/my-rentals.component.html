@@ -1,1 +1,46 @@
-<h1>My Rentals</h1>
+<section class="my-rentals">
+  <h1>My Rentals</h1>
+
+  <p *ngIf="loading" role="status">Loading rentals...</p>
+  <div *ngIf="errorMessage" role="alert">
+    <p>{{ errorMessage }}</p>
+    <button type="button" (click)="loadRentals()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="!loading && !errorMessage">
+    <p *ngIf="rentals.length === 0">You have no rentals yet.</p>
+
+    <article *ngFor="let rental of rentals" class="rental">
+      <h2>{{ rental.productSnapshot.name }}</h2>
+      <p>{{ rental.rentalNumber }} · {{ rental.status | titlecase }}</p>
+      <dl>
+        <dt>Quantity</dt>
+        <dd>{{ rental.quantity }}</dd>
+        <dt>Rental period</dt>
+        <dd>{{ rental.period.startDate | date:'mediumDate' }} – {{ rental.period.endDate | date:'mediumDate' }}</dd>
+        <dt>{{ rental.delivery.method === 'pickup' ? 'Pickup date' : 'Delivery date' }}</dt>
+        <dd>{{ (rental.delivery.deliveryDate | date:'mediumDate') || 'Not scheduled' }}</dd>
+        <dt>Return date</dt>
+        <dd>{{ (rental.delivery.returnDate | date:'mediumDate') || 'Not scheduled' }}</dd>
+        <dt>Return status</dt>
+        <dd>{{ getReturnStatus(rental) }}</dd>
+        <ng-container *ngIf="rental.delivery.actualReturnDate as actualReturnDate">
+          <dt>Actual return date</dt>
+          <dd>{{ actualReturnDate | date:'mediumDate' }}</dd>
+        </ng-container>
+      </dl>
+
+      <p><a [routerLink]="['/rentals/order', rental.id]">View rental details</a></p>
+
+      <details *ngIf="rental.statusHistory.length">
+        <summary>Status history</summary>
+        <ul>
+          <li *ngFor="let entry of rental.statusHistory">
+            {{ entry.status | titlecase }} · {{ entry.at | date:'medium' }}
+            <span *ngIf="entry.note"> · {{ entry.note }}</span>
+          </li>
+        </ul>
+      </details>
+    </article>
+  </ng-container>
+</section>

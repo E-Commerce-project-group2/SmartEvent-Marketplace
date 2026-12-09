@@ -1,4 +1,9 @@
 import { Component } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AuthService } from '../../../../../core/auth/auth.service';
+import { UserService } from '../../../../../core/data/user.service';
+import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../../../rentals/rental-estimate';
+import { RentalService } from '../../../rentals/rental.service';
 
 @Component({
   selector: 'app-payment',
@@ -6,4 +11,131 @@ import { Component } from '@angular/core';
   templateUrl: './payment.component.html',
   styleUrls: ['./payment.component.css'],
 })
-export class PaymentComponent {}
+export class PaymentComponent {
+  method = 'card';
+  holderName = '';
+  cardNumber = '';
+  expiry = '';
+  cvc = '';
+  simulateFailure = false;
+  busy = false;
+  message = '';
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private auth: AuthService,
+    private users: UserService,
+    private rentals: RentalService,
+  ) {}
+
+  get params() {
+    return this.route.snapshot.queryParams;
+  }
+
+  get amount(): number {
+    return Number(this.params['amount']);
+  }
+
+  private testCardError(): string {
+    if (!this.holderName.trim()) return 'Enter a demo cardholder name.';
+    if (this.cardNumber.replace(/\s/g, '') !== '4242424242424242') {
+      return 'Enter the test card number shown above.';
+    }
+
+    const expiry = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(this.expiry.trim());
+    const now = new Date();
+    if (!expiry || new Date(2000 + Number(expiry[2]), Number(expiry[1]), 1) <= now) {
+      return 'Enter a valid expiry date in MM/YY format.';
+    }
+    if (this.cvc !== '123') return 'Enter the test CVC 123.';
+    return '';
+  }
+
+  async pay(): Promise<void> {
+    const customer = this.auth.user();
+    if (!customer || this.busy) return;
+
+    const { productId, startDate, endDate, method, addressId, checkoutId } = this.params;
+    const quantity = Number(this.params['quantity']);
+    this.message = '';
+    if (!productId || !checkoutId || !Number.isSafeInteger(quantity) || quantity < 1 ||
+        (method !== 'delivery' && method !== 'pickup')) {
+      this.message = 'Return to checkout and review your rental.';
+      return;
+    }
+
+    if (this.method === 'card') {
+      this.message = this.testCardError();
+      if (this.message) return;
+    }
+
+    this.busy = true;
+    try {
+      const existing = (await this.rentals.getByCustomer(customer.id))
+        .find(rental => rental.checkoutId === checkoutId);
+      if (existing) {
+        await this.router.navigate(['/rentals/confirmation', existing.id]);
+        return;
+      }
+
+      const product = await this.rentals.getRentalProduct(productId, this.params['demo'] === '1');
+      if (!product?.rental) {
+        this.message = 'This product is unavailable for rent.';
+        return;
+      }
+      const dateError = rentalDateError(product.rental, startDate, endDate);
+      if (dateError) {
+        this.message = dateError;
+        return;
+      }
+      const days = rentalDays(startDate, endDate);
+      const delivery = method === 'delivery';
+      const [reservations, profile] = await Promise.all([
+        this.rentals.getByProduct(productId),
+        delivery ? this.users.getById(customer.id) : Promise.resolve(null),
+      ]);
+      const address = profile?.addresses.find(item => item.id === addressId) ?? null;
+      const cost = rentalCost(product.rental, days, quantity, delivery);
+      if ((delivery && !address) || cost.total !== this.amount ||
+          quantity > availableQuantity(product.stock.forRent, reservations, startDate, endDate)) {
+        this.message = 'Availability, price or address changed. Return to checkout to review.';
+        return;
+      }
+      if (this.simulateFailure) {
+        this.message = 'Mock payment declined. Choose success to retry.';
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const rental = await this.rentals.create({
+        rentalNumber: `RNT-${checkoutId.slice(-8).toUpperCase()}`,
+        customerId: customer.id,
+        companyId: product.companyId,
+        productId: product.id,
+        eventId: null,
+        productSnapshot: { name: product.name },
+        quantity,
+        period: { startDate, endDate, days },
+        pricing: { ...cost, currency: 'JOD', unitPricePerDay: product.rental.dailyPrice, extraFees: [],
+          depositStatus: cost.deposit > 0 ? 'held' : null },
+        delivery: { method, address, deliveryDate: startDate, returnDate: endDate, actualReturnDate: null },
+        status: 'pending',
+        statusHistory: [{ status: 'pending', at: now, byUserId: customer.id, note: '' }],
+        returnCheck: { conditionBefore: '', conditionAfter: '', damageCharge: 0, notes: '' },
+        payment: { provider: 'mock', method: this.method, status: 'paid', amount: cost.total, currency: 'JOD',
+          ...(this.method === 'card' ? { card: { brand: 'visa', last4: '4242' } } : {}),
+          transactionRef: `MOCK-${checkoutId}`, paidAt: now, refunds: [] },
+        checkoutId,
+        createdAt: now,
+      });
+      await this.router.navigate(['/rentals/confirmation', rental.id]);
+    } catch {
+      this.message = 'Could not finish checkout. Please try again.';
+    } finally {
+      this.cardNumber = '';
+      this.cvc = '';
+      this.busy = false;
+    }
+  }
+}

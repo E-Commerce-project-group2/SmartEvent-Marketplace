@@ -1,1 +1,59 @@
-<h1>Rental Details</h1>
+<section class="rental-details">
+  <h1>Rental Details</h1>
+  <p *ngIf="loading" role="status">Loading rental details...</p>
+  <div *ngIf="errorMessage" role="alert">
+    <p>{{ errorMessage }}</p>
+    <button type="button" (click)="loadProduct()">Try again</button>
+  </div>
+  <p *ngIf="!loading && !errorMessage && !product">This product is unavailable for rent.</p>
+
+  <ng-container *ngIf="product as equipment">
+    <ng-container *ngIf="equipment.rental as terms">
+      <p *ngIf="demo">Demo product from the project map.</p>
+      <h2>{{ equipment.name }}</h2>
+      <p>{{ companyName }}</p>
+      <p>{{ terms.dailyPrice | currency:'JOD':'code' }} per unit per day</p>
+      <p *ngIf="terms.weeklyPrice">{{ terms.weeklyPrice | currency:'JOD':'code' }} per unit per week</p>
+
+      <div class="rental-fields">
+        <label>Start date <input type="date" [min]="today" [ngModel]="startDate" (ngModelChange)="setStartDate($event)"></label>
+        <label>End date <input type="date" [min]="startDate >= today ? startDate : today" [ngModel]="endDate" (ngModelChange)="setEndDate($event)"></label>
+        <label>Quantity
+          <input type="number" min="1" step="1" [attr.max]="available"
+            [disabled]="available === null || available === 0"
+            [value]="quantity ?? ''" (input)="onQuantityInput($event)">
+        </label>
+        <label>Delivery method
+          <select [(ngModel)]="deliveryMethod">
+            <option value="delivery">Delivery</option>
+            <option value="pickup">Pickup</option>
+          </select>
+        </label>
+      </div>
+
+      <p *ngIf="dateError" role="alert">{{ dateError }}</p>
+      <ng-container *ngIf="available !== null">
+        <p role="status">{{ available }} units available for these dates.</p>
+        <p *ngIf="available === 0" role="alert">Choose different dates to rent this product.</p>
+      </ng-container>
+
+      <dl *ngIf="estimate as cost">
+        <dt>Rental days</dt><dd>{{ days }}</dd>
+        <dt>Rental cost</dt><dd>{{ cost.subtotal | currency:'JOD':'code' }}</dd>
+        <dt>Delivery fee</dt><dd>{{ cost.deliveryFee | currency:'JOD':'code' }}</dd>
+        <dt>Security deposit</dt><dd>{{ cost.deposit | currency:'JOD':'code' }}</dd>
+        <dt>Estimated total</dt><dd>{{ cost.total | currency:'JOD':'code' }}</dd>
+      </dl>
+
+      <p *ngIf="estimate">
+        <a routerLink="/rentals/checkout" [queryParams]="{
+          productId: equipment.id, startDate, endDate, quantity, method: deliveryMethod, demo: demo ? '1' : null
+        }">Continue to checkout</a>
+      </p>
+
+      <h2>Rental terms</h2>
+      <p>Minimum {{ terms.minDays }} days. Maximum {{ terms.maxDays }} days.</p>
+      <ul><li *ngFor="let term of terms.terms">{{ term }}</li></ul>
+    </ng-container>
+  </ng-container>
+</section>

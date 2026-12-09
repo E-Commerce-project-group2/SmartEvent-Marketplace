@@ -1,3 +1,28 @@
-:host {
-  display: block;
+﻿.my-rentals {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.rental {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid #d7dce3;
+  border-radius: 0.5rem;
+}
+
+.rental h2 {
+  margin-top: 0;
+}
+
+.rental dt {
+  font-weight: 600;
+}
+
+.rental dd {
+  margin: 0 0 0.5rem;
+}
+
+.rental summary {
+  cursor: pointer;
 }

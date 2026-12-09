@@ -1,3 +1,50 @@
-:host {
+.payment {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.test-notice {
+  padding: 0.75rem;
+  background: #f1f5f9;
+}
+
+.payment-total {
+  display: flex;
+  justify-content: space-between;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+label {
   display: block;
+  margin-bottom: 0.25rem;
+}
+
+select,
+input:not([type='checkbox']) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.card-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.decline-option {
+  margin: 0.5rem 0 1rem;
+}
+
+button {
+  width: 100%;
+  padding: 0.75rem;
 }

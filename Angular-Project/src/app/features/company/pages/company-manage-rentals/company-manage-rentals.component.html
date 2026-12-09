@@ -1,1 +1,63 @@
-<h1>Manage Rentals</h1>
+<section class="manage-rentals">
+  <h1>Manage Rentals</h1>
+  <p *ngIf="loading" role="status">Loading rental requests...</p>
+  <div *ngIf="errorMessage" role="alert">
+    <p>{{ errorMessage }}</p>
+    <button type="button" (click)="loadRentals()">Try again</button>
+  </div>
+  <p *ngIf="actionMessage" role="alert">{{ actionMessage }}</p>
+
+  <ng-container *ngIf="!loading && !errorMessage">
+    <p *ngIf="rentalsList.length === 0">Your company has no rental requests yet.</p>
+
+    <article *ngFor="let rental of rentalsList">
+      <header class="rental-heading">
+        <div>
+          <h2>{{ rental.rentalNumber }}</h2>
+          <p>Customer: {{ customerNames[rental.customerId] || ('#' + rental.customerId) }}</p>
+        </div>
+        <span class="rental-status" [class.pending]="rental.status === 'pending'">{{ rental.status | titlecase }}</span>
+      </header>
+      <p>{{ rental.productSnapshot.name }} &times; {{ rental.quantity }}</p>
+      <dl>
+
+        <dt>Rental period</dt>
+        <dd>{{ rental.period.startDate | date:'mediumDate' }} &ndash; {{ rental.period.endDate | date:'mediumDate' }} ({{ days(rental) }} days)</dd>
+        <dt>{{ rental.delivery.method === 'pickup' ? 'Pickup' : 'Delivery' }}</dt>
+        <dd>{{ (rental.delivery.deliveryDate | date:'mediumDate') || 'Not scheduled' }}</dd>
+        <dt>Scheduled return</dt>
+        <dd>{{ (rental.delivery.returnDate | date:'mediumDate') || 'Not scheduled' }}</dd>
+        <ng-container *ngIf="rental.delivery.actualReturnDate as actualDate">
+          <dt>Actual return</dt><dd>{{ actualDate | date:'mediumDate' }}</dd>
+        </ng-container>
+        <ng-container *ngIf="rental.returnCheck?.conditionAfter as condition">
+          <dt>Condition on return</dt><dd>{{ condition | titlecase }}</dd>
+        </ng-container>
+      </dl>
+
+      <div class="actions" *ngIf="rental.status === 'pending'">
+        <button type="button" class="btn btn-primary" [disabled]="!!savingId" (click)="update(rental, 'approved')">Approve</button>
+        <button type="button" class="btn btn-secondary" [disabled]="!!savingId" (click)="update(rental, 'rejected')">Reject</button>
+      </div>
+
+      <button *ngIf="rental.status === 'approved'" type="button" [disabled]="!!savingId"
+        (click)="update(rental, 'delivered')">
+        {{ rental.delivery.method === 'pickup' ? 'Mark as picked up' : 'Mark as delivered' }}
+      </button>
+
+      <div class="actions" *ngIf="rental.status === 'delivered' || rental.status === 'overdue'">
+        <label>Condition on return
+          <select [(ngModel)]="returnCondition[rental.id]" [disabled]="!!savingId">
+            <option value="">Select condition</option>
+            <option *ngFor="let condition of conditions" [value]="condition">{{ condition }}</option>
+          </select>
+        </label>
+        <label>Return notes <input [(ngModel)]="returnNotes[rental.id]" maxlength="200" [disabled]="!!savingId"></label>
+        <button type="button" [disabled]="!!savingId || !returnCondition[rental.id]"
+          (click)="update(rental, 'returned')">Record return</button>
+      </div>
+
+      <p *ngIf="savingId === rental.id" role="status">Saving...</p>
+    </article>
+  </ng-container>
+</section>
