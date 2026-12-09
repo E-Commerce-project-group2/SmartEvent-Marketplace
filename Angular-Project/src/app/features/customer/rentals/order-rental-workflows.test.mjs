@@ -6,8 +6,9 @@ import ts from 'typescript';
 
 // Compile the owned files in memory so these tests can run without Angular DI or MockAPI.
 const customer = new URL('../', import.meta.url);
+class HttpErrorResponse extends Error {}
 const decorators = { Injectable: () => () => {}, Component: () => () => {} };
-const localDependencies = new Set(['rental-estimate', 'rental-return-settlement', 'checkout-events']);
+const localDependencies = new Set(['rental-estimate', 'rental-return-settlement', 'checkout-events', 'master-order.service']);
 
 function load(sourceUrl) {
   const filename = fileURLToPath(sourceUrl);
@@ -22,6 +23,8 @@ function load(sourceUrl) {
   const module = { exports: {} };
   function resolveImport(specifier) {
     if (specifier === '@angular/core') return decorators;
+    if (specifier === '@angular/common/http') return { HttpErrorResponse };
+    if (specifier === 'rxjs') return { firstValueFrom: request => request };
     const name = specifier.split('/').at(-1);
     if (localDependencies.has(name)) return load(new URL(specifier + '.ts', sourceUrl));
     // Angular service dependencies are passed to each class as test doubles.
@@ -35,6 +38,7 @@ const { calculateReturnSettlement } = load(new URL('rentals/rental-return-settle
 const { RentalOrderDetailsComponent } = load(new URL(
   'rentals/pages/rental-order-details/rental-order-details.component.ts', customer,
 ));
+const { MasterOrderService } = load(new URL('cart/master-order.service.ts', customer));
 const { CartCheckoutService } = load(new URL('cart/cart-checkout.service.ts', customer));
 
 function rentalRecord() {
@@ -98,11 +102,30 @@ test('quotes only the extra days and clears the quote when stock is unavailable'
   assert.match(details.extensionMessage, /maximum rental period/);
 });
 
-test('retries a partially saved checkout without duplicating the first order', async () => {
+test('links purchase and rental records to one master order across checkout retries', async () => {
   const address = { id: 'address-1' };
   let items = ['1', '2'].map(id => ({ lineId: id, productId: id, quantity: 1, mode: 'buy' }));
+  items.push({
+    lineId: '3', productId: '3', quantity: 2, mode: 'rent',
+    rental: { startDate: '2099-01-01', endDate: '2099-01-04' },
+  });
   const orders = [];
+  const rentals = [];
+  const masterRecords = [];
   let failSecondWrite = true;
+  let loseMasterResponse = true;
+  const masterOrders = new MasterOrderService({
+    get: async () => masterRecords,
+    post: async (_url, order) => {
+      const saved = { ...order, id: 'master-1' };
+      masterRecords.push(saved);
+      if (loseMasterResponse) {
+        loseMasterResponse = false;
+        throw new Error('Simulated lost master response');
+      }
+      return saved;
+    },
+  }, { user: () => ({ id: 'customer-1' }) });
   const carts = {
     open: async () => ({ items }),
     get: async () => ({ items }),
@@ -111,7 +134,8 @@ test('retries a partially saved checkout without duplicating the first order', a
   const products = {
     getById: async id => ({
       id, companyId: id, status: 'published', name: id, images: [],
-      stock: { forSale: 2 }, sale: { price: 10 },
+      stock: { forSale: 2, forRent: 4 }, sale: { price: 10 },
+      rental: { dailyPrice: 2, minDays: 1, maxDays: 10, deposit: 30, deliveryFee: 5 },
     }),
   };
   const users = { getById: async () => ({ addresses: [address] }) };
@@ -139,18 +163,32 @@ test('retries a partially saved checkout without duplicating the first order', a
 
   try {
     const checkout = new CartCheckoutService(carts, products, users, orderService, {
-      getByCustomer: async () => [],
-    }, {});
+      getByCustomer: async () => rentals,
+      getByProduct: async () => rentals,
+      create: async rental => { rentals.push({ ...rental, id: 'rental-1' }); },
+    }, {}, masterOrders);
     const quote = await checkout.quote('customer-1');
     const id = checkout.start('customer-1', address, quote);
     await assert.rejects(checkout.pay(checkout.get(id, 'customer-1'), 'card'), /Simulated write failure/);
     assert.equal(orders.length, 1);
-    assert.equal(items.length, 2);
+    assert.equal(items.length, 3);
+    assert.equal(masterRecords.length, 0);
+
+    await assert.rejects(checkout.pay(checkout.get(id, 'customer-1'), 'card'), /Simulated lost master response/);
+    assert.equal(items.length, 3);
 
     assert.equal(await checkout.pay(checkout.get(id, 'customer-1'), 'card'), '1');
     assert.equal(await checkout.pay(checkout.get(id, 'customer-1'), 'card'), '1');
     assert.equal(orders.length, 2);
-    assert.equal(orders[0].payment.transactionRef, orders[1].payment.transactionRef);
+    assert.equal(rentals.length, 1);
+    assert.equal(masterRecords.length, 1);
+    const master = await masterOrders.getByCheckoutId(id, 'customer-1');
+    assert.equal(master.id, 'master-1');
+    assert.ok([...orders, ...rentals].every(record => record.checkoutId === master.checkoutId));
+    assert.ok([...orders, ...rentals].every(record => record.payment.transactionRef === 'MOCK-' + id));
+    assert.equal(master.totals.total, 37);
+    assert.equal(master.totals.deposit, 30);
+    assert.equal([...orders, ...rentals].reduce((sum, record) => sum + record.payment.amount, 0), 67);
     assert.equal(items.length, 0);
   } finally {
     if (oldStorage) Object.defineProperty(globalThis, 'sessionStorage', oldStorage);

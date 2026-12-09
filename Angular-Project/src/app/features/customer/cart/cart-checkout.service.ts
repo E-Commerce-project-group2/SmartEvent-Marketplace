@@ -7,6 +7,7 @@ import { UserService } from '../../../core/data/user.service';
 import type { Address } from '../../../core/data/user-company.models';
 import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../rentals/rental-estimate';
 import { RentalService } from '../rentals/rental.service';
+import { MasterOrderService } from './master-order.service';
 import { OrderService } from './order.service';
 import { EventService } from '../events/services/event.service';
 import { verifyCheckoutEvents } from './checkout-events';
@@ -46,6 +47,7 @@ export class CartCheckoutService {
     private orders: OrderService,
     private rentals: RentalService,
     private events: EventService,
+    private masterOrders: MasterOrderService,
   ) {}
 
   async quote(customerId: string, checkoutId?: string) {
@@ -205,6 +207,21 @@ export class CartCheckoutService {
           payment: payment(total), checkoutId: id, createdAt: paidAt,
         });
       }
+    }
+
+    if (draft.paidAt) {
+      const subtotal = money(draft.lines.reduce((sum, line) => sum + line.subtotal, 0));
+      const deliveryFees = money(draft.lines.reduce((sum, line) => sum + line.deliveryFee, 0));
+      const deposit = money(draft.lines.reduce((sum, line) => sum + line.deposit, 0));
+      await this.masterOrders.saveConfirmed({
+        orderNumber: 'MO-' + id.slice(-8).toUpperCase(),
+        checkoutId: id,
+        customerId,
+        status: 'confirmed',
+        createdAt: draft.paidAt,
+        confirmedAt: new Date().toISOString(),
+        totals: { currency: 'JOD', subtotal, discount: 0, deliveryFees, deposit, total: money(subtotal + deliveryFees) },
+      });
     }
 
     const cart = await this.carts.get(customerId);
