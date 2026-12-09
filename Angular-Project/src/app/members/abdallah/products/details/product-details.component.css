@@ -37,4 +37,10 @@
 @media(max-width:620px) { .offer-list,.information-grid,.similar-grid { grid-template-columns:1fr; } .details-card dl>div { grid-template-columns:1fr; gap:var(--space-1); } }
 
 .rent-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0 var(--space-3); }
-.rent-total { margin: 0 0 var(--space-2); }
+.rent-note { margin: 0 0 var(--space-2); }
+.rent-quote { margin: 0 0 var(--space-2); display: grid; gap: var(--space-1); }
+.rent-quote div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.rent-quote dt { color: var(--text-muted); }
+.rent-quote dd { margin: 0; font-variant-numeric: tabular-nums; }
+.rent-quote .total { border-top: 1px solid var(--border-color); padding-top: var(--space-2); font-weight: 600; }
+.rent-quote .total dt { color: var(--text-primary); }

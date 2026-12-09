@@ -7,6 +7,10 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../core/data/company.service';
 import { CartService } from '../../../../core/services/cart.service';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
+import { RentalService } from '../../../../features/customer/rentals/rental.service';
+import { todayInAmman } from '../../../../core/services/stock-rules';
+import { buyLineId, checkBuy, checkRent, rentLineId } from '../product-rules';
+import type { BuyCheck, RentCheck, RentalReservation } from '../product-rules';
 import type { CartLine } from '../../../../core/models/cart.model';
 import type { Product } from '../../../../core/models/product.model';
 import type { CompanyRecord } from '../../../../core/data/user-company.models';
@@ -26,6 +30,7 @@ export class ProductDetailsComponent {
   private readonly cart = inject(CartService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly rentalsApi = inject(RentalService);
 
   product: Product | null = null;
   company: CompanyRecord | null = null;
@@ -33,7 +38,7 @@ export class ProductDetailsComponent {
   similar: Product[] = [];
   selectedImage = 0;
   imageFailed = false;
-  readonly today = new Date().toISOString().slice(0, 10);
+  readonly today = todayInAmman();
   buyQty = 1;
   rentQty = 1;
   startDate = '';
@@ -41,6 +46,10 @@ export class ProductDetailsComponent {
   busy = false;
   cartMessage = '';
   cartError = '';
+  /** Rentals of this product (what is already reserved). Null when they could not be read. */
+  reservations: RentalReservation[] | null = [];
+  /** The lines in the shopper's cart, read when the page opens and again before every add. */
+  cartLines: CartLine[] = [];
   loading = true;
   notFound = false;
   error = '';
@@ -63,6 +72,8 @@ export class ProductDetailsComponent {
     this.selectedImage = 0;
     this.imageFailed = false;
     this.cartMessage = this.cartError = '';
+    this.reservations = [];
+    this.cartLines = [];
     this.buyQty = this.rentQty = 1;
     this.startDate = this.endDate = '';
     try {
@@ -75,6 +86,7 @@ export class ProductDetailsComponent {
       if (!company || company.status !== 'approved') { this.notFound = true; return; }
       this.product = product;
       this.company = company;
+      void this.loadAvailability(product, request);
       const [categories, products] = await Promise.all([this.categoriesApi.listProducts(), this.productsApi.list()]);
       if (request !== this.requestId) return;
       this.categoryName = categories.find((category) => category.id === product.categoryId)?.name ?? 'Equipment';
@@ -98,9 +110,13 @@ export class ProductDetailsComponent {
       ? `${size.width} × ${size.depth} × ${size.height} ${size.unit}` : '';
   }
   get stockMessage(): string {
-    if (!this.product) return '';
-    if (this.product.stock.forSale <= 0 && this.product.stock.forRent <= 0) return 'No verified units are currently available.';
-    return 'Confirm current stock and dates with the company before ordering.';
+    const p = this.product;
+    if (!p) return '';
+    const sale = p.sale ? p.stock.forSale : 0;
+    const rent = p.rental ? p.stock.forRent : 0;
+    if (sale <= 0 && rent <= 0) return 'No verified units are currently available.';
+    const pools = [p.sale ? `${sale} for sale` : '', p.rental ? `${rent} for rent` : ''].filter(Boolean).join(' · ');
+    return `In stock: ${pools}. Confirm current stock and dates with the company before ordering.`;
   }
   /** Units for sale are in stock and the product is available. */
   get canBuy(): boolean {
@@ -111,55 +127,39 @@ export class ProductDetailsComponent {
     return !!this.product?.rental && this.product.isAvailable && this.product.stock.forRent > 0;
   }
 
-  /** Days = end date minus start date (the rule the team agreed for rentals). */
-  get rentDays(): number {
-    if (!this.startDate || !this.endDate) return 0;
-    return Math.round((Date.parse(this.endDate) - Date.parse(this.startDate)) / 86400000);
+  /** Sale stock left after the units already in the cart. */
+  get buyCheck(): BuyCheck | null {
+    return this.product ? checkBuy(this.product, Number(this.buyQty), this.cartLines) : null;
   }
 
-  get rentTotal(): number {
-    return (this.product?.rental?.dailyPrice ?? 0) * (Number(this.rentQty) || 0) * Math.max(this.rentDays, 0);
+  /** Dates, quantity, availability and the price for the rental the shopper is filling in. Same functions as the checkout. */
+  get rentCheck(): RentCheck | null {
+    if (!this.product?.rental) return null;
+    return checkRent(this.product, { startDate: this.startDate, endDate: this.endDate, quantity: Number(this.rentQty) }, this.reservations ?? [], this.cartLines);
+  }
+
+  /** Days = end date minus start date (the rule the team agreed for rentals). */
+  get rentDays(): number {
+    return this.startDate && this.endDate ? Math.max(this.rentCheck?.days ?? 0, 0) : 0;
+  }
+
+  /** The message under the rental form: why it cannot be added, or how many units are free. */
+  get rentNote(): string {
+    if (!this.startDate || !this.endDate) return '';
+    if (this.reservations === null) return 'Availability could not be checked. Reload the page to try again.';
+    return this.rentCheck?.error ?? '';
   }
 
   async addBuy(): Promise<void> {
     const p = this.product;
     if (!p?.sale || !this.canBuy) return;
-    const quantity = Number(this.buyQty);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > p.stock.forSale) {
-      this.cartError = `Choose a quantity from 1 to ${p.stock.forSale}.`;
-      return;
-    }
-    await this.addLine({ lineId: `buy-${p.id}`, productId: p.id, mode: 'buy', quantity, rental: null, unitPriceAtAdd: p.sale.price, eventId: null, addedAt: new Date().toISOString() });
-  }
-
-  async addRent(): Promise<void> {
-    const p = this.product;
-    if (!p?.rental || !this.canRent) return;
-    const quantity = Number(this.rentQty);
-    const { minDays, maxDays } = p.rental;
-    if (!this.startDate || !this.endDate) this.cartError = 'Choose the first and the last day of the rental.';
-    else if (this.startDate < this.today) this.cartError = 'The rental cannot start in the past.';
-    else if (this.rentDays < minDays || this.rentDays > maxDays) this.cartError = `This product is rented for ${minDays} to ${maxDays} days.`;
-    else if (!Number.isInteger(quantity) || quantity < 1 || quantity > p.stock.forRent) this.cartError = `Choose a quantity from 1 to ${p.stock.forRent}.`;
-    else {
-      this.cartError = '';
-      await this.addLine({
-        lineId: `rent-${p.id}-${this.startDate}-${this.endDate}`, productId: p.id, mode: 'rent', quantity, rental: { startDate: this.startDate, endDate: this.endDate },
-        unitPriceAtAdd: p.rental.dailyPrice, eventId: null, addedAt: new Date().toISOString(),
-      });
-    }
-  }
-
-  /** Signed-in shoppers use the cart in MockAPI; guests use the cart in the browser (Nada's CartService). */
-  private async addLine(line: CartLine): Promise<void> {
     this.busy = true;
     this.cartMessage = this.cartError = '';
     try {
-      const user = this.auth.user();
-      if (user) await this.cart.add(user.id, line);
-      else this.cart.addAsGuest(line);
-      this.cartMessage = 'Added to your cart.';
-      this.toast.success('Added to your cart');
+      await this.refreshCartLines(); // the cart may have changed in another tab or on another page
+      const check = checkBuy(p, Number(this.buyQty), this.cartLines);
+      if (check.error) { this.cartError = check.error; return; }
+      await this.addLine({ lineId: buyLineId(p.id), productId: p.id, mode: 'buy', quantity: Number(this.buyQty), rental: null, unitPriceAtAdd: p.sale.price, eventId: null, addedAt: new Date().toISOString() });
     } catch (error) {
       this.cartError = error instanceof Error ? error.message : 'The item could not be added. Please try again.';
     } finally {
@@ -167,5 +167,63 @@ export class ProductDetailsComponent {
     }
   }
 
+  async addRent(): Promise<void> {
+    const p = this.product;
+    if (!p?.rental || !this.canRent) return;
+    this.busy = true;
+    this.cartMessage = this.cartError = '';
+    try {
+      const reservations = await this.rentalsApi.getByProduct(p.id).catch(() => null); // the latest reservations, not the ones from page load
+      if (reservations === null) { this.reservations = null; this.cartError = 'Availability could not be checked. Please try again.'; return; }
+      this.reservations = reservations;
+      await this.refreshCartLines();
+      const check = checkRent(p, { startDate: this.startDate, endDate: this.endDate, quantity: Number(this.rentQty) }, reservations, this.cartLines);
+      if (check.error) { this.cartError = check.error; return; }
+      await this.addLine({
+        lineId: rentLineId(p.id, this.startDate, this.endDate), productId: p.id, mode: 'rent', quantity: Number(this.rentQty),
+        rental: { startDate: this.startDate, endDate: this.endDate }, unitPriceAtAdd: p.rental.dailyPrice, eventId: null, addedAt: new Date().toISOString(),
+      });
+    } catch (error) {
+      this.cartError = error instanceof Error ? error.message : 'The item could not be added. Please try again.';
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async loadAvailability(product: Product, request: number): Promise<void> {
+    const [reservations] = await Promise.all([
+      product.rental ? this.rentalsApi.getByProduct(product.id).catch(() => null) : Promise.resolve([]),
+      this.refreshCartLines().catch(() => undefined),
+    ]);
+    if (request === this.requestId) this.reservations = reservations;
+  }
+
+  /** Signed-in shoppers have the cart in MockAPI; guests have it in the browser (Nada's CartService). */
+  private async refreshCartLines(): Promise<void> {
+    const user = this.auth.user();
+    this.cartLines = user ? (await this.cart.get(user.id))?.items ?? [] : guestCartLines();
+  }
+
+  /** Saves the line. The caller has already checked it and owns the busy flag. */
+  private async addLine(line: CartLine): Promise<void> {
+    const user = this.auth.user();
+    if (user) await this.cart.add(user.id, line);
+    else this.cart.addAsGuest(line);
+    await this.refreshCartLines().catch(() => undefined);
+    this.cartMessage = 'Added to your cart.';
+    this.toast.success('Added to your cart');
+  }
+
   similarImage(product: Product): string { return product.images[0]?.url ?? ''; }
+}
+
+/** The guest cart is kept in the browser by CartService under this key; it has no public reader yet (see the report). */
+const GUEST_CART_KEY = 'ensemble.guest-cart';
+function guestCartLines(): CartLine[] {
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(GUEST_CART_KEY) ?? '[]');
+    return Array.isArray(data) ? (data as CartLine[]) : [];
+  } catch {
+    return [];
+  }
 }
