@@ -14,6 +14,7 @@ export type AdminOperationsView = 'catalog' | 'transactions' | 'bookings';
 export interface AdminOperationRow {
   id: string;
   reference?: string;
+  checkoutId?: string;
   eventId?: string | null;
   label: string;
   kind: string;
@@ -73,6 +74,7 @@ export class AdminOperationsComponent {
   private readonly bookings = inject(ADMIN_BOOKINGS, { optional: true });
   readonly records = new AdminRecords<AdminOperationRow>();
   query = '';
+  checkout = '';
   kind = '';
   status = '';
   from = '';
@@ -100,8 +102,10 @@ export class AdminOperationsComponent {
   get visible(): AdminOperationRow[] {
     if (this.invalidDates) return [];
     const text = this.query.trim().toLowerCase();
+    const checkoutId = this.checkout.trim();
     return this.records.rows.filter((row) => (!this.status || row.status === this.status) &&
       (!this.kind || row.kind === this.kind) &&
+      (this.view !== 'transactions' || !checkoutId || row.checkoutId === checkoutId) &&
       this.includesDate(row) &&
       `${row.label} ${row.reference ?? ''} ${row.id} ${row.eventId ?? ''} ${row.company} ${row.customer ?? ''}`.toLowerCase().includes(text));
   }
@@ -113,7 +117,7 @@ export class AdminOperationsComponent {
   aiFacts(row: AdminOperationRow): AdminReviewSource['facts'] {
     return {
       kind: row.kind, title: this.view === 'catalog' ? row.label : undefined,
-      status: row.status, eventId: row.eventId, date: row.date, time: row.time, endDate: row.endDate,
+      status: row.status, checkoutId: row.checkoutId, eventId: row.eventId, date: row.date, time: row.time, endDate: row.endDate,
       deliveryDate: row.deliveryDate, returnDate: row.returnDate, quantity: row.quantity,
       totalJod: row.total, paymentStatus: row.paymentStatus,
     };
