@@ -25,6 +25,16 @@
         </a>
       }
     </div>
+    @if (providerCategories().length) {
+      <nav class="provider-categories" aria-label="Service provider categories">
+        <h3 class="public-title">Explore service providers</h3>
+        <div class="public-grid four">
+          @for (category of providerCategories(); track category.id) {
+            <a class="public-action outline" [routerLink]="category.route" [queryParams]="category.queryParams">{{ category.label }}</a>
+          }
+        </div>
+      </nav>
+    }
   </section>
   <section class="public-section home-section" aria-labelledby="equipment-title">
     <div class="section-heading" data-reveal>
@@ -80,7 +90,15 @@
   </section>
   <section class="public-section home-section home-notes public-grid two" aria-label="Marketplace information">
     <div class="public-card public-card-body" data-reveal><h2 class="public-title">Customer reviews</h2><p>Look for customer feedback on the listings you’re comparing.</p></div>
-    <div class="public-card public-card-body" data-reveal style="--delay:75ms"><h2 class="public-title">AI planning preview</h2><p>See how layout ideas, equipment suggestions and budget guidance could support your planning.</p></div>
+    <div class="public-card public-card-body" data-reveal style="--delay:75ms">
+      <h2 class="public-title">Plan with a little help</h2>
+      <p>Describe your event to get help exploring equipment, layout ideas and your planning budget.</p>
+      <div class="request-actions">
+        <a class="public-action" routerLink="/ai/chat">Ask the shopping assistant</a>
+        <a class="public-action outline" routerLink="/ai/event-designer">Explore event design</a>
+        <a class="public-action outline" routerLink="/ai/feasibility-analyzer">Check what’s missing</a>
+      </div>
+    </div>
   </section>
 </div>
 <section class="public-section journey" id="event-journey" aria-labelledby="journey-title" data-reveal>

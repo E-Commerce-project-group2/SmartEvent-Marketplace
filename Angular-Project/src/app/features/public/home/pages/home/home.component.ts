@@ -4,6 +4,8 @@ import { CompanyService } from '../../../../../core/data/company.service';
 import type { CompanyRecord } from '../../../../../core/data/user-company.models';
 import type { Product } from '../../../../../core/models/product.model';
 import { ProductService } from '../../../../../core/services/product.service';
+import { HOME_PROVIDER_CATEGORIES, approvedProviderCategories } from '../../../../../members/nada/home-provider-categories';
+import type { HomeProviderCategory } from '../../../../../members/nada/home-provider-categories';
 
 @Component({
   selector: 'app-home',
@@ -18,6 +20,8 @@ export class HomeComponent implements OnInit, AfterViewInit {
   private readonly router = inject(Router);
   private readonly companies = inject(CompanyService);
   private readonly products = inject(ProductService);
+  private readonly loadProviderCategories = inject(HOME_PROVIDER_CATEGORIES, { optional: true });
+  readonly providerCategories = signal<HomeProviderCategory[]>([]);
   readonly featured = signal<CompanyRecord[]>([]);
   readonly equipment = signal<Product[]>([]);
   readonly categories = [
@@ -39,6 +43,11 @@ export class HomeComponent implements OnInit, AfterViewInit {
   ngOnInit(): void {
     let active = true;
     this.destroy.onDestroy(() => { active = false; });
+    if (this.loadProviderCategories) {
+      void this.loadProviderCategories().then(rows => {
+        if (active) this.providerCategories.set(approvedProviderCategories(rows));
+      }).catch(() => undefined);
+    }
     const companies = this.companies.listPublic();
     void companies.then((rows) => {
       if (active) this.featured.set(rows.slice(0, 3));

@@ -1,2 +1,10 @@
 .quantity{max-width:112px}.line-actions{margin-top:16px}h2 a{color:inherit;text-underline-offset:3px}
 .product-image{display:block;max-width:120px;max-height:100px;object-fit:cover;border-radius:8px}
+.supplier-group + .supplier-group{margin-top:24px}
+.supplier-title{margin:0 0 12px;color:var(--primary)}
+.supplier-group h3 a{color:inherit;text-underline-offset:3px}
+.event-guidance{margin:16px 0;padding:12px 14px;border-inline-start:3px solid var(--gold);background:var(--background)}
+.event-guidance h3,.event-guidance p{margin:0 0 8px}
+.event-guidance ul{margin:0 0 8px;padding-inline-start:20px}
+.event-guidance a{color:var(--primary);text-underline-offset:3px}
+.event-guidance .equipment-search{display:block;font-size:.875rem;margin-bottom:4px}

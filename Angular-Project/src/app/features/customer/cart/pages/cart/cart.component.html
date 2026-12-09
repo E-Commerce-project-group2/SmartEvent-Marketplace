@@ -11,30 +11,64 @@
   } @else if (!loading) {
     <div class="grid">
       <div>
-        @for (item of items; track item.lineId) {
-          <article class="panel">
-            @let check = checks.get(item.lineId);
-            <div class="row"><h2><a [routerLink]="['/products', item.productId]">{{ check?.product?.name || ('Equipment #' + item.productId) }}</a></h2><span class="badge">{{ item.mode === 'rent' ? 'Rental' : 'Purchase' }}</span></div>
-            @if (check?.product?.imageUrl; as imageUrl) { <img class="product-image" [src]="imageUrl" alt="" loading="lazy"> }
-            @if (item.rental) { <p>{{ item.rental.startDate }} – {{ item.rental.endDate }} · {{ days(item) }} days</p> }
-            @if (item.eventId) { <p class="muted">Linked to event #{{ item.eventId }}</p> }
-            <p class="muted">{{ unitPrice(item) | currency:'JOD':'code':'1.2-2' }} {{ item.mode === 'rent' ? 'per day' : 'per unit' }}</p>
-            @if (unitPrice(item) !== item.unitPriceAtAdd) { <p class="notice">Price updated from {{ item.unitPriceAtAdd | currency:'JOD':'code':'1.2-2' }}.</p> }
-            @if (check?.message; as message) { <p [class.error]="check?.status === 'unavailable'" [class.notice]="check?.status !== 'unavailable'">{{ message }}</p> }
-            <div class="row">
-              <label class="quantity">Quantity <input #quantity type="number" min="1" step="1" [value]="item.quantity" [disabled]="busy" (change)="setQuantity(item, quantity)"></label>
-              <strong>{{ lineTotal(item) | currency:'JOD':'code':'1.2-2' }}</strong>
-            </div>
-            <div class="actions line-actions">
-              <button class="secondary" type="button" (click)="toggleSaved(item)" [attr.aria-pressed]="saved.has(item.productId)">{{ saved.has(item.productId) ? 'Remove from wishlist' : 'Save to wishlist' }}</button>
-              <button class="secondary" type="button" [disabled]="busy" (click)="remove(item)">Remove item</button>
-            </div>
-          </article>
+        @for (group of supplierGroups; track group.id) {
+          <section class="supplier-group" [attr.aria-label]="group.name">
+            <h2 class="supplier-title">{{ group.name }}</h2>
+            @for (item of group.items; track item.lineId) {
+              <article class="panel">
+                @let check = checks.get(item.lineId);
+                <div class="row"><h3><a [routerLink]="['/products', item.productId]">{{ check?.product?.name || ('Equipment #' + item.productId) }}</a></h3><span class="badge">{{ item.mode === 'rent' ? 'Rental' : 'Purchase' }}</span></div>
+                @if (check?.product?.imageUrl; as imageUrl) { <img class="product-image" [src]="imageUrl" alt="" loading="lazy"> }
+                @if (item.rental) { <p>{{ item.rental.startDate }} – {{ item.rental.endDate }} · {{ days(item) }} days</p> }
+                @if (item.eventId) { <p class="muted">Linked to event #{{ item.eventId }}</p> }
+                <p class="muted">{{ unitPrice(item) | currency:'JOD':'code':'1.2-2' }} {{ item.mode === 'rent' ? 'per day' : 'per unit' }}</p>
+                @if (unitPrice(item) !== item.unitPriceAtAdd) { <p class="notice">Price updated from {{ item.unitPriceAtAdd | currency:'JOD':'code':'1.2-2' }}.</p> }
+                @if (check?.message; as message) { <p [class.error]="check?.status === 'unavailable'" [class.notice]="check?.status !== 'unavailable'">{{ message }}</p> }
+                <div class="row">
+                  <label class="quantity">Quantity <input #quantity type="number" min="1" step="1" [value]="item.quantity" [disabled]="busy" (change)="setQuantity(item, quantity)"></label>
+                  <strong>{{ lineTotal(item) | currency:'JOD':'code':'1.2-2' }}</strong>
+                </div>
+                <div class="actions line-actions">
+                  <button class="secondary" type="button" (click)="toggleSaved(item)" [attr.aria-pressed]="saved.has(item.productId)">{{ saved.has(item.productId) ? 'Remove from wishlist' : 'Save to wishlist' }}</button>
+                  <button class="secondary" type="button" [disabled]="busy" (click)="remove(item)">Remove item</button>
+                </div>
+              </article>
+            }
+          </section>
         }
       </div>
       <aside class="panel summary">
         <h2>Order summary</h2>
-        <dl><dt>Estimated subtotal</dt><dd>{{ subtotal | currency:'JOD':'code':'1.2-2' }}</dd></dl>
+        <dl>
+          <dt>Estimated items subtotal</dt><dd>{{ subtotal | currency:'JOD':'code':'1.2-2' }}</dd>
+          @if (deliveryEstimate !== null) {
+            <dt>Rental delivery estimate</dt><dd>{{ deliveryEstimate | currency:'JOD':'code':'1.2-2' }}</dd>
+          }
+        </dl>
+        <p class="muted">Checkout confirms delivery charges and any deposits.</p>
+        @if (guidanceStatus === 'loading') { <p class="muted" role="status">Checking linked events…</p> }
+        @if (guidanceStatus === 'failed') { <p class="muted" role="status">Linked event details are temporarily unavailable.</p> }
+        @for (event of eventGuidance; track event.id) {
+          <section class="event-guidance" [attr.aria-label]="'Planning reminders for ' + event.name">
+            <h3>{{ event.name }}</h3>
+            @if (event.approaching) { <p>Coming up on <time [attr.datetime]="event.date">{{ event.date }}</time>.</p> }
+            @if (event.open.length) {
+              <p>Still marked open in your event plan</p>
+              <ul>
+                @for (requirement of event.open; track requirement.id) {
+                  <li>
+                    <span>{{ requirement.label }} × {{ requirement.quantity }}</span>
+                    @if (requirement.equipmentQuery; as query) {
+                      <a class="equipment-search" routerLink="/products" [queryParams]="{ q: query }"
+                        [attr.aria-label]="'Search equipment for ' + requirement.label">Search equipment</a>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            <a [routerLink]="['/events', event.id, 'requirements']">Review event requirements</a>
+          </section>
+        }
         @if (unverified) { <p class="notice">Checkout is available after all prices and rental dates are verified.</p> }
         @if (unavailable) { <p class="error">Update or remove unavailable items to continue.</p> }
         @if (busy) { <span role="status">Updating cart…</span> }
