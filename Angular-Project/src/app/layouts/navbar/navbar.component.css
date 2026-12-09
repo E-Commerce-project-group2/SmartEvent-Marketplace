@@ -3,7 +3,7 @@
 
 nav {
   display: flex; align-items: center; justify-content: space-between; gap: clamp(12px, 1.5vw, 24px);
-  min-height: 68px; max-width: var(--container-max); margin: 0 auto; padding: var(--space-2) var(--space-4);
+  min-height: 68px; max-width: max(var(--container-max), 1360px); margin: 0 auto; padding: var(--space-2) var(--space-4);
 }
 
 a { color: var(--on-primary); font-size: var(--label-size); line-height: var(--label-line); font-weight: 500; text-decoration: none; }
@@ -12,7 +12,7 @@ a.active { color: var(--gold); }
 a.brand { display: inline-flex; align-items: center; gap: 8px; font: 600 clamp(1.22rem, 2vw, 1.6rem)/1 var(--font-heading); white-space: nowrap; flex: none; }
 .brand-logo { display: block; width: clamp(40px, 4vw, 48px); height: auto; object-fit: contain; filter: brightness(1.12) drop-shadow(0 0 .7px var(--gold-hover)); }
 a.brand:hover { color: var(--on-primary); text-decoration: none; }
-.nav-links { display: flex; align-items: center; gap: clamp(9px, 1.1vw, 17px); }
+.nav-links { display: flex; align-items: center; gap: clamp(8px, 1vw, 15px); }
 .nav-links a { display: flex; align-items: center; min-height: var(--control-height); white-space: nowrap; }
 .end { display: flex; align-items: center; gap: clamp(6px, .8vw, 12px); min-width: 0; }
 .end > a { white-space: nowrap; }
@@ -51,7 +51,7 @@ a.brand:hover { color: var(--on-primary); text-decoration: none; }
 .toggle:hover { background: var(--primary-hover); }
 
 /* Tablet and mobile: links collapse behind the menu button */
-@media (max-width: 1100px) {
+@media (max-width: 1250px) {
   nav { flex-wrap: wrap; justify-content: flex-start; gap: 4px 14px; }
   .toggle { display: inline-flex; }
   nav:not(.open) > .nav-links, nav:not(.open) > .end { display: none; }

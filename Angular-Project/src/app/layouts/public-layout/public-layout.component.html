@@ -1,7 +1,7 @@
 @if (showSiteChrome()) {
   <app-navbar></app-navbar>
 }
-<main>
+<main [class.auth-full-height]="!showSiteChrome()">
   <router-outlet></router-outlet>
 </main>
 @if (showSiteChrome()) {

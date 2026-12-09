@@ -13,6 +13,8 @@
     <a routerLink="/catering" routerLinkActive="active">{{ 'nav.catering' | t }}</a>
     <a routerLink="/companies" routerLinkActive="active">{{ 'nav.companies' | t }}</a>
     <a routerLink="/ai" routerLinkActive="active">{{ 'nav.ai' | t }}</a>
+    <a routerLink="/about" routerLinkActive="active">{{ 'footer.about' | t }}</a>
+    <a routerLink="/contact" routerLinkActive="active">{{ 'footer.contact' | t }}</a>
     <a *ngIf="profile()?.role === 'customer'" routerLink="/cart" routerLinkActive="active">{{ 'nav.cart' | t }}</a>
     <a *ngIf="profile()?.role === 'customer'" routerLink="/events" routerLinkActive="active">{{ 'nav.events' | t }}</a>
   </div>
