@@ -1,27 +1,50 @@
 import { Injectable, inject } from '@angular/core';
 import type { Product } from '../models/product.model';
+import { CompanyService } from '../data/company.service';
+import { NotificationService } from '../data/notification.service';
+import { RentalService } from '../../features/customer/rentals/rental.service';
 import { ProductService } from './product.service';
+import { applyStockChange, applyStockCount, LOW_STOCK_LIMIT, lowStockAlerts, rentStockError, todayInAmman } from './stock-rules';
+import type { StockMode } from './stock-rules';
 
-export type StockMode = 'sale' | 'rent';
-export const LOW_STOCK_LIMIT = 3;
+export type { StockMode } from './stock-rules';
+export { LOW_STOCK_LIMIT } from './stock-rules';
 
 /**
- * INV-02: change and read product stock. Sale stock (stock.forSale) and rental stock (stock.forRent) are separate.
+ * INV-02: change and read product stock. Sale stock (stock.forSale) and rental stock (stock.forRent) are separate pools:
+ * a change in one never touches the other. The numbers themselves are worked out in stock-rules.ts.
+ * INV-03: when a change takes a pool down to the low-stock limit (or to zero), the company owner gets a `low_stock`
+ * alert through NotificationService (catalogue: members/sara/INTEGRATION.md). A failed alert never blocks the stock change.
  * Limit of MockAPI: a stock change cannot be atomic. Two people can read the same number and both write. So every
  * change reads the product again right before it writes, refuses to go below zero, and shows the error to the user.
  */
 @Injectable({ providedIn: 'root' })
 export class StockService {
   private readonly products = inject(ProductService);
+  private readonly rentals = inject(RentalService);
+  private readonly companies = inject(CompanyService);
+  private readonly notifications = inject(NotificationService);
 
-  /** Sets both stock numbers (the owner counted the shelves). */
+  /** Sets both stock numbers (the owner counted the shelves). Rental stock cannot drop below what active rentals need. */
   async set(id: string, forSale: number, forRent: number): Promise<Product> {
-    if (![forSale, forRent].every((n) => Number.isInteger(n) && n >= 0)) throw new Error('Stock must be a whole number, 0 or more.');
     const current = await this.read(id);
-    const taken = Math.max(0, current.quantity - current.availableQuantity);
-    const quantity = forSale + forRent;
-    const availableQuantity = Math.max(0, quantity - taken);
-    return this.products.update(id, { stock: { forSale, forRent }, quantity, availableQuantity, isAvailable: availableQuantity > 0 });
+    const next = applyStockCount({ ...current.stock, quantity: current.quantity, availableQuantity: current.availableQuantity }, forSale, forRent);
+    if (forRent < current.stock.forRent) await this.assertRentStock(id, forRent);
+    const saved = await this.products.update(id, { stock: { forSale: next.forSale, forRent: next.forRent }, quantity: next.quantity, availableQuantity: next.availableQuantity, isAvailable: next.isAvailable });
+    await this.alertLowStock(current, saved);
+    return saved;
+  }
+
+  /** Throws when `forRent` units would not cover the active rentals of the product (pending, approved, delivered, overdue). */
+  async assertRentStock(id: string, forRent: number): Promise<void> {
+    let reservations;
+    try {
+      reservations = await this.rentals.getByProduct(id);
+    } catch {
+      throw new Error('The active rentals could not be checked. Please try again.');
+    }
+    const message = rentStockError(forRent, reservations, id, todayInAmman());
+    if (message) throw new Error(message);
   }
 
   /** An approved order takes units from sale stock; a rental request takes them from rental stock. */
@@ -35,20 +58,37 @@ export class StockService {
   }
 
   isLow(product: Product): boolean {
+    if (product.status === 'archived') return false; // an archived product is off the market, so it has nothing to restock
     const stock = [product.sale ? product.stock.forSale : null, product.rental ? product.stock.forRent : null].filter((n): n is number => n !== null);
     return stock.some((n) => n <= LOW_STOCK_LIMIT);
   }
 
   private async change(id: string, mode: StockMode, delta: number): Promise<Product> {
-    if (!Number.isInteger(delta) || delta === 0) throw new Error('Enter a whole number of units.');
     const current = await this.read(id); // read again right before writing
-    const field = mode === 'sale' ? 'forSale' : 'forRent';
-    const next = current.stock[field] + delta;
-    if (next < 0) throw new Error('There are not enough units in stock.');
-    const stock = { ...current.stock, [field]: next };
-    const quantity = current.quantity + delta;
-    const availableQuantity = Math.max(0, current.availableQuantity + delta);
-    return this.products.update(id, { stock, quantity, availableQuantity, isAvailable: availableQuantity > 0 });
+    const next = applyStockChange({ ...current.stock, quantity: current.quantity, availableQuantity: current.availableQuantity }, mode, delta);
+    const saved = await this.products.update(id, { stock: { forSale: next.forSale, forRent: next.forRent }, quantity: next.quantity, availableQuantity: next.availableQuantity, isAvailable: next.isAvailable });
+    await this.alertLowStock(current, saved);
+    return saved;
+  }
+
+  /** INV-03: tells the company owner that a pool ran low. Best effort: any failure is ignored, the stock change already succeeded. */
+  private async alertLowStock(before: Product, after: Product): Promise<void> {
+    try {
+      if (after.status === 'archived') return; // PROD-10: no alerts for products that are off the market
+      const alerts = lowStockAlerts(before.stock, after.stock, { sale: !!after.sale, rent: !!after.rental });
+      if (!alerts.length) return;
+      const company = await this.companies.getById(after.companyId);
+      if (!company?.ownerUserId) return;
+      for (const alert of alerts) {
+        await this.notifications.notifyUser(
+          company.ownerUserId, 'low_stock', 'Low stock',
+          `${after.name} has ${alert.units} available ${alert.pool === 'sale' ? 'for sale' : 'for rent'}.`,
+          '/dashboard/company/inventory', { type: 'product', refId: after.id },
+        );
+      }
+    } catch {
+      /* the alert is optional */
+    }
   }
 
   private async read(id: string): Promise<Product> {

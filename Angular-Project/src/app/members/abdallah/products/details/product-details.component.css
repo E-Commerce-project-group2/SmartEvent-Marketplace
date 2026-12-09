@@ -22,7 +22,7 @@
 .offer p { margin:0; }
 .offer .btn { margin-top:auto; }
 .stock-note { background:var(--warning-bg); color:var(--warning); border-radius:var(--radius-control); padding:var(--space-3) var(--space-4); margin:var(--space-5) 0 var(--space-2); }
-.wishlist { padding-left:0; }
+.wishlist { padding-inline-start:0; }
 .information-grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-5); margin-top:var(--space-7); }
 .details-card h2,.feedback-section h2,.similar-section h2 { color:var(--primary); font-family:var(--font-heading); margin-bottom:var(--space-5); }
 .details-card dl { margin:0; }
@@ -37,4 +37,10 @@
 @media(max-width:620px) { .offer-list,.information-grid,.similar-grid { grid-template-columns:1fr; } .details-card dl>div { grid-template-columns:1fr; gap:var(--space-1); } }
 
 .rent-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0 var(--space-3); }
-.rent-total { margin: 0 0 var(--space-2); }
+.rent-note { margin: 0 0 var(--space-2); }
+.rent-quote { margin: 0 0 var(--space-2); display: grid; gap: var(--space-1); }
+.rent-quote div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.rent-quote dt { color: var(--text-muted); }
+.rent-quote dd { margin: 0; font-variant-numeric: tabular-nums; }
+.rent-quote .total { border-top: 1px solid var(--border-color); padding-top: var(--space-2); font-weight: 600; }
+.rent-quote .total dt { color: var(--text-primary); }

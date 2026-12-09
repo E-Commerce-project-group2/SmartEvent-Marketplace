@@ -9,9 +9,35 @@ import { buildRecord, emptyDraft, MAX_IMAGES, toDraft, validateDraft } from '../
 import type { ProductDraft } from '../../../../core/services/product-record';
 import { ProductService } from '../../../../core/services/product.service';
 import { StockService } from '../../../../core/services/stock.service';
+import { cargoGapText, unitCargo } from '../../../../core/services/cargo';
+import { AiService } from '../../../../core/ai/services/ai.service';
+import { prepareImage } from '../../../../core/ai/utils/media';
+import { checkAvailability } from '../../ai/ai-availability';
+import { applySuggestion, SuggestionPanel } from '../../ai/ai-suggestions';
+import { suggestListing } from '../../ai/seller-assistant';
+import { browserEnhanceIo } from '../../ai/image-canvas';
+import { enhanceImage, LIGHTING_CHOICES } from '../../ai/image-enhancer';
+import type { Enhanced, Lighting } from '../../ai/image-enhancer';
+import { aiErrorMessage } from '../../ai/ai-suggestions';
+import { checkCondition, conditionSuggestions, MAX_PHOTOS } from '../../ai/condition-checker';
+import type { ConditionReview } from '../../ai/condition-checker';
+import type { Suggestion } from '../../ai/ai-suggestions';
+import { priceAdvice, priceSuggestions } from '../../ai/price-advice';
+import { offerChangeError } from '../../../../core/services/inventory-conflicts';
+import { archiveBlockedByRentals, archiveError, archiveImpact, archiveMessage, countTransactions, deleteBlocker, KEPT_STATUS_NOTES, restoreError } from '../../../../core/services/product-archive';
+import type { ArchiveImpact, Dependencies } from '../../../../core/services/product-archive';
+import { ReviewService } from '../../../../core/services/review.service';
+import { OrderService } from '../../../../features/customer/cart/order.service';
+import { RentalService } from '../../../../features/customer/rentals/rental.service';
+import { CommentService } from '../../../../features/customer/events/services/comment.service';
+import { firstValueFrom } from 'rxjs';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
 
-/** PROD-06: a company adds, edits and deletes its own products (prices, offer type, stock, photos, specifications). */
+/**
+ * PROD-06: a company adds and edits its own products (prices, offer type, stock, photos, specifications).
+ * PROD-10: it archives products it no longer offers (nothing is deleted; orders and rentals carry on) and restores them as drafts.
+ * Only a draft with no orders, rentals, reviews or comments can be deleted for good.
+ */
 @Component({
   selector: 'app-manage-products',
   standalone: false,
@@ -24,6 +50,11 @@ export class ManageProductsComponent implements OnInit {
   private readonly productsApi = inject(ProductService);
   private readonly categoriesApi = inject(CategoryService);
   private readonly stock = inject(StockService);
+  private readonly ai = inject(AiService);
+  private readonly ordersApi = inject(OrderService);
+  private readonly rentalsApi = inject(RentalService);
+  private readonly reviewsApi = inject(ReviewService);
+  private readonly commentsApi = inject(CommentService);
   private readonly toast = inject(ToastService);
 
   readonly maxImages = MAX_IMAGES;
@@ -53,6 +84,26 @@ export class ManageProductsComponent implements OnInit {
   saveError = '';
 
   deleting: Product | null = null;
+  /** AI-PROD-04: price advice for the form. It only suggests; the seller clicks Use to put a price in the form. */
+  readonly pricePanel = new SuggestionPanel();
+  /** AI-PROD-01: listing suggestions from a photo or facts. The photo stays in the browser. */
+  readonly sellerPanel = new SuggestionPanel();
+  sellerPhoto: File | null = null;
+  sellerNotes = '';
+  /** AI-PROD-03: visible damage from photos. The seller confirms each finding; only confirmed ones reach the note. */
+  readonly conditionPanel = new SuggestionPanel();
+  conditionPhotos: File[] = [];
+  conditionReview: ConditionReview | null = null;
+  readonly confirmedFindings = new Set<number>();
+  conditionReviewed = false;
+  /** AI-PROD-02: a brighter, larger, sharper copy of a photo, offered as a download only (photos on a product are links; IMG-01 is open). */
+  readonly lightingChoices = LIGHTING_CHOICES;
+  readonly enhancer: { busy: boolean; status: string; error: string; light: Lighting; file: File | null; result: Enhanced | null } = { busy: false, status: '', error: '', light: 'brighter', file: null, result: null };
+  private enhanceAbort: AbortController | null = null;
+  archiving: { product: Product; message: string } | null = null;
+  restoring: Product | null = null;
+  /** True while the orders, rentals and reviews of a product are being read. */
+  checking = false;
 
   ngOnInit(): void {
     void this.load();
@@ -84,8 +135,29 @@ export class ManageProductsComponent implements OnInit {
 
   get visible(): Product[] {
     const text = this.query.trim().toLowerCase();
-    return this.products.filter((p) => (!this.statusFilter || p.status === this.statusFilter) &&
+    // archived products stay out of the default list; the Archived filter shows them
+    return this.products.filter((p) => (this.statusFilter ? p.status === this.statusFilter : p.status !== 'archived') &&
       (!text || `${p.name} ${p.nameAr}`.toLowerCase().includes(text)));
+  }
+
+  get archivedCount(): number {
+    return this.products.filter((p) => p.status === 'archived').length;
+  }
+
+  /** Why the Visibility choice is locked for this product, or '' when the company can choose. */
+  get visibilityNote(): string {
+    return this.editing ? KEPT_STATUS_NOTES[this.editing.status] ?? '' : '';
+  }
+
+  /** PROD-11: tells the company what delivery needs. Nothing is required: a product without it is assessed manually. */
+  get cargoNote(): string {
+    const cargo = unitCargo({ specs: { brand: '', material: '', color: '', dimensions: { width: this.draft.width || 0, depth: this.draft.depth || 0, height: this.draft.height || 0, unit: 'cm' }, weight: this.draft.weightKg != null ? { value: this.draft.weightKg, unit: 'kg' } : null } });
+    return cargo.needsManualAssessment ? `Optional, but delivery needs the weight and all three sizes of one unit. ${cargoGapText(cargo.missing)}. Without them the delivery is assessed manually.` : '';
+  }
+
+  /** True when weight or a size is missing, so delivery would assess this product manually. */
+  cargoIncomplete(p: Product): boolean {
+    return unitCargo(p).needsManualAssessment;
   }
 
   categoryName(id: string): string {
@@ -106,6 +178,7 @@ export class ManageProductsComponent implements OnInit {
 
   // ---------- add and edit ----------
   openAdd(): void {
+    this.resetAi();
     this.editing = null;
     this.draft = emptyDraft();
     this.errors = {};
@@ -114,7 +187,8 @@ export class ManageProductsComponent implements OnInit {
   }
 
   openEdit(p: Product): void {
-    if (p.companyId !== this.companyId) return;
+    if (p.companyId !== this.companyId || p.status === 'archived') return; // an archived product is restored first
+    this.resetAi();
     this.editing = p;
     this.draft = toDraft(p);
     this.errors = {};
@@ -123,7 +197,156 @@ export class ManageProductsComponent implements OnInit {
   }
 
   closeForm(): void {
-    if (!this.saving) this.formOpen = false;
+    if (this.saving) return;
+    this.resetAi();
+    this.formOpen = false;
+  }
+
+  private resetAi(): void {
+    this.pricePanel.clear();
+    this.sellerPanel.clear();
+    this.sellerPanel.unavailable = '';
+    this.sellerPhoto = null;
+    this.sellerNotes = '';
+    this.conditionPanel.clear();
+    this.conditionPanel.unavailable = '';
+    this.conditionPhotos = [];
+    this.conditionReview = null;
+    this.confirmedFindings.clear();
+    this.conditionReviewed = false;
+    this.clearEnhanced();
+    this.enhancer.file = null;
+    this.enhancer.error = '';
+  }
+
+  onEnhanceFile(event: Event): void {
+    this.enhancer.file = (event.target as HTMLInputElement).files?.[0] ?? null;
+  }
+
+  /** AI-PROD-02: brightness in the browser, then scale and sharpen through the shared engine (ComfyUI). The result is shown and can be downloaded; nothing is saved. */
+  async enhancePhoto(): Promise<void> {
+    const file = this.enhancer.file;
+    if (!file) { this.enhancer.error = 'Choose a photo first.'; return; }
+    this.clearEnhanced();
+    this.enhanceAbort?.abort();
+    const abort = new AbortController();
+    this.enhanceAbort = abort;
+    this.enhancer.busy = true;
+    this.enhancer.error = '';
+    try {
+      const result = await enhanceImage(this.ai, file, this.enhancer.light, browserEnhanceIo, abort.signal, (message) => { this.enhancer.status = message; });
+      if (abort.signal.aborted) { this.revoke(result); return; }
+      this.enhancer.result = result;
+    } catch (error) {
+      if (!abort.signal.aborted) this.enhancer.error = aiErrorMessage(error);
+    } finally {
+      if (this.enhanceAbort === abort) { this.enhancer.busy = false; this.enhancer.status = ''; this.enhanceAbort = null; }
+    }
+  }
+
+  /** Frees the temporary picture links. */
+  private clearEnhanced(): void {
+    this.enhanceAbort?.abort();
+    this.enhanceAbort = null;
+    this.enhancer.busy = false;
+    if (this.enhancer.result) this.revoke(this.enhancer.result);
+    this.enhancer.result = null;
+  }
+
+  private revoke(result: Enhanced): void {
+    for (const url of new Set([result.originalUrl, result.enhancedUrl])) URL.revokeObjectURL(url);
+  }
+
+  onConditionPhotos(event: Event): void {
+    this.conditionPhotos = Array.from((event.target as HTMLInputElement).files ?? []).slice(0, MAX_PHOTOS);
+  }
+
+  /** AI-PROD-03: the vision model reports visible damage. Nothing is suggested for the form until the seller has gone through the findings. */
+  async runConditionCheck(): Promise<void> {
+    const files = this.conditionPhotos;
+    const status = await checkAvailability(this.ai, 'vision');
+    this.conditionPanel.unavailable = status.ok ? '' : status.reason;
+    if (!status.ok) { this.conditionPanel.clear(); this.conditionReview = null; return; }
+    this.conditionReview = null;
+    this.confirmedFindings.clear();
+    this.conditionReviewed = false;
+    await this.conditionPanel.run(async (signal, setStatus) => {
+      setStatus('Looking at the photos… the first answer can take a minute while the model loads.');
+      const prepared = await Promise.all(files.map((file) => prepareImage(file)));
+      const review = await checkCondition(this.ai, prepared.map((p) => p.base64), this.draft.name, signal);
+      this.conditionReview = review;
+      return conditionSuggestions(this.draft, review, this.confirmedFindings, false);
+    });
+  }
+
+  toggleFinding(index: number): void {
+    if (this.confirmedFindings.has(index)) this.confirmedFindings.delete(index);
+    else this.confirmedFindings.add(index);
+    this.conditionReviewed = false; // the seller confirms again before anything is offered
+    this.refreshCondition();
+  }
+
+  confirmFindings(): void {
+    this.conditionReviewed = true;
+    this.refreshCondition();
+  }
+
+  private refreshCondition(): void {
+    if (!this.conditionReview) return;
+    const out = conditionSuggestions(this.draft, this.conditionReview, this.confirmedFindings, this.conditionReviewed);
+    this.conditionPanel.items = out.items;
+    this.conditionPanel.facts = out.facts;
+    this.conditionPanel.applied.clear();
+    this.conditionPanel.refused.clear();
+  }
+
+  onSellerPhoto(event: Event): void {
+    this.sellerPhoto = (event.target as HTMLInputElement).files?.[0] ?? null;
+  }
+
+  /** AI-PROD-01: asks the shared AI engine for a listing draft. Nothing changes in the form until the seller clicks Use. */
+  async getListingSuggestions(): Promise<void> {
+    const photo = this.sellerPhoto;
+    const status = await checkAvailability(this.ai, photo ? 'vision' : 'agent');
+    this.sellerPanel.unavailable = status.ok ? '' : status.reason;
+    if (!status.ok) { this.sellerPanel.clear(); return; }
+    await this.sellerPanel.run(async (signal, setStatus) => {
+      setStatus('Asking AI… the first answer can take a minute while the model loads.');
+      const prepared = photo ? await prepareImage(photo) : null;
+      return suggestListing(this.ai, { photoBase64: prepared?.base64, notes: this.sellerNotes }, this.draft, this.categories, signal);
+    });
+  }
+
+  /** AI-PROD-04: price advice from the real catalog and this product's rentals. Calculated, not generated. */
+  async getPriceAdvice(): Promise<void> {
+    const draft = this.draft;
+    if (!draft.categoryId) {
+      this.pricePanel.clear();
+      this.pricePanel.error = 'Choose a category first, so the advice compares similar listings.';
+      return;
+    }
+    await this.pricePanel.run(async (_signal, status) => {
+      status('Reading similar listings…');
+      const [catalog, rentals] = await Promise.all([this.productsApi.list(), this.editing ? this.rentalsApi.getByProduct(this.editing.id) : Promise.resolve([])]);
+      const advice = priceAdvice({
+        productId: this.editing?.id ?? null, categoryId: draft.categoryId, offerType: draft.offerType, currentDaily: draft.dailyPrice,
+        stockForRent: draft.stockForRent, catalog, rentals,
+      });
+      return { items: priceSuggestions(draft, advice), facts: advice.facts };
+    });
+  }
+
+  /** The seller clicks Use: the suggestion goes into a copy of the form only if it passes the product rules. */
+  useSuggestion(panel: SuggestionPanel, suggestion: Suggestion): void {
+    const result = applySuggestion(this.draft, suggestion, this.categories.map((category) => category.id));
+    if (result.error) {
+      panel.refused.set(suggestion.id, result.error);
+      return;
+    }
+    this.draft = result.draft;
+    panel.refused.delete(suggestion.id);
+    panel.applied.add(suggestion.id);
+    this.revalidate();
   }
 
   addImage(): void {
@@ -146,6 +369,26 @@ export class ManageProductsComponent implements OnInit {
     this.saveError = '';
     try {
       const record = buildRecord(this.draft, this.companyId, this.editing ?? undefined);
+      if (this.editing && (this.editing.sale && !record['sale'] || this.editing.rental && !record['rental'])) {
+        // INV-04: the product stops being for sale or for rent, so customers' promises must be settled first
+        let blocked: string | null;
+        try {
+          const [orders, rentals] = await Promise.all([this.ordersApi.getByCompany(this.companyId), this.rentalsApi.getByCompany(this.companyId)]);
+          blocked = offerChangeError(this.editing, { sale: !!record['sale'], rent: !!record['rental'] }, orders, rentals);
+        } catch {
+          blocked = 'The open orders and rentals could not be checked, so the offer type cannot change now. Please try again.';
+        }
+        if (blocked) { this.saveError = blocked; return; }
+      }
+      const forRent = (record['stock'] as { forRent: number }).forRent;
+      if (this.editing && forRent < this.editing.stock.forRent) {
+        try {
+          await this.stock.assertRentStock(this.editing.id, forRent); // active rentals still need these units
+        } catch (error) {
+          this.saveError = error instanceof Error ? error.message : 'The rental stock could not be checked. Please try again.';
+          return;
+        }
+      }
       if (this.editing) await this.productsApi.update(this.editing.id, record);
       else await this.productsApi.create(record);
       this.toast.success(this.editing ? 'Product saved' : 'Product added');
@@ -158,9 +401,73 @@ export class ManageProductsComponent implements OnInit {
     }
   }
 
-  // ---------- delete ----------
-  askDelete(p: Product): void {
-    if (p.companyId === this.companyId) this.deleting = p;
+  // ---------- archive and restore (PROD-10) ----------
+  async askArchive(p: Product): Promise<void> {
+    if (p.companyId !== this.companyId || this.checking) return;
+    const blocked = archiveError(p);
+    if (blocked) { this.toast.error(blocked); return; }
+    this.checking = true;
+    let impact: ArchiveImpact | null = null;
+    try {
+      const [orders, rentals] = await Promise.all([this.ordersApi.getByCompany(this.companyId), this.rentalsApi.getByCompany(this.companyId)]);
+      impact = archiveImpact(p.id, orders, rentals);
+    } catch {
+      impact = null; // archiveBlockedByRentals refuses: a waiting rental request cannot be ruled out
+    } finally {
+      this.checking = false;
+    }
+    const waiting = archiveBlockedByRentals(impact);
+    if (waiting) { this.toast.error(waiting); return; }
+    this.archiving = { product: p, message: archiveMessage(p.name, impact) };
+  }
+
+  async confirmArchive(): Promise<void> {
+    const p = this.archiving?.product;
+    this.archiving = null;
+    if (!p) return;
+    try {
+      await this.productsApi.archive(p.id);
+      this.toast.success('Product archived');
+      this.products = await this.productsApi.listByCompany(this.companyId);
+    } catch (error) {
+      this.toast.error(error instanceof Error ? error.message : 'The product could not be archived. Please try again.');
+    }
+  }
+
+  askRestore(p: Product): void {
+    if (p.companyId !== this.companyId) return;
+    const blocked = restoreError(p);
+    if (blocked) this.toast.error(blocked);
+    else this.restoring = p;
+  }
+
+  async confirmRestore(): Promise<void> {
+    const p = this.restoring;
+    this.restoring = null;
+    if (!p) return;
+    try {
+      await this.productsApi.restore(p.id);
+      this.toast.success('Product restored as a draft');
+      this.products = await this.productsApi.listByCompany(this.companyId);
+      this.statusFilter = 'draft';
+    } catch (error) {
+      this.toast.error(error instanceof Error ? error.message : 'The product could not be restored. Please try again.');
+    }
+  }
+
+  // ---------- delete (drafts without history only) ----------
+  async askDelete(p: Product): Promise<void> {
+    if (p.companyId !== this.companyId || this.checking) return;
+    const early = deleteBlocker(p, { orders: 0, rentals: 0, reviews: 0, comments: 0 });
+    if (early) { this.toast.error(early); return; }
+    this.checking = true;
+    try {
+      const blocked = deleteBlocker(p, await this.dependenciesOf(p));
+      if (blocked) this.toast.error(blocked);
+      else this.deleting = p;
+    } finally {
+      this.checking = false;
+    }
   }
 
   async confirmDelete(): Promise<void> {
@@ -168,11 +475,32 @@ export class ManageProductsComponent implements OnInit {
     this.deleting = null;
     if (!p) return;
     try {
+      // read again right before deleting: a product that was published or ordered meanwhile is archived instead
+      const current = await this.productsApi.getById(p.id);
+      const blocked = current ? deleteBlocker(current, await this.dependenciesOf(current)) : null;
+      if (blocked) { this.toast.error(blocked); return; }
       await this.productsApi.remove(p.id);
       this.products = this.products.filter((x) => x.id !== p.id);
-      this.toast.success('Product deleted');
+      this.toast.success('Draft deleted');
     } catch {
       this.toast.error('The product could not be deleted. Please try again.');
     }
+  }
+
+  /** Counts of everything that points to the product. A source that cannot be read gives null, which blocks the delete. */
+  private async dependenciesOf(p: Product): Promise<Dependencies> {
+    const read = async <T>(job: Promise<T>): Promise<T | null> => { try { return await job; } catch { return null; } };
+    const [orders, rentals, reviews, comments] = await Promise.all([
+      read(this.ordersApi.getByCompany(this.companyId)),
+      read(this.rentalsApi.getByCompany(this.companyId)),
+      read(this.reviewsApi.byTarget('product', p.id)),
+      read(firstValueFrom(this.commentsApi.getComments('product', p.id))),
+    ]);
+    return {
+      orders: orders ? countTransactions(p.id, orders, []).orders : null,
+      rentals: rentals ? countTransactions(p.id, [], rentals).rentals : null,
+      reviews: reviews ? reviews.length : null,
+      comments: comments ? comments.length : null,
+    };
   }
 }

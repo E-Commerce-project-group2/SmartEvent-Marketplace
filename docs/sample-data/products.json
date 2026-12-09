@@ -1,0 +1,2743 @@
+[
+  {
+    "createdAt": "2026-12-08T22:05:34.8950423Z",
+    "name": "Banquet Chair",
+    "avatar": [],
+    "nameAr": "كرسي ولائم",
+    "slug": "banquet-chair",
+    "description": "Padded stackable chair with a steel frame.",
+    "descriptionAr": "كرسي مبطن قابل للتكديس بهيكل فولاذي.",
+    "categoryId": "8",
+    "companyId": "1",
+    "specifications": {
+      "details": "steel; 45 × 48 × 92 cm"
+    },
+    "condition": "good",
+    "offerType": "both",
+    "salePrice": 32,
+    "dailyRentalPrice": 2.5,
+    "weeklyRentalPrice": 13.75,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 20,
+    "availableQuantity": 20,
+    "isAvailable": true,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:22.7135864Z",
+    "id": "1",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/22/32463579_a55ded345a.jpg",
+        "alt": "Banquet Chair"
+      },
+      {
+        "url": "https://live.staticflickr.com/4076/4856297066_02e1becb2b_b.jpg",
+        "alt": "Banquet Chair"
+      }
+    ],
+    "sale": {
+      "price": 32,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 13.75,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 2.5,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forSale": 10,
+      "forRent": 10
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 48,
+        "height": 92,
+        "width": 45
+      },
+      "brand": "Unspecified",
+      "material": "steel",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "banquet chair"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:36.5826651Z",
+    "name": "Conference Table",
+    "avatar": [],
+    "nameAr": "طاولة مؤتمرات",
+    "slug": "conference-table",
+    "description": "Rectangular table for meetings and registration desks.",
+    "descriptionAr": "طاولة مستطيلة للاجتماعات ومكاتب التسجيل.",
+    "categoryId": "8",
+    "companyId": "1",
+    "specifications": {
+      "details": "laminated wood; 180 × 75 × 74 cm"
+    },
+    "condition": "new",
+    "offerType": "both",
+    "salePrice": 145,
+    "dailyRentalPrice": 11,
+    "weeklyRentalPrice": 60.5,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:24.3385593Z",
+    "id": "2",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/4102/4903806721_e764205f10_b.jpg",
+        "alt": "Conference Table"
+      },
+      {
+        "url": "https://live.staticflickr.com/3071/2629764552_0520445520_b.jpg",
+        "alt": "Conference Table"
+      }
+    ],
+    "sale": {
+      "price": 145,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 60.5,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 11,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 75,
+        "height": 74,
+        "width": 180
+      },
+      "brand": "Unspecified",
+      "material": "laminated wood",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "conference table"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:38.1552748Z",
+    "name": "Lounge Sofa Set",
+    "avatar": [],
+    "nameAr": "طقم أرائك للضيافة",
+    "slug": "lounge-sofa-set",
+    "description": "Three-piece lounge seating for reception areas.",
+    "descriptionAr": "جلسة ضيافة من ثلاث قطع لمناطق الاستقبال.",
+    "categoryId": "8",
+    "companyId": "1",
+    "specifications": {
+      "details": "fabric; three seats; 210 × 85 × 80 cm"
+    },
+    "condition": "new",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 48,
+    "weeklyRentalPrice": 264,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:25.8858333Z",
+    "id": "3",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/3257/2382171252_99761f77c6_b.jpg",
+        "alt": "Lounge Sofa Set"
+      },
+      {
+        "url": "https://live.staticflickr.com/3128/2752367534_d0f96c8367_b.jpg",
+        "alt": "Lounge Sofa Set"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 264,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 48,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 85,
+        "height": 80,
+        "width": 210
+      },
+      "brand": "Unspecified",
+      "material": "fabric",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "lounge sofa set"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:39.7132897Z",
+    "name": "Round Dining Table",
+    "avatar": [],
+    "nameAr": "طاولة طعام مستديرة",
+    "slug": "round-dining-table",
+    "description": "Round table seating eight guests.",
+    "descriptionAr": "طاولة مستديرة تتسع لثمانية ضيوف.",
+    "categoryId": "8",
+    "companyId": "1",
+    "specifications": {
+      "details": "wood and steel; 150 cm diameter; 75 cm high"
+    },
+    "condition": "good",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 13,
+    "weeklyRentalPrice": 71.5,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:27.4443949Z",
+    "id": "4",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/5337/6944584180_f9036cbfec_b.jpg",
+        "alt": "Round Dining Table"
+      },
+      {
+        "url": "https://live.staticflickr.com/8441/7802138134_5859526dc6_m.jpg",
+        "alt": "Round Dining Table"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 71.5,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 13,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "wood and steel",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "round dining table"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:41.2681708Z",
+    "name": "Reception Desk",
+    "avatar": [],
+    "nameAr": "مكتب استقبال",
+    "slug": "reception-desk",
+    "description": "Portable front desk for event check-in.",
+    "descriptionAr": "مكتب استقبال متنقل لتسجيل حضور الفعالية.",
+    "categoryId": "8",
+    "companyId": "1",
+    "specifications": {
+      "details": "laminated wood; 120 × 55 × 105 cm"
+    },
+    "condition": "new",
+    "offerType": "sale",
+    "salePrice": 220,
+    "dailyRentalPrice": null,
+    "weeklyRentalPrice": null,
+    "currency": "JOD",
+    "rentalTerms": null,
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:29.0097224Z",
+    "id": "5",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/3241/3026154262_c46a281f5f_b.jpg",
+        "alt": "Reception Desk"
+      },
+      {
+        "url": "https://live.staticflickr.com/4465/37869182696_fa5897f042_b.jpg",
+        "alt": "Reception Desk"
+      }
+    ],
+    "sale": {
+      "price": 220,
+      "currency": "JOD"
+    },
+    "rental": null,
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 55,
+        "height": 105,
+        "width": 120
+      },
+      "brand": "Unspecified",
+      "material": "laminated wood",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "reception desk"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:42.8248844Z",
+    "name": "Professional PA Speaker",
+    "avatar": [],
+    "nameAr": "مكبر صوت احترافي",
+    "slug": "professional-pa-speaker",
+    "description": "Powered speaker for indoor and outdoor event audio.",
+    "descriptionAr": "مكبر صوت نشط لصوت الفعاليات الداخلية والخارجية.",
+    "categoryId": "9",
+    "companyId": "1",
+    "specifications": {
+      "details": "1000 W peak; 12-inch driver"
+    },
+    "condition": "good",
+    "offerType": "both",
+    "salePrice": 390,
+    "dailyRentalPrice": 28,
+    "weeklyRentalPrice": 154,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:30.6386546Z",
+    "id": "6",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/65535/52946338777_5a1257e011_b.jpg",
+        "alt": "Professional PA Speaker"
+      },
+      {
+        "url": "https://live.staticflickr.com/65535/52947398883_8171d47e52_b.jpg",
+        "alt": "Professional PA Speaker"
+      }
+    ],
+    "sale": {
+      "price": 390,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 154,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 28,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "1000 W peak",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "professional pa speaker"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:44.4340734Z",
+    "name": "Wireless Microphone Set",
+    "avatar": [],
+    "nameAr": "مجموعة ميكروفونات لاسلكية",
+    "slug": "wireless-microphone-set",
+    "description": "Two handheld wireless microphones with receiver.",
+    "descriptionAr": "ميكروفونان لاسلكيان يدويان مع جهاز استقبال.",
+    "categoryId": "9",
+    "companyId": "1",
+    "specifications": {
+      "details": "dual-channel UHF; 80 m range"
+    },
+    "condition": "new",
+    "offerType": "both",
+    "salePrice": 185,
+    "dailyRentalPrice": 16,
+    "weeklyRentalPrice": 88,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:32.1922283Z",
+    "id": "7",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/2917/14567065687_a63a616af3_b.jpg",
+        "alt": "Wireless Microphone Set"
+      },
+      {
+        "url": "https://live.staticflickr.com/1340/4725208748_d2e4182b0e_m.jpg",
+        "alt": "Wireless Microphone Set"
+      }
+    ],
+    "sale": {
+      "price": 185,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 88,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 16,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "dual-channel UHF",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "wireless microphone set"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:45.9744665Z",
+    "name": "Digital Audio Mixer",
+    "avatar": [],
+    "nameAr": "خلاط صوت رقمي",
+    "slug": "digital-audio-mixer",
+    "description": "Compact digital mixer for live sound control.",
+    "descriptionAr": "خلاط صوت رقمي مدمج للتحكم بالصوت المباشر.",
+    "categoryId": "9",
+    "companyId": "1",
+    "specifications": {
+      "details": "12 channels; USB recording"
+    },
+    "condition": "new",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 23,
+    "weeklyRentalPrice": 126.5,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:33.7544779Z",
+    "id": "8",
+    "images": [
+      {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/Yamaha_MC2403_audio_mixing_console_%281992%29.jpg",
+        "alt": "Digital Audio Mixer"
+      },
+      {
+        "url": "https://pd.w.org/2025/03/79467d722939b8503.11433713-2048x1365.jpg",
+        "alt": "Digital Audio Mixer"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 126.5,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 23,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "12 channels",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "digital audio mixer"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:47.5104669Z",
+    "name": "LED Stage Spotlight",
+    "avatar": [],
+    "nameAr": "كشاف مسرحي LED",
+    "slug": "led-stage-spotlight",
+    "description": "Adjustable LED spotlight for stages and displays.",
+    "descriptionAr": "كشاف LED قابل للتعديل للمسارح والعروض.",
+    "categoryId": "9",
+    "companyId": "1",
+    "specifications": {
+      "details": "150 W; RGBW; DMX control"
+    },
+    "condition": "good",
+    "offerType": "sale",
+    "salePrice": 115,
+    "dailyRentalPrice": null,
+    "weeklyRentalPrice": null,
+    "currency": "JOD",
+    "rentalTerms": null,
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:35.3129406Z",
+    "id": "9",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/5577/14754744795_0ef0c11525_b.jpg",
+        "alt": "LED Stage Spotlight"
+      },
+      {
+        "url": "https://live.staticflickr.com/5145/5860138100_9f032b3843_b.jpg",
+        "alt": "LED Stage Spotlight"
+      }
+    ],
+    "sale": {
+      "price": 115,
+      "currency": "JOD"
+    },
+    "rental": null,
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "150 W",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "led stage spotlight"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:49.0563599Z",
+    "name": "Moving Head Light",
+    "avatar": [],
+    "nameAr": "كشاف متحرك",
+    "slug": "moving-head-light",
+    "description": "Programmable moving-head light for event effects.",
+    "descriptionAr": "كشاف متحرك قابل للبرمجة لتأثيرات الفعاليات.",
+    "categoryId": "9",
+    "companyId": "1",
+    "specifications": {
+      "details": "230 W; pan/tilt; DMX control"
+    },
+    "condition": "new",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 32,
+    "weeklyRentalPrice": 176,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:36.9145836Z",
+    "id": "10",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/4705/39836671251_0b261af527_b.jpg",
+        "alt": "Moving Head Light"
+      },
+      {
+        "url": "https://live.staticflickr.com/3273/2941825088_3d02518a9e_b.jpg",
+        "alt": "Moving Head Light"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 176,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 32,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "230 W",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "moving head light"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:50.6048153Z",
+    "name": "4K Projector",
+    "avatar": [],
+    "nameAr": "جهاز عرض بدقة 4K",
+    "slug": "4k-projector",
+    "description": "High-resolution projector for presentations and screenings.",
+    "descriptionAr": "جهاز عرض عالي الدقة للعروض التقديمية والمرئية.",
+    "categoryId": "10",
+    "companyId": "1",
+    "specifications": {
+      "details": "4K UHD; 4000 lumens"
+    },
+    "condition": "good",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 55,
+    "weeklyRentalPrice": 302.5,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:38.5291965Z",
+    "id": "11",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/3294/3074512904_faf7d59b3e_b.jpg",
+        "alt": "4K Projector"
+      },
+      {
+        "url": "https://live.staticflickr.com/5307/5570770310_f55758c1c2_m.jpg",
+        "alt": "4K Projector"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 302.5,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 55,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "4K UHD",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "4k projector"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:52.1627316Z",
+    "name": "LED Video Wall Panel",
+    "avatar": [],
+    "nameAr": "لوحة جدار فيديو LED",
+    "slug": "led-video-wall-panel",
+    "description": "Modular LED panel for large event displays.",
+    "descriptionAr": "لوحة LED معيارية لشاشات الفعاليات الكبيرة.",
+    "categoryId": "10",
+    "companyId": "1",
+    "specifications": {
+      "details": "P2.9 pixel pitch; 50 × 50 cm"
+    },
+    "condition": "new",
+    "offerType": "both",
+    "salePrice": 780,
+    "dailyRentalPrice": 42,
+    "weeklyRentalPrice": 231,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:40.0718786Z",
+    "id": "12",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/4057/4576707828_1489ea7001_b.jpg",
+        "alt": "LED Video Wall Panel"
+      },
+      {
+        "url": "https://live.staticflickr.com/3108/2738841208_65c66312c9.jpg",
+        "alt": "LED Video Wall Panel"
+      }
+    ],
+    "sale": {
+      "price": 780,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 231,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 42,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "P2.9 pixel pitch",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "led video wall panel"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:53.7801498Z",
+    "name": "Projection Screen",
+    "avatar": [],
+    "nameAr": "شاشة عرض إسقاط",
+    "slug": "projection-screen",
+    "description": "Freestanding screen for projectors.",
+    "descriptionAr": "شاشة مستقلة لأجهزة العرض.",
+    "categoryId": "10",
+    "companyId": "1",
+    "specifications": {
+      "details": "200 × 150 cm; 4:3 format"
+    },
+    "condition": "new",
+    "offerType": "both",
+    "salePrice": 125,
+    "dailyRentalPrice": 10,
+    "weeklyRentalPrice": 55,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:41.6234353Z",
+    "id": "13",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/2674/4114049081_452a2b934d_b.jpg",
+        "alt": "Projection Screen"
+      },
+      {
+        "url": "https://live.staticflickr.com/4108/5046447730_9b226eace9_b.jpg",
+        "alt": "Projection Screen"
+      }
+    ],
+    "sale": {
+      "price": 125,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 55,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 10,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "200 × 150 cm",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "projection screen"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:55.3299786Z",
+    "name": "Interactive Meeting Display",
+    "avatar": [],
+    "nameAr": "شاشة اجتماعات تفاعلية",
+    "slug": "interactive-meeting-display",
+    "description": "Touch display for collaborative meetings.",
+    "descriptionAr": "شاشة لمس للاجتماعات التفاعلية.",
+    "categoryId": "10",
+    "companyId": "1",
+    "specifications": {
+      "details": "65-inch; 4K; multi-touch"
+    },
+    "condition": "good",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 70,
+    "weeklyRentalPrice": 385,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:43.1874114Z",
+    "id": "14",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/4088/4977309242_00320230c6_b.jpg",
+        "alt": "Interactive Meeting Display"
+      },
+      {
+        "url": "https://live.staticflickr.com/159/396437126_c102b6beef_b.jpg",
+        "alt": "Interactive Meeting Display"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 385,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 70,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "65-inch",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "interactive meeting display"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:56.9409907Z",
+    "name": "Presentation Monitor",
+    "avatar": [],
+    "nameAr": "شاشة عرض تقديمي",
+    "slug": "presentation-monitor",
+    "description": "Portable display for presentations and signage.",
+    "descriptionAr": "شاشة متنقلة للعروض التقديمية واللافتات.",
+    "categoryId": "10",
+    "companyId": "1",
+    "specifications": {
+      "details": "55-inch; 4K; HDMI"
+    },
+    "condition": "new",
+    "offerType": "sale",
+    "salePrice": 460,
+    "dailyRentalPrice": null,
+    "weeklyRentalPrice": null,
+    "currency": "JOD",
+    "rentalTerms": null,
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:44.7400985Z",
+    "id": "15",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/185/484993836_8915a65714_b.jpg",
+        "alt": "Presentation Monitor"
+      },
+      {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/3/33/MSPO_2026_-_Thermal_imaging_camera_and_display_monitor.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "alt": "Presentation Monitor"
+      }
+    ],
+    "sale": {
+      "price": 460,
+      "currency": "JOD"
+    },
+    "rental": null,
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "55-inch",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "presentation monitor"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:05:58.4904485Z",
+    "name": "Modular Stage Platform",
+    "avatar": [],
+    "nameAr": "منصة مسرح معيارية",
+    "slug": "modular-stage-platform",
+    "description": "Interlocking platform deck for temporary stages.",
+    "descriptionAr": "أرضية منصة قابلة للتركيب للمسارح المؤقتة.",
+    "categoryId": "11",
+    "companyId": "1",
+    "specifications": {
+      "details": "2 × 1 m panel; adjustable 40–80 cm height"
+    },
+    "condition": "good",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 26,
+    "weeklyRentalPrice": 143,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:46.2803760Z",
+    "id": "16",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/23/32205500_d91466f90a_b.jpg",
+        "alt": "Modular Stage Platform"
+      },
+      {
+        "url": "https://live.staticflickr.com/640/22070836621_662ed48063_b.jpg",
+        "alt": "Modular Stage Platform"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 143,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 26,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "2 × 1 m panel",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "modular stage platform"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:00.0357211Z",
+    "name": "Speaker Podium",
+    "avatar": [],
+    "nameAr": "منبر متحدث",
+    "slug": "speaker-podium",
+    "description": "Wooden podium with cable access for speeches.",
+    "descriptionAr": "منبر خشبي مع منفذ للكابلات للخطابات.",
+    "categoryId": "11",
+    "companyId": "1",
+    "specifications": {
+      "details": "wood; 60 × 50 × 115 cm"
+    },
+    "condition": "new",
+    "offerType": "both",
+    "salePrice": 240,
+    "dailyRentalPrice": 18,
+    "weeklyRentalPrice": 99,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:47.8312026Z",
+    "id": "17",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/6179/6202336087_4d24c64885_b.jpg",
+        "alt": "Speaker Podium"
+      },
+      {
+        "url": "https://live.staticflickr.com/6195/6071515104_eca4654a63_b.jpg",
+        "alt": "Speaker Podium"
+      }
+    ],
+    "sale": {
+      "price": 240,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 99,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 18,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 50,
+        "height": 115,
+        "width": 60
+      },
+      "brand": "Unspecified",
+      "material": "wood",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "speaker podium"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:01.5856219Z",
+    "name": "Exhibition Booth",
+    "avatar": [],
+    "nameAr": "جناح معرض",
+    "slug": "exhibition-booth",
+    "description": "Reusable exhibition booth frame with display panels.",
+    "descriptionAr": "هيكل جناح معرض قابل لإعادة الاستخدام مع لوحات عرض.",
+    "categoryId": "11",
+    "companyId": "1",
+    "specifications": {
+      "details": "aluminium; 3 × 3 m footprint"
+    },
+    "condition": "new",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 120,
+    "weeklyRentalPrice": 660,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:49.4443407Z",
+    "id": "18",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/6048/6330631911_eab32a4372_b.jpg",
+        "alt": "Exhibition Booth"
+      },
+      {
+        "url": "https://live.staticflickr.com/3241/2833642468_ce4493bafe.jpg",
+        "alt": "Exhibition Booth"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 660,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 120,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "aluminium",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "exhibition booth"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:03.1368581Z",
+    "name": "Product Display Stand",
+    "avatar": [],
+    "nameAr": "حامل عرض منتجات",
+    "slug": "product-display-stand",
+    "description": "Three-tier display stand for exhibitions.",
+    "descriptionAr": "حامل عرض من ثلاثة مستويات للمعارض.",
+    "categoryId": "11",
+    "companyId": "1",
+    "specifications": {
+      "details": "metal; 90 × 45 × 160 cm"
+    },
+    "condition": "good",
+    "offerType": "sale",
+    "salePrice": 95,
+    "dailyRentalPrice": null,
+    "weeklyRentalPrice": null,
+    "currency": "JOD",
+    "rentalTerms": null,
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:50.9834606Z",
+    "id": "19",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/7131/7465780324_b40fd01703_b.jpg",
+        "alt": "Product Display Stand"
+      },
+      {
+        "url": "https://live.staticflickr.com/7130/7465779228_38ca3828c8_b.jpg",
+        "alt": "Product Display Stand"
+      }
+    ],
+    "sale": {
+      "price": 95,
+      "currency": "JOD"
+    },
+    "rental": null,
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 45,
+        "height": 160,
+        "width": 90
+      },
+      "brand": "Unspecified",
+      "material": "metal",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "product display stand"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:04.7515747Z",
+    "name": "Crowd Control Barrier",
+    "avatar": [],
+    "nameAr": "حاجز تنظيم الحشود",
+    "slug": "crowd-control-barrier",
+    "description": "Linked barrier for queues and restricted areas.",
+    "descriptionAr": "حاجز قابل للوصل لتنظيم الصفوف والمناطق المقيدة.",
+    "categoryId": "11",
+    "companyId": "1",
+    "specifications": {
+      "details": "steel; 2 × 1.1 m"
+    },
+    "condition": "new",
+    "offerType": "both",
+    "salePrice": 72,
+    "dailyRentalPrice": 5,
+    "weeklyRentalPrice": 27.5,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:52.5193404Z",
+    "id": "20",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/3405/3407219999_6c51bdc211_b.jpg",
+        "alt": "Crowd Control Barrier"
+      },
+      {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/59/NYPD_crowd_control_barriers_2.jpg",
+        "alt": "Crowd Control Barrier"
+      }
+    ],
+    "sale": {
+      "price": 72,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 27.5,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 5,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "steel",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "crowd control barrier"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:06.2906096Z",
+    "name": "Wedding Arch",
+    "avatar": [],
+    "nameAr": "قوس زفاف",
+    "slug": "wedding-arch",
+    "description": "Freestanding arch for ceremony decoration.",
+    "descriptionAr": "قوس مستقل لتزيين مكان الحفل.",
+    "categoryId": "12",
+    "companyId": "1",
+    "specifications": {
+      "details": "metal; 2.4 × 2.2 m"
+    },
+    "condition": "good",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 38,
+    "weeklyRentalPrice": 209,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:54.0877681Z",
+    "id": "21",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/1220/1010613410_4f9377ba72_b.jpg",
+        "alt": "Wedding Arch"
+      },
+      {
+        "url": "https://live.staticflickr.com/3738/11177502215_d219374e99_b.jpg",
+        "alt": "Wedding Arch"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 209,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 38,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "metal",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "wedding arch"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:07.9433139Z",
+    "name": "Floral Backdrop",
+    "avatar": [],
+    "nameAr": "خلفية زهور",
+    "slug": "floral-backdrop",
+    "description": "Reusable floral wall for photos and ceremonies.",
+    "descriptionAr": "جدار زهور قابل لإعادة الاستخدام للتصوير والمراسم.",
+    "categoryId": "12",
+    "companyId": "1",
+    "specifications": {
+      "details": "silk flowers; 2.4 × 2.4 m"
+    },
+    "condition": "new",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 60,
+    "weeklyRentalPrice": 330,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:55.6588526Z",
+    "id": "22",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/2757/4044911915_7c92e04c90_b.jpg",
+        "alt": "Floral Backdrop"
+      },
+      {
+        "url": "https://live.staticflickr.com/4016/4341852481_a45b0452bc_b.jpg",
+        "alt": "Floral Backdrop"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 330,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 60,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "silk flowers",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "floral backdrop"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:09.4913653Z",
+    "name": "Table Centerpiece Set",
+    "avatar": [],
+    "nameAr": "مجموعة زينة الطاولات",
+    "slug": "table-centerpiece-set",
+    "description": "Matching centerpieces for ten guest tables.",
+    "descriptionAr": "قطع زينة متناسقة لعشر طاولات ضيوف.",
+    "categoryId": "12",
+    "companyId": "1",
+    "specifications": {
+      "details": "10 pieces; 35 cm height each"
+    },
+    "condition": "new",
+    "offerType": "both",
+    "salePrice": 160,
+    "dailyRentalPrice": 22,
+    "weeklyRentalPrice": 121,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:57.2445285Z",
+    "id": "23",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/3320/3656580337_5ffb640fd5_m.jpg",
+        "alt": "Table Centerpiece Set"
+      },
+      {
+        "url": "https://live.staticflickr.com/3370/3412855365_0bfb3396c1_b.jpg",
+        "alt": "Table Centerpiece Set"
+      }
+    ],
+    "sale": {
+      "price": 160,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 121,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 22,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "10 pieces",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "table centerpiece set"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:11.0269022Z",
+    "name": "Decorative Lighting Set",
+    "avatar": [],
+    "nameAr": "مجموعة إضاءة زخرفية",
+    "slug": "decorative-lighting-set",
+    "description": "Warm decorative lights for venue styling.",
+    "descriptionAr": "إضاءة زخرفية دافئة لتنسيق مكان الفعالية.",
+    "categoryId": "12",
+    "companyId": "1",
+    "specifications": {
+      "details": "20 m LED string; indoor/outdoor"
+    },
+    "condition": "good",
+    "offerType": "sale",
+    "salePrice": 48,
+    "dailyRentalPrice": null,
+    "weeklyRentalPrice": null,
+    "currency": "JOD",
+    "rentalTerms": null,
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:07:58.8587387Z",
+    "id": "24",
+    "images": [
+      {
+        "url": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2ZyYWJzdHJhY3RfYmx1ZV9icmlnaHRfY2hyaXN0bWFzLWltYWdlLWt5YmM4b3d2LmpwZw.jpg",
+        "alt": "Decorative Lighting Set"
+      },
+      {
+        "url": "https://pd.w.org/2025/03/14767cc7ee07f9d98.17642891-1152x2048.jpg",
+        "alt": "Decorative Lighting Set"
+      }
+    ],
+    "sale": {
+      "price": 48,
+      "currency": "JOD"
+    },
+    "rental": null,
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "20 m LED string",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "decorative lighting set"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:12.5848929Z",
+    "name": "Graduation Decoration Kit",
+    "avatar": [],
+    "nameAr": "طقم زينة تخرج",
+    "slug": "graduation-decoration-kit",
+    "description": "Coordinated banners, stands, and table accents.",
+    "descriptionAr": "لافتات وحوامل وزينة طاولات متناسقة للتخرج.",
+    "categoryId": "12",
+    "companyId": "1",
+    "specifications": {
+      "details": "banner 2 × 1 m; 12-piece kit"
+    },
+    "condition": "new",
+    "offerType": "sale",
+    "salePrice": 85,
+    "dailyRentalPrice": null,
+    "weeklyRentalPrice": null,
+    "currency": "JOD",
+    "rentalTerms": null,
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:08:00.3935122Z",
+    "id": "25",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/2172/2208014664_1979303efb_b.jpg",
+        "alt": "Graduation Decoration Kit"
+      },
+      {
+        "url": "https://live.staticflickr.com/65535/52894986324_26ce02fa1a_b.jpg",
+        "alt": "Graduation Decoration Kit"
+      }
+    ],
+    "sale": {
+      "price": 85,
+      "currency": "JOD"
+    },
+    "rental": null,
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "banner 2 × 1 m",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "graduation decoration kit"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:14.1332743Z",
+    "name": "DSLR Camera Kit",
+    "avatar": [],
+    "nameAr": "طقم كاميرا احترافية",
+    "slug": "dslr-camera-kit",
+    "description": "Camera and two lenses for event photography.",
+    "descriptionAr": "كاميرا وعدستان لتصوير الفعاليات.",
+    "categoryId": "13",
+    "companyId": "1",
+    "specifications": {
+      "details": "24 MP; 24–70 mm and 50 mm lenses"
+    },
+    "condition": "good",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 48,
+    "weeklyRentalPrice": 264,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:08:01.9942143Z",
+    "id": "26",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/8106/8454803195_aec2011e5c.jpg",
+        "alt": "DSLR Camera Kit"
+      },
+      {
+        "url": "https://live.staticflickr.com/6133/6003963361_f63fd739ef_b.jpg",
+        "alt": "DSLR Camera Kit"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 264,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 48,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "24 MP",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "dslr camera kit"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:15.6719587Z",
+    "name": "Professional Video Camera",
+    "avatar": [],
+    "nameAr": "كاميرا فيديو احترافية",
+    "slug": "professional-video-camera",
+    "description": "4K video camera for event documentation.",
+    "descriptionAr": "كاميرا فيديو 4K لتوثيق الفعاليات.",
+    "categoryId": "13",
+    "companyId": "1",
+    "specifications": {
+      "details": "4K 60 fps; optical stabilisation"
+    },
+    "condition": "new",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 65,
+    "weeklyRentalPrice": 357.5,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:08:03.5396576Z",
+    "id": "27",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/18/92346496_832804f681_b.jpg",
+        "alt": "Professional Video Camera"
+      },
+      {
+        "url": "https://live.staticflickr.com/2042/2234944539_8afb18f962_b.jpg",
+        "alt": "Professional Video Camera"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 357.5,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 65,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "4K 60 fps",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "professional video camera"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:17.2826086Z",
+    "name": "Camera Tripod",
+    "avatar": [],
+    "nameAr": "حامل كاميرا ثلاثي",
+    "slug": "camera-tripod",
+    "description": "Adjustable tripod for stable photo and video capture.",
+    "descriptionAr": "حامل ثلاثي قابل للتعديل لتثبيت التصوير.",
+    "categoryId": "13",
+    "companyId": "1",
+    "specifications": {
+      "details": "aluminium; 65–170 cm height"
+    },
+    "condition": "new",
+    "offerType": "both",
+    "salePrice": 58,
+    "dailyRentalPrice": 6,
+    "weeklyRentalPrice": 33,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:08:05.0855804Z",
+    "id": "28",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/108/286426729_a25691d2b9.jpg",
+        "alt": "Camera Tripod"
+      },
+      {
+        "url": "https://live.staticflickr.com/5226/5662665898_e600e1e794_b.jpg",
+        "alt": "Camera Tripod"
+      }
+    ],
+    "sale": {
+      "price": 58,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 33,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 6,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "aluminium",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "camera tripod"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:18.827227Z",
+    "name": "Photo Booth",
+    "avatar": [],
+    "nameAr": "كشك تصوير",
+    "slug": "photo-booth",
+    "description": "Portable booth with camera and lighting for guests.",
+    "descriptionAr": "كشك متنقل بكاميرا وإضاءة لتصوير الضيوف.",
+    "categoryId": "13",
+    "companyId": "1",
+    "specifications": {
+      "details": "2 × 2 m footprint; touchscreen"
+    },
+    "condition": "good",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 95,
+    "weeklyRentalPrice": 522.5,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:08:06.6402654Z",
+    "id": "29",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/81/268170595_19aa8f6ae7.jpg",
+        "alt": "Photo Booth"
+      },
+      {
+        "url": "https://live.staticflickr.com/7287/8733009474_fc5baaf9c7_b.jpg",
+        "alt": "Photo Booth"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 522.5,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 95,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "2 × 2 m footprint",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "photo booth"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:20.3582011Z",
+    "name": "Live Streaming Equipment Kit",
+    "avatar": [],
+    "nameAr": "طقم بث مباشر",
+    "slug": "live-streaming-equipment-kit",
+    "description": "Capture and streaming kit for hybrid events.",
+    "descriptionAr": "طقم تصوير وبث للفعاليات الهجينة.",
+    "categoryId": "13",
+    "companyId": "1",
+    "specifications": {
+      "details": "1080p capture; switcher; 2 cameras"
+    },
+    "condition": "new",
+    "offerType": "both",
+    "salePrice": 920,
+    "dailyRentalPrice": 75,
+    "weeklyRentalPrice": 412.5,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:08:08.2077177Z",
+    "id": "30",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/65535/51837785879_755c3e952b_b.jpg",
+        "alt": "Live Streaming Equipment Kit"
+      },
+      {
+        "url": "https://live.staticflickr.com/5093/5448027018_a5f0cf0c27_m.jpg",
+        "alt": "Live Streaming Equipment Kit"
+      }
+    ],
+    "sale": {
+      "price": 920,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 412.5,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 75,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "1080p capture",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "live streaming equipment kit"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:21.9026923Z",
+    "name": "Outdoor Event Tent",
+    "avatar": [],
+    "nameAr": "خيمة فعاليات خارجية",
+    "slug": "outdoor-event-tent",
+    "description": "Weather-resistant canopy for outdoor events.",
+    "descriptionAr": "مظلة مقاومة للعوامل الجوية للفعاليات الخارجية.",
+    "categoryId": "14",
+    "companyId": "1",
+    "specifications": {
+      "details": "6 × 6 m; waterproof PVC roof"
+    },
+    "condition": "good",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 85,
+    "weeklyRentalPrice": 467.5,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:08:09.8312999Z",
+    "id": "31",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/5145/5640446265_03b269f877_b.jpg",
+        "alt": "Outdoor Event Tent"
+      },
+      {
+        "url": "https://live.staticflickr.com/5149/5641019154_db7b075cde_b.jpg",
+        "alt": "Outdoor Event Tent"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 467.5,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 85,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "6 × 6 m",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "outdoor event tent"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:23.4571489Z",
+    "name": "Portable Power Generator",
+    "avatar": [],
+    "nameAr": "مولد كهرباء متنقل",
+    "slug": "portable-power-generator",
+    "description": "Backup generator for event equipment.",
+    "descriptionAr": "مولد احتياطي لتشغيل معدات الفعاليات.",
+    "categoryId": "14",
+    "companyId": "1",
+    "specifications": {
+      "details": "6 kW; petrol; 230 V"
+    },
+    "condition": "new",
+    "offerType": "both",
+    "salePrice": 720,
+    "dailyRentalPrice": 45,
+    "weeklyRentalPrice": 247.5,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:08:11.4494926Z",
+    "id": "32",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/2054/1625267050_cebfb97468_b.jpg",
+        "alt": "Portable Power Generator"
+      },
+      {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Large_portable_power_generator_in_Corinda%2C_Queensland.jpg",
+        "alt": "Portable Power Generator"
+      }
+    ],
+    "sale": {
+      "price": 720,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 247.5,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 45,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "6 kW",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "portable power generator"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:25.0112295Z",
+    "name": "Portable Air Conditioner",
+    "avatar": [],
+    "nameAr": "مكيف هواء متنقل",
+    "slug": "portable-air-conditioner",
+    "description": "Mobile cooling unit for tents and halls.",
+    "descriptionAr": "وحدة تبريد متنقلة للخيام والقاعات.",
+    "categoryId": "14",
+    "companyId": "1",
+    "specifications": {
+      "details": "18,000 BTU; 220 V"
+    },
+    "condition": "new",
+    "offerType": "rent",
+    "salePrice": null,
+    "dailyRentalPrice": 35,
+    "weeklyRentalPrice": 192.5,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:08:13.0979647Z",
+    "id": "33",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/15/19404682_b7f378204b_b.jpg",
+        "alt": "Portable Air Conditioner"
+      },
+      {
+        "url": "https://live.staticflickr.com/7287/8732267829_1880e0f0ec_b.jpg",
+        "alt": "Portable Air Conditioner"
+      }
+    ],
+    "sale": null,
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 192.5,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 35,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "18,000 BTU",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "portable air conditioner"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:26.5806323Z",
+    "name": "Extension Cable Kit",
+    "avatar": [],
+    "nameAr": "طقم وصلات كهربائية",
+    "slug": "extension-cable-kit",
+    "description": "Outdoor-rated power extension cables.",
+    "descriptionAr": "وصلات كهربائية مناسبة للاستخدام الخارجي.",
+    "categoryId": "14",
+    "companyId": "1",
+    "specifications": {
+      "details": "4 × 25 m cables; IP44"
+    },
+    "condition": "good",
+    "offerType": "sale",
+    "salePrice": 42,
+    "dailyRentalPrice": null,
+    "weeklyRentalPrice": null,
+    "currency": "JOD",
+    "rentalTerms": null,
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:08:14.6581908Z",
+    "id": "34",
+    "images": [
+      {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Cable_reel_extension_cord.jpg",
+        "alt": "Extension Cable Kit"
+      },
+      {
+        "url": "https://live.staticflickr.com/8627/16672265065_9fa79f63ca_b.jpg",
+        "alt": "Extension Cable Kit"
+      }
+    ],
+    "sale": {
+      "price": 42,
+      "currency": "JOD"
+    },
+    "rental": null,
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "4 × 25 m cables",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "extension cable kit"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  },
+  {
+    "createdAt": "2026-12-08T22:06:28.198676Z",
+    "name": "Temporary Event Flooring",
+    "avatar": [],
+    "nameAr": "أرضيات فعاليات مؤقتة",
+    "slug": "temporary-event-flooring",
+    "description": "Interlocking floor panels for temporary venues.",
+    "descriptionAr": "ألواح أرضية متشابكة للمواقع المؤقتة.",
+    "categoryId": "14",
+    "companyId": "1",
+    "specifications": {
+      "details": "1 × 1 m panels; anti-slip surface"
+    },
+    "condition": "new",
+    "offerType": "both",
+    "salePrice": 34,
+    "dailyRentalPrice": 4,
+    "weeklyRentalPrice": 22,
+    "currency": "JOD",
+    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
+    "quantity": 0,
+    "availableQuantity": 0,
+    "isAvailable": false,
+    "isActive": true,
+    "rating": {
+      "avg": 0,
+      "count": 0
+    },
+    "reviewCount": 0,
+    "updatedAt": "2026-12-08T22:08:16.2056047Z",
+    "id": "35",
+    "images": [
+      {
+        "url": "https://live.staticflickr.com/3696/10100316075_f8504a7f28.jpg",
+        "alt": "Temporary Event Flooring"
+      },
+      {
+        "url": "https://live.staticflickr.com/7419/11256925826_7cb01c8a2f_b.jpg",
+        "alt": "Temporary Event Flooring"
+      }
+    ],
+    "sale": {
+      "price": 34,
+      "currency": "JOD"
+    },
+    "rental": {
+      "lateFeePerDay": 0,
+      "weeklyPrice": 22,
+      "minDays": 1,
+      "deposit": 0,
+      "earlyReturnPolicy": "no_refund",
+      "deliveryFee": 0,
+      "dailyPrice": 4,
+      "maxDays": 30,
+      "terms": [
+        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
+      ]
+    },
+    "stock": {
+      "forRent": 0,
+      "forSale": 0
+    },
+    "conditionNote": "Sample listing; physical condition requires company confirmation.",
+    "specs": {
+      "dimensions": {
+        "unit": "cm",
+        "depth": 0,
+        "height": 0,
+        "width": 0
+      },
+      "brand": "Unspecified",
+      "material": "1 × 1 m panels",
+      "color": "Unspecified"
+    },
+    "tags": [
+      "temporary event flooring"
+    ],
+    "location": {
+      "city": "Sahab"
+    },
+    "status": "published"
+  }
+]

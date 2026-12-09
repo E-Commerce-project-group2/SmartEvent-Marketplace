@@ -20,10 +20,12 @@
     <div class="filter-bar" role="search" aria-label="Filter your products">
       <input class="form-control" type="search" [(ngModel)]="query" placeholder="Search by name" aria-label="Search your products" />
       <select class="form-select" [(ngModel)]="statusFilter" aria-label="Status">
-        <option value="">All statuses</option>
+        <option value="">All except archived</option>
         <option value="published">Published</option>
         <option value="draft">Draft</option>
         <option value="suspended">Suspended</option>
+        <option value="pending">Pending</option>
+        <option value="archived">Archived ({{ archivedCount }})</option>
       </select>
     </div>
 
@@ -39,24 +41,27 @@
         </thead>
         <tbody>
           <tr *ngFor="let p of visible">
-            <td><a [routerLink]="['/products', p.id]">{{ p.name }}</a></td>
-            <td class="wrap">{{ categoryName(p.categoryId) }}</td>
-            <td><span class="badge">{{ offerLabel(p) }}</span></td>
-            <td class="wrap">
+            <td><a [routerLink]="['/products', p.id]">{{ p.name }}</a>
+              <span class="badge badge-warning cargo-flag" *ngIf="p.status !== 'archived' && cargoIncomplete(p)" title="The weight or a size of one unit is missing, so delivery is assessed manually. Edit the product to add it.">No cargo info</span></td>
+            <td class="wrap" data-label="Category">{{ categoryName(p.categoryId) }}</td>
+            <td data-label="Offer"><span class="badge">{{ offerLabel(p) }}</span></td>
+            <td class="wrap" data-label="Price">
               <span *ngIf="p.sale">{{ p.sale.price | currency: 'JOD' }}</span>
               <span *ngIf="p.sale && p.rental"> · </span>
               <span *ngIf="p.rental">{{ p.rental.dailyPrice | currency: 'JOD' }} / day</span>
             </td>
-            <td class="wrap">
+            <td class="wrap" data-label="Stock">
               <span *ngIf="p.sale">Sale {{ p.stock.forSale }}</span>
               <span *ngIf="p.sale && p.rental"> · </span>
               <span *ngIf="p.rental">Rent {{ p.stock.forRent }}</span>
               <span class="badge badge-warning low" *ngIf="isLow(p)">{{ p.stock.forSale + p.stock.forRent === 0 ? "Out" : "Low" }}</span>
             </td>
-            <td><span [ngClass]="statusClass(p)">{{ p.status | titlecase }}</span></td>
-            <td>
-              <button type="button" class="btn btn-link" (click)="openEdit(p)" [attr.aria-label]="'Edit ' + p.name">Edit</button>
-              <button type="button" class="btn btn-link danger" (click)="askDelete(p)" [attr.aria-label]="'Delete ' + p.name">Delete</button>
+            <td data-label="Status"><span [ngClass]="statusClass(p)">{{ p.status | titlecase }}</span></td>
+            <td data-label="Actions">
+              <button type="button" class="btn btn-link" *ngIf="p.status !== 'archived'" (click)="openEdit(p)" [attr.aria-label]="'Edit ' + p.name">Edit</button>
+              <button type="button" class="btn btn-link" *ngIf="p.status === 'archived'" [disabled]="checking" (click)="askRestore(p)" [attr.aria-label]="'Restore ' + p.name">Restore</button>
+              <button type="button" class="btn btn-link" *ngIf="p.status === 'published' || p.status === 'draft' || p.status === 'pending'" [disabled]="checking" (click)="askArchive(p)" [attr.aria-label]="'Archive ' + p.name">Archive</button>
+              <button type="button" class="btn btn-link danger" *ngIf="p.status === 'draft'" [disabled]="checking" (click)="askDelete(p)" [attr.aria-label]="'Delete draft ' + p.name">Delete</button>
             </td>
           </tr>
         </tbody>
@@ -67,10 +72,28 @@
 
 <app-modal [open]="formOpen" [title]="editing ? 'Edit product' : 'Add product'" size="lg" [closeOnBackdrop]="false" (closed)="closeForm()">
   <form id="product-form" class="product-form" (ngSubmit)="save()" (input)="revalidate()" (change)="revalidate()" novalidate>
-    <p class="status-error status-block" *ngIf="editing?.status === 'suspended'" role="status">The administrator suspended this product. You can edit it, but it stays hidden until the administrator restores it.</p>
+    <p class="status-error status-block" *ngIf="editing?.status === 'suspended'" role="status">{{ visibilityNote }}</p>
+    <p class="status-pending status-block" *ngIf="editing?.status === 'pending'" role="status">{{ visibilityNote }}</p>
 
     <fieldset class="form-section">
       <legend>Basics</legend>
+      <div class="ai-block">
+        <h3 class="ai-title">AI assistant</h3>
+        <p class="text-caption text-muted">Suggests the name, description, category and tags in English and Arabic from a photo or a few facts. You review every suggestion. Optional.</p>
+        <label class="form-group form-label" for="ai-photo">Photo (optional, stays on your computer)
+          <input id="ai-photo" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onSellerPhoto($event)" />
+        </label>
+        <label class="form-group form-label" for="ai-notes">Facts you know (optional)
+          <textarea id="ai-notes" name="aiNotes" class="form-control" rows="2" maxlength="1000" placeholder="Brand, size, material, how many…" [(ngModel)]="sellerNotes"></textarea>
+        </label>
+        <div class="ai-row">
+          <button type="button" class="btn btn-secondary" (click)="getListingSuggestions()" [disabled]="sellerPanel.busy">Suggest with AI</button>
+        </div>
+        <p class="text-caption" *ngIf="sellerPanel.unavailable" role="status">{{ sellerPanel.unavailable }} You can still fill in the form yourself.</p>
+        <ng-container *ngIf="sellerPanel.busy || sellerPanel.error || sellerPanel.items.length || sellerPanel.facts.length">
+          <ng-container *ngTemplateOutlet="aiReview; context: { panel: sellerPanel }"></ng-container>
+        </ng-container>
+      </div>
       <label class="form-group form-label" for="pf-name">Name
         <input id="pf-name" name="name" class="form-control" [(ngModel)]="draft.name" maxlength="80" />
       </label>
@@ -104,7 +127,7 @@
           <input id="pf-city" name="city" class="form-control" [(ngModel)]="draft.city" />
         </label>
         <label class="form-group form-label" for="pf-status">Visibility
-          <select id="pf-status" name="status" class="form-select" [(ngModel)]="draft.status" [disabled]="editing?.status === 'suspended'">
+          <select id="pf-status" name="status" class="form-select" [(ngModel)]="draft.status" [disabled]="!!visibilityNote">
             <option value="published">Published (visible in the catalog)</option>
             <option value="draft">Draft (hidden)</option>
           </select>
@@ -124,19 +147,26 @@
           <option value="both">Sale and rental</option>
         </select>
       </label>
+      <div class="ai-row">
+        <button type="button" class="btn btn-secondary" (click)="getPriceAdvice()" [disabled]="pricePanel.busy">Price advice</button>
+        <span class="text-caption text-muted">Compares similar listings. A suggestion, not a rule.</span>
+      </div>
+      <ng-container *ngIf="pricePanel.busy || pricePanel.error || pricePanel.items.length || pricePanel.facts.length">
+        <ng-container *ngTemplateOutlet="aiReview; context: { panel: pricePanel }"></ng-container>
+      </ng-container>
       <div *ngIf="draft.offerType !== 'rent'">
         <label class="form-group form-label" for="pf-sale">Sale price (JOD)
-          <input id="pf-sale" name="salePrice" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.salePrice" />
+          <input id="pf-sale" name="salePrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.salePrice" />
         </label>
         <p class="form-error" *ngIf="errors['salePrice']" role="alert">{{ errors['salePrice'] }}</p>
       </div>
       <div *ngIf="draft.offerType !== 'sale'">
         <div class="two-cols">
           <label class="form-group form-label" for="pf-daily">Daily rental price (JOD)
-            <input id="pf-daily" name="dailyPrice" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.dailyPrice" />
+            <input id="pf-daily" name="dailyPrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.dailyPrice" />
           </label>
           <label class="form-group form-label" for="pf-weekly">Weekly rental price (JOD, optional)
-            <input id="pf-weekly" name="weeklyPrice" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.weeklyPrice" />
+            <input id="pf-weekly" name="weeklyPrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.weeklyPrice" />
           </label>
         </div>
         <p class="form-error" *ngIf="errors['dailyPrice']" role="alert">{{ errors['dailyPrice'] }}</p>
@@ -153,12 +183,14 @@
         <p class="form-error" *ngIf="errors['maxDays']" role="alert">{{ errors['maxDays'] }}</p>
         <div class="two-cols">
           <label class="form-group form-label" for="pf-deposit">Deposit (JOD)
-            <input id="pf-deposit" name="deposit" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.deposit" />
+            <input id="pf-deposit" name="deposit" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.deposit" />
           </label>
           <label class="form-group form-label" for="pf-delivery">Delivery fee (JOD)
-            <input id="pf-delivery" name="deliveryFee" class="form-control" type="number" min="0" step="0.01" [(ngModel)]="draft.deliveryFee" />
+            <input id="pf-delivery" name="deliveryFee" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.deliveryFee" />
           </label>
         </div>
+        <p class="form-error" *ngIf="errors['deposit']" role="alert">{{ errors['deposit'] }}</p>
+        <p class="form-error" *ngIf="errors['deliveryFee']" role="alert">{{ errors['deliveryFee'] }}</p>
         <label class="form-group form-label" for="pf-terms">Rental terms (one per line, optional)
           <textarea id="pf-terms" name="rentalTerms" class="form-control" rows="2" [(ngModel)]="draft.rentalTerms"></textarea>
         </label>
@@ -192,10 +224,36 @@
       </div>
       <p class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] }}</p>
       <div><button type="button" class="btn btn-secondary" (click)="addImage()" [disabled]="draft.images.length >= maxImages">Add photo</button></div>
+          <div class="ai-block">
+        <h3 class="ai-title">Enhance a photo with AI</h3>
+        <p class="text-caption text-muted">Makes a photo brighter, larger and sharper. It does not change the product, so damage stays visible. The result is a file you download, upload to your own image host and paste as a photo link. Your photos are never replaced automatically. Optional.</p>
+        <label class="form-group form-label" for="ai-enhance-file">Photo from your computer
+          <input id="ai-enhance-file" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onEnhanceFile($event)" />
+        </label>
+        <label class="form-group form-label" for="ai-enhance-light">Lighting
+          <select id="ai-enhance-light" name="aiLight" class="form-select" [(ngModel)]="enhancer.light">
+            <option *ngFor="let choice of lightingChoices" [value]="choice">{{ choice | titlecase }}</option>
+          </select>
+        </label>
+        <div class="ai-row">
+          <button type="button" class="btn btn-secondary" (click)="enhancePhoto()" [disabled]="enhancer.busy">Enhance photo</button>
+        </div>
+        <p class="text-caption" *ngIf="enhancer.busy" role="status">{{ enhancer.status || 'Working…' }}</p>
+        <p class="form-error" *ngIf="enhancer.error" role="alert">{{ enhancer.error }}</p>
+        <div class="ai-panel" *ngIf="enhancer.result as result" role="group" aria-label="Enhanced photo">
+          <p class="text-caption text-muted">AI suggestion. Compare the two photos before you use the new one.</p>
+          <div class="ai-compare">
+            <figure><img [src]="result.originalUrl" alt="Your photo before enhancing" /><figcaption class="text-caption">Before</figcaption></figure>
+            <figure><img [src]="result.enhancedUrl" alt="Your photo after enhancing" /><figcaption class="text-caption">After</figcaption></figure>
+          </div>
+          <p class="text-caption" role="status">{{ result.note }}</p>
+          <a class="btn btn-secondary" [href]="result.enhancedUrl" [attr.download]="result.filename">Download enhanced photo</a>
+        </div>
+      </div>
     </fieldset>
 
     <fieldset class="form-section">
-      <legend>Specifications</legend>
+      <legend>Specifications and delivery size</legend>
       <div class="two-cols">
         <label class="form-group form-label" for="pf-brand">Brand
           <input id="pf-brand" name="brand" class="form-control" [(ngModel)]="draft.brand" />
@@ -211,7 +269,7 @@
         <label class="form-group form-label" for="pf-width">Width (cm)
           <input id="pf-width" name="width" class="form-control" type="number" min="0" [(ngModel)]="draft.width" />
         </label>
-        <label class="form-group form-label" for="pf-depth">Depth (cm)
+        <label class="form-group form-label" for="pf-depth">Length (cm)
           <input id="pf-depth" name="depth" class="form-control" type="number" min="0" [(ngModel)]="draft.depth" />
         </label>
         <label class="form-group form-label" for="pf-height">Height (cm)
@@ -219,9 +277,43 @@
         </label>
       </div>
       <p class="form-error" *ngIf="errors['size']" role="alert">{{ errors['size'] }}</p>
+      <label class="form-group form-label" for="pf-weight">Weight of one unit (kg)
+        <input id="pf-weight" name="weightKg" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.weightKg" />
+      </label>
+      <p class="form-error" *ngIf="errors['weight']" role="alert">{{ errors['weight'] }}</p>
+      <p class="text-caption text-muted" *ngIf="cargoNote">{{ cargoNote }}</p>
       <label class="form-group form-label" for="pf-note">Condition note (optional)
         <input id="pf-note" name="conditionNote" class="form-control" [(ngModel)]="draft.conditionNote" />
       </label>
+      <div class="ai-block">
+        <h3 class="ai-title">Check condition with AI</h3>
+        <p class="text-caption text-muted">Looks for visible damage in up to 4 photos. It is not a safety inspection. You confirm every finding. Optional.</p>
+        <label class="form-group form-label" for="ai-cond-photos">Photos of the item (up to 4, stay on your computer)
+          <input id="ai-cond-photos" type="file" class="form-control" multiple accept="image/jpeg,image/png,image/webp" (change)="onConditionPhotos($event)" />
+        </label>
+        <div class="ai-row">
+          <button type="button" class="btn btn-secondary" (click)="runConditionCheck()" [disabled]="conditionPanel.busy">Check condition</button>
+        </div>
+        <p class="text-caption" *ngIf="conditionPanel.unavailable" role="status">{{ conditionPanel.unavailable }} You can still choose the condition yourself.</p>
+        <div class="ai-panel" *ngIf="conditionReview" role="group" aria-label="AI findings">
+          <p class="text-caption"><strong>AI impression:</strong> {{ conditionReview.overall }}.</p>
+          <p class="text-caption text-muted" *ngIf="conditionReview.findings.length">Tick the findings that are real defects. Only those go into the note.</p>
+          <p class="text-caption text-muted" *ngIf="!conditionReview.findings.length">AI found no visible damage in these photos.</p>
+          <ul class="ai-list" *ngIf="conditionReview.findings.length">
+            <li *ngFor="let finding of conditionReview.findings; let i = index">
+              <label class="form-check"><input type="checkbox" [checked]="confirmedFindings.has(i)" (change)="toggleFinding(i)" /> <strong>{{ finding.issue }}</strong> ({{ finding.where }})</label>
+              <p class="text-caption text-muted">Seen: {{ finding.evidence }} · Severity: {{ finding.severity }}</p>
+            </li>
+          </ul>
+          <p class="text-caption text-muted" *ngIf="conditionReview.cannotJudge.length">Cannot be judged from these photos: {{ conditionReview.cannotJudge.join('; ') }}.</p>
+          <div class="ai-row" *ngIf="conditionReview.findings.length && !conditionReviewed">
+            <button type="button" class="btn btn-secondary" (click)="confirmFindings()">I have checked the findings: suggest a condition</button>
+          </div>
+        </div>
+        <ng-container *ngIf="conditionPanel.busy || conditionPanel.error || conditionPanel.items.length || conditionPanel.facts.length">
+          <ng-container *ngTemplateOutlet="aiReview; context: { panel: conditionPanel }"></ng-container>
+        </ng-container>
+      </div>
     </fieldset>
 
     <p class="form-error" *ngIf="saveError" role="alert">{{ saveError }}</p>
@@ -233,5 +325,36 @@
   </ng-container>
 </app-modal>
 
-<app-confirm-dialog [open]="!!deleting" title="Delete product?" [message]="'“' + (deleting?.name || '') + '” will be removed from the catalog. This cannot be undone.'"
+<app-confirm-dialog [open]="!!archiving" title="Archive product?" [message]="archiving?.message || ''"
+  confirmText="Archive" [danger]="true" (confirmed)="confirmArchive()" (cancelled)="archiving = null"></app-confirm-dialog>
+
+<app-confirm-dialog [open]="!!restoring" title="Restore product?" [message]="'“' + (restoring?.name || '') + '” comes back as a draft. It stays hidden from customers until you publish it. Your stock and history are unchanged.'"
+  confirmText="Restore as draft" (confirmed)="confirmRestore()" (cancelled)="restoring = null"></app-confirm-dialog>
+
+<app-confirm-dialog [open]="!!deleting" title="Delete draft?" [message]="'“' + (deleting?.name || '') + '” has no orders, rentals, reviews or comments, so it will be deleted for good. This cannot be undone.'"
   confirmText="Delete" [danger]="true" (confirmed)="confirmDelete()" (cancelled)="deleting = null"></app-confirm-dialog>
+
+<!-- One review list for every AI panel: suggestions are shown, and only the Use button changes the form (nothing is saved until Save product). -->
+<ng-template #aiReview let-panel="panel">
+  <div class="ai-panel" role="group" aria-label="AI suggestions">
+    <p class="text-caption text-muted">AI suggestion. Check it before you use it. Nothing is saved until you save the product.</p>
+    <p class="text-caption" *ngIf="panel.busy" role="status">{{ panel.status || 'Working…' }}</p>
+    <p class="form-error" *ngIf="panel.error" role="alert">{{ panel.error }}</p>
+    <p class="text-caption" *ngIf="panel.notice" role="status">{{ panel.notice }}</p>
+    <ul class="ai-facts text-caption text-muted" *ngIf="panel.facts.length">
+      <li *ngFor="let fact of panel.facts">{{ fact }}</li>
+    </ul>
+    <ul class="ai-list" *ngIf="panel.items.length">
+      <li *ngFor="let s of panel.items">
+        <div class="ai-item-head">
+          <strong>{{ s.label }}</strong>
+          <span class="text-caption text-muted" *ngIf="s.current">Now: {{ s.current }}</span>
+        </div>
+        <p class="ai-value" dir="auto">{{ s.display }}</p>
+        <p class="text-caption text-muted">{{ s.why }}</p>
+        <button type="button" class="btn btn-secondary" [disabled]="panel.applied.has(s.id)" (click)="useSuggestion(panel, s)" [attr.aria-label]="'Use the suggested ' + s.label">{{ panel.applied.has(s.id) ? 'Used' : 'Use' }}</button>
+        <p class="form-error" *ngIf="panel.refused.get(s.id)" role="alert">{{ panel.refused.get(s.id) }}</p>
+      </li>
+    </ul>
+  </div>
+</ng-template>

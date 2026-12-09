@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Product } from '../models/product.model';
+import { archiveChanges, archiveError, restoreChanges, restoreError } from './product-archive';
 
 const URL = 'https://6abb8256b2118ed7abb8cb8f.mockapi.io/api/products';
 
@@ -40,6 +41,31 @@ export class ProductService {
   /** PROD-07: the admin pages suspend or restore a product with this. Suspended products are hidden from the public pages. */
   setStatus(id: string, status: 'suspended' | 'published'): Promise<Product> {
     return this.update(id, { status });
+  }
+
+  /**
+   * PROD-10: takes a product off the market without deleting it. The product is read again first, so a product the
+   * administrator suspended meanwhile is refused. Orders, rentals and stock are not touched.
+   */
+  async archive(id: string): Promise<Product> {
+    const product = await this.require(id);
+    const error = archiveError(product);
+    if (error) throw new Error(error);
+    return this.update(id, archiveChanges(new Date().toISOString()));
+  }
+
+  /** PROD-10: an archived product comes back as a draft, so the company reviews it before publishing. */
+  async restore(id: string): Promise<Product> {
+    const product = await this.require(id);
+    const error = restoreError(product);
+    if (error) throw new Error(error);
+    return this.update(id, restoreChanges());
+  }
+
+  private async require(id: string): Promise<Product> {
+    const product = await this.getById(id);
+    if (!product) throw new Error('This product no longer exists.');
+    return product;
   }
 
   async getById(id: string): Promise<Product | null> {

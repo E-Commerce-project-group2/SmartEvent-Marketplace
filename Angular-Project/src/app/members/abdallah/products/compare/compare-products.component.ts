@@ -4,6 +4,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProductService } from '../../../../core/services/product.service';
 import { CompanyService } from '../../../../core/data/company.service';
 import type { Product } from '../../../../core/models/product.model';
+import { unitCargo } from '../../../../core/services/cargo';
+import { isArabicPage, pickText } from '../../../../core/services/product-text';
 
 /** PROD-05: compare up to three published products from approved companies. */
 @Component({ selector: 'app-compare-products', standalone: false,
@@ -63,6 +65,14 @@ export class CompareProductsComponent {
   size(p: Product): string {
     const d = p.specs?.dimensions;
     return d && d.width > 0 && d.depth > 0 && d.height > 0 ? `${d.width} × ${d.depth} × ${d.height} ${d.unit}` : 'Not specified';
+  }
+  /** Products whose photo link did not load; they show the placeholder instead of a broken image. */
+  readonly failedImages = new Set<string>();
+  /** The product name in the language of the page. */
+  label(p: Product): string { return pickText(p.name, p.nameAr, isArabicPage()); }
+  weight(p: Product): string {
+    const kg = unitCargo(p).weightKg;
+    return kg === null ? 'Not specified' : `${kg} kg`;
   }
   stock(p: Product): string {
     if (!p.isAvailable || p.availableQuantity <= 0 || (p.stock.forSale <= 0 && p.stock.forRent <= 0)) return 'No verified units available';
