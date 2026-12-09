@@ -1,19 +1,21 @@
+import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 import { Component, Input } from '@angular/core';
 
 /** Layout shared by the auth pages: brand panel on the left, the page's card on the right. */
 @Component({
   selector: 'app-auth-shell',
   standalone: true,
+  imports: [TranslatePipe, TranslateTextPipe],
   template: `
     <div class="auth">
       <aside class="brand" aria-hidden="true">
         <div class="orbit"></div>
         <p class="logo">Ensemble</p>
-        <p class="tagline">Venues, equipment &amp; services in one place.</p>
+        <p class="tagline">{{ 'ui.venues-equipment-services-in-one-place' | t }}</p>
         <ul>
-          <li>Book venues, rent equipment, hire services</li>
-          <li>Trusted, approved companies across Jordan</li>
-          <li>Sign in with your face or fingerprint</li>
+          <li>{{ 'ui.book-venues-rent-equipment-hire-services' | t }}</li>
+          <li>{{ 'ui.trusted-approved-companies-across-jordan' | t }}</li>
+          <li>{{ 'ui.sign-in-with-your-face-or-fingerprint' | t }}</li>
         </ul>
       </aside>
       <section class="panel">

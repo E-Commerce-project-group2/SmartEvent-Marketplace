@@ -1,26 +1,26 @@
 <section class="card card-body">
-  <h1 class="section-title">Waiting for approval</h1>
+  <h1 class="section-title">{{ 'ui.waiting-for-approval' | t }}</h1>
   <ng-container *ngIf="user() as u">
-    <p>Hello {{ u.name }}, your account <strong>{{ u.email }}</strong> is not active yet.</p>
+    <p>{{ 'ui.hello' | t }} {{ u.name }}{{ 'ui.your-account' | t }} <strong>{{ u.email }}</strong> {{ 'ui.is-not-active-yet' | t }}</p>
   </ng-container>
 
-  <app-loading *ngIf="loading()" label="Checking your status..."></app-loading>
+  <app-loading *ngIf="loading()" [label]="'Checking your status...' | tr"></app-loading>
 
   <ng-container *ngIf="!loading() && company() as c">
     <p class="status-block" [class.status-error]="c.status === 'rejected' || c.status === 'suspended'" [class.status-pending]="c.status !== 'rejected' && c.status !== 'suspended'" [attr.data-status]="c.status">
-      <strong>{{ c.name }}</strong>: {{ c.status }}
+      <strong>{{ c.name }}</strong>: {{ c.status | tr }}
     </p>
     <ng-container [ngSwitch]="c.status">
-      <p *ngSwitchCase="'pending'">The administrator is reviewing your company. You will be able to use your dashboard once it is approved.</p>
-      <p *ngSwitchCase="'rejected'">Your company was not approved.<ng-container *ngIf="c.statusReason"> Reason: {{ c.statusReason }}</ng-container></p>
-      <p *ngSwitchCase="'suspended'">Your company is suspended.<ng-container *ngIf="c.statusReason"> Reason: {{ c.statusReason }}</ng-container></p>
+      <p *ngSwitchCase="'pending'">{{ 'ui.the-administrator-is-reviewing-your-company-you' | t }}</p>
+      <p *ngSwitchCase="'rejected'">{{ 'ui.your-company-was-not-approved' | t }}<ng-container *ngIf="c.statusReason"> {{ 'ui.reason-2' | t }} {{ c.statusReason }}</ng-container></p>
+      <p *ngSwitchCase="'suspended'">{{ 'ui.your-company-is-suspended' | t }}<ng-container *ngIf="c.statusReason"> {{ 'ui.reason-2' | t }} {{ c.statusReason }}</ng-container></p>
     </ng-container>
   </ng-container>
 
-  <p class="form-error" *ngIf="error()" role="alert">{{ error() }}</p>
+  <p class="form-error" *ngIf="error()" role="alert">{{ error() | tr }}</p>
 
   <div class="actions">
-    <button type="button" class="btn btn-primary" (click)="check()" [disabled]="loading()">Check again</button>
-    <button type="button" class="btn btn-secondary" (click)="logout()">Logout</button>
+    <button type="button" class="btn btn-primary" (click)="check()" [disabled]="loading()">{{ 'ui.check-again' | t }}</button>
+    <button type="button" class="btn btn-secondary" (click)="logout()">{{ 'nav.logout' | t }}</button>
   </div>
 </section>

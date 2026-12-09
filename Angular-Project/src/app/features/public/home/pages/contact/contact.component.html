@@ -1,34 +1,34 @@
 <div class="public-wrap">
   <section class="split-hero contact-hero" aria-labelledby="contact-title">
-    <div class="split-hero-text"><h1 id="contact-title" class="public-title">How can we help?</h1><p class="public-copy">Have a question about an equipment order, a rental or a booking? Send us the details.</p></div>
-    <img class="feature-image" src="/ensemble-public/concierge.webp" alt="A hospitality professional helping a visitor" fetchpriority="high">
+    <div class="split-hero-text"><h1 id="contact-title" class="public-title">{{ 'contact.title' | t }}</h1><p class="public-copy">{{ 'contact.intro' | t }}</p></div>
+    <img class="feature-image" src="/ensemble-public/concierge.webp" [alt]="'ui.a-hospitality-professional-helping-a-visitor' | t" fetchpriority="high">
   </section>
   <section class="public-section contact-content">
     <div class="panel contact-form-panel">
-      <h2 class="public-title">Send a message</h2>
-      @if (sent) { <p class="notice" role="status">Your message was sent.</p> }
+      <h2 class="public-title">{{ 'contact.send.title' | t }}</h2>
+      @if (sent) { <p class="notice" role="status">{{ 'contact.sent' | t }}</p> }
       @if (error) { <p class="error" role="alert">{{ error }}</p> }
       <form class="form" [formGroup]="form" (ngSubmit)="submit()">
         <div class="contact-fields">
-          <label>Full name<input formControlName="name" autocomplete="name" required maxlength="100">
-            @if (form.controls.name.touched && form.controls.name.invalid) { <small class="error">Enter your name.</small> }
+          <label>{{ 'field.fullName' | t }}<input formControlName="name" autocomplete="name" required maxlength="100">
+            @if (form.controls.name.touched && form.controls.name.invalid) { <small class="error">{{ 'contact.err.name' | t }}</small> }
           </label>
-          <label>Email address<input formControlName="email" type="email" autocomplete="email" required maxlength="254">
-            @if (form.controls.email.touched && form.controls.email.invalid) { <small class="error">Enter a valid email address.</small> }
+          <label>{{ 'field.email' | t }}<input formControlName="email" type="email" autocomplete="email" required maxlength="254">
+            @if (form.controls.email.touched && form.controls.email.invalid) { <small class="error">{{ 'validation.email' | t }}</small> }
           </label>
         </div>
-        <label>Subject<input formControlName="subject" required maxlength="150">
-          @if (form.controls.subject.touched && form.controls.subject.invalid) { <small class="error">Enter a subject.</small> }
+        <label>{{ 'field.subject' | t }}<input formControlName="subject" required maxlength="150">
+          @if (form.controls.subject.touched && form.controls.subject.invalid) { <small class="error">{{ 'contact.err.subject' | t }}</small> }
         </label>
-        <label>Message<textarea formControlName="message" required rows="6" maxlength="3000"></textarea>
-          @if (form.controls.message.touched && form.controls.message.invalid) { <small class="error">Enter your message.</small> }
+        <label>{{ 'field.message' | t }}<textarea formControlName="message" required rows="6" maxlength="3000"></textarea>
+          @if (form.controls.message.touched && form.controls.message.invalid) { <small class="error">{{ 'contact.err.message' | t }}</small> }
         </label>
         <div><button type="submit" [disabled]="sending">{{ sending ? 'Sending…' : 'Send message' }}</button></div>
       </form>
     </div>
     <aside class="contact-side">
-      <div class="panel"><h2 class="public-title">Contact options</h2><p>For help with a particular listing, find the company’s contact details on its profile.</p><a class="text-link" routerLink="/companies">Find a provider <span aria-hidden="true">↗</span></a></div>
-      <div class="panel contact-faq" id="faq" #faqPanel tabindex="-1"><h2 class="public-title">Frequently asked questions</h2>
+      <div class="panel"><h2 class="public-title">{{ 'contact.options' | t }}</h2><p>{{ 'contact.options.text' | t }}</p><a class="text-link" routerLink="/companies">{{ 'contact.find' | t }} <span aria-hidden="true">↗</span></a></div>
+      <div class="panel contact-faq" id="faq" #faqPanel tabindex="-1"><h2 class="public-title">{{ 'contact.faq' | t }}</h2>
         @for (item of faq; track item.question) { <details><summary>{{ item.question }}</summary><p>{{ item.answer }}</p></details> }
       </div>
     </aside>

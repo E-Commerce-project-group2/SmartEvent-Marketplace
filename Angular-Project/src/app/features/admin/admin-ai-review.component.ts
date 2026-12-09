@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateTextPipe } from '../../core/i18n/i18n.pipes';
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnDestroy, inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
@@ -54,7 +55,7 @@ function reportSources(report: DashboardReport): AdminReviewSource[] {
 @Component({
   selector: 'app-admin-ai-review',
   standalone: true,
-  imports: [CommonModule],
+  imports: [TranslatePipe, TranslateTextPipe, CommonModule],
   templateUrl: './admin-ai-review.component.html',
   styleUrls: ['./admin-page.css', './admin-ai-review.component.css'],
 })

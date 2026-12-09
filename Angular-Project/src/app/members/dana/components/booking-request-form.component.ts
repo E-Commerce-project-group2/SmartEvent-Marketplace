@@ -5,6 +5,7 @@ import { BookingService } from '../../../core/services/booking.service';
 import { BookingAvailabilityService } from '../../../core/services/booking-availability.service';
 import { ServiceCatalogService } from '../../../core/services/service-catalog.service';
 import { bookingEventLink } from '../../../core/services/booking-event-links';
+import { ServiceCartService } from '../../../core/integration/service-cart.service';
 import { SharedModule } from '../../../shared/shared.module';
 import { AddToEventModule } from '../../../features/customer/events/components/add-to-event/add-to-event.module';
 import type { ServiceRecord } from '../../../core/models/service.model';
@@ -39,11 +40,42 @@ export class BookingRequestFormComponent implements OnInit {
   selectedPackageId = '';
   selectedMenuIds: string[] = [];
   readonly minDate = this.toLocalDate(new Date());
+  private readonly serviceCart = inject(ServiceCartService);
+  cartMessage = '';
 
+  /** CART-07: keep this request in the cart and send it later with other services (still request only, no payment). */
+  async addToCart(): Promise<void> {
+    const user = this.auth.user();
+    if (!this.service || !this.canSubmit) return;
+    if (!user?.id) { this.error = 'Sign in before adding a service to the cart.'; return; }
+    this.submitting = true;
+    this.error = '';
+    this.cartMessage = '';
+    try {
+      await this.serviceCart.add({
+        serviceId: this.service.id, packageId: this.selectedPackageId || null, menuItemIds: [...this.selectedMenuIds],
+        eventType: this.eventType, schedule: { date: this.eventDate, startTime: this.startTime, endTime: this.endTime },
+        guests: Number(this.guests), location: { address: this.locationAddress, city: this.locationCity }, notes: this.notes, eventId: this.eventId,
+      });
+      this.cartMessage = 'Added to your cart.';
+    } catch (e) {
+      this.error = e instanceof Error ? e.message : 'The service could not be added to the cart.';
+    } finally {
+      this.submitting = false;
+    }
+  }
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) { this.error = 'Could not identify the requested service.'; this.loading = false; return; }
-    this.service = await this.catalog.getById(id);
+    try {
+      this.service = await this.catalog.getById(id);
+    } catch {
+      // A network or server failure is not "unavailable": say so and stop the loading state.
+      this.service = null;
+      this.error = 'The service could not be loaded. Please try again.';
+      this.loading = false;
+      return;
+    }
     if (!this.service) this.error = 'Service unavailable per booking.';
     else {
       this.guests = this.service.catering?.minGuests ?? this.service.venue?.capacity.min ?? 1;

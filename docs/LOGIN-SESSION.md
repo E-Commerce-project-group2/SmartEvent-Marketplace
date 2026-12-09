@@ -29,7 +29,6 @@ Checked in this order by `landingUrl()` (`auth.models.ts`):
 
 | Account state | Destination |
 |---|---|
-| Email not verified (Firebase `emailVerified`) | `/auth/verify-email` |
 | Business account `pending`, `rejected` or whose company is `suspended` | `/auth/pending` (shows the decision and the rejection reason) |
 | Suspended | refused at sign in; no session, message with the reason |
 | Rejected customer | refused at sign in |
@@ -44,7 +43,7 @@ than 2000 characters, not an `/auth/...` page (loop), and a `/dashboard/...` pat
 dashboard. Anything else falls back to the role home.
 
 ## Session (AUTH-03)
-- The profile is found by Firebase UID. A missing profile is recovered as a plain customer, only for a verified email.
+- The profile is found by Firebase UID. A missing profile is recovered as a plain customer.
   An email that belongs to another profile is refused (`auth/profile-conflict`); it is never linked by email.
 - On page refresh `whenReady()` holds every guard until the session check and the profile load are finished, so no
   protected page opens while the profile is loading.
@@ -64,7 +63,7 @@ reopens the form, "Back to login" returns to sign in.
 ## Routing check (AUTH-11)
 Tested for admin, customer, company, and a service provider of each of the eight categories: pending goes to
 `/auth/pending`, active goes to `/dashboard/service-provider`. Guards: signed out goes to login with the return URL;
-unverified goes to `/auth/verify-email`; wrong role goes to `/auth/forbidden`; unapproved business goes to
+wrong role goes to `/auth/forbidden`; unapproved business goes to
 `/auth/pending`.
 
 ## Dependencies on other members (not built here)

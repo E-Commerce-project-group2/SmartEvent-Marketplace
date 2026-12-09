@@ -1,77 +1,77 @@
 <div class="page-container">
-  <app-page-header title="Inventory" description="See how many units of each product you have and correct the numbers when you count your stock."></app-page-header>
+  <app-page-header [title]="'ui.inventory' | t" [description]="'See how many units of each product you have and correct the numbers when you count your stock.' | tr"></app-page-header>
 
-  <app-loading *ngIf="loading" label="Loading your inventory…"></app-loading>
+  <app-loading *ngIf="loading" [label]="'Loading your inventory\u2026' | tr"></app-loading>
 
   <div class="card card-body" *ngIf="!loading && error">
-    <p class="form-error" role="alert">{{ error }}</p>
-    <div><button type="button" class="btn btn-secondary" (click)="load()">Try again</button></div>
+    <p class="form-error" role="alert">{{ error | tr }}</p>
+    <div><button type="button" class="btn btn-secondary" (click)="load()">{{ 'common.retry' | t }}</button></div>
   </div>
 
-  <app-empty-state *ngIf="!loading && !error && !companyId" title="No company linked to your account" message="Ask the administrator to link your account to a company before you manage stock."></app-empty-state>
-  <app-empty-state *ngIf="!loading && !error && companyId && !products.length" title="No products yet" message="Add products first, then manage their stock here.">
-    <a class="btn btn-primary" routerLink="/dashboard/company/products">Manage products</a>
+  <app-empty-state *ngIf="!loading && !error && !companyId" [title]="'ui.no-company-linked-to-your-account' | t" [message]="'Ask the administrator to link your account to a company before you manage stock.' | tr"></app-empty-state>
+  <app-empty-state *ngIf="!loading && !error && companyId && !products.length" [title]="'ui.no-products-yet' | t" [message]="'Add products first, then manage their stock here.' | tr">
+    <a class="btn btn-primary" routerLink="/dashboard/company/products">{{ 'ui.manage-products' | t }}</a>
   </app-empty-state>
 
   <ng-container *ngIf="!loading && !error && products.length">
-    <div class="summary" aria-label="Stock summary">
-      <div class="card card-body"><p class="figure">{{ listed.length }}</p><p class="text-muted">Products</p></div>
-      <div class="card card-body"><p class="figure">{{ totalUnits }}</p><p class="text-muted">Units in stock</p></div>
-      <div class="card card-body"><p class="figure">{{ lowCount }}</p><p class="text-muted">Low stock</p></div>
-      <div class="card card-body"><p class="figure">{{ outCount }}</p><p class="text-muted">Out of stock</p></div>
-      <div class="card card-body" *ngIf="countsReady"><p class="figure">{{ conflictCount }}</p><p class="text-muted">Need attention</p></div>
+    <div class="summary" [attr.aria-label]="'ui.stock-summary' | t">
+      <div class="card card-body"><p class="figure">{{ listed.length }}</p><p class="text-muted">{{ 'nav.products' | t }}</p></div>
+      <div class="card card-body"><p class="figure">{{ totalUnits }}</p><p class="text-muted">{{ 'ui.units-in-stock' | t }}</p></div>
+      <div class="card card-body"><p class="figure">{{ lowCount }}</p><p class="text-muted">{{ 'ui.low-stock' | t }}</p></div>
+      <div class="card card-body"><p class="figure">{{ outCount }}</p><p class="text-muted">{{ 'ui.out-of-stock' | t }}</p></div>
+      <div class="card card-body" *ngIf="countsReady"><p class="figure">{{ conflictCount }}</p><p class="text-muted">{{ 'ui.need-attention' | t }}</p></div>
     </div>
 
-    <div class="filter-bar" role="search" aria-label="Filter your inventory">
-      <input class="form-control" type="search" [(ngModel)]="query" placeholder="Search by name" aria-label="Search your inventory" />
-      <select class="form-select" [(ngModel)]="filter" aria-label="Stock level">
-        <option value="">All products</option>
-        <option value="low">Low stock</option>
-        <option value="out">Out of stock</option>
-        <option value="conflict" *ngIf="countsReady">Needs attention</option>
+    <div class="filter-bar" role="search" [attr.aria-label]="'ui.filter-your-inventory' | t">
+      <input class="form-control" type="search" [(ngModel)]="query" [placeholder]="'ui.search-by-name' | t" [attr.aria-label]="'ui.search-your-inventory' | t" />
+      <select class="form-select" [(ngModel)]="filter" [attr.aria-label]="'ui.stock-level' | t">
+        <option value="">{{ 'ui.all-products' | t }}</option>
+        <option value="low">{{ 'ui.low-stock' | t }}</option>
+        <option value="out">{{ 'ui.out-of-stock' | t }}</option>
+        <option value="conflict" *ngIf="countsReady">{{ 'ui.needs-attention' | t }}</option>
       </select>
     </div>
 
-    <p class="form-error" *ngIf="conditionError" role="alert">{{ conditionError }}</p>
-    <p class="text-muted" *ngIf="archivedCount">{{ archivedCount }} archived {{ archivedCount === 1 ? 'product is' : 'products are' }} not listed here. Restore them in <a routerLink="/dashboard/company/products">Manage products</a>.</p>
+    <p class="form-error" *ngIf="conditionError" role="alert">{{ conditionError | tr }}</p>
+    <p class="text-muted" *ngIf="archivedCount">{{ archivedCount }} {{ 'ui.archived-2' | t }} {{ archivedCount === 1 ? 'product is' : 'products are' }} {{ 'ui.not-listed-here-restore-them-in' | t }} <a routerLink="/dashboard/company/products">{{ 'ui.manage-products' | t }}</a>.</p>
 
-    <app-empty-state *ngIf="!visible.length" title="No products match" message="Try a different search or stock level."></app-empty-state>
+    <app-empty-state *ngIf="!visible.length" [title]="'ui.no-products-match' | t" [message]="'Try a different search or stock level.' | tr"></app-empty-state>
 
     <div class="table-container" *ngIf="visible.length">
       <table class="data-table">
         <thead>
-          <tr><th>Product</th><th>For sale</th><th>For rent</th><th>Sold</th><th>Rented now</th><th>Reserved</th><th>Stock level</th><th>Actions</th></tr>
+          <tr><th>{{ 'dash.product' | t }}</th><th>{{ 'ui.for-sale' | t }}</th><th>{{ 'ui.for-rent' | t }}</th><th>{{ 'ui.sold' | t }}</th><th>{{ 'ui.rented-now' | t }}</th><th>{{ 'ui.reserved' | t }}</th><th>{{ 'ui.stock-level' | t }}</th><th>{{ 'ui.actions' | t }}</th></tr>
         </thead>
         <tbody>
           <tr *ngFor="let p of visible">
             <td class="wrap"><a [routerLink]="['/products', p.id]">{{ p.name }}</a></td>
             <td data-label="For sale">{{ p.sale ? p.stock.forSale : '—' }}</td>
             <td data-label="For rent">{{ p.rental ? p.stock.forRent : '—' }}</td>
-            <td data-label="Sold" [class.text-muted]="!countsReady" title="Units on confirmed orders">{{ countsReady && p.sale ? sold(p) : '—' }}</td>
-            <td data-label="Rented now" [class.text-muted]="!countsReady" title="Units with customers now">{{ countsReady && p.rental ? rentedOut(p) : '—' }}</td>
-            <td data-label="Reserved" [class.text-muted]="!countsReady" title="Approved rentals and requests waiting for an answer">{{ countsReady && p.rental ? reserved(p) : '—' }}</td>
+            <td data-label="Sold" [class.text-muted]="!countsReady" [title]="'ui.units-on-confirmed-orders' | t">{{ countsReady && p.sale ? sold(p) : '—' }}</td>
+            <td data-label="Rented now" [class.text-muted]="!countsReady" [title]="'ui.units-with-customers-now' | t">{{ countsReady && p.rental ? rentedOut(p) : '—' }}</td>
+            <td data-label="Reserved" [class.text-muted]="!countsReady" [title]="'ui.approved-rentals-and-requests-waiting-for-an' | t">{{ countsReady && p.rental ? reserved(p) : '—' }}</td>
             <td class="wrap stock-cell" data-label="Stock level">
-              <span class="status-error" *ngIf="!hasStock(p)">Out of stock</span>
-              <span class="status-pending" *ngIf="hasStock(p) && isLow(p)">Low stock</span>
-              <span class="status-confirmed" *ngIf="hasStock(p) && !isLow(p)">In stock</span>
-              <span class="stock-flag" *ngFor="let c of conflictsOf(p)" [ngClass]="c.level === 'error' ? 'status-error' : 'status-pending'" role="status">{{ c.message }}</span>
-              <span class="status-pending stock-flag" *ngIf="countsReady && p.sale && waiting(p) && !conflictsOf(p).length" role="status">{{ waiting(p) }} waiting to be confirmed</span>
+              <span class="status-error" *ngIf="!hasStock(p)">{{ 'ui.out-of-stock' | t }}</span>
+              <span class="status-pending" *ngIf="hasStock(p) && isLow(p)">{{ 'ui.low-stock' | t }}</span>
+              <span class="status-confirmed" *ngIf="hasStock(p) && !isLow(p)">{{ 'ui.in-stock' | t }}</span>
+              <span class="stock-flag" *ngFor="let c of conflictsOf(p)" [ngClass]="c.level === 'error' ? 'status-error' : 'status-pending'" role="status">{{ c.message | tr }}</span>
+              <span class="status-pending stock-flag" *ngIf="countsReady && p.sale && waiting(p) && !conflictsOf(p).length" role="status">{{ waiting(p) }} {{ 'ui.waiting-to-be-confirmed' | t }}</span>
               <ng-container *ngIf="conditionOf(p) as c">
-                <span class="status-pending stock-flag" role="status">Returned {{ label(c.found).toLowerCase() }} on {{ c.returnedOn }}; the listing says {{ label(c.current).toLowerCase() }}.</span>
-                <button type="button" class="btn btn-link" (click)="updateCondition(p)" [disabled]="!!conditionBusy" [attr.aria-label]="'Set the condition of ' + p.name + ' to ' + label(c.proposed)">{{ conditionBusy === p.id ? 'Saving…' : 'Set the listing to ' + label(c.proposed).toLowerCase() }}</button>
+                <span class="status-pending stock-flag" role="status">{{ 'ui.returned' | t }} {{ label(c.found).toLowerCase() | tr }} {{ 'ui.on' | t }} {{ c.returnedOn }}{{ 'ui.the-listing-says' | t }} {{ label(c.current).toLowerCase() | tr }}.</span>
+                <button type="button" class="btn btn-link" (click)="updateCondition(p)" [disabled]="!!conditionBusy" [attr.aria-label]="('Set the condition of ' | tr) + p.name + ' to ' + label(c.proposed)">{{ (conditionBusy === p.id ? 'Saving…' : 'Set the listing to ' + label(c.proposed).toLowerCase()) | tr }}</button>
               </ng-container>
             </td>
-            <td data-label="Actions"><button type="button" class="btn btn-link" (click)="openEdit(p)" [attr.aria-label]="'Update stock of ' + p.name">Update stock</button> <button type="button" class="btn btn-link" *ngIf="p.stockAdjustments?.length" (click)="openHistory(p)" [attr.aria-label]="'Stock history of ' + p.name">History</button></td>
+            <td data-label="Actions"><button type="button" class="btn btn-link" (click)="openEdit(p)" [attr.aria-label]="('Update stock of ' | tr) + p.name">{{ 'ui.update-stock' | t }}</button> <button type="button" class="btn btn-link" *ngIf="p.stockAdjustments?.length" (click)="openHistory(p)" [attr.aria-label]="('Stock history of ' | tr) + p.name">{{ 'ui.history' | t }}</button></td>
           </tr>
         </tbody>
       </table>
     </div>
     <section class="card card-body top-requested" *ngIf="topProducts.length" aria-labelledby="top-requested-title">
-      <h2 id="top-requested-title" class="h4">Most requested</h2>
-      <p class="text-caption text-muted">Units on orders and rental requests that were not cancelled or rejected.</p>
+      <h2 id="top-requested-title" class="h4">{{ 'ui.most-requested' | t }}</h2>
+      <p class="text-caption text-muted">{{ 'ui.units-on-orders-and-rental-requests-that' | t }}</p>
       <div class="table-container">
         <table class="data-table">
-          <thead><tr><th>Product</th><th>Requests</th><th>Units requested</th><th>Sold</th><th>Rented now</th></tr></thead>
+          <thead><tr><th>{{ 'dash.product' | t }}</th><th>{{ 'ui.requests' | t }}</th><th>{{ 'dash.unitsRequested' | t }}</th><th>{{ 'ui.sold' | t }}</th><th>{{ 'ui.rented-now' | t }}</th></tr></thead>
           <tbody>
             <tr *ngFor="let row of topProducts">
               <td class="wrap"><a [routerLink]="['/products', row.productId]">{{ row.name }}</a></td>
@@ -82,74 +82,81 @@
       </div>
     </section>
     <section class="card card-body units" aria-labelledby="units-title">
-      <h2 id="units-title" class="h4">Unit codes and QR labels</h2>
-      <p class="text-caption text-muted">Give a product a code range in <a routerLink="/dashboard/company/products">Manage products</a>, then print a QR label for every unit. Scan or type a code to see which unit it is.</p>
+      <h2 id="units-title" class="h4">{{ 'ui.unit-codes-and-qr-labels' | t }}</h2>
+      <p class="text-caption text-muted">{{ 'ui.give-a-product-a-code-range-in' | t }} <a routerLink="/dashboard/company/products">{{ 'ui.manage-products' | t }}</a>{{ 'ui.then-print-a-qr-label-for-every' | t }}</p>
       <ul class="tracked-list" *ngIf="tracked.length">
-        <li *ngFor="let p of tracked"><span>{{ p.name }}: {{ codesOf(p)[0] }} to {{ codesOf(p)[codesOf(p).length - 1] }} ({{ codesOf(p).length }} units)</span> <button type="button" class="btn btn-link" (click)="openLabels(p)" [attr.aria-label]="'Show the labels of ' + p.name">Show labels</button></li>
+        <li *ngFor="let p of tracked"><span>{{ p.name }}: {{ codesOf(p)[0] }} {{ 'ui.to' | t }} {{ codesOf(p)[codesOf(p).length - 1] }} ({{ codesOf(p).length }} {{ 'ui.units' | t }}</span> <button type="button" class="btn btn-link" (click)="openLabels(p)" [attr.aria-label]="('Show the labels of ' | tr) + p.name">{{ 'ui.show-labels' | t }}</button></li>
       </ul>
-      <p class="text-muted" *ngIf="!tracked.length">No product has unit codes yet.</p>
+      <p class="text-muted" *ngIf="!tracked.length">{{ 'ui.no-product-has-unit-codes-yet' | t }}</p>
       <form class="lookup" (ngSubmit)="findCode()" novalidate>
-        <label class="form-label" for="unit-code">Look up a code
-          <input id="unit-code" name="lookup" class="form-control" [(ngModel)]="lookupText" placeholder="SE-1-12-CH-0007" autocomplete="off" />
+        <label class="form-label" for="unit-code">{{ 'ui.look-up-a-code' | t }}
+          <input id="unit-code" name="lookup" class="form-control" [(ngModel)]="lookupText" [placeholder]="'ui.se-1-12-ch-0007' | t" autocomplete="off" />
         </label>
-        <button type="submit" class="btn btn-secondary">Find</button>
-        <button type="button" class="btn btn-secondary" *ngIf="canScan && !scanning" (click)="startScan(cam)">Scan with camera</button>
-        <button type="button" class="btn btn-secondary" *ngIf="scanning" (click)="stopScan(cam)">Stop camera</button>
+        <button type="submit" class="btn btn-secondary">{{ 'ui.find' | t }}</button>
+        <button type="button" class="btn btn-secondary" *ngIf="canScan && !scanning" (click)="startScan(cam)">{{ 'ui.scan-with-camera' | t }}</button>
+        <button type="button" class="btn btn-secondary" *ngIf="scanning" (click)="stopScan(cam)">{{ 'ui.stop-camera' | t }}</button>
       </form>
-      <video #cam class="cam" [hidden]="!scanning" muted playsinline aria-label="Camera preview"></video>
-      <p class="form-error" *ngIf="scanError" role="alert">{{ scanError }}</p>
-      <p class="status-block" [ngClass]="lookup.kind === 'unit' ? 'status-confirmed' : 'status-pending'" *ngIf="lookup" role="status">{{ lookupMessage() }}</p>
-      <p class="text-caption text-muted">The code of a unit is stored on the product only as a range. Which rental holds a unit is shown when the rental records its codes at hand-over, which is not done yet.</p>
+      <video #cam class="cam" [hidden]="!scanning" muted playsinline [attr.aria-label]="'ui.camera-preview' | t"></video>
+      <p class="form-error" *ngIf="scanError" role="alert">{{ scanError | tr }}</p>
+      <p class="status-block" [ngClass]="lookup.kind === 'unit' ? 'status-confirmed' : 'status-pending'" *ngIf="lookup" role="status">{{ lookupMessage() | tr }}</p>
+      <ng-container *ngIf="lookup?.kind === 'unit'">
+        <h3 class="text-caption">{{ 'ui.unit-history' | t }}</h3>
+        <p *ngIf="!unitMoves.length" class="text-muted">{{ 'ui.no-recorded-movement-only-rentals-that-stored' | t }}</p>
+        <ol *ngIf="unitMoves.length" class="unit-history">
+          <li *ngFor="let m of unitMoves">{{ m.startDate }} {{ 'ui.to' | t }} {{ m.endDate }} {{ 'ui.rental-3' | t }} {{ m.rentalId }} · {{ m.status | tr }}</li>
+        </ol>
+      </ng-container>
+      <p class="text-caption text-muted">{{ 'ui.the-code-of-a-unit-is-stored' | t }}</p>
     </section>
-    <p class="text-caption text-muted note" *ngIf="!countsReady" role="alert">Sold, rented and reserved counts could not be loaded.
-      <button type="button" class="btn btn-link" (click)="load()">Try again</button></p>
-    <p class="text-caption text-muted note">Sale stock and rental stock are separate. Sold, rented and reserved counts come from your orders and rentals. Rental stock cannot be set below the units your active rentals need at the same time. Stock changes are checked against the latest saved number; if two people edit at the same time, the last save wins. When a rental came back in worse shape than the listing says, you can update the listing's condition here; a damaged unit is shown as fair, and its units leave stock through a stock correction.</p>
+    <p class="text-caption text-muted note" *ngIf="!countsReady" role="alert">{{ 'ui.sold-rented-and-reserved-counts-could-not' | t }}
+      <button type="button" class="btn btn-link" (click)="load()">{{ 'common.retry' | t }}</button></p>
+    <p class="text-caption text-muted note">{{ 'ui.sale-stock-and-rental-stock-are-separate' | t }}</p>
   </ng-container>
 </div>
 
-<app-modal [open]="!!editing" [title]="'Update stock: ' + (editing?.name || '')" size="sm" (closed)="closeEdit()">
+<app-modal [open]="!!editing" [title]="('Update stock: ' | tr) + (editing?.name || '')" size="sm" (closed)="closeEdit()">
   <form id="stock-form" (ngSubmit)="saveStock()" novalidate>
-    <label class="form-group form-label" for="stock-sale" *ngIf="editing?.sale">Units for sale
+    <label class="form-group form-label" for="stock-sale" *ngIf="editing?.sale">{{ 'ui.units-for-sale' | t }}
       <input id="stock-sale" name="forSale" class="form-control" type="number" min="0" [(ngModel)]="forSale" />
     </label>
-    <label class="form-group form-label" for="stock-rent" *ngIf="editing?.rental">Units for rent
+    <label class="form-group form-label" for="stock-rent" *ngIf="editing?.rental">{{ 'ui.units-for-rent' | t }}
       <input id="stock-rent" name="forRent" class="form-control" type="number" min="0" [(ngModel)]="forRent" />
     </label>
-    <label class="form-group form-label" for="stock-reason">Why is the stock changing?
-      <textarea id="stock-reason" name="reason" class="form-control" rows="2" [attr.maxlength]="maxReason" placeholder="For example: two chairs damaged in storage" [(ngModel)]="reason"></textarea>
+    <label class="form-group form-label" for="stock-reason">{{ 'ui.why-is-the-stock-changing' | t }}
+      <textarea id="stock-reason" name="reason" class="form-control" rows="2" [attr.maxlength]="maxReason" [placeholder]="'ui.for-example-two-chairs-damaged-in-storage' | t" [(ngModel)]="reason"></textarea>
     </label>
     <p class="status-pending status-block" *ngIf="saleNote" role="status">{{ saleNote }}</p>
-    <p class="form-error" *ngIf="stockError" role="alert">{{ stockError }}</p>
+    <p class="form-error" *ngIf="stockError" role="alert">{{ stockError | tr }}</p>
   </form>
   <ng-container modal-footer>
-    <button type="button" class="btn btn-secondary" (click)="closeEdit()" [disabled]="saving">Cancel</button>
-    <button type="submit" form="stock-form" class="btn btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save stock' }}</button>
+    <button type="button" class="btn btn-secondary" (click)="closeEdit()" [disabled]="saving">{{ 'common.cancel' | t }}</button>
+    <button type="submit" form="stock-form" class="btn btn-primary" [disabled]="saving">{{ (saving ? 'Saving…' : 'Save stock') | tr }}</button>
   </ng-container>
 </app-modal>
 
-<app-modal [open]="!!historyOf" [title]="'Stock history: ' + (historyOf?.name || '')" size="md" (closed)="closeHistory()">
+<app-modal [open]="!!historyOf" [title]="('Stock history: ' | tr) + (historyOf?.name || '')" size="md" (closed)="closeHistory()">
   <ng-container *ngIf="historyOf">
-    <p class="text-muted" *ngIf="!history(historyOf).length">No stock changes are recorded yet.</p>
+    <p class="text-muted" *ngIf="!history(historyOf).length">{{ 'ui.no-stock-changes-are-recorded-yet' | t }}</p>
     <div class="table-container" *ngIf="history(historyOf).length">
       <table class="data-table">
-        <thead><tr><th>When</th><th>Pool</th><th>Change</th><th>Source</th><th>Reason</th></tr></thead>
+        <thead><tr><th>{{ 'ui.when' | t }}</th><th>{{ 'ui.pool' | t }}</th><th>{{ 'ui.change' | t }}</th><th>{{ 'ui.source' | t }}</th><th>{{ 'ui.reason' | t }}</th></tr></thead>
         <tbody>
           <tr *ngFor="let line of history(historyOf)">
             <td data-label="When">{{ line.at | date:'yyyy-MM-dd HH:mm' }}</td>
-            <td data-label="Pool">{{ line.pool === 'sale' ? 'For sale' : 'For rent' }}</td>
+            <td data-label="Pool">{{ (line.pool === 'sale' ? 'For sale' : 'For rent') | tr }}</td>
             <td data-label="Change">{{ line.from }} → {{ line.to }}</td>
-            <td data-label="Source">{{ sourceLabel(line) }}</td>
+            <td data-label="Source">{{ sourceLabel(line) | tr }}</td>
             <td class="wrap" data-label="Reason">{{ line.reason }}</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="text-caption text-muted">The last 50 changes are kept. Lines are never edited or removed.</p>
+    <p class="text-caption text-muted">{{ 'ui.the-last-50-changes-are-kept-lines' | t }}</p>
   </ng-container>
-  <ng-container modal-footer><button type="button" class="btn btn-secondary" (click)="closeHistory()">Close</button></ng-container>
+  <ng-container modal-footer><button type="button" class="btn btn-secondary" (click)="closeHistory()">{{ 'ui.close' | t }}</button></ng-container>
 </app-modal>
 
-<app-modal [open]="!!labelsOf" [title]="'Labels: ' + (labelsOf?.name || '')" size="lg" (closed)="closeLabels()">
+<app-modal [open]="!!labelsOf" [title]="('Labels: ' | tr) + (labelsOf?.name || '')" size="lg" (closed)="closeLabels()">
   <div class="labels" *ngIf="labelsOf">
     <figure class="label" *ngFor="let code of codesOf(labelsOf)">
       <svg *ngIf="qrOf(labelsOf, code) as qr" [attr.viewBox]="'0 0 ' + qr.size + ' ' + qr.size" role="img" [attr.aria-label]="'QR code of ' + code" shape-rendering="crispEdges"><rect [attr.width]="qr.size" [attr.height]="qr.size" fill="#fff" /><path [attr.d]="qr.d" fill="#000" /></svg>
@@ -157,7 +164,7 @@
     </figure>
   </div>
   <ng-container modal-footer>
-    <button type="button" class="btn btn-secondary" (click)="closeLabels()">Close</button>
-    <button type="button" class="btn btn-primary" *ngIf="labelsOf" (click)="printLabels(labelsOf)">Print labels</button>
+    <button type="button" class="btn btn-secondary" (click)="closeLabels()">{{ 'ui.close' | t }}</button>
+    <button type="button" class="btn btn-primary" *ngIf="labelsOf" (click)="printLabels(labelsOf)">{{ 'ui.print-labels' | t }}</button>
   </ng-container>
 </app-modal>

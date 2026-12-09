@@ -63,6 +63,11 @@ export class OrderService {
   ) {}
 
   async create(body: object): Promise<OrderRecord> {
+    // Only the signed-in customer places a transaction for themself (company, provider and admin accounts cannot buy). Client-side check only.
+    const user = this.auth.user();
+    if (!user || user.role !== 'customer' || String(user.id) !== String((body as { customerId?: unknown }).customerId ?? '')) {
+      throw new Error('Only the signed-in customer can do this.');
+    }
     const saved = await firstValueFrom(this.http.post<OrderRecord>(this.url, body));
     this.alerts.orderPlaced(saved);
     return saved;
@@ -80,6 +85,28 @@ export class OrderService {
       }
       throw error;
     }
+  }
+
+  /**
+   * DFD C41: the customer cancels their own order while the supplier has not confirmed it yet ('placed').
+   * No stock was reserved at that point, so none is restored; the mock payment is marked refunded. After confirmation only the supplier can cancel.
+   */
+  async cancelByCustomer(id: string, customerId: string, reason: string): Promise<OrderRecord> {
+    const url = `${this.url}/${encodeURIComponent(id)}`;
+    const order = await firstValueFrom(this.http.get<OrderRecord>(url));
+    if (order.customerId !== customerId) throw new Error('Order not found.');
+    if (order.status !== 'placed') throw new Error('This order can no longer be cancelled here. Contact the supplier.');
+    const note = reason.trim().slice(0, 250);
+    const at = new Date().toISOString();
+    const patch: Partial<OrderRecord> = {
+      status: 'cancelled',
+      statusHistory: [...order.statusHistory, { status: 'cancelled', at, byUserId: customerId, note: note || 'Cancelled by customer' }],
+    };
+    const payment = refundMockPayment(order.payment, 'order', order.id, 'Cancelled by customer', at);
+    if (payment) patch.payment = payment;
+    const saved = await firstValueFrom(this.http.put<OrderRecord>(url, patch));
+    this.alerts.orderChanged(order, saved);
+    return saved;
   }
 
   async getByCompany(companyId: string): Promise<OrderRecord[]> {

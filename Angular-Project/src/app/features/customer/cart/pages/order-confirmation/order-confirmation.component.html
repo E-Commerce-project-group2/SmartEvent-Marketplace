@@ -1,34 +1,34 @@
 <section class="page-container">
-  <app-page-header title="Order Confirmation"></app-page-header>
-  <app-loading *ngIf="loading" label="Loading order confirmation..."></app-loading>
+  <app-page-header [title]="'ui.order-confirmation' | t"></app-page-header>
+  <app-loading *ngIf="loading" [label]="'Loading order confirmation...' | tr"></app-loading>
 
   <div *ngIf="!loading && errorMessage" class="card card-body">
-    <p class="form-error" role="alert">{{ errorMessage }}</p>
-    <button type="button" class="btn btn-secondary" (click)="load()">Try again</button>
+    <p class="form-error" role="alert">{{ errorMessage | tr }}</p>
+    <button type="button" class="btn btn-secondary" (click)="load()">{{ 'common.retry' | t }}</button>
   </div>
 
   <ng-container *ngIf="!loading && !errorMessage">
-    <app-empty-state *ngIf="!orders.length" title="Order not found"
-      message="Check My Orders for purchases placed with your account."></app-empty-state>
+    <app-empty-state *ngIf="!orders.length" [title]="'ui.order-not-found' | t"
+      [message]="'Check My Orders for purchases placed with your account.' | tr"></app-empty-state>
 
     <p *ngIf="orders.length" class="status-confirmed status-block" role="status">
-      {{ orders.length === 1 ? 'Your order was placed successfully.' : 'Your orders were placed successfully.' }}
+      {{ (orders.length === 1 ? 'Your order was placed successfully.' : 'Your orders were placed successfully.') | tr }}
     </p>
 
     <article *ngIf="masterOrder as master" class="card order-card">
       <div class="card-body">
-        <h2>Checkout {{ master.orderNumber }}</h2>
+        <h2>{{ 'ui.checkout-2' | t }} {{ master.orderNumber }}</h2>
         <p>{{ master.status | titlecase }}</p>
         <ng-container *ngIf="master.totals as totals">
-          <p>Order total {{ totals.total | currency:totals.currency:'code' }}</p>
-          <p *ngIf="totals.deposit > 0">Refundable deposit {{ totals.deposit | currency:totals.currency:'code' }}</p>
+          <p>{{ 'ui.order-total' | t }} {{ totals.total | currency:totals.currency:'code' }}</p>
+          <p *ngIf="totals.deposit > 0">{{ 'ui.refundable-deposit' | t }} {{ totals.deposit | currency:totals.currency:'code' }}</p>
         </ng-container>
       </div>
     </article>
 
     <p *ngIf="checkoutDetailsUnavailable" role="status">
-      Some checkout details are temporarily unavailable.
-      <button type="button" class="btn btn-secondary" (click)="load()">Try again</button>
+      {{ 'ui.some-checkout-details-are-temporarily-unavailable' | t }}
+      <button type="button" class="btn btn-secondary" (click)="load()">{{ 'common.retry' | t }}</button>
     </p>
 
     <article *ngFor="let rental of rentals" class="card order-card">
@@ -36,7 +36,7 @@
         <h2>{{ rental.rentalNumber }}</h2>
         <p>{{ rental.productSnapshot.name }} &times; {{ rental.quantity }}</p>
         <p>{{ rental.status | titlecase }}</p>
-        <a class="btn btn-secondary" [routerLink]="['/rentals/order', rental.id]">View rental details</a>
+        <a class="btn btn-secondary" [routerLink]="['/rentals/order', rental.id]">{{ 'ui.view-rental-details' | t }}</a>
       </div>
     </article>
 
@@ -46,9 +46,9 @@
         <p>{{ order.status | titlecase }}</p>
       </div>
       <div class="card-body">
-        <div class="table-container" role="region" tabindex="0" [attr.aria-label]="'Items in ' + order.orderNumber">
+        <div class="table-container" role="region" tabindex="0" [attr.aria-label]="('Items in ' | tr) + order.orderNumber">
           <table class="data-table">
-            <thead><tr><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Total</th></tr></thead>
+            <thead><tr><th scope="col">{{ 'dash.product' | t }}</th><th scope="col">{{ 'ui.quantity' | t }}</th><th scope="col">{{ 'ui.total' | t }}</th></tr></thead>
             <tbody>
               <tr *ngFor="let item of order.items">
                 <th scope="row">{{ item.nameSnapshot }}</th>
@@ -58,16 +58,16 @@
             </tbody>
           </table>
         </div>
-        <p><strong>Order total {{ order.pricing.total | currency:order.pricing.currency:'code' }}</strong></p>
+        <p><strong>{{ 'ui.order-total' | t }} {{ order.pricing.total | currency:order.pricing.currency:'code' }}</strong></p>
       </div>
       <div class="card-footer">
-        <a class="btn btn-secondary" [routerLink]="['/cart/orders', order.id]">View order details</a>
+        <a class="btn btn-secondary" [routerLink]="['/cart/orders', order.id]">{{ 'ui.view-order-details' | t }}</a>
       </div>
     </article>
   </ng-container>
 
   <div class="confirmation-links">
-    <a class="btn btn-primary" routerLink="/cart/orders">My Orders</a>
-    <a class="btn btn-link" routerLink="/rentals">My Rentals</a>
+    <a class="btn btn-primary" routerLink="/cart/orders">{{ 'ui.my-orders' | t }}</a>
+    <a class="btn btn-link" routerLink="/rentals">{{ 'ui.my-rentals' | t }}</a>
   </div>
 </section>

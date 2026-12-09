@@ -1,6 +1,6 @@
 import { Component, Input } from '@angular/core';
 
-/** Spinner with a text label. <app-loading></app-loading> or <app-loading label="Loading orders..."></app-loading> */
+/** Spinner with a text label. <app-loading></app-loading> or <app-loading [label]="'Loading orders...' | tr"></app-loading> */
 @Component({
   selector: 'app-loading',
   standalone: false,

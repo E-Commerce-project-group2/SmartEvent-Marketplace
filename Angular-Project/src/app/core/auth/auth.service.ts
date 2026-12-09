@@ -10,7 +10,6 @@ import {
   linkWithPopup,
   onAuthStateChanged,
   reauthenticateWithCredential,
-  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -26,6 +25,8 @@ import { CompanyService } from '../data/company.service';
 import { UserService } from '../data/user.service';
 import { NotificationService } from '../data/notification.service';
 import { CategoryService } from '../services/category.service';
+import { appendAccess } from '../integration/access-log';
+import type { AccessMethod, AccessOutcome } from '../integration/access-log';
 import { businessTypesFor, registrationErrorCode, validateRegistration } from './registration.models';
 import type { RegisterInput, RegistrationIssue } from './registration.models';
 import type { Address, CompanyRecord, CompanyStatus, UserRecord } from '../data/user-company.models';
@@ -78,7 +79,6 @@ const MESSAGES: Record<string, string> = {
   'auth/credential-already-in-use': 'This passkey identity is already linked to another account.',
   'auth/account-exists-with-different-credential': 'Sign in with your password, then turn on this method in My Profile.',
   'auth/profile-invalid': 'This account is not set up correctly. Contact the administrator.',
-  'auth/profile-unverified': 'Verify your email address first, then sign in again.',
   'auth/profile-conflict': 'This email already belongs to another SmartEvent account. Contact the administrator.',
   'auth/rejected': 'This account was not approved. Contact the administrator.',
   'auth/suspended': 'This account has been suspended. Contact the administrator.',
@@ -208,7 +208,7 @@ export class AuthService {
   }
 
   /** Loads the profile for an identity and publishes both signals. Throws AuthFailure when sign in must be refused. */
-  private async applyIdentity(identity: FirebaseIdentity | null): Promise<AppUser | null> {
+  private async applyIdentity(identity: FirebaseIdentity | null, method?: AccessMethod): Promise<AppUser | null> {
     if (!identity) {
       this.firebaseUser.set(null);
       this.companyStatus.set(null);
@@ -232,12 +232,14 @@ export class AuthService {
     }
     if (profile.status === 'suspended') {
       await this.dropSession();
+      if (method) this.recordAccess(profile.id, method, 'refused', 'auth/suspended');
       const why = profile.statusReason ? ` Reason: ${profile.statusReason}` : '';
       throw new AuthFailure('auth/suspended', `This account has been suspended. Contact the administrator.${why}`);
     }
     // A rejected seller may sign in to read the decision on the status page (no permissions). A rejected customer may not.
     if (profile.status === 'rejected' && !isSeller(profile.role)) {
       await this.dropSession();
+      if (method) this.recordAccess(profile.id, method, 'refused', 'auth/rejected');
       const why = profile.statusReason ? ` Reason: ${profile.statusReason}` : '';
       throw new AuthFailure('auth/rejected', `${MESSAGES['auth/rejected']}${why}`);
     }
@@ -323,20 +325,14 @@ export class AuthService {
       }
       biometricStore.clearLock();
       this.lockedAccount.set(null);
-      const profile = (await this.applyIdentity({ uid: result.user.uid, email: result.user.email, emailVerified: result.user.emailVerified })) as AppUser;
-      this.recordLogin(profile, result.user);
+      const profile = (await this.applyIdentity({ uid: result.user.uid, email: result.user.email, emailVerified: result.user.emailVerified }, 'provider')) as AppUser;
+      this.recordLogin(profile, result.user, 'provider');
       return profile;
     } catch (err) {
       throw toFailure(err);
     } finally {
       this.federating = false;
     }
-  }
-
-  /** True when someone is signed in with a Firebase account whose email address is not verified yet. */
-  needsEmailVerification(): boolean {
-    const me = this.firebaseUser();
-    return !!me && !me.emailVerified;
   }
 
   /** True while a freshly registered account on this device still has to finish the enrollment step. */
@@ -381,8 +377,9 @@ export class AuthService {
     }
     biometricStore.clearLock();
     this.lockedAccount.set(null);
-    const profile = await this.applyIdentity({ uid: fb.uid, email: fb.email, emailVerified: fb.emailVerified });
+    const profile = await this.applyIdentity({ uid: fb.uid, email: fb.email, emailVerified: fb.emailVerified }, 'unlock');
     if (!profile) throw new AuthFailure('auth/session-expired', 'Your session expired. Please sign in with your password.');
+    this.recordAccess(profile.id, 'unlock', 'success', '');
     return profile;
   }
 
@@ -412,8 +409,7 @@ export class AuthService {
       record = await this.users.update(record.id, { email: fbEmail, emailVerified: true });
     }
     if (!record) {
-      // An orphan Firebase account (no profile) is recovered as a plain customer only, and only after the email is verified.
-      if (!identity.emailVerified) throw new AuthFailure('auth/profile-unverified', MESSAGES['auth/profile-unverified']);
+      // An orphan Firebase account (no profile) is recovered as a plain customer only.
       const email = (identity.email ?? '').toLowerCase();
       record = await this.users.create({
         firebaseUid: identity.uid,
@@ -539,7 +535,6 @@ export class AuthService {
         });
         userRecord = await this.users.update(userRecord.id, { companyId: company.id });
       }
-      await sendEmailVerification(fbUser).catch(() => undefined); // best effort: the verification page can send it again
       const profile = toAppUser(userRecord);
       biometricStore.clearLock(); // the new account replaced any locked session
       this.lockedAccount.set(null);
@@ -588,15 +583,26 @@ export class AuthService {
     biometricStore.clearLock(); // the password was right: it replaces any locked session
     this.lockedAccount.set(null);
     this.passwordAt = Date.now();
-    const profile = (await this.applyIdentity({ uid: fbUser.uid, email: fbUser.email, emailVerified: fbUser.emailVerified })) as AppUser;
-    this.recordLogin(profile, fbUser);
+    const profile = (await this.applyIdentity({ uid: fbUser.uid, email: fbUser.email, emailVerified: fbUser.emailVerified }, 'password')) as AppUser;
+    this.recordLogin(profile, fbUser, 'password');
     return profile;
   }
 
-  /** Best effort bookkeeping, never blocks the login. */
-  private recordLogin(profile: AppUser, fbUser: User): void {
-    void this.users
-      .update(profile.id, { lastLoginAt: new Date().toISOString(), emailVerified: fbUser.emailVerified })
+  /** Best effort bookkeeping, never blocks the login. AD10: also appends the sign-in to the account's access log. */
+  private recordLogin(profile: AppUser, fbUser: User, method: AccessMethod): void {
+    const at = new Date().toISOString();
+    void this.users.getById(profile.id)
+      .then((record) => this.users.update(profile.id, {
+        lastLoginAt: at, emailVerified: fbUser.emailVerified,
+        accessLog: appendAccess(record?.accessLog, { at, method, outcome: 'success', reason: '' }),
+      }))
+      .catch(() => undefined);
+  }
+
+  /** AD10: best effort; never blocks or changes the sign-in result. Only time, method, outcome and a reason code are stored. */
+  private recordAccess(userId: string, method: AccessMethod, outcome: AccessOutcome, reason: string): void {
+    void this.users.getById(userId)
+      .then((record) => record ? this.users.update(userId, { accessLog: appendAccess(record.accessLog, { at: new Date().toISOString(), method, outcome, reason }) }) : null)
       .catch(() => undefined);
   }
 
@@ -689,35 +695,6 @@ export class AuthService {
       await this.reauthenticate(currentPassword);
       if (await this.users.findByEmail(email)) throw new AuthFailure('auth/email-already-in-use', MESSAGES['auth/email-already-in-use']);
       await verifyBeforeUpdateEmail(this.requireAuth().currentUser!, email);
-    } catch (err) {
-      throw toFailure(err);
-    }
-  }
-
-  /** Re-reads the Firebase user and copies the verification state into the profile (separate from admin approval). */
-  async refreshEmailVerification(): Promise<boolean> {
-    const fb = this.requireAuth().currentUser;
-    const me = this.user();
-    if (!fb || !me) return false;
-    try {
-      await fb.reload();
-      const id = this.firebaseUser();
-      if (id && id.emailVerified !== fb.emailVerified) this.firebaseUser.set({ ...id, emailVerified: fb.emailVerified });
-      if (fb.emailVerified !== me.emailVerified) {
-        await this.users.update(me.id, { emailVerified: fb.emailVerified });
-        this.user.set({ ...me, emailVerified: fb.emailVerified });
-      }
-      return fb.emailVerified;
-    } catch (err) {
-      throw toFailure(err);
-    }
-  }
-
-  async resendVerificationEmail(): Promise<void> {
-    const fb = this.requireAuth().currentUser;
-    if (!fb) throw new AuthFailure('auth/requires-recent-login', MESSAGES['auth/requires-recent-login']);
-    try {
-      await sendEmailVerification(fb);
     } catch (err) {
       throw toFailure(err);
     }

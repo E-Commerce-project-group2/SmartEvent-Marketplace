@@ -1,33 +1,9 @@
-<footer class="footer" id="site-footer">
+<footer class="footer">
   <div class="footer-inner">
-    <div class="footer-about">
-      <a class="footer-brand" routerLink="/">
-        <img src="/ensemble-public/ensemble-emblem.webp" width="58" height="58" alt="" loading="lazy">
-        <span>Ensemble</span>
-      </a>
-      <p>Find venues, buy or rent equipment, and book services for your next event.</p>
-    </div>
-
-    <nav class="footer-links" aria-labelledby="footer-explore">
-      <h2 id="footer-explore">Explore</h2>
-      <ul>
-        <li><a routerLink="/venues">Venues</a></li>
-        <li><a routerLink="/products">Equipment</a></li>
-        <li><a routerLink="/services">Services</a></li>
-        <li><a routerLink="/catering">Catering</a></li>
-        <li><a routerLink="/companies">Companies</a></li>
-      </ul>
+    <span class="footer-brand">Ensemble</span>
+    <nav class="footer-links" [attr.aria-label]="'ui.footer' | t">
+      <a routerLink="/about">{{ 'footer.about' | t }}</a>
+      <a routerLink="/contact">{{ 'footer.contact' | t }}</a>
     </nav>
-
-    <nav class="footer-links" aria-labelledby="footer-support">
-      <h2 id="footer-support">Support</h2>
-      <ul>
-        <li><a routerLink="/about">About Us</a></li>
-        <li><a routerLink="/contact">Contact Us</a></li>
-        <li><a routerLink="/contact" fragment="faq">FAQs</a></li>
-      </ul>
-    </nav>
-
-    <small class="footer-legal">© {{ year }} Ensemble. All rights reserved.</small>
   </div>
 </footer>

@@ -1,3 +1,7 @@
+import { latestConcept } from '../../../../../core/integration/concept-exchange';
+import { DeliveryCycleService } from '../../../../../core/integration/delivery-cycle.service';
+import { MasterOrderService } from '../../../../customer/cart/master-order.service';
+import { amountDue, bookingAllocation, paymentStage } from '../../../../../core/integration/service-payment';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { BookingService } from '../../../../../core/services/booking.service';
@@ -46,6 +50,67 @@ export class MyBookingsComponent implements OnInit {
     } catch {
       this.error = 'Could not load bookings. Please try again.';
     } finally { this.loading = false; }
+  }
+
+  // ---- Decision 10: pay an accepted booking (mock payment), after accepting the booking terms ----
+  private readonly delivery = inject(DeliveryCycleService);
+  private readonly masterOrders = inject(MasterOrderService);
+  readonly stage = paymentStage;
+  payingId = '';
+  payQuote: { id: string; delivery: number | null; due: number | null } | null = null;
+  payAccepted = false;
+  payMethod: 'card' | 'cash' = 'card';
+  payError = '';
+  payBusy = false;
+
+  async preparePayment(booking: BookingRecord): Promise<void> {
+    const customerId = this.auth.user()?.id;
+    if (!customerId) return;
+    this.payingId = booking.id;
+    this.payAccepted = false;
+    this.payError = '';
+    this.payQuote = null;
+    try {
+      const charge = await this.delivery.bookingChargeForCustomer(booking.id, customerId);
+      this.payQuote = { id: booking.id, delivery: charge, due: amountDue(booking, charge) };
+    } catch {
+      this.payError = 'The delivery fee could not be read. Please try again.';
+    }
+  }
+
+  async pay(booking: BookingRecord): Promise<void> {
+    const customerId = this.auth.user()?.id;
+    const q = this.payQuote;
+    if (!customerId || !q || q.due === null || !this.payAccepted || this.payBusy) return;
+    this.payBusy = true;
+    this.payError = '';
+    try {
+      const saved = await this.bookingsService.payByCustomer(booking.id, customerId, this.payMethod, q.delivery, q.due);
+      if (saved.payment) await this.masterOrders.addAllocation(saved.payment.checkoutId, customerId, bookingAllocation(saved.id, saved.payment));
+      this.bookings = this.bookings.map((b) => (b.id === saved.id ? saved : b));
+      this.payingId = '';
+      this.payQuote = null;
+    } catch (e) {
+      this.payError = e instanceof Error ? e.message : 'The payment could not be completed. Please try again.';
+    } finally {
+      this.payBusy = false;
+    }
+  }
+
+  conceptNote: Record<string, string> = {};
+  conceptError: Record<string, string> = {};
+  readonly lastConcept = latestConcept;
+
+  async answerConcept(booking: BookingRecord, decision: 'approve' | 'revise'): Promise<void> {
+    const customerId = this.auth.user()?.id;
+    if (!customerId) return;
+    this.conceptError[booking.id] = '';
+    try {
+      const saved = await this.bookingsService.answerConcept(booking.id, customerId, decision, this.conceptNote[booking.id] ?? '');
+      this.bookings = this.bookings.map((b) => (b.id === saved.id ? saved : b));
+    } catch (e) {
+      this.conceptError[booking.id] = e instanceof Error ? e.message : 'Your answer could not be saved. Please try again.';
+    }
   }
 
   statusLabel(status: string): string {
@@ -122,5 +187,10 @@ export class MyBookingsComponent implements OnInit {
 
   private toLocalDate(date: Date): string {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  /** Category steps saved by the milestones panel (core/integration/booking-milestones.component.ts). */
+  replaceBooking(updated: BookingRecord): void {
+    this.bookings = this.bookings.map((item) => item.id === updated.id ? updated : item);
   }
 }

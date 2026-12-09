@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 import { Component, HostListener, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -7,15 +8,15 @@ import { WishlistService } from '../../../core/services/wishlist.service';
 @Component({
   selector: 'ensemble-wishlist-toggle',
   standalone: true,
-  imports: [RouterLink],
+  imports: [TranslatePipe, TranslateTextPipe, RouterLink],
   template: `
     @if (user()) {
       <button type="button" class="secondary" [attr.aria-pressed]="saved()" (click)="toggle()">
-        {{ saved() ? 'Remove from wishlist' : 'Save to wishlist' }}
+        {{ (saved() ? 'Remove from wishlist' : 'Save to wishlist') | tr }}
       </button>
-      @if (error()) { <span class="error" role="alert">{{ error() }}</span> }
+      @if (error()) { <span class="error" role="alert">{{ error() | tr }}</span> }
     } @else {
-      <a class="button secondary" routerLink="/auth/login">Sign in to save</a>
+      <a class="button secondary" routerLink="/auth/login">{{ 'ui.sign-in-to-save' | t }}</a>
     }
   `,
   styleUrls: ['../ensemble-page.css'],

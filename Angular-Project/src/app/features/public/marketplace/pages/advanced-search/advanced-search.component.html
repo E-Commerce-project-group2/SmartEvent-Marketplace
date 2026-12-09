@@ -1,25 +1,25 @@
 <section class="page">
-  <app-page-header title="Advanced search"></app-page-header>
+  <app-page-header [title]="'ui.advanced-search' | t"></app-page-header>
   <form [formGroup]="form" (ngSubmit)="search()" class="filter-bar" role="search">
-    <input class="form-control" type="search" formControlName="text" placeholder="Keyword" aria-label="Keyword" />
-    <select class="form-select" formControlName="businessType" aria-label="Category">
-      <option value="">All categories</option>
+    <input class="form-control" type="search" formControlName="text" [placeholder]="'ui.keyword' | t" [attr.aria-label]="'ui.keyword' | t" />
+    <select class="form-select" formControlName="businessType" [attr.aria-label]="'reg.category' | t">
+      <option value="">{{ 'ui.all-categories' | t }}</option>
       <option *ngFor="let t of types" [value]="t">{{ typeLabels[t] }}</option>
     </select>
-    <select class="form-select" formControlName="governorate" aria-label="Governorate">
-      <option value="">All governorates</option>
+    <select class="form-select" formControlName="governorate" [attr.aria-label]="'reg.governorate' | t">
+      <option value="">{{ 'ui.all-governorates' | t }}</option>
       <option *ngFor="let g of governorates" [value]="g">{{ g }}</option>
     </select>
-    <input class="form-control" type="text" formControlName="city" placeholder="City" aria-label="City" />
-    <button type="submit" class="btn btn-primary" [disabled]="loading()">{{ loading() ? 'Searching…' : 'Search' }}</button>
-    <button type="button" class="btn btn-secondary" (click)="reset()">Reset</button>
+    <input class="form-control" type="text" formControlName="city" [placeholder]="'reg.city' | t" [attr.aria-label]="'reg.city' | t" />
+    <button type="submit" class="btn btn-primary" [disabled]="loading()">{{ (loading() ? 'Searching…' : 'Search') | tr }}</button>
+    <button type="button" class="btn btn-secondary" (click)="reset()">{{ 'ui.reset' | t }}</button>
   </form>
 
-  <p class="form-error" role="alert" *ngIf="error()">{{ error() }}</p>
+  <p class="form-error" role="alert" *ngIf="error()">{{ error() | tr }}</p>
 
-  <h2 class="section-title">Companies <span class="text-muted" *ngIf="searched()">({{ results().length }})</span></h2>
-  <p class="text-muted" *ngIf="!searched() && !loading()">Enter a keyword, category or city, then press Search.</p>
-  <p class="text-muted" *ngIf="searched() && !results().length && !loading()">No companies match your search.</p>
+  <h2 class="section-title">{{ 'nav.companies' | t }} <span class="text-muted" *ngIf="searched()">({{ results().length }})</span></h2>
+  <p class="text-muted" *ngIf="!searched() && !loading()">{{ 'ui.enter-a-keyword-category-or-city-then' | t }}</p>
+  <p class="text-muted" *ngIf="searched() && !results().length && !loading()">{{ 'ui.no-companies-match-your-search-2' | t }}</p>
   <div class="card-grid" *ngIf="results().length">
     <app-company-card *ngFor="let c of results()" [company]="c"></app-company-card>
   </div>

@@ -8,7 +8,7 @@
       routerLinkActive="active"
       [routerLinkActiveOptions]="{ exact: !!link.exact }"
     >
-      {{ link.label }}
+      {{ link.label | tr }}
     </a>
   </nav>
 </aside>

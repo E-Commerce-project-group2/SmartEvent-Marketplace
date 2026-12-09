@@ -41,6 +41,14 @@ export class OrderRentalAlerts {
     }
   }
 
+  /** O32: both sides learn about a date change the customer confirmed. */
+  rentalDatesChanged(before: RentalRecord, after: RentalRecord): void {
+    const record = this.rentalRecord(after);
+    const text = `${record.number}: dates changed from ${before.period.startDate} – ${before.period.endDate} to ${after.period.startDate} – ${after.period.endDate}.`;
+    this.notifyCustomer(record, 'rental_status', 'Rental dates changed', text);
+    this.notifySeller(record, 'rental_status', 'Rental dates changed', text);
+  }
+
   private created(record: AlertRecord): void {
     const rental = record.type === 'rental';
     const paid = record.paymentStatus === 'paid';

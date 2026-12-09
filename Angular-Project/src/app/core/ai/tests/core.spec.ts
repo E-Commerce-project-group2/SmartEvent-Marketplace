@@ -585,3 +585,31 @@ test('[simulated] business data stays usable when the AI servers are down; AI ca
     assert.equal(h.ai.features().length > 0, true);
   });
 });
+
+test('[simulated] agent: a confirmed write repeated in a later step is not run again; a changed argument asks again', async () => {
+  const spy = { calls: 0 };
+  let asked = 0;
+  const write = tool({ write: true, needsConfirm: true, execute: async () => (spy.calls++, { data: { id: 1 }, confirmed: true }) });
+  const seen: ChatMessage[][] = [];
+  await agentWith([call('act', { n: 1 }), call('act', { n: 1 }), call('act', { n: 2 })], seen).run(run([write], { confirm: async () => (asked++, true), revalidate: async () => true }));
+  assert.deepEqual([spy.calls, asked], [2, 2]);
+  assert.match(seen[2]!.at(-1)!.content, /already done/);
+});
+
+test('[simulated] agent: the confirmation sees the exact arguments that run, and nobody can change them in between', async () => {
+  let ran: unknown = null;
+  const write = tool({ write: true, needsConfirm: true, execute: async (a) => ((ran = a), { data: {}, confirmed: true }) });
+  await agentWith([call('act', { n: 1 })]).run(run([write], {
+    revalidate: async () => true,
+    confirm: async (_name, args) => { assert.throws(() => { (args as Record<string, unknown>)['n'] = 3; }); return true; },
+  }));
+  assert.deepEqual(ran, { n: 1 });
+});
+
+test('[simulated] agent: a stopped run never executes the tool', async () => {
+  const spy = { calls: 0 };
+  const stop = new AbortController();
+  const write = tool({ write: true, needsConfirm: true }, spy);
+  await assert.rejects(agentWith([call('act', { n: 1 })]).run(run([write], { revalidate: async () => true, confirm: async () => (stop.abort(), true), signal: stop.signal })), AiError);
+  assert.equal(spy.calls, 0);
+});

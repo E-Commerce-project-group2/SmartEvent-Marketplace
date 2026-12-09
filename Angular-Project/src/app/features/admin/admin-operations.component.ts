@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateTextPipe } from '../../core/i18n/i18n.pipes';
 import { CommonModule } from '@angular/common';
 import { Component, Input, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -31,6 +32,8 @@ export interface AdminOperationRow {
   total?: number;
   amountLabel?: string;
   paymentStatus?: string;
+  /** Price change recorded after checkout (rental date changes); used by the master-order reconciliation. */
+  checkoutChange?: number;
   location?: string;
   notes?: string;
 }
@@ -63,7 +66,7 @@ export const ADMIN_BOOKINGS = new InjectionToken<{
 @Component({
   selector: 'app-admin-operations',
   standalone: true,
-  imports: [CommonModule, FormsModule, AdminAiReviewComponent],
+  imports: [TranslatePipe, TranslateTextPipe, CommonModule, FormsModule, AdminAiReviewComponent],
   templateUrl: './admin-operations.component.html',
   styleUrls: ['./admin-page.css'],
 })

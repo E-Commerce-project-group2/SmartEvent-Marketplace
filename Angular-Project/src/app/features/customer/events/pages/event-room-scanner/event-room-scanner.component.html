@@ -1,41 +1,41 @@
 <section class="scanner">
-  <a [routerLink]="['/events', eventId]">Back to Event Details</a>
+  <a [routerLink]="['/events', eventId]">{{ 'ui.back-to-event-details' | t }}</a>
   <header>
-    <h1>Room Scanner</h1>
+    <h1>{{ 'ui.room-scanner' | t }}</h1>
     @if (event) { <p>{{ event.name }}</p> }
   </header>
 
-  @if (loading) { <p role="status">Loading event…</p> }
-  @if (error) { <p class="notice" role="alert">{{ error }}</p> }
+  @if (loading) { <p role="status">{{ 'ui.loading-event' | t }}</p> }
+  @if (error) { <p class="notice" role="alert">{{ error | tr }}</p> }
   @if (!loading && !event) {
-    <button class="btn btn-secondary" type="button" (click)="load()">Try again</button>
+    <button class="btn btn-secondary" type="button" (click)="load()">{{ 'common.retry' | t }}</button>
   }
 
   @if (event) {
     <form class="scanner-panel" (ngSubmit)="scan()" novalidate>
-      <p>Get observations and setup suggestions from your venue photos or video. Room dimensions and capacity require separate measurements.</p>
+      <p>{{ 'ui.get-observations-and-setup-suggestions-from-your' | t }}</p>
       <fieldset [disabled]="busy">
-        <label class="form-label">Venue photos or video
+        <label class="form-label">{{ 'ui.venue-photos-or-video' | t }}
           <input class="form-control" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
             #media (change)="chooseFiles(media)" />
         </label>
-        <small>Up to 4 photos, 10 MB each, or 1 video up to 80 MB.</small>
-        <label class="form-label">What would you like to change? (optional)
+        <small>{{ 'ui.up-to-4-photos-10-mb-each' | t }}</small>
+        <label class="form-label">{{ 'ui.what-would-you-like-to-change-optional' | t }}
           <input class="form-control" name="goal" [(ngModel)]="goal" maxlength="200" />
         </label>
         <label class="form-check">
-          <input type="checkbox" name="redesign" [(ngModel)]="redesign" /> Generate a before-and-after concept
+          <input type="checkbox" name="redesign" [(ngModel)]="redesign" /> {{ 'ui.generate-a-before-and-after-concept' | t }}
         </label>
       </fieldset>
       <div class="page-actions">
-        <button class="btn btn-primary" type="submit" [disabled]="busy">Scan room</button>
-        @if (busy) { <button class="btn btn-secondary" type="button" (click)="cancel()">Cancel</button> }
+        <button class="btn btn-primary" type="submit" [disabled]="busy">{{ 'ui.scan-room' | t }}</button>
+        @if (busy) { <button class="btn btn-secondary" type="button" (click)="cancel()">{{ 'common.cancel' | t }}</button> }
       </div>
-      @if (busy) { <p role="status">{{ status }}</p> }
+      @if (busy) { <p role="status">{{ status | tr }}</p> }
     </form>
 
     @if (blocks.length) {
-      <h2 class="section-title">Room analysis</h2>
+      <h2 class="section-title">{{ 'ui.room-analysis' | t }}</h2>
       <app-ai-result [blocks]="blocks"></app-ai-result>
     }
   }

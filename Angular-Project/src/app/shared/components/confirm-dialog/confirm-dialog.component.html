@@ -1,5 +1,5 @@
 <app-modal [open]="open" [title]="title" size="sm" (closed)="cancelled.emit()">
-  <p>{{ message }}</p>
+  <p>{{ message | tr }}</p>
   <ng-content></ng-content>
   <ng-container modal-footer>
     <button type="button" class="btn btn-secondary" (click)="cancelled.emit()">{{ cancelText }}</button>

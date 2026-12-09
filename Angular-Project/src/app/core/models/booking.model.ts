@@ -58,5 +58,15 @@ export interface BookingRecord {
   status: BookingStatus;
   statusHistory: { status: BookingStatus; at: string; byUserId: string; note: string }[];
   paymentId: string | null;
+  /** Decision 10: set on bookings created after the decision; such a booking is paid (mock) before its execution starts. */
+  paymentRequired?: boolean;
+  /** SP38: design concept versions shared by the provider and answered by the customer. */
+  concepts?: import('../integration/concept-exchange').ConceptVersion[];
+  /** Decision 10: the mock payment of the accepted booking (no card data). */
+  payment?: import('../integration/service-payment').BookingPayment | null;
+  /** Optional: the checkout that sent this request together with equipment (same id as its orders, rentals and master order). */
+  checkoutId?: string | null;
+  /** Optional category steps (core/integration/category-milestones.ts). */
+  milestones?: { code: string; doneAt: string; byUserId: string; note: string }[];
   createdAt: string;
 }

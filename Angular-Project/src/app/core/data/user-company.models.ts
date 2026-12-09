@@ -1,3 +1,5 @@
+import type { AccessEntry } from '../integration/access-log';
+
 /**
  * Full field contract of the two MockAPI resources owned by Tareq (project 1): `users` and `companies`.
  * Human-readable version with the MockAPI field types: docs/MOCKAPI-USERS-COMPANIES.md
@@ -64,6 +66,8 @@ export interface UserRecord {
   addresses: Address[]; // customers; [] for the others
   preferences: UserPreferences;
   lastLoginAt: string | null;
+  /** AD10: last sign-ins of this account, written by AuthService (see core/integration/access-log.ts). Absent on older records. */
+  accessLog?: AccessEntry[];
 }
 
 export type BusinessType = 'equipment' | 'venue' | 'catering' | 'services';
@@ -137,6 +141,8 @@ export interface CompanyRecord {
   logo: string;
   cover: string;
   gallery: string[]; // image URLs
+  /** Gallery images an administrator hid (moderation). Set only by the admin, never by the owner's profile editor. Absent = nothing hidden. */
+  hiddenGallery?: string[];
   portfolio: PortfolioItem[];
   contact: ContactInfo;
   social: SocialLinks;

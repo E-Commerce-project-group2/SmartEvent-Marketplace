@@ -1,3 +1,4 @@
+import { bufferOfProduct } from '../../../core/integration/equipment-calendar';
 import { Injectable, inject } from '@angular/core';
 import type { CartLine } from '../../../core/models/cart.model';
 import type { Product } from '../../../core/models/product.model';
@@ -101,7 +102,7 @@ export class CartCatalogService {
       const existing = await reservations.get(item.productId) ?? [];
       const otherLines = items.flatMap(line => line.lineId !== item.lineId && line.productId === item.productId &&
           line.mode === 'rent' && line.rental ? [{ quantity: line.quantity, status: 'pending', period: line.rental }] : []);
-      const units = availableQuantity(product.rentalStock, [...existing, ...otherLines], startDate, endDate);
+      const units = availableQuantity(product.rentalStock, [...existing, ...otherLines], startDate, endDate, bufferOfProduct(listing));
       if (item.quantity > units || (this.availability &&
           !await this.availability.isAvailable(item.productId, startDate, endDate, item.quantity))) {
         return { product, price, status: 'unavailable', message: 'This rental is unavailable for the selected dates.' };

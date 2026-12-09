@@ -1,19 +1,19 @@
-<app-page-header title="Manage users"></app-page-header>
+<app-page-header [title]="'ui.manage-users' | t"></app-page-header>
 <div class="filters">
-  <label>Search by name or email <input type="search" [(ngModel)]="query"></label>
-  <label>Role <select [(ngModel)]="role">
-    <option value="">All roles</option>
+  <label>{{ 'ui.search-by-name-or-email' | t }} <input type="search" [(ngModel)]="query"></label>
+  <label>{{ 'ui.role' | t }} <select [(ngModel)]="role">
+    <option value="">{{ 'ui.all-roles' | t }}</option>
     <option *ngFor="let option of roles" [value]="option">{{ option.replace('_', ' ') }}</option>
   </select></label>
 </div>
-<p *ngIf="records.loading" role="status">Loading users…</p>
-<p *ngIf="records.error" class="error" role="alert">{{ records.error }} <button class="btn" (click)="load()">Reload</button></p>
-<p *ngIf="!records.loading && !records.error && !visible.length">No users match these filters.</p>
+<p *ngIf="records.loading" role="status">{{ 'ui.loading-users' | t }}</p>
+<p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
+<p *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-users-match-these-filters' | t }}</p>
 <div class="records">
   <article class="record" *ngFor="let user of visible">
     <header class="record-heading">
       <h2>{{ user.name }}</h2>
-      <span class="record-status" [attr.data-status]="user.status">{{ user.status }}</span>
+      <span class="record-status" [attr.data-status]="user.status">{{ user.status | tr }}</span>
     </header>
     <p class="record-meta">{{ user.role.replace('_', ' ') }} · {{ user.email }}</p>
     <p *ngIf="user.statusReason">{{ user.statusReason }}</p>
@@ -22,11 +22,11 @@
     </app-admin-ai-review>
     <ng-container *ngIf="user.id !== auth.user()?.id">
       <div class="actions" *ngIf="user.status !== 'suspended'; else reactivate">
-        <label>Reason for suspension <input [(ngModel)]="reasons[user.id]" maxlength="250"></label>
-        <button class="btn btn-danger" [disabled]="records.saving || !reasons[user.id]?.trim()" (click)="change(user, 'suspended')">Suspend</button>
+        <label>{{ 'ui.reason-for-suspension' | t }} <input [(ngModel)]="reasons[user.id]" maxlength="250"></label>
+        <button class="btn btn-danger" [disabled]="records.saving || !reasons[user.id]?.trim()" (click)="change(user, 'suspended')">{{ 'ui.suspend' | t }}</button>
       </div>
       <ng-template #reactivate>
-        <button class="btn btn-secondary" [disabled]="records.saving" (click)="change(user, 'active')">Reactivate</button>
+        <button class="btn btn-secondary" [disabled]="records.saving" (click)="change(user, 'active')">{{ 'ui.reactivate' | t }}</button>
       </ng-template>
     </ng-container>
   </article>

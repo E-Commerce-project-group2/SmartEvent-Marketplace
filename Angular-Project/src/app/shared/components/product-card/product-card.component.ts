@@ -4,7 +4,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
  * Card for one product, service or venue in a list. It only shows what it is given.
  *
  * <app-product-card name="Gold chiavari chair" category="Furniture" [price]="2.5" priceSuffix="/ day"
- *   imageUrl="..." [link]="['/products', product.id]" actionLabel="Add to cart" (action)="add(product)">
+ *   imageUrl="..." [link]="['/products', product.id]" [actionLabel]="'Add to cart' | tr" (action)="add(product)">
  * </app-product-card>
  *
  * Extra content: put a badge in the image corner with the [card-badge] attribute, and anything else (company, rating,

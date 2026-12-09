@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, Input, Injector, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,7 +13,7 @@ import { NotificationReminderService } from '../../../core/services/notification
 @Component({
   selector: 'app-notification-center',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
+  imports: [TranslatePipe, TranslateTextPipe, CommonModule, RouterLink, FormsModule],
   templateUrl: './notification-center.component.html',
   styleUrls: ['./notification-center.component.css'],
 })

@@ -2,6 +2,8 @@ import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } f
 import { AuthService } from '../auth/auth.service';
 import type { Cart, CartLine } from '../models/cart.model';
 import { NADA_MOCK_API } from './nada-mock-api';
+import { isServiceLine } from '../integration/service-cart';
+import type { CartServiceLine } from '../integration/service-cart';
 
 const GUEST_CART_KEY = 'ensemble.guest-cart';
 const CART_SYNC_KEY = 'ensemble.cart-changed';
@@ -17,7 +19,12 @@ export class CartService {
     const cart = this.activeCart();
     return userId ? (cart?.userId === userId ? cart.items : []) : this.guestLines();
   });
-  readonly count = computed(() => this.badgeLines().reduce((sum, line) => sum + line.quantity, 0));
+  private readonly serviceCount = computed(() => {
+    const userId = this.auth.user()?.id;
+    const cart = this.activeCart();
+    return userId && cart?.userId === userId ? this.serviceLines(cart).length : 0;
+  });
+  readonly count = computed(() => this.badgeLines().reduce((sum, line) => sum + line.quantity, 0) + this.serviceCount());
   readonly changed = signal(0);
   private pending: Promise<unknown> = Promise.resolve();
 
@@ -87,6 +94,40 @@ export class CartService {
     return this.change(userId, () => []);
   }
 
+  /** Service lines (CART-07). Same queue as the equipment lines, so two writes never overwrite each other. */
+  serviceLines(cart: Cart | null): CartServiceLine[] {
+    return (cart?.services ?? []).filter(isServiceLine);
+  }
+
+  addService(userId: string, line: CartServiceLine): Promise<Cart> {
+    return this.changeServices(userId, (lines) => {
+      if (lines.some((l) => l.lineId === line.lineId)) throw new Error('This service is already in the cart.');
+      if (lines.some((l) => l.serviceId === line.serviceId && l.schedule.date === line.schedule.date && l.schedule.startTime === line.schedule.startTime)) {
+        throw new Error('This service is already in the cart for the same date and time.');
+      }
+      return [...lines, line];
+    });
+  }
+
+  removeService(userId: string, lineId: string): Promise<Cart> {
+    return this.changeServices(userId, (lines) => lines.filter((l) => l.lineId !== lineId));
+  }
+
+  private changeServices(userId: string, update: (lines: CartServiceLine[]) => CartServiceLine[]): Promise<Cart> {
+    const operation = this.pending.then(async () => {
+      if (this.auth.user()?.id !== userId) throw new Error('Sign in again to change your cart.');
+      const cart = await this.get(userId);
+      const services = update(this.serviceLines(cart));
+      const payload = { userId, items: cart?.items ?? [], services, updatedAt: new Date().toISOString() };
+      const saved = cart ? await this.api.update<Cart>('carts', cart.id, payload) : await this.api.create<Cart>('carts', payload);
+      if (this.auth.user()?.id === userId) this.activeCart.set(saved);
+      try { localStorage.setItem(CART_SYNC_KEY, crypto.randomUUID()); } catch { /* Remote save succeeded. */ }
+      return saved;
+    });
+    this.pending = operation.catch(() => undefined);
+    return operation;
+  }
+
   private guestItems(): CartLine[] {
     try {
       const data: unknown = JSON.parse(localStorage.getItem(GUEST_CART_KEY) ?? '[]');
@@ -101,7 +142,8 @@ export class CartService {
       const cart = await this.get(userId);
       const items = update(cart?.items ?? []);
       for (const item of items) this.validate(item);
-      const payload = { userId, items, updatedAt: new Date().toISOString() };
+      // keep the service lines: they are written by changeServices() only
+      const payload = { userId, items, ...(cart?.services ? { services: cart.services } : {}), updatedAt: new Date().toISOString() };
       const saved = cart ? await this.api.update<Cart>('carts', cart.id, payload) : await this.api.create<Cart>('carts', payload);
       if (this.auth.user()?.id === userId) this.activeCart.set(saved);
       try { localStorage.setItem(CART_SYNC_KEY, crypto.randomUUID()); } catch { /* Remote save succeeded. */ }

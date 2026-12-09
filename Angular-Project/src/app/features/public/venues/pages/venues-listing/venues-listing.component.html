@@ -1,21 +1,21 @@
 <main class="catalog-page" lang="en">
-  <header class="page-heading"><p class="eyebrow">SmartEvent · Venues</p><h1>Event venues</h1><p>Compare capacity, location, and price before choosing.</p></header>
-  <section class="catalog-filters" aria-label="Filter venues">
-    <label>City or amenities<input type="search" [(ngModel)]="search" placeholder="e.g. Amman or parking" /></label>
-    <label>Required capacity<input type="number" min="0" [(ngModel)]="capacity" placeholder="Guest count" /></label>
-    <label>Maximum hourly price<input type="number" min="0" [(ngModel)]="maxPrice" placeholder="JOD" /></label>
+  <header class="page-heading"><p class="eyebrow">{{ 'ui.smartevent-venues' | t }}</p><h1>{{ 'ui.event-venues' | t }}</h1><p>{{ 'ui.compare-capacity-location-and-price-before-choosing' | t }}</p></header>
+  <section class="catalog-filters" [attr.aria-label]="'ui.filter-venues' | t">
+    <label>{{ 'ui.city-or-amenities' | t }}<input type="search" [(ngModel)]="search" [placeholder]="'ui.e-g-amman-or-parking' | t" /></label>
+    <label>{{ 'ui.required-capacity' | t }}<input type="number" min="0" [(ngModel)]="capacity" [placeholder]="'ui.guest-count' | t" /></label>
+    <label>{{ 'ui.maximum-hourly-price' | t }}<input type="number" min="0" [(ngModel)]="maxPrice" placeholder="JOD" /></label>
   </section>
-  <section *ngIf="filtered.length; else empty" class="catalog-grid" aria-label="Available venues">
+  <section *ngIf="filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.available-venues' | t">
     <article class="catalog-card" *ngFor="let venue of filtered">
-      <div class="catalog-cover" aria-hidden="true"><span>Venue</span></div>
+      <div class="catalog-cover" aria-hidden="true"><span>{{ 'ui.venue' | t }}</span></div>
       <div class="catalog-card__body">
         <div class="meta"><span>{{ venue.venue?.city }}</span><span *ngIf="venue.rating.count">★ {{ venue.rating.avg }} ({{ venue.rating.count }})</span></div>
-        <h2>{{ venue.name }}</h2><p>{{ venue.venue?.address }} · Up to {{ venue.venue?.capacity?.max }} guests</p>
+        <h2>{{ venue.name }}</h2><p>{{ venue.venue?.address }} {{ 'ui.up-to' | t }} {{ venue.venue?.capacity?.max }} {{ 'ui.guests-2' | t }}</p>
         <p class="amenities">{{ venue.venue?.amenities?.slice(0, 3)?.join(' · ') }}</p>
-        <strong>{{ venue.pricing.amount }} {{ venue.pricing.currency }} per hour</strong>
-        <a [routerLink]="['/venues', venue.id]">Venue details <span aria-hidden="true">←</span></a>
+        <strong>{{ venue.pricing.amount }} {{ venue.pricing.currency }} {{ 'ui.per-hour' | t }}</strong>
+        <a [routerLink]="['/venues', venue.id]">{{ 'ui.venue-details' | t }} <span aria-hidden="true">←</span></a>
       </div>
     </article>
   </section>
-  <ng-template #empty><section class="empty-state" role="status"><h2>No matching venues</h2><p>Adjust the filters and try again.</p></section></ng-template>
+  <ng-template #empty><section class="empty-state" role="status"><h2>{{ 'ui.no-matching-venues' | t }}</h2><p>{{ 'ui.adjust-the-filters-and-try-again' | t }}</p></section></ng-template>
 </main>

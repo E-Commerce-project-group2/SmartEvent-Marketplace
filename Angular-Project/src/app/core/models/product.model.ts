@@ -14,6 +14,8 @@ export interface AvailabilityPeriods {
   to: string | null;
   /** Days the company keeps the equipment back (inclusive). */
   blocked: { from: string; to: string; reason: string }[];
+  /** Decision 28: preparation days the company keeps before each outbound trip and after each return (0–30). Absent = 0. */
+  bufferDays?: number;
 }
 
 /** O19: one line of the append-only stock history. See core/services/stock-adjustments.ts. */

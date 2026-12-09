@@ -1,0 +1,271 @@
+import { bookingDeliveryCharge } from './service-payment';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { OrderService } from '../../features/customer/cart/order.service';
+import type { OrderRecord } from '../../features/customer/cart/order.service';
+import { RentalService } from '../../features/customer/rentals/rental.service';
+import type { RentalRecord } from '../../features/customer/rentals/rental.service';
+import { AuthService } from '../auth/auth.service';
+import { CompanyService } from '../data/company.service';
+import { NotificationService } from '../data/notification.service';
+import type { Address, CompanyRecord } from '../data/user-company.models';
+import { BookingService } from '../services/booking.service';
+import { CategoryService } from '../services/category.service';
+import { UserService } from '../data/user.service';
+import { GOVERNORATES } from '../data/user-company.models';
+import { cargoProblem } from './delivery-trips';
+import { buildShipment, contractFor, contractProblem, contractTransition, governorateOfCity, isEligibleDeliveryProvider, normalizeContract, quoteLeg, shipmentProblem } from './delivery-cycle';
+import type { ContractAction, DeliveryContract, LegQuote, ShipmentSource } from './delivery-cycle';
+import { buildDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem } from './e-signature/drawn-signature';
+import type { SignatureDrawing } from './e-signature/drawn-signature';
+
+export const DELIVERIES_URL = 'https://6b1945d8024dcaf4a4c20a42.mockapi.io/deliveries';
+
+export interface ShippableRow { source: ShipmentSource; label: string; legType: 'delivery' | 'return'; governorate: string; quote: LegQuote; problem: string }
+
+/**
+ * Supplier side of DEL-01/DEL-02: contracts with Delivery providers and shipment requests on /deliveries.
+ * Checks run in the browser (MockAPI has no server rules): they guide honest users, they are not server-side security.
+ * MockAPI has no transactions or unique keys: two tabs can still create the same leg at the same moment; the duplicate check reads first.
+ */
+@Injectable({ providedIn: 'root' })
+export class DeliveryCycleService {
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly companies = inject(CompanyService);
+  private readonly categories = inject(CategoryService);
+  private readonly orders = inject(OrderService);
+  private readonly rentals = inject(RentalService);
+  private readonly notifications = inject(NotificationService);
+  private readonly bookings = inject(BookingService);
+  private readonly users = inject(UserService);
+
+  /** The supplier: an equipment company, or (DFD SP21) a service provider that is not itself a Delivery provider. */
+  private supplierId(): string {
+    const u = this.auth.user();
+    if (!u || !(u.role === 'company' || u.role === 'service_provider') || !u.companyId) throw new Error('Only an equipment company or a service provider can manage delivery.');
+    return String(u.companyId);
+  }
+
+  private isServiceSupplier(): boolean {
+    return this.auth.user()?.role === 'service_provider';
+  }
+
+  /** A Delivery provider cannot hire another Delivery provider. Checked against the API's category id, never assumed. */
+  private async assertCanSupply(): Promise<void> {
+    if (!this.isServiceSupplier()) return;
+    const [me, deliveryId] = await Promise.all([this.companies.getById(this.supplierId()), this.deliveryCategoryId()]);
+    if (!me) throw new Error('Your company profile could not be read.');
+    if (deliveryId && String(me.serviceCategoryId) === String(deliveryId)) throw new Error('A delivery provider handles shipments itself and cannot contract another delivery provider.');
+  }
+
+  /** The Delivery category id as stored in the API (slug 'delivery'), never assumed. */
+  async deliveryCategoryId(): Promise<string | null> {
+    return (await this.categories.listProviderCategories()).find((c) => c.slug === 'delivery')?.id ?? null;
+  }
+
+  async providers(): Promise<CompanyRecord[]> {
+    const id = await this.deliveryCategoryId();
+    return (await this.companies.listAll()).filter((c) => isEligibleDeliveryProvider(c as never, id));
+  }
+
+  private async rows(params: Record<string, string>): Promise<Record<string, unknown>[]> {
+    try {
+      const rows = await firstValueFrom(this.http.get<unknown>(DELIVERIES_URL, { params }));
+      if (!Array.isArray(rows)) throw new Error('The deliveries resource returned an unexpected answer.');
+      return rows as Record<string, unknown>[];
+    } catch (e) {
+      if (e instanceof HttpErrorResponse && e.status === 404) return []; // MockAPI: no match
+      throw e;
+    }
+  }
+
+  /** Decision 10: the customer's delivery charge for one of their own bookings (0 without a leg, null while a fee is pending). */
+  async bookingChargeForCustomer(bookingId: string, customerId: string): Promise<number | null> {
+    const rows = (await this.rows({ recordType: 'shipment', bookingId: String(bookingId) }))
+      .filter((r) => String(r['bookingId']) === String(bookingId) && String(r['customerId']) === String(customerId));
+    return bookingDeliveryCharge(rows);
+  }
+
+  async contracts(): Promise<DeliveryContract[]> {
+    const supplier = this.supplierId();
+    return (await this.rows({ recordType: 'contract', supplierCompanyId: supplier })).map(normalizeContract)
+      .filter((c): c is DeliveryContract => !!c && c.supplierCompanyId === supplier);
+  }
+
+  /** The supplier's drawn signature is required: it is saved on the proposal together with a digest of the terms it signed. */
+  async createContract(providerId: string, serviceAreas: string[], feePerLeg: number | null, feePayer: 'customer' | 'supplier' | null, drawing: SignatureDrawing, consent: boolean): Promise<DeliveryContract> {
+    const supplier = this.supplierId();
+    await this.assertCanSupply();
+    const [provider, categoryId, existing] = await Promise.all([this.companies.getById(providerId), this.deliveryCategoryId(), this.contracts()]);
+    const problem = contractProblem({ supplierCompanyId: supplier, provider: provider as never, deliveryCategoryId: categoryId, serviceAreas, feePerLeg, feePayer }, existing)
+      || drawnSignatureProblem(drawing.image, drawing.points, consent);
+    if (problem) throw new Error(problem);
+    const user = this.auth.user()!;
+    const terms = { supplierCompanyId: supplier, deliveryProviderCompanyId: String(provider!.id), serviceAreas, feePerLeg, feePayer };
+    const at = new Date().toISOString();
+    const supplierSignature = await buildDrawnSignature(deliveryContractText(terms), drawing.image, user.name ?? '', String(user.id), at);
+    const saved = normalizeContract(await firstValueFrom(this.http.post<unknown>(DELIVERIES_URL, {
+      recordType: 'contract', ...terms, status: 'proposed', createdAt: at, supplierSignature,
+    })));
+    if (!saved) throw new Error('The contract was not saved correctly.');
+    // only after the record exists
+    await this.notifications.notifyUser(provider!.ownerUserId, 'delivery_due', 'Delivery contract proposal', 'A supplier proposed a delivery contract. Accept or decline it on your Deliveries page.', '/dashboard/service-provider/deliveries').catch(() => false);
+    return saved;
+  }
+
+  /** Supplier: withdraw a proposal or end an active contract (reason required). Re-reads the record before writing. */
+  async endContract(contract: DeliveryContract, reason = ''): Promise<void> {
+    if (contract.supplierCompanyId !== this.supplierId()) throw new Error('This contract is not yours.');
+    const fresh = await this.freshContract(contract.id);
+    await this.applyTransition(fresh, 'supplier', fresh.status === 'proposed' ? 'withdraw' : 'end', reason, fresh.deliveryProviderCompanyId);
+  }
+
+  private async freshContract(id: string): Promise<DeliveryContract> {
+    const fresh = normalizeContract(await firstValueFrom(this.http.get<unknown>(`${DELIVERIES_URL}/${encodeURIComponent(id)}`)));
+    if (!fresh) throw new Error('The contract could not be read. Refresh and try again.');
+    return fresh;
+  }
+
+  private async applyTransition(contract: DeliveryContract, actor: 'supplier' | 'provider', action: ContractAction, reason: string, notifyCompanyId: string, extra: Partial<DeliveryContract> = {}): Promise<void> {
+    const patch = { ...contractTransition(contract, actor, action, reason), ...extra };
+    await firstValueFrom(this.http.put(`${DELIVERIES_URL}/${contract.id}`, patch));
+    const other = await this.companies.getById(notifyCompanyId).catch(() => null);
+    if (other?.ownerUserId) {
+      const title = { accept: 'Delivery contract accepted', decline: 'Delivery contract declined', withdraw: 'Delivery contract proposal withdrawn', end: 'Delivery contract ended' }[action];
+      const supplierPage = other.companyType === 'service_provider' ? '/dashboard/service-provider/delivery' : '/dashboard/company/delivery';
+      const link = actor === 'provider' ? supplierPage : '/dashboard/service-provider/delivery-contracts';
+      await this.notifications.notifyUser(other.ownerUserId, 'delivery_due', title, reason.trim() || title, link).catch(() => false);
+    }
+  }
+
+  // ---- Delivery provider side (category 8) ----
+
+  private providerId(): string {
+    const u = this.auth.user();
+    if (!u || u.role !== 'service_provider' || !u.companyId) throw new Error('Only a delivery provider can answer contract proposals.');
+    return String(u.companyId);
+  }
+
+  async providerContracts(): Promise<DeliveryContract[]> {
+    const me = this.providerId();
+    return (await this.rows({ recordType: 'contract', deliveryProviderCompanyId: me })).map(normalizeContract)
+      .filter((c): c is DeliveryContract => !!c && c.deliveryProviderCompanyId === me)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  /** Provider: accept (drawn signature required) or decline a proposal, or end an active contract (reason required). */
+  async providerAct(contract: DeliveryContract, action: 'accept' | 'decline' | 'end', reason = '', drawing: SignatureDrawing | null = null, consent = false): Promise<void> {
+    if (contract.deliveryProviderCompanyId !== this.providerId()) throw new Error('This contract is not addressed to your company.');
+    const fresh = await this.freshContract(contract.id);
+    if (action !== 'accept') return this.applyTransition(fresh, 'provider', action, reason, fresh.supplierCompanyId);
+    const problem = drawnSignatureProblem(drawing?.image ?? '', drawing?.points ?? 0, consent);
+    if (problem) throw new Error(problem);
+    // the provider signs the terms as they are now; a proposal whose terms changed after the supplier signed is refused
+    const text = deliveryContractText(fresh);
+    if (fresh.supplierSignature && !(await drawnSignatureMatches(fresh.supplierSignature, text))) throw new Error('The contract terms changed after the supplier signed. Ask the supplier to propose it again.');
+    const user = this.auth.user()!;
+    const providerSignature = await buildDrawnSignature(text, drawing!.image, user.name ?? '', String(user.id), new Date().toISOString());
+    await this.applyTransition(fresh, 'provider', 'accept', reason, fresh.supplierCompanyId, { providerSignature });
+  }
+
+  // ---- Admin oversight (read-only) ----
+
+  /** Every contract and shipment, for the admin delivery oversight page. */
+  async allForAdmin(): Promise<{ contracts: DeliveryContract[]; shipments: Record<string, unknown>[] }> {
+    if (!this.auth.hasRole(['admin'])) throw new Error('Only an administrator can see all delivery records.');
+    const rows = await this.rows({});
+    return {
+      contracts: rows.map(normalizeContract).filter((c): c is DeliveryContract => !!c).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      shipments: rows.filter((r) => r['recordType'] === 'shipment'),
+    };
+  }
+
+  /** Admin: mark a reported shipment exception as resolved, with a note. Keeps the original report. */
+  async resolveException(shipmentId: string, note: string): Promise<void> {
+    if (!this.auth.hasRole(['admin'])) throw new Error('Only an administrator can resolve delivery exceptions.');
+    const text = note.trim();
+    if (!text) throw new Error('Write how the exception was resolved.');
+    if (text.length > 500) throw new Error('The note can be at most 500 characters.');
+    const row = await firstValueFrom(this.http.get<Record<string, unknown>>(`${DELIVERIES_URL}/${encodeURIComponent(shipmentId)}`));
+    const exception = row?.['exception'] as Record<string, unknown> | null | undefined;
+    if (!exception || exception['resolved'] === true) throw new Error('This shipment has no open exception.');
+    await firstValueFrom(this.http.put(`${DELIVERIES_URL}/${encodeURIComponent(shipmentId)}`, {
+      exception: { ...exception, resolved: true, resolution: text, resolvedAt: new Date().toISOString(), resolvedBy: this.auth.user()?.id ?? '' },
+    }));
+  }
+
+  private source(type: 'order' | 'rental', r: OrderRecord | RentalRecord, address: Address | undefined): ShipmentSource {
+    return {
+      type, id: String(r.id), supplierCompanyId: String(r.companyId), customerId: String(r.customerId), status: r.status,
+      dropoff: { name: address?.recipientName ?? '', phone: address?.phone ?? '', address: [address?.line1, address?.line2].filter(Boolean).join(', '), city: address?.city ?? '' },
+    };
+  }
+
+  /** Orders and rentals of this supplier (or, for a service provider, its confirmed bookings) with the legs that can be requested now. */
+  async shippable(): Promise<ShippableRow[]> {
+    const supplier = this.supplierId();
+    if (this.isServiceSupplier()) return this.shippableBookings(supplier);
+    const [orders, rentals, contracts, shipments] = await Promise.all([
+      this.orders.getByCompany(supplier), this.rentals.getByCompany(supplier), this.contracts(), this.rows({ recordType: 'shipment', supplierCompanyId: supplier }),
+    ]);
+    const rows: ShippableRow[] = [];
+    const add = (source: ShipmentSource, label: string, legType: 'delivery' | 'return', address: Address | undefined) => {
+      const governorate = address?.governorate ?? '';
+      const contract = contractFor(contracts, supplier, governorate);
+      rows.push({ source, label, legType, governorate, quote: quoteLeg(contract), problem: shipmentProblem(source, legType, contract, shipments) });
+    };
+    for (const o of orders.filter((o) => o.delivery?.method === 'delivery' && ['confirmed', 'shipped'].includes(o.status))) add(this.source('order', o, o.delivery.address as Address), o.orderNumber || o.id, 'delivery', o.delivery.address as Address);
+    for (const r of rentals.filter((r) => ['approved', 'delivered', 'overdue'].includes(r.status))) {
+      add(this.source('rental', r, r.delivery?.address as Address), r.rentalNumber || r.id, r.status === 'approved' ? 'delivery' : 'return', r.delivery?.address as Address);
+    }
+    return rows;
+  }
+
+  /** DFD SP21: confirmed service bookings of this provider. Only logistics fields go to the carrier: name, phone, address, city. */
+  private async shippableBookings(supplier: string): Promise<ShippableRow[]> {
+    await this.assertCanSupply();
+    const [bookings, contracts, shipments] = await Promise.all([this.bookings.listByCompany(supplier), this.contracts(), this.rows({ recordType: 'shipment', supplierCompanyId: supplier })]);
+    const rows: ShippableRow[] = [];
+    for (const b of bookings.filter((x) => x.status === 'confirmed')) {
+      const customer = await this.users.getById(String(b.customerId)).catch(() => null);
+      const source: ShipmentSource = {
+        type: 'booking', id: String(b.id), supplierCompanyId: String(b.companyId), customerId: String(b.customerId), status: b.status,
+        dropoff: { name: customer?.name ?? '', phone: customer?.phone ?? '', address: b.location?.address ?? '', city: b.location?.city ?? '' },
+      };
+      const governorate = governorateOfCity(b.location?.city, GOVERNORATES);
+      const contract = governorate ? contractFor(contracts, supplier, governorate) : null;
+      const problem = governorate ? shipmentProblem(source, 'delivery', contract, shipments) : 'The booking city is not a governorate name, so no contract can be matched. Ask the customer to correct the location.';
+      rows.push({ source, label: b.bookingNumber || b.id, legType: 'delivery', governorate, quote: quoteLeg(contract), problem });
+    }
+    return rows;
+  }
+
+  async requestShipment(row: ShippableRow, weightKg: number | null = null, volumeM3: number | null = null): Promise<string> {
+    const supplier = this.supplierId();
+    const cargoError = cargoProblem(weightKg, volumeM3);
+    if (cargoError) throw new Error(cargoError);
+    await this.assertCanSupply();
+    const [contracts, shipments, me] = await Promise.all([this.contracts(), this.rows({ recordType: 'shipment', supplierCompanyId: supplier }), this.companies.getById(supplier)]);
+    // re-read the transaction: its status may have changed since the list was shown
+    const fresh = row.source.type === 'order'
+      ? (await this.orders.getByCompany(supplier)).find((o) => String(o.id) === row.source.id)
+      : row.source.type === 'rental'
+        ? (await this.rentals.getByCompany(supplier)).find((r) => String(r.id) === row.source.id)
+        : await this.bookings.getById(row.source.id).then((b) => (b && String(b.companyId) === supplier ? b : undefined));
+    if (!fresh || !me) throw new Error('The order, rental or booking is no longer available.');
+    const source = { ...row.source, status: fresh.status };
+    const contract = contractFor(contracts, supplier, row.governorate);
+    const problem = shipmentProblem(source, row.legType, contract, shipments);
+    if (problem) throw new Error(problem);
+    const pickup = { name: me.name, phone: me.contact?.phone ?? '', address: me.address?.line1 ?? '', city: me.address?.city ?? '' };
+    const number = `SH-${{ order: 'O', rental: 'R', booking: 'B' }[row.source.type]}${row.source.id}-${row.legType === 'delivery' ? 'D' : 'R'}`;
+    const saved = await firstValueFrom(this.http.post<Record<string, unknown>>(DELIVERIES_URL, buildShipment(source, row.legType, contract!, pickup, quoteLeg(contract), new Date().toISOString(), number, weightKg !== null && volumeM3 !== null ? { weightKg, volumeM3 } : null)));
+    if (!saved?.['id']) throw new Error('The shipment was not saved.');
+    const provider = await this.companies.getById(contract!.deliveryProviderCompanyId);
+    if (provider) await this.notifications.notifyUser(provider.ownerUserId, 'delivery_due', 'New shipment', `${number}: a ${row.legType} leg is waiting for a driver.`, '/dashboard/service-provider/deliveries').catch(() => false);
+    await this.notifications.notifyUser(source.customerId, 'delivery_due', 'Delivery requested', `${row.label}: the supplier requested the ${row.legType === 'delivery' ? 'delivery' : 'return pickup'}.`, row.source.type === 'order' ? `/cart/orders/${row.source.id}` : row.source.type === 'rental' ? `/rentals/order/${row.source.id}` : '/services/my-bookings').catch(() => false);
+    return String(saved['id']);
+  }
+}

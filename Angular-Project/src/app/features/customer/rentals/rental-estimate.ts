@@ -1,3 +1,4 @@
+import { heldAvailableQuantity } from '../../../core/integration/equipment-calendar';
 export interface RentalTerms {
   dailyPrice: number;
   weeklyPrice: number | null;
@@ -7,12 +8,16 @@ export interface RentalTerms {
   lateFeePerDay?: number;
   deposit: number;
   terms: string[];
+  /** Decision 7: the supplier's early-return policy, shown before checkout and saved on the rental. */
+  earlyReturnPolicy?: string;
 }
 
 interface Reservation {
   quantity: number;
   status: string;
   period: { startDate: string; endDate: string };
+  delivery?: { deliveryDate?: string | null; returnDate?: string | null; actualReturnDate?: string | null } | null;
+  createdAt?: string | null;
 }
 
 const dayMs = 86_400_000;
@@ -46,15 +51,15 @@ export function rentalCost(terms: RentalTerms, days: number, quantity: number, d
   return { subtotal, deliveryFee, deposit: terms.deposit, total };
 }
 
-export function availableQuantity(stock: number, rentals: Reservation[], start: string, end: string): number {
-  const active = rentals.filter(rental => ['pending', 'approved', 'delivered'].includes(rental.status));
-  let available = stock;
-  for (let date = Date.parse(start); date < Date.parse(end); date += dayMs) {
-    const day = new Date(date).toISOString().slice(0, 10);
-    const reserved = active
-      .filter(rental => rental.period.startDate <= day && day < rental.period.endDate)
-      .reduce((total, rental) => total + rental.quantity, 0);
-    available = Math.min(available, stock - reserved);
-  }
-  return Math.max(0, available);
+/**
+ * Units free for the whole period. Decision 28: delegates to the shared hold rule (core/integration/equipment-calendar.ts), so the
+ * delivery and return trip days on each rental, units not yet returned and inspected, and the product's preparation buffer
+ * (`bufferDays`) are counted, not the rental nights alone.
+ */
+export function availableQuantity(stock: number, rentals: Reservation[], start: string, end: string, bufferDays = 0): number {
+  return heldAvailableQuantity(stock, rentals.map((r, i) => ({ id: String((r as { id?: unknown }).id ?? i), ...r })), start, end, jordanToday(), bufferDays);
+}
+
+function jordanToday(): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date());
 }

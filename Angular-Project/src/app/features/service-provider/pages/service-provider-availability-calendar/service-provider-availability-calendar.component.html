@@ -1,18 +1,18 @@
 <main class="calendar-page" lang="en">
-  <header class="page-heading"><p class="eyebrow">Service Provider</p><h1>Availability Calendar</h1><p>Review booked dates and block days when you are unavailable.</p></header>
+  <header class="page-heading"><p class="eyebrow">{{ 'ui.service-provider' | t }}</p><h1>{{ 'ui.availability-calendar' | t }}</h1><p>{{ 'ui.review-booked-dates-and-block-days-when' | t }}</p></header>
   <section class="calendar-panel">
-    <label class="service-select">Service or venue<select [(ngModel)]="selectedServiceId"><option *ngFor="let item of services" [value]="item.id">{{ item.name }}</option></select></label>
-    <div class="month-toolbar"><button type="button" aria-label="Previous month" (click)="moveMonth(-1)">→</button><h2>{{ monthLabel }}</h2><button type="button" aria-label="Next month" (click)="moveMonth(1)">←</button></div>
-    <div class="calendar-grid" role="grid" aria-label="Availability Calendar">
-      <span class="weekday">Sun</span><span class="weekday">Mon</span><span class="weekday">Tue</span><span class="weekday">Wed</span><span class="weekday">Thu</span><span class="weekday">Fri</span><span class="weekday">Sat</span>
+    <label class="service-select">{{ 'ui.service-or-venue' | t }}<select [(ngModel)]="selectedServiceId"><option *ngFor="let item of services" [value]="item.id">{{ item.name }}</option></select></label>
+    <div class="month-toolbar"><button type="button" [attr.aria-label]="'ui.previous-month' | t" (click)="moveMonth(-1)">→</button><h2>{{ monthLabel }}</h2><button type="button" [attr.aria-label]="'ui.next-month' | t" (click)="moveMonth(1)">←</button></div>
+    <div class="calendar-grid" role="grid" [attr.aria-label]="'ui.availability-calendar' | t">
+      <span class="weekday">{{ 'ui.sun' | t }}</span><span class="weekday">{{ 'ui.mon' | t }}</span><span class="weekday">{{ 'ui.tue' | t }}</span><span class="weekday">{{ 'ui.wed' | t }}</span><span class="weekday">{{ 'ui.thu' | t }}</span><span class="weekday">{{ 'ui.fri' | t }}</span><span class="weekday">{{ 'ui.sat' | t }}</span>
       <span *ngFor="let day of days" class="day-wrap">
-        <button *ngIf="day; else blank" type="button" class="day" [class.selected]="selectedDate === day.date" [class.blocked]="day.blocked" [class.reserved]="day.reserved" (click)="selectedDate = day.date" [attr.aria-label]="day.date + (day.blocked ? ',  Blocked' : day.reserved ? ', Booking request' : ',  Available')">{{ day.number }}<small>{{ day.blocked ? 'Blocked' : day.reserved ? 'Booked' : '' }}</small></button>
+        <button *ngIf="day; else blank" type="button" class="day" [class.selected]="selectedDate === day.date" [class.blocked]="day.blocked" [class.reserved]="day.reserved" (click)="selectedDate = day.date" [attr.aria-label]="day.date + (day.blocked ? ',  Blocked' : day.reserved ? ', Booking request' : ',  Available')">{{ day.number }}<small>{{ (day.blocked ? 'Blocked' : day.reserved ? 'Booked' : '') | tr }}</small></button>
         <ng-template #blank><span class="day blank" aria-hidden="true"></span></ng-template>
       </span>
     </div>
-    <div class="legend"><span><i class="dot available"></i>Available</span><span><i class="dot reserved-dot"></i>Booking request</span><span><i class="dot blocked-dot"></i>Blocked</span></div>
-    <div class="selected-actions"><p *ngIf="selectedDate">Selected date: <strong>{{ selectedDate }}</strong></p><button type="button" [disabled]="!selectedDate || selectedDay?.reserved" (click)="toggleBlocked()">{{ selectedDay?.blocked ? 'Unblock date' : 'Block date' }}</button></div>
-    <p *ngIf="notice" class="notice" role="status">{{ notice }}</p>
+    <div class="legend"><span><i class="dot available"></i>{{ 'ui.available' | t }}</span><span><i class="dot reserved-dot"></i>{{ 'ui.booking-request' | t }}</span><span><i class="dot blocked-dot"></i>{{ 'ui.blocked' | t }}</span></div>
+    <div class="selected-actions"><p *ngIf="selectedDate">{{ 'ui.selected-date' | t }} <strong>{{ selectedDate }}</strong></p><button type="button" [disabled]="!selectedDate || selectedDay?.reserved" (click)="toggleBlocked()">{{ (selectedDay?.blocked ? 'Unblock date' : 'Block date') | tr }}</button></div>
+    <p *ngIf="notice" class="notice" role="status">{{ notice | tr }}</p>
   </section>
-  <p class="calendar-note">This calendar currently shows service and booking availability. Equipment rental periods can be added through the rentals service.</p>
+  <p class="calendar-note">{{ 'ui.this-calendar-currently-shows-service-and-booking' | t }}</p>
 </main>

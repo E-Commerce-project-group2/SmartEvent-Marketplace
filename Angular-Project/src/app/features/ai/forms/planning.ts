@@ -2,7 +2,7 @@
 import { BUDGET_CATEGORIES, EVENT_TYPES, PRODUCT_CATEGORIES } from '../../../core/ai/models/domain.models';
 import type { ScheduleItem } from '../../../core/ai/models/domain.models';
 import { PLACES } from '../../../core/ai/services/ai.service';
-import { allocate, availableUnits, defaultShares, isDay, money, planLayout, scheduleProblems, today } from '../../../core/ai/utils/maths';
+import { addDays, allocate, availableUnits, defaultShares, isDay, money, planLayout, rentalPrice, scheduleProblems, today } from '../../../core/ai/utils/maths';
 import type { SeatingStyle } from '../../../core/ai/utils/maths';
 import { guidelineQuantities } from '../../../core/ai/utils/guidelines';
 import { arr, num, obj, oneOf, str } from '../../../core/ai/validators/schema';
@@ -99,10 +99,10 @@ const feasibility: FeatureForm = {
     const rows = guidelineQuantities(v.num('guests'), v.text('type')).map((need) => {
       const options = products
         .filter((p) => p.category === need.category && p.offerType !== 'sale' && p.rentPricePerDay > 0)
-        .map((p) => ({ p, free: availableUnits(p, reservations, date, date) }))
+        .map((p) => ({ p, free: availableUnits(p, reservations, date, addDays(date, 1)) })) // one rental night, the shared rule
         .sort((a, b) => a.p.rentPricePerDay - b.p.rentPricePerDay);
       const pick = options.find((o) => o.free >= need.quantity);
-      const cost = pick ? money(pick.p.rentPricePerDay * need.quantity + pick.p.deliveryFee) : 0;
+      const cost = pick ? (() => { const r = rentalPrice(pick.p, need.quantity, date, addDays(date, 1)); return money(r.total - r.deposit); })() : 0; // checkout price, refundable deposit excluded
       equipment = money(equipment + cost);
       if (!pick) gaps.push(`${need.category}: ${need.quantity} needed, no single listing has them free that day.`);
       return [need.category, need.quantity, pick ? pick.p.name : 'not found', pick ? cost : '-'];

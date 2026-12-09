@@ -8,6 +8,8 @@ import type { AvailabilityPeriods } from '../models/product.model';
  */
 export const MAX_BLOCKED = 10;
 export const MAX_REASON_LENGTH = 80;
+/** Decision 28: highest preparation buffer a company can enter (a validation bound, same as MAX_BUFFER_DAYS in equipment-calendar.ts). */
+export const MAX_BUFFER = 30;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const valid = (value: string): boolean => DATE.test(value) && Number.isFinite(Date.parse(value));
@@ -21,7 +23,9 @@ export function readPeriods(raw: unknown): AvailabilityPeriods | null {
   const blocked = (Array.isArray(value.blocked) ? value.blocked : [])
     .filter((b) => b && typeof b.from === 'string' && typeof b.to === 'string' && valid(b.from) && valid(b.to))
     .map((b) => ({ from: b.from, to: b.to, reason: typeof b.reason === 'string' ? b.reason : '' }));
-  return from || to || blocked.length ? { from, to, blocked } : null;
+  const buffer = Number(value.bufferDays);
+  const bufferDays = Number.isInteger(buffer) && buffer > 0 && buffer <= MAX_BUFFER ? buffer : 0;
+  return from || to || blocked.length || bufferDays ? { from, to, blocked, ...(bufferDays ? { bufferDays } : {}) } : null;
 }
 
 /** One message per problem in what the company typed; an empty list means it can be saved. */
@@ -31,6 +35,9 @@ export function periodsErrors(periods: AvailabilityPeriods | null): string[] {
   if (periods.from && !valid(periods.from)) errors.push('The first day is not a valid date.');
   if (periods.to && !valid(periods.to)) errors.push('The last day is not a valid date.');
   if (periods.from && periods.to && valid(periods.from) && valid(periods.to) && periods.to < periods.from) errors.push('The last day must not be before the first day.');
+  if (periods.bufferDays !== undefined && periods.bufferDays !== null && (!Number.isInteger(periods.bufferDays) || periods.bufferDays < 0 || periods.bufferDays > MAX_BUFFER)) {
+    errors.push(`Preparation days must be a whole number from 0 to ${MAX_BUFFER}.`);
+  }
   if (periods.blocked.length > MAX_BLOCKED) errors.push(`Use at most ${MAX_BLOCKED} blocked periods.`);
   periods.blocked.forEach((b, i) => {
     const n = i + 1;
@@ -47,7 +54,8 @@ export function cleanPeriods(periods: AvailabilityPeriods | null): AvailabilityP
   const blocked = periods.blocked.map((b) => ({ from: b.from, to: b.to, reason: b.reason.trim() })).sort((a, b) => a.from.localeCompare(b.from));
   const from = periods.from || null;
   const to = periods.to || null;
-  return from || to || blocked.length ? { from, to, blocked } : null;
+  const bufferDays = Number.isInteger(periods.bufferDays) && (periods.bufferDays as number) > 0 ? periods.bufferDays : 0;
+  return from || to || blocked.length || bufferDays ? { from, to, blocked, ...(bufferDays ? { bufferDays } : {}) } : null;
 }
 
 /** Why a rental from `start` to `end` is outside the periods, or '' when it fits (or the product has none). */

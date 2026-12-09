@@ -1,3 +1,4 @@
+import { earlyReturnText } from '../../../../../core/integration/rental-lifecycle';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
@@ -13,6 +14,8 @@ import { CheckoutEventSelectorComponent } from '../../checkout-event-selector.co
   styleUrls: ['./checkout.component.css'],
 })
 export class CheckoutComponent implements OnInit {
+  /** Decision 7: the early-return policy the customer accepts for each rental line (saved on the rental at payment). */
+  readonly earlyReturnText = earlyReturnText;
   quote: Awaited<ReturnType<CartCheckoutService['quote']>> | null = null;
   readonly eventSelector = CheckoutEventSelectorComponent;
   eventIds: Record<string, string | null> = {};

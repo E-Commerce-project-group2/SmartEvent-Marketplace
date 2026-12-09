@@ -139,7 +139,7 @@
         <tr *ngFor="let o of orders">
           <td>{{ o.id }}</td>
           <td>{{ o.customer }}</td>
-          <td>{{ o.total | currency: 'JOD' }}</td>
+          <td>{{ o.total | money }}</td>
           <td><span [ngClass]="'status-' + o.status">{{ o.label }}</span></td>
           <td>
             <button type="button" class="btn btn-link" (click)="openDetails(o)">View</button>
@@ -224,7 +224,7 @@
   <ng-container *ngIf="editing">
     <p><strong>{{ editing.id }}</strong> <span [ngClass]="'status-' + editing.status">{{ editing.label }}</span></p>
     <p>Customer: {{ editing.customer }}</p>
-    <p>Total: {{ editing.total | currency: 'JOD' }}</p>
+    <p>Total: {{ editing.total | money }}</p>
   </ng-container>
   <ng-container modal-footer>
     <button type="button" class="btn btn-primary" (click)="showDetails = false">Close</button>

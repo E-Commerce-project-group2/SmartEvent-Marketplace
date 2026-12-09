@@ -1,70 +1,70 @@
 <section class="page">
-  <app-page-header title="My Addresses"></app-page-header>
+  <app-page-header [title]="'ui.my-addresses' | t"></app-page-header>
   <app-loading *ngIf="loading()"></app-loading>
-  <p class="form-error" role="alert" *ngIf="error()">{{ error() }}</p>
+  <p class="form-error" role="alert" *ngIf="error()">{{ error() | tr }}</p>
 
   <ng-container *ngIf="!loading() && record()">
-    <app-empty-state *ngIf="!addresses().length && editing() === null" title="No saved addresses yet" message="Add a delivery address or an event location."></app-empty-state>
+    <app-empty-state *ngIf="!addresses().length && editing() === null" [title]="'ui.no-saved-addresses-yet' | t" [message]="'Add a delivery address or an event location.' | tr"></app-empty-state>
 
     <ul class="list" *ngIf="addresses().length">
       <li *ngFor="let a of addresses()" class="card card-body">
         <div>
-          <strong>{{ a.label }}</strong> <span class="badge" *ngIf="a.isDefault">Default</span>
+          <strong>{{ a.label | tr }}</strong> <span class="badge" *ngIf="a.isDefault">{{ 'ui.default' | t }}</span>
           <div>{{ a.recipientName }} · {{ a.phone }}</div>
           <div>{{ a.line1 }}<ng-container *ngIf="a.line2">, {{ a.line2 }}</ng-container></div>
           <div>{{ a.city }}, {{ a.governorate }}<ng-container *ngIf="a.postalCode"> {{ a.postalCode }}</ng-container>, {{ a.country }}</div>
           <div class="text-muted" *ngIf="a.notes">{{ a.notes }}</div>
         </div>
         <div class="actions">
-          <button type="button" class="btn btn-secondary" (click)="startEdit(a)" [disabled]="saving()">Edit</button>
-          <button type="button" class="btn btn-secondary" *ngIf="!a.isDefault" (click)="makeDefault(a)" [disabled]="saving()">Make default</button>
-          <button type="button" class="btn btn-danger" (click)="remove(a)" [disabled]="saving()">Delete</button>
+          <button type="button" class="btn btn-secondary" (click)="startEdit(a)" [disabled]="saving()">{{ 'reg.edit' | t }}</button>
+          <button type="button" class="btn btn-secondary" *ngIf="!a.isDefault" (click)="makeDefault(a)" [disabled]="saving()">{{ 'ui.make-default' | t }}</button>
+          <button type="button" class="btn btn-danger" (click)="remove(a)" [disabled]="saving()">{{ 'ui.delete' | t }}</button>
         </div>
       </li>
     </ul>
 
-    <button type="button" class="btn btn-primary" *ngIf="editing() === null" (click)="startAdd()">Add address</button>
+    <button type="button" class="btn btn-primary" *ngIf="editing() === null" (click)="startAdd()">{{ 'ui.add-address' | t }}</button>
 
     <form *ngIf="editing() !== null" [formGroup]="form" (ngSubmit)="save()" novalidate class="card card-body form">
-      <h2 class="section-title">{{ editing() ? 'Edit address' : 'New address' }}</h2>
-      <label class="form-group form-label">Type
+      <h2 class="section-title">{{ (editing() ? 'Edit address' : 'New address') | tr }}</h2>
+      <label class="form-group form-label">{{ 'reg.type' | t }}
         <select class="form-select" formControlName="label"><option *ngFor="let l of labels" [value]="l">{{ l }}</option></select>
       </label>
-      <label class="form-group form-label">Recipient name
+      <label class="form-group form-label">{{ 'ui.recipient-name' | t }}
         <input class="form-control" formControlName="recipientName" autocomplete="name" />
       </label>
-      <p class="form-error" role="alert" *ngIf="form.controls.recipientName.touched && form.controls.recipientName.invalid">Enter the recipient name (2–60 characters).</p>
-      <label class="form-group form-label">Mobile phone
+      <p class="form-error" role="alert" *ngIf="form.controls.recipientName.touched && form.controls.recipientName.invalid">{{ 'ui.enter-the-recipient-name-2-60-characters' | t }}</p>
+      <label class="form-group form-label">{{ 'ui.mobile-phone' | t }}
         <input class="form-control" formControlName="phone" autocomplete="tel" placeholder="079 123 4567" />
       </label>
-      <p class="form-error" role="alert" *ngIf="form.controls.phone.touched && form.controls.phone.invalid">Enter a valid Jordanian mobile number.</p>
-      <label class="form-group form-label">Address line 1
+      <p class="form-error" role="alert" *ngIf="form.controls.phone.touched && form.controls.phone.invalid">{{ 'ui.enter-a-valid-jordanian-mobile-number' | t }}</p>
+      <label class="form-group form-label">{{ 'ui.address-line-1' | t }}
         <input class="form-control" formControlName="line1" autocomplete="address-line1" />
       </label>
-      <p class="form-error" role="alert" *ngIf="form.controls.line1.touched && form.controls.line1.invalid">Enter the street address (at least 3 characters).</p>
-      <label class="form-group form-label">Address line 2 (optional)
+      <p class="form-error" role="alert" *ngIf="form.controls.line1.touched && form.controls.line1.invalid">{{ 'ui.enter-the-street-address-at-least-3' | t }}</p>
+      <label class="form-group form-label">{{ 'ui.address-line-2-optional' | t }}
         <input class="form-control" formControlName="line2" autocomplete="address-line2" />
       </label>
-      <label class="form-group form-label">City
+      <label class="form-group form-label">{{ 'reg.city' | t }}
         <input class="form-control" formControlName="city" autocomplete="address-level2" />
       </label>
-      <p class="form-error" role="alert" *ngIf="form.controls.city.touched && form.controls.city.invalid">Enter the city.</p>
-      <label class="form-group form-label">Governorate
+      <p class="form-error" role="alert" *ngIf="form.controls.city.touched && form.controls.city.invalid">{{ 'ui.enter-the-city' | t }}</p>
+      <label class="form-group form-label">{{ 'reg.governorate' | t }}
         <select class="form-select" formControlName="governorate"><option *ngFor="let g of governorates" [value]="g">{{ g }}</option></select>
       </label>
-      <label class="form-group form-label">Postal code (optional)
+      <label class="form-group form-label">{{ 'ui.postal-code-optional' | t }}
         <input class="form-control" formControlName="postalCode" inputmode="numeric" />
       </label>
-      <p class="form-error" role="alert" *ngIf="form.controls.postalCode.invalid">Digits only, up to 6.</p>
-      <label class="form-group form-label">Notes for delivery (optional)
+      <p class="form-error" role="alert" *ngIf="form.controls.postalCode.invalid">{{ 'ui.digits-only-up-to-6' | t }}</p>
+      <label class="form-group form-label">{{ 'ui.notes-for-delivery-optional' | t }}
         <input class="form-control" formControlName="notes" />
       </label>
-      <label class="form-check"><input type="checkbox" formControlName="isDefault" /> Use as my default address</label>
+      <label class="form-check"><input type="checkbox" formControlName="isDefault" /> {{ 'ui.use-as-my-default-address' | t }}</label>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save address' }}</button>
-        <button type="button" class="btn btn-secondary" (click)="cancel()" [disabled]="saving()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ (saving() ? 'Saving…' : 'Save address') | tr }}</button>
+        <button type="button" class="btn btn-secondary" (click)="cancel()" [disabled]="saving()">{{ 'common.cancel' | t }}</button>
       </div>
     </form>
   </ng-container>
-  <p><a routerLink="/account">← Back to my profile</a></p>
+  <p><a routerLink="/account">{{ 'ui.back-to-my-profile' | t }}</a></p>
 </section>

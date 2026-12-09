@@ -1,45 +1,45 @@
-<app-modal [open]="open" title="Choose an item" size="md" (closed)="closed.emit()">
+<app-modal [open]="open" [title]="'ui.choose-an-item' | t" size="md" (closed)="closed.emit()">
   <div class="form-group">
-    <label class="form-label" for="picker-search">Search</label>
-    <input id="picker-search" class="form-control" type="search" [(ngModel)]="query" [placeholder]="tab === 'product' ? 'Chairs, lighting, stages…' : 'Category name'" />
+    <label class="form-label" for="picker-search">{{ 'home.search' | t }}</label>
+    <input id="picker-search" class="form-control" type="search" [(ngModel)]="query" [placeholder]="(tab === 'product' ? 'Chairs, lighting, stages…' : 'Category name') | tr" />
   </div>
 
-  <div class="tabs" role="group" aria-label="What to pick" *ngIf="mode === 'both'">
-    <button type="button" class="btn" [class.btn-primary]="tab === 'product'" [class.btn-secondary]="tab !== 'product'" [attr.aria-pressed]="tab === 'product'" (click)="tab = 'product'">Products</button>
-    <button type="button" class="btn" [class.btn-primary]="tab === 'category'" [class.btn-secondary]="tab !== 'category'" [attr.aria-pressed]="tab === 'category'" (click)="tab = 'category'">Categories</button>
+  <div class="tabs" role="group" [attr.aria-label]="'ui.what-to-pick' | t" *ngIf="mode === 'both'">
+    <button type="button" class="btn" [class.btn-primary]="tab === 'product'" [class.btn-secondary]="tab !== 'product'" [attr.aria-pressed]="tab === 'product'" (click)="tab = 'product'">{{ 'nav.products' | t }}</button>
+    <button type="button" class="btn" [class.btn-primary]="tab === 'category'" [class.btn-secondary]="tab !== 'category'" [attr.aria-pressed]="tab === 'category'" (click)="tab = 'category'">{{ 'ui.categories' | t }}</button>
   </div>
 
-  <app-loading *ngIf="loading" label="Loading the catalog…"></app-loading>
+  <app-loading *ngIf="loading" [label]="'Loading the catalog\u2026' | tr"></app-loading>
   <div *ngIf="!loading && error">
-    <p class="form-error" role="alert">{{ error }}</p>
-    <button type="button" class="btn btn-secondary" (click)="load()">Try again</button>
+    <p class="form-error" role="alert">{{ error | tr }}</p>
+    <button type="button" class="btn btn-secondary" (click)="load()">{{ 'common.retry' | t }}</button>
   </div>
 
   <ng-container *ngIf="!loading && !error">
-    <ul class="items" *ngIf="tab === 'product'" aria-label="Products">
+    <ul class="items" *ngIf="tab === 'product'" [attr.aria-label]="'nav.products' | t">
       <li *ngFor="let p of productResults">
         <div>
           <strong>{{ p.name }}</strong>
           <span class="text-muted text-caption">{{ categoryName(p.categoryId) }}</span>
         </div>
         <span class="text-muted price">
-          <ng-container *ngIf="p.sale">{{ p.sale.price | currency: 'JOD' }}</ng-container><ng-container *ngIf="p.sale && p.rental"> · </ng-container><ng-container *ngIf="p.rental">{{ p.rental.dailyPrice | currency: 'JOD' }} / day</ng-container>
+          <ng-container *ngIf="p.sale">{{ p.sale.price | money }}</ng-container><ng-container *ngIf="p.sale && p.rental"> · </ng-container><ng-container *ngIf="p.rental">{{ p.rental.dailyPrice | money }} {{ 'ui.day' | t }}</ng-container>
         </span>
-        <button type="button" class="btn btn-secondary" (click)="pickProduct(p)" [attr.aria-label]="'Choose ' + p.name">Choose</button>
+        <button type="button" class="btn btn-secondary" (click)="pickProduct(p)" [attr.aria-label]="('Choose ' | tr) + p.name">{{ 'ui.choose' | t }}</button>
       </li>
     </ul>
-    <app-empty-state *ngIf="tab === 'product' && !productResults.length" title="No products found" message="Try a different search."></app-empty-state>
+    <app-empty-state *ngIf="tab === 'product' && !productResults.length" [title]="'ui.no-products-found' | t" [message]="'Try a different search.' | tr"></app-empty-state>
 
-    <ul class="items" *ngIf="tab === 'category'" aria-label="Categories">
+    <ul class="items" *ngIf="tab === 'category'" [attr.aria-label]="'ui.categories' | t">
       <li *ngFor="let c of categoryResults">
         <div><strong>{{ c.name }}</strong></div>
-        <button type="button" class="btn btn-secondary" (click)="pickCategory(c)" [attr.aria-label]="'Choose ' + c.name">Choose</button>
+        <button type="button" class="btn btn-secondary" (click)="pickCategory(c)" [attr.aria-label]="('Choose ' | tr) + c.name">{{ 'ui.choose' | t }}</button>
       </li>
     </ul>
-    <app-empty-state *ngIf="tab === 'category' && !categoryResults.length" title="No categories found" message="Try a different search."></app-empty-state>
+    <app-empty-state *ngIf="tab === 'category' && !categoryResults.length" [title]="'ui.no-categories-found' | t" [message]="'Try a different search.' | tr"></app-empty-state>
   </ng-container>
 
   <ng-container modal-footer>
-    <button type="button" class="btn btn-secondary" (click)="closed.emit()">Cancel</button>
+    <button type="button" class="btn btn-secondary" (click)="closed.emit()">{{ 'common.cancel' | t }}</button>
   </ng-container>
 </app-modal>

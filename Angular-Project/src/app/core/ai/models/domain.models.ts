@@ -12,8 +12,12 @@ export interface Product {
   rentPricePerWeek: number;
   quantity: number; // for sale
   rentQuantity: number;
-  deposit: number; // per rented unit
+  deposit: number; // per rental line, as checkout charges it (rentalCost), not per unit
   deliveryFee: number;
+  /** Rental terms and decision 28 periods of the real product; absent for records the engine did not get from the catalog. */
+  minDays?: number;
+  maxDays?: number;
+  availability?: import('../../models/product.model').AvailabilityPeriods | null;
   condition: string;
   rating: number;
   reviewCount: number;
@@ -39,8 +43,15 @@ export interface Reservation {
   productId: string;
   quantity: number;
   start: string;
-  end: string;
+  end: string; // exclusive: the first free day again, as rentals.period.endDate
   status: string;
+  /** Delivery dates of the real rental: outbound and return transit and the inspection hold count (decision 28). */
+  id?: string;
+  deliveryDate?: string | null;
+  returnDate?: string | null;
+  actualReturnDate?: string | null;
+  /** When the request was sent: a pending request stops holding stock after PENDING_HOLD_DAYS (decision 23, revised). */
+  createdAt?: string | null;
 }
 
 export interface OrderStatusRow {

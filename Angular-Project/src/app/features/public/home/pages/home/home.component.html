@@ -1,11 +1,11 @@
 <section class="home-hero" aria-labelledby="home-title">
   <div class="public-wrap hero-layout">
     <div class="hero-inner">
-      <h1 class="public-title" id="home-title">Where every event<br class="hero-break"> comes together.</h1>
-      <p class="hero-description">Find a venue, buy or rent equipment, and book the people who bring it all together.</p>
+      <h1 class="public-title" id="home-title">{{ 'ui.home-hero-title-1' | t }}<br class="hero-break"> {{ 'ui.home-hero-title-2' | t }}</h1>
+      <p class="hero-description">{{ 'ui.home-hero-copy' | t }}</p>
       <div class="hero-actions">
-        <a class="public-action gold" routerLink="/events/create">Plan an event <span aria-hidden="true">↗</span></a>
-        <a class="hero-explore" href="#explore">Explore the marketplace <span aria-hidden="true">↓</span></a>
+        <a class="public-action gold" routerLink="/events/create">{{ 'home.planEvent' | t }} <span aria-hidden="true">↗</span></a>
+        <a class="hero-explore" href="#explore">{{ 'about.cta' | t }} <span aria-hidden="true">↓</span></a>
       </div>
     </div>
     <div class="hero-portrait">
@@ -14,27 +14,27 @@
   </div>
 </section>
 <div class="public-wrap">
-  <form class="home-search" aria-label="Search the marketplace" role="search" (ngSubmit)="search()">
-    <label class="search-field"><span class="search-label">Search the marketplace</span><input name="query" [(ngModel)]="query" type="search" placeholder="Try banquet chairs or catering"></label>
-    <select aria-label="Search category" name="scope" [(ngModel)]="searchScope">
-      <option value="all">All listings</option><option value="equipment">Equipment</option><option value="venue">Venues</option>
-      <option value="service">Services</option><option value="catering">Catering</option><option value="packages">Packages</option><option value="companies">Companies</option>
+  <form class="home-search" [attr.aria-label]="'ui.home-search-marketplace' | t" role="search" (ngSubmit)="search()">
+    <label class="search-field"><span class="search-label">{{ 'ui.home-search-marketplace' | t }}</span><input name="query" [(ngModel)]="query" type="search" [placeholder]="'ui.home-search-placeholder' | t"></label>
+    <select [attr.aria-label]="'ui.search-category' | t" name="scope" [(ngModel)]="searchScope">
+      <option value="all">{{ 'ui.home-all-listings' | t }}</option><option value="equipment">{{ 'home.equipment' | t }}</option><option value="venue">{{ 'nav.venues' | t }}</option>
+      <option value="service">{{ 'nav.services' | t }}</option><option value="catering">{{ 'nav.catering' | t }}</option><option value="packages">{{ 'ui.packages' | t }}</option><option value="companies">{{ 'nav.companies' | t }}</option>
     </select>
     <button class="public-action" type="submit" [disabled]="catalogLoading()">{{ catalogLoading() ? 'Loading listings…' : 'Search' }} <span aria-hidden='true'>→</span></button>
   </form>
   @if (searchResults(); as results) {
-    <section class="search-results" aria-label="Search results">
-      <div class="section-heading"><h2 class="public-title">Search results</h2><button class="public-action outline" type="button" (click)="searchResults.set(null)">Close results</button></div>
-      @if (catalogPartial()) { <p class="public-copy" role="status">Some listings could not be loaded.</p> }
+    <section class="search-results" [attr.aria-label]="'ui.home-search-results' | t">
+      <div class="section-heading"><h2 class="public-title">{{ 'ui.home-search-results' | t }}</h2><button class="public-action outline" type="button" (click)="searchResults.set(null)">{{ 'ui.home-close-results' | t }}</button></div>
+      @if (catalogPartial()) { <p class="public-copy" role="status">{{ 'ui.home-some-failed' | t }}</p> }
       <div class="public-grid three">
         @for (result of results; track result.key) {
           <a class="public-card public-card-body catalog-link" [routerLink]="result.route"><small>{{ result.detail | titlecase }}</small><h3>{{ result.name }}</h3></a>
-        } @empty { <p class="public-copy" role="status">No matching listings. Try a different name or category.</p> }
+        } @empty { <p class="public-copy" role="status">{{ 'ui.home-no-results' | t }}</p> }
       </div>
     </section>
   }
   <section class="public-section home-section" id="explore">
-    <div class="section-heading" data-reveal><div><h2 class="public-title">Explore the marketplace</h2><p class="public-copy">Start with the space, the equipment or the people you need.</p></div></div>
+    <div class="section-heading" data-reveal><div><h2 class="public-title">{{ 'about.cta' | t }}</h2><p class="public-copy">{{ 'home.startWith' | t }}</p></div></div>
     <div class="explore-layout">
       @for (category of categories; track category.path; let index = $index) {
         <a class="public-card explore-card" [routerLink]="category.path" data-reveal [style.--delay]="(index * 60) + 'ms'">
@@ -44,8 +44,8 @@
       }
     </div>
     @if (providerCategories().length) {
-      <nav class="provider-categories" aria-label="Service provider categories">
-        <h3 class="public-title">Explore service providers</h3>
+      <nav class="provider-categories" [attr.aria-label]="'ui.service-provider-categories' | t">
+        <h3 class="public-title">{{ 'home.exploreProviders' | t }}</h3>
         <div class="public-grid four">
           @for (category of providerCategories(); track category.id) {
             <a class="public-action outline" [routerLink]="category.route" [queryParams]="category.queryParams">{{ category.label }}</a>
@@ -58,11 +58,11 @@
 <section class="home-band home-band-dark" aria-labelledby="equipment-title">
   <div class="public-wrap public-section home-section">
     <div class="section-heading" data-reveal>
-      <div><h2 class="public-title" id="equipment-title">Equipment, your way</h2><p class="public-copy">Buy for future events or rent for the dates you need.</p></div>
-      <a routerLink="/products">View all equipment <span aria-hidden="true">→</span></a>
+      <div><h2 class="public-title" id="equipment-title">{{ 'home.equipmentWay' | t }}</h2><p class="public-copy">{{ 'home.buyOrRent' | t }}</p></div>
+      <a routerLink="/products">{{ 'home.viewAll' | t }} <span aria-hidden="true">→</span></a>
     </div>
     @if (equipmentCategories().length) {
-      <nav class="equipment-categories" aria-label="Equipment categories">
+      <nav class="equipment-categories" [attr.aria-label]="'ui.home-equipment-categories' | t">
         @for (category of equipmentCategories(); track category.id) {
           <a class="public-action outline" routerLink="/products" [queryParams]="{category: category.id}">{{ category.name }}</a>
         }
@@ -74,40 +74,40 @@
           <a class="public-card equipment-card" [routerLink]="['/products', product.id]">
             <div class="equipment-image">
               @if (editorialImage(product); as image) {
-                <img [src]="image" alt="" loading="lazy"><span>Styled example</span>
+                <img [src]="image" alt="" loading="lazy"><span>{{ 'ui.styled-example' | t }}</span>
               } @else if (product.images.length) {
                 <img [src]="product.images[0].url" [alt]="product.images[0].alt" loading="lazy" (error)="onProductImageError($event)">
               } @else {
-                <img src="/ensemble-public/equipment.webp" alt="" loading="lazy"><span>Styled example</span>
+                <img src="/ensemble-public/equipment.webp" alt="" loading="lazy"><span>{{ 'ui.styled-example' | t }}</span>
               }
             </div>
             <div class="equipment-details">
               <small>{{ product.offerType === 'both' ? 'Buy or rent' : product.offerType === 'rent' ? 'Rent' : 'Buy' }}</small>
               <h3>{{ product.name }}</h3>
               <div class="price-list">
-                @if (product.sale && product.offerType !== 'rent') { <div><span>Buy</span><strong>{{ product.sale.price | currency:'JOD':'code':'1.2-2' }}</strong></div> }
-                @if (product.rental && product.offerType !== 'sale') { <div><span>Rent per day</span><strong>{{ product.rental.dailyPrice | currency:'JOD':'code':'1.2-2' }}</strong></div> }
+                @if (product.sale && product.offerType !== 'rent') { <div><span>{{ 'home.buy' | t }}</span><strong>{{ product.sale.price | currency:'JOD':'code':'1.2-2' }}</strong></div> }
+                @if (product.rental && product.offerType !== 'sale') { <div><span>{{ 'home.rentPerDay' | t }}</span><strong>{{ product.rental.dailyPrice | currency:'JOD':'code':'1.2-2' }}</strong></div> }
               </div>
-              <span class="card-link">View equipment <span aria-hidden="true">↗</span></span>
+              <span class="card-link">{{ 'home.viewEquipment' | t }} <span aria-hidden="true">↗</span></span>
             </div>
           </a>
         }
       } @else {
-        <a class="public-card public-card-body" routerLink="/products" [queryParams]="{offer:'rent'}"><h3>Equipment for rent</h3><p>Find gear for the dates of your event.</p></a>
-        <a class="public-card public-card-body" routerLink="/products" [queryParams]="{offer:'sale'}"><h3>Equipment for sale</h3><p>Browse furniture, lighting and sound equipment.</p></a>
+        <a class="public-card public-card-body" routerLink="/products" [queryParams]="{offer:'rent'}"><h3>{{ 'home.equipmentRent' | t }}</h3><p>{{ 'home.findGear' | t }}</p></a>
+        <a class="public-card public-card-body" routerLink="/products" [queryParams]="{offer:'sale'}"><h3>{{ 'home.equipmentSale' | t }}</h3><p>{{ 'home.browseFurniture' | t }}</p></a>
       }
     </div>
     <div class="request-strip" data-reveal>
-      <div><h3>Most requested equipment</h3><p>Ranked by units requested for purchase and rental as of {{ rankingDate | date:'mediumDate' }}.</p></div>
-      <div class="request-actions"><a class="public-action outline" routerLink="/products" [queryParams]="{offer:'rent'}">Browse rentals</a><a class="public-action outline" routerLink="/products" [queryParams]="{offer:'sale'}">Browse for sale</a></div>
+      <div><h3>{{ 'home.mostRequested' | t }}</h3><p>{{ 'ui.home-ranked-as-of' | t }} {{ rankingDate | date:'mediumDate' }}.</p></div>
+      <div class="request-actions"><a class="public-action outline" routerLink="/products" [queryParams]="{offer:'rent'}">{{ 'home.browseRentals' | t }}</a><a class="public-action outline" routerLink="/products" [queryParams]="{offer:'sale'}">{{ 'home.browseSale' | t }}</a></div>
     </div>
     <div class="public-grid three catalog-cards" data-reveal>
       @for (row of mostRequested; track row.product.id) {
         <a class="public-card public-card-body catalog-link" [routerLink]="['/products', row.product.id]">
-          <h3>{{ row.product.name }}</h3><small>{{ row.unitsRequested | number }} units requested</small>
+          <h3>{{ row.product.name }}</h3><small>{{ row.unitsRequested | number }} {{ 'ui.home-units-requested' | t }}</small>
         </a>
       } @empty {
-        @if (!catalogLoading()) { <p class="public-copy">No ranked equipment is currently listed.</p> }
+        @if (!catalogLoading()) { <p class="public-copy">{{ 'ui.home-no-ranked' | t }}</p> }
       }
     </div>
   </div>
@@ -115,13 +115,13 @@
 <section class="home-band" aria-labelledby="packages-title">
   <div class="public-wrap public-section home-section">
     <div class="section-heading" data-reveal>
-      <div><h2 class="public-title" id="packages-title">Packages &amp; offers</h2><p class="public-copy">Book a provider package or compare weekly equipment rates.</p></div>
+      <div><h2 class="public-title" id="packages-title">{{ 'ui.home-packages-title' | t }}</h2><p class="public-copy">{{ 'ui.home-packages-copy' | t }}</p></div>
     </div>
     <div class="offers-showcase">
       <div class="package-feature" data-reveal>
         <img src="/ensemble-public/gala-editorial.webp" alt="" loading="lazy">
         <div class="package-copy">
-          <h3>Provider packages</h3>
+          <h3>{{ 'ui.home-provider-packages' | t }}</h3>
           @for (pkg of packages.slice(0, 3); track pkg.key) {
             <a class="package-row" [routerLink]="pkg.route">
               <small>{{ pkg.service.name }}</small>
@@ -135,71 +135,71 @@
         </div>
       </div>
       <div class="offers-list" data-reveal style="--delay:90ms">
-        <h3>Weekly equipment rates</h3>
+        <h3>{{ 'ui.home-weekly-rates' | t }}</h3>
         @for (offer of weeklyOffers; track offer.product.id) {
           <a class="offer-row" [routerLink]="['/products', offer.product.id]">
             <span>{{ offer.product.name }}</span>
-            <strong>{{ offer.price | currency:'JOD':'code':'1.2-3' }} / week <span aria-hidden="true">↗</span></strong>
+            <strong>{{ offer.price | currency:'JOD':'code':'1.2-3' }} {{ 'ui.week' | t }} <span aria-hidden="true">↗</span></strong>
           </a>
         } @empty {
           <p class="public-copy" role="status">{{ catalogLoading() ? 'Loading rental rates…' : 'No weekly rates available to feature right now.' }}</p>
         }
-        @if (catalogPartial()) { <p class="public-copy" role="status">Some listings could not be loaded.</p> }
-        <a class="offers-link" routerLink="/products">Browse equipment <span aria-hidden="true">→</span></a>
+        @if (catalogPartial()) { <p class="public-copy" role="status">{{ 'ui.home-some-failed' | t }}</p> }
+        <a class="offers-link" routerLink="/products">{{ 'ui.home-browse-equipment' | t }} <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </div>
 </section>
 <section class="home-band home-band-dark" aria-labelledby="companies-title">
   <div class="public-wrap public-section home-section">
-    <div class="section-heading" data-reveal><div><h2 class="public-title" id="companies-title">Find your event team</h2><p class="public-copy">Explore venues, equipment suppliers and service providers.</p></div><a routerLink="/companies">Browse companies <span aria-hidden="true">→</span></a></div>
+    <div class="section-heading" data-reveal><div><h2 class="public-title" id="companies-title">{{ 'home.findTeam' | t }}</h2><p class="public-copy">{{ 'home.exploreAll' | t }}</p></div><a routerLink="/companies">{{ 'home.browseCompanies' | t }} <span aria-hidden="true">→</span></a></div>
     <div class="public-grid three company-list" data-reveal>
       @for (company of featured(); track company.id) {
         <a class="public-card public-card-body company-card" [routerLink]="['/companies', company.slug || company.id]">
           <span class="company-initial" aria-hidden="true">{{ company.name.charAt(0) }}</span><div><h3>{{ company.name }}</h3>@if (company.tagline) { <p>{{ company.tagline }}</p> }</div><span class="company-arrow" aria-hidden="true">↗</span>
         </a>
-      } @empty { <p class="public-copy">Find approved providers in the company directory.</p> }
+      } @empty { <p class="public-copy">{{ 'home.findApproved' | t }}</p> }
     </div>
   </div>
 </section>
-<section class="home-band" aria-label="Marketplace information">
+<section class="home-band" [attr.aria-label]="'ui.marketplace-information' | t">
   <div class="public-wrap public-section home-section home-notes public-grid two">
     <div class="public-card public-card-body customer-reviews" data-reveal>
-      <h2 class="public-title">Customer reviews</h2>
+      <h2 class="public-title">{{ 'home.reviews' | t }}</h2>
       @for (entry of featuredReviews(); track entry.review.id) {
         <article class="review-preview">
-          <small>{{ entry.review.rating }} / 5 @if (entry.review.verified) { · Verified transaction }</small>
+          <small>{{ entry.review.rating }} / 5 @if (entry.review.verified) { · {{ 'ui.home-verified-transaction' | t }} }</small>
           <h3>{{ entry.review.title }}</h3><p>{{ entry.review.body }}</p>
           <a [routerLink]="entry.route">{{ entry.name }}</a>
         </article>
-      } @empty { <p>Browse listings to see their customer reviews.</p> }
+      } @empty { <p>{{ 'ui.home-reviews-empty' | t }}</p> }
     </div>
     <div class="public-card public-card-body planning-card" data-reveal style="--delay:75ms">
-      <h2 class="public-title">Plan with a little help</h2>
-      <p>Describe your event to get help exploring equipment, layout ideas and your planning budget.</p>
+      <h2 class="public-title">{{ 'home.planHelp' | t }}</h2>
+      <p>{{ 'home.describeEvent' | t }}</p>
       <div class="request-actions">
-        <a class="public-action" routerLink="/ai/chat">Ask the shopping assistant</a>
-        <a class="public-action outline" routerLink="/ai/event-designer">Explore event design</a>
-        <a class="public-action outline" routerLink="/ai/feasibility-analyzer">Check what’s missing</a>
+        <a class="public-action" routerLink="/ai/chat">{{ 'home.askAssistant' | t }}</a>
+        <a class="public-action outline" routerLink="/ai/event-designer">{{ 'home.exploreDesign' | t }}</a>
+        <a class="public-action outline" routerLink="/ai/feasibility-analyzer">{{ 'home.checkMissing' | t }}</a>
       </div>
     </div>
   </div>
 </section>
 <section class="public-section journey home-band home-band-dark" id="event-journey" aria-labelledby="journey-title">
   <div class="public-wrap journey-grid">
-    <div data-reveal><h2 class="public-title" id="journey-title">See Ensemble in action.</h2><p>Follow a customer from creating an event to checking delivery and booking status.</p>
-      <details class="transcript"><summary>Read the English transcript</summary><ol>@for (line of journeyTranscript; track line) { <li>{{ line }}</li> }</ol></details>
+    <div data-reveal><h2 class="public-title" id="journey-title">{{ 'home.inAction' | t }}</h2><p>{{ 'home.followCustomer' | t }}</p>
+      <details class="transcript"><summary>{{ 'ui.read-the-english-transcript' | t }}</summary><ol>@for (line of journeyTranscript; track line) { <li>{{ line }}</li> }</ol></details>
     </div>
-    <div class="journey-frame" data-reveal style="--delay:100ms"><video controls playsinline preload="none" poster="/ensemble-public/ensemble-showcase-poster.webp" aria-label="The Ensemble event journey, in English">
+    <div class="journey-frame" data-reveal style="--delay:100ms"><video controls playsinline preload="none" poster="/ensemble-public/ensemble-showcase-poster.webp" [attr.aria-label]="'ui.the-ensemble-event-journey-in-english' | t">
       <source src="/ensemble-public/ensemble-showcase.mp4" type="video/mp4">
       <track kind="captions" src="/ensemble-public/ensemble-showcase.en.vtt" srclang="en" label="English" default>
-      Your browser cannot play the video. The English transcript is available above.
+      {{ 'ui.your-browser-cannot-play-the-video-the' | t }}
     </video></div>
   </div>
 </section>
 <section class="home-contact home-band" aria-labelledby="home-contact-title">
   <div class="public-wrap home-contact-inner" data-reveal>
-    <h2 class="public-title" id="home-contact-title">Need help with your event?</h2>
-    <a class="public-action outline" routerLink="/contact">Contact Us <span aria-hidden="true">↗</span></a>
+    <h2 class="public-title" id="home-contact-title">{{ 'ui.home-need-help' | t }}</h2>
+    <a class="public-action outline" routerLink="/contact">{{ 'ui.home-contact-us' | t }} <span aria-hidden="true">↗</span></a>
   </div>
 </section>

@@ -3,8 +3,8 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 /**
  * Yes / No question built on the shared modal.
  *
- * <app-confirm-dialog [open]="askDelete" title="Delete product?" message="This cannot be undone."
- *   confirmText="Delete" [danger]="true" (confirmed)="remove()" (cancelled)="askDelete = false">
+ * <app-confirm-dialog [open]="askDelete" [title]="'Delete product?' | tr" [message]="'This cannot be undone.' | tr"
+ *   [confirmText]="'Delete' | tr" [danger]="true" (confirmed)="remove()" (cancelled)="askDelete = false">
  * </app-confirm-dialog>
  *
  * The parent closes it by setting `open` to false (in both handlers) and does the real work itself.

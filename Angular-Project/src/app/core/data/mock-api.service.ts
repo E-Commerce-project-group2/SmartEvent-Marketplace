@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, TimeoutError, firstValueFrom, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { LIST_FAILURE_MESSAGES, isFiltered } from './api-read';
 
 /** Error with an HTTP status (0 = network problem) and a message that is safe to show to the user. */
 export class ApiError extends Error {
@@ -60,14 +61,23 @@ export class MockApiService {
     return id === undefined ? `${base}/${resource}` : `${base}/${resource}/${encodeURIComponent(id)}`;
   }
 
+  /**
+   * R-05: a 404 is an empty list only for a FILTERED read (MockAPI answers 404 when a filter matches nothing). An unfiltered 404 means
+   * the collection is missing or the address is wrong, and a body that is not an array is invalid data: both are errors, never [].
+   */
   async list<T>(resource: string, params?: Params, options?: RequestOptions): Promise<T[]> {
+    let rows: unknown;
     try {
-      const rows = await this.run(this.http.get<T[]>(this.url(resource), { params }), options);
-      return Array.isArray(rows) ? rows : [];
+      rows = await this.run(this.http.get<T[]>(this.url(resource), { params }), options);
     } catch (err) {
-      if (err instanceof HttpErrorResponse && err.status === 404) return [];
+      if (err instanceof HttpErrorResponse && err.status === 404) {
+        if (isFiltered(params)) return [];
+        throw new ApiError(404, LIST_FAILURE_MESSAGES['missing-resource']);
+      }
       throw toApiError(err);
     }
+    if (!Array.isArray(rows)) throw new ApiError(200, LIST_FAILURE_MESSAGES['invalid-data']);
+    return rows as T[];
   }
 
   async get<T>(resource: string, id: string, options?: RequestOptions): Promise<T | null> {

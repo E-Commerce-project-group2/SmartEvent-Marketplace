@@ -52,6 +52,7 @@ export class AdminTransactionsService {
         quantity: rental.quantity,
         total: rental.pricing?.currency === 'JOD' ? rental.pricing.total : undefined,
         paymentStatus: rental.payment?.status,
+        checkoutChange: (rental.modifications ?? []).reduce((sum, m) => sum + (Number.isFinite(m.difference) ? m.difference : 0), 0),
         location: rental.delivery?.address?.city,
         notes: rental.returnCheck?.notes,
       })),

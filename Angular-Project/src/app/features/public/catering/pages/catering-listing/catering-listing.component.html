@@ -1,20 +1,20 @@
 <main class="catalog-page" lang="en">
-  <header class="page-heading"><p class="eyebrow">SmartEvent · Catering</p><h1>Catering for your event</h1><p>Menus, buffets, desserts, and drinks for groups of all sizes.</p></header>
-  <section class="catalog-filters" aria-label="Filter catering services">
-    <label>Search by menu or city<input type="search" [(ngModel)]="search" placeholder="e.g. buffet or Amman" /></label>
-    <label>Guest count<input type="number" min="0" [(ngModel)]="guests" placeholder="Guest count" /></label>
+  <header class="page-heading"><p class="eyebrow">{{ 'ui.smartevent-catering' | t }}</p><h1>{{ 'ui.catering-for-your-event' | t }}</h1><p>{{ 'ui.menus-buffets-desserts-and-drinks-for-groups' | t }}</p></header>
+  <section class="catalog-filters" [attr.aria-label]="'ui.filter-catering-services' | t">
+    <label>{{ 'ui.search-by-menu-or-city' | t }}<input type="search" [(ngModel)]="search" [placeholder]="'ui.e-g-buffet-or-amman' | t" /></label>
+    <label>{{ 'ui.guest-count' | t }}<input type="number" min="0" [(ngModel)]="guests" [placeholder]="'ui.guest-count' | t" /></label>
   </section>
-  <section *ngIf="filtered.length; else empty" class="catalog-grid" aria-label="Catering options">
+  <section *ngIf="filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.catering-options' | t">
     <article class="catalog-card" *ngFor="let item of filtered">
-      <div class="catalog-cover" aria-hidden="true"><span>Catering</span></div>
+      <div class="catalog-cover" aria-hidden="true"><span>{{ 'nav.catering' | t }}</span></div>
       <div class="catalog-card__body">
         <div class="meta"><span>{{ item.coverage.cities.join(',  ') }}</span><span *ngIf="item.rating.count">★ {{ item.rating.avg }} ({{ item.rating.count }})</span></div>
         <h2>{{ item.name }}</h2><p>{{ item.description }}</p>
         <p class="menu-preview">{{ menuPreview(item) }}</p>
-        <strong>{{ item.catering?.pricePerPerson }} {{ item.pricing.currency }} Per person · minimum {{ item.catering?.minGuests }} guests</strong>
-        <a [routerLink]="['/catering', item.id]">View menu and details <span aria-hidden="true">←</span></a>
+        <strong>{{ item.catering?.pricePerPerson }} {{ item.pricing.currency }} {{ 'ui.per-person-minimum' | t }} {{ item.catering?.minGuests }} {{ 'ui.guests-2' | t }}</strong>
+        <a [routerLink]="['/catering', item.id]">{{ 'ui.view-menu-and-details' | t }} <span aria-hidden="true">←</span></a>
       </div>
     </article>
   </section>
-  <ng-template #empty><section class="empty-state" role="status"><h2>No matching catering services</h2><p>Try changing the search or guest count.</p></section></ng-template>
+  <ng-template #empty><section class="empty-state" role="status"><h2>{{ 'ui.no-matching-catering-services' | t }}</h2><p>{{ 'ui.try-changing-the-search-or-guest-count' | t }}</p></section></ng-template>
 </main>

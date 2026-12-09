@@ -1,33 +1,33 @@
 <section class="my-events">
   <div class="events-content">
     <header class="events-header">
-      <h1>My Events</h1>
+      <h1>{{ 'nav.events' | t }}</h1>
       @if (auth.user()?.role === 'customer') {
-        <a class="button primary" routerLink="/events/create">Create event</a>
+        <a class="button primary" routerLink="/events/create">{{ 'ui.create-event' | t }}</a>
       }
     </header>
 
     @if (auth.user()?.role !== 'customer') {
-      <p role="alert">A customer account is required to view your events.</p>
+      <p role="alert">{{ 'ui.a-customer-account-is-required-to-view' | t }}</p>
     } @else if (loading) {
-      <p role="status">Loading your events…</p>
+      <p role="status">{{ 'ui.loading-your-events' | t }}</p>
     } @else if (loadError) {
-      <p class="message error" role="alert">{{ loadError }}</p>
-      <button class="button" type="button" (click)="loadEvents()">Try again</button>
+      <p class="message error" role="alert">{{ loadError | tr }}</p>
+      <button class="button" type="button" (click)="loadEvents()">{{ 'common.retry' | t }}</button>
     } @else {
       @if (successMessage) {
-        <p class="message success" role="status">{{ successMessage }}</p>
+        <p class="message success" role="status">{{ successMessage | tr }}</p>
       }
       @if (actionError) {
-        <p class="message error" role="alert">{{ actionError }}</p>
+        <p class="message error" role="alert">{{ actionError | tr }}</p>
       }
 
       @if (selectedEvent; as overview) {
         <section class="panel event-overview">
           <div class="card-heading">
-            <h2>Event overview</h2>
+            <h2>{{ 'ui.event-overview' | t }}</h2>
             <label>
-              Select an event
+              {{ 'ui.select-an-event' | t }}
               <select [ngModel]="overview.id" (ngModelChange)="selectEvent($event)">
                 @for (event of events(); track event.id) {
                   <option [value]="event.id">{{ event.name }}</option>
@@ -36,10 +36,10 @@
             </label>
           </div>
           <dl class="overview-totals">
-            <div><dt>Planned budget</dt><dd>{{ overview.budget.total | number }} {{ overview.budget.currency }}</dd></div>
-            <div><dt>Attendees</dt><dd>{{ overview.attendees }}</dd></div>
-            <div><dt>Requirements</dt><dd>{{ overview.requirements.length }}</dd></div>
-            <div><dt>Tasks</dt><dd>{{ overview.tasks.length }}</dd></div>
+            <div><dt>{{ 'ui.planned-budget' | t }}</dt><dd>{{ overview.budget.total | number }} {{ overview.budget.currency }}</dd></div>
+            <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ overview.attendees }}</dd></div>
+            <div><dt>{{ 'ui.requirements' | t }}</dt><dd>{{ overview.requirements.length }}</dd></div>
+            <div><dt>{{ 'ui.tasks' | t }}</dt><dd>{{ overview.tasks.length }}</dd></div>
           </dl>
         </section>
       }
@@ -47,79 +47,79 @@
       @if (editingEvent; as event) {
         <form class="panel edit-form" #editForm="ngForm" (ngSubmit)="saveEvent(editForm, event)" novalidate>
           <fieldset [disabled]="busy || !!replanReview">
-            <legend>Edit event</legend>
+            <legend>{{ 'ui.edit-event' | t }}</legend>
             <div class="form-grid">
-              <label>Event name <input name="name" [(ngModel)]="event.name" required /></label>
-              <label>Event type
+              <label>{{ 'ui.event-name' | t }} <input name="name" [(ngModel)]="event.name" required /></label>
+              <label>{{ 'ui.event-type' | t }}
                 <select name="type" [(ngModel)]="event.type" required>
                   @for (type of eventTypes; track type) {
                     <option [value]="type">{{ type }}</option>
                   }
                 </select>
               </label>
-              <label>Date <input name="date" type="date" [(ngModel)]="event.date" required /></label>
-              <label>Number of attendees <input name="attendees" type="number" [(ngModel)]="event.attendees" min="1" step="1" required /></label>
-              <label>Start time <input name="startTime" type="time" [(ngModel)]="event.startTime" required /></label>
-              <label>End time <input name="endTime" type="time" [(ngModel)]="event.endTime" required /></label>
-              <label>Event location <input name="address" [(ngModel)]="event.venue.address" required /></label>
-              <label>Budget (JOD) <input name="budget" type="number" [(ngModel)]="event.budget.total" min="0" step="0.01" required /></label>
-              <label class="full-width">Description <textarea name="description" [(ngModel)]="event.description" rows="3" required></textarea></label>
-              <label class="full-width">Venue photo URL (optional) <input name="photoUrl" type="url" [(ngModel)]="event.venue.photoUrl" pattern="https?://[^\s]+" /></label>
+              <label>{{ 'ui.date' | t }} <input name="date" type="date" [(ngModel)]="event.date" required /></label>
+              <label>{{ 'ui.number-of-attendees' | t }} <input name="attendees" type="number" [(ngModel)]="event.attendees" min="1" step="1" required /></label>
+              <label>{{ 'ui.start-time' | t }} <input name="startTime" type="time" [(ngModel)]="event.startTime" required /></label>
+              <label>{{ 'ui.end-time' | t }} <input name="endTime" type="time" [(ngModel)]="event.endTime" required /></label>
+              <label>{{ 'ui.event-location' | t }} <input name="address" [(ngModel)]="event.venue.address" required /></label>
+              <label>{{ 'ui.budget-jod' | t }} <input name="budget" type="number" [(ngModel)]="event.budget.total" min="0" step="0.01" required /></label>
+              <label class="full-width">{{ 'reg.description' | t }} <textarea name="description" [(ngModel)]="event.description" rows="3" required></textarea></label>
+              <label class="full-width">{{ 'ui.venue-photo-url-optional' | t }} <input name="photoUrl" type="url" [(ngModel)]="event.venue.photoUrl" pattern="https?://[^\s]+" /></label>
             </div>
           </fieldset>
           @if (replanReview; as review) {
             <section class="replan-review" aria-labelledby="review-plan-heading">
-              <h2 id="review-plan-heading">Review plan changes</h2>
+              <h2 id="review-plan-heading">{{ 'ui.review-plan-changes' | t }}</h2>
               <dl class="overview-totals">
                 @if (review.original.date !== event.date) {
-                  <div><dt>Event date</dt><dd>{{ review.original.date | date:'mediumDate' }} → {{ event.date | date:'mediumDate' }}</dd></div>
+                  <div><dt>{{ 'ui.event-date' | t }}</dt><dd>{{ review.original.date | date:'mediumDate' }} → {{ event.date | date:'mediumDate' }}</dd></div>
                 }
                 @if (review.original.startTime !== event.startTime || review.original.endTime !== event.endTime) {
-                  <div><dt>Event time</dt><dd>{{ review.original.startTime }}–{{ review.original.endTime }} → {{ event.startTime }}–{{ event.endTime }}</dd></div>
+                  <div><dt>{{ 'ui.event-time' | t }}</dt><dd>{{ review.original.startTime }}–{{ review.original.endTime }} → {{ event.startTime }}–{{ event.endTime }}</dd></div>
                 }
                 @if (review.original.attendees !== event.attendees) {
-                  <div><dt>Attendees</dt><dd>{{ review.original.attendees }} → {{ event.attendees }}</dd></div>
+                  <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ review.original.attendees }} → {{ event.attendees }}</dd></div>
                 }
                 @if (review.original.budget.total !== event.budget.total) {
-                  <div><dt>Planned budget (JOD)</dt><dd>{{ review.original.budget.total | number }} → {{ event.budget.total | number }}</dd></div>
+                  <div><dt>{{ 'ui.planned-budget-jod' | t }}</dt><dd>{{ review.original.budget.total | number }} → {{ event.budget.total | number }}</dd></div>
                 }
               </dl>
               @if (review.original.attendees !== event.attendees && event.requirements.length) {
-                <p>Review quantities for the {{ event.requirements.length }} existing requirements for the new headcount.</p>
+                <p>{{ 'ui.review-quantities-for-the' | t }} {{ event.requirements.length }} {{ 'ui.existing-requirements-for-the-new-headcount' | t }}</p>
               }
               @if (review.bookings.length) {
-                <h3>Confirmed bookings</h3>
+                <h3>{{ 'ui.confirmed-bookings' | t }}</h3>
                 <ul>
                   @for (booking of review.bookings; track booking.id) {
                     <li>
                       {{ (booking.serviceSnapshot && booking.serviceSnapshot.name) || booking.bookingNumber }}
                       @if (bookingNeedsReview(booking, event)) {
-                        <strong> · Check timing or guest count with the supplier</strong>
+                        <strong> {{ 'ui.check-timing-or-guest-count-with-the' | t }}</strong>
                       }
                     </li>
                   }
                 </ul>
-                <p>Saving changes updates the event plan only. Contact the supplier for any booking changes that need approval.</p>
+                <p>{{ 'ui.saving-changes-updates-the-event-plan-only' | t }}</p>
               } @else {
-                <p>No confirmed bookings are linked to this event.</p>
+                <p>{{ 'ui.no-confirmed-bookings-are-linked-to-this' | t }}</p>
               }
             </section>
           }
           @if (editError) {
-            <p class="message error" role="alert">{{ editError }}</p>
+            <p class="message error" role="alert">{{ editError | tr }}</p>
           }
           <div class="actions">
             @if (replanReview) {
               <button class="button primary" type="button" [disabled]="busy" (click)="confirmReplan(event)">
-                {{ busy ? 'Saving…' : 'Confirm plan changes' }}
+                {{ (busy ? 'Saving…' : 'Confirm plan changes') | tr }}
               </button>
-              <button class="button" type="button" [disabled]="busy" (click)="backToEdit()">Back to editing</button>
+              <button class="button" type="button" [disabled]="busy" (click)="backToEdit()">{{ 'ui.back-to-editing' | t }}</button>
             } @else {
               <button class="button primary" type="submit" [disabled]="busy">
-                {{ busy ? 'Working…' : 'Save changes' }}
+                {{ (busy ? 'Working…' : 'Save changes') | tr }}
               </button>
             }
-            <button class="button" type="button" [disabled]="busy" (click)="backToEdit(); editingEvent = null">Cancel</button>
+            <button class="button" type="button" [disabled]="busy" (click)="backToEdit(); editingEvent = null">{{ 'common.cancel' | t }}</button>
           </div>
         </form>
       }
@@ -134,22 +134,22 @@
             </div>
             <p class="event-meta">{{ event.type }} · {{ event.date | date:'mediumDate' }}</p>
             <dl>
-              <div><dt>Location</dt><dd>{{ event.venue.address || 'Venue undecided' }}</dd></div>
-              <div><dt>Attendees</dt><dd>{{ event.attendees }}</dd></div>
-              <div><dt>Budget</dt><dd>{{ event.budget.total | number }} {{ event.budget.currency }}</dd></div>
+              <div><dt>{{ 'reg.location' | t }}</dt><dd>{{ (event.venue.address || 'Venue undecided') | tr }}</dd></div>
+              <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ event.attendees }}</dd></div>
+              <div><dt>{{ 'ui.budget' | t }}</dt><dd>{{ event.budget.total | number }} {{ event.budget.currency }}</dd></div>
             </dl>
             <div class="actions">
-              <a class="button" [routerLink]="['/events', event.id]">View details</a>
+              <a class="button" [routerLink]="['/events', event.id]">{{ 'ui.view-details' | t }}</a>
               @if (canEditEvent(event)) {
-                <button type="button" class="button" [disabled]="busy || !!editingEvent" (click)="editEvent(event)">Edit</button>
+                <button type="button" class="button" [disabled]="busy || !!editingEvent" (click)="editEvent(event)">{{ 'reg.edit' | t }}</button>
               }
               @if (auth.user()?.id === event.userId) {
-                <button type="button" class="button delete" [disabled]="busy || !!editingEvent" (click)="deleteEvent(event)">Delete</button>
+                <button type="button" class="button delete" [disabled]="busy || !!editingEvent" (click)="deleteEvent(event)">{{ 'ui.delete' | t }}</button>
               }
             </div>
           </article>
         } @empty {
-          <p class="panel">You haven't created any events yet.</p>
+          <p class="panel">{{ 'ui.you-haven-t-created-any-events-yet' | t }}</p>
         }
       </div>
     }

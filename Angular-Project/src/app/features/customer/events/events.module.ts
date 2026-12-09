@@ -1,3 +1,5 @@
+import { EventAttentionComponent } from '../../../core/integration/event-attention.component';
+import { EventMoneyComponent } from '../../../core/integration/event-money.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
@@ -39,6 +41,7 @@ const routes: Routes = [
 ];
 
 @NgModule({
+  // AI-EVT-04 budget ledger and AI-EVT-10 post-event report (core/integration)
   declarations: [
     MyEventsComponent,
     CreateEventComponent,
@@ -57,6 +60,6 @@ const routes: Routes = [
     EventScheduleGeneratorComponent,
   ],
   providers: [{ provide: EVENT_LINKS_SOURCE, useClass: EventLinksService }],
-  imports: [SharedModule, AiResultComponent, ItemPickerComponent, RouterModule.forChild(routes)],
+  imports: [EventMoneyComponent, EventAttentionComponent, SharedModule, AiResultComponent, ItemPickerComponent, RouterModule.forChild(routes)],
 })
 export class EventsModule {}

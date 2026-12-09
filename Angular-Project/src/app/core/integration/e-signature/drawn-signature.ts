@@ -1,0 +1,83 @@
+/**
+ * Drawn signature for delivery contracts: the signer draws on a canvas, ticks the consent box, and the record keeps the picture,
+ * the account that signed, the time, and a SHA-256 digest of the exact contract text shown.
+ *
+ * What it is NOT: a qualified or advanced electronic signature, identity verification, or tamper-proof storage. The record sits on
+ * the contract in MockAPI, which anyone with the URL can edit; the digest only lets the team check later that the terms were not changed.
+ * Only the final still picture (PNG) is stored. Pen speed, pressure and timing are never recorded, so it is not biometric data.
+ */
+import { sha256Hex } from './rental-agreement';
+
+export const CONTRACT_TEXT_VERSION = 'delivery-contract-v1';
+/** A small canvas drawing is a few KB; anything bigger is refused so MockAPI rows stay small. */
+export const MAX_SIGNATURE_LENGTH = 60_000;
+/** Fewer drawn points than this is a dot or a slip, not a signature. */
+export const MIN_SIGNATURE_POINTS = 10;
+
+/** What the signature pad emits: the PNG data URL ('' when cleared) and how many points were drawn. */
+export interface SignatureDrawing { image: string; points: number }
+
+export interface DrawnSignature {
+  version: string;
+  /** SHA-256 (hex) of the exact contract text the signer saw. */
+  textDigest: string;
+  /** PNG picture as a data URL (data:image/png;base64,...). */
+  image: string;
+  signedName: string;
+  signedByUserId: string;
+  signedAt: string;
+  consent: true;
+  method: 'drawn';
+}
+
+export interface ContractTerms {
+  supplierCompanyId: string;
+  deliveryProviderCompanyId: string;
+  serviceAreas: readonly string[];
+  feePerLeg: number | null;
+  feePayer: 'customer' | 'supplier' | null;
+}
+
+/** Deterministic text: the same terms always give the same text, so the digest can be checked later. Ids only, so a renamed company does not break it. */
+export function deliveryContractText(t: ContractTerms): string {
+  return [
+    `Delivery contract (${CONTRACT_TEXT_VERSION})`,
+    `Supplier company: ${t.supplierCompanyId}`,
+    `Delivery provider company: ${t.deliveryProviderCompanyId}`,
+    `Governorates covered: ${[...t.serviceAreas].join(', ') || 'none'}`,
+    `Fee per leg: ${t.feePerLeg === null ? 'to be quoted by the provider' : `${t.feePerLeg.toFixed(3)} JOD`}`,
+    `Fee paid by: ${t.feePayer ?? 'customer'}`,
+    'The provider collects the items from the supplier and delivers them to the customer address, and collects rental returns.',
+    'Each leg (delivery or return) is requested by the supplier and tracked in the application.',
+    'Either party can end an active contract with a written reason; shipments already requested are still completed.',
+    'Payments in this application are simulated; no real money is charged.',
+  ].join('\n');
+}
+
+const PNG_PREFIX = 'data:image/png;base64,';
+
+export function drawnSignatureProblem(image: string, points: number, consent: boolean): string {
+  if (!consent) return 'Tick the box to confirm you agree to the terms.';
+  if (!image || points < MIN_SIGNATURE_POINTS) return 'Draw your signature in the box.';
+  if (!image.startsWith(PNG_PREFIX)) return 'The signature picture is not valid. Clear it and draw again.';
+  if (image.length > MAX_SIGNATURE_LENGTH) return 'The signature picture is too large. Clear it and draw a simpler signature.';
+  return '';
+}
+
+export async function buildDrawnSignature(text: string, image: string, signedName: string, userId: string, at: string): Promise<DrawnSignature> {
+  return { version: CONTRACT_TEXT_VERSION, textDigest: await sha256Hex(text), image, signedName: signedName.trim(), signedByUserId: String(userId), signedAt: at, consent: true, method: 'drawn' };
+}
+
+/** A stored signature, or null when the record has none or it is malformed (never trusted blindly). */
+export function normalizeDrawnSignature(v: unknown): DrawnSignature | null {
+  const r = v as Record<string, unknown> | null;
+  if (!r || typeof r !== 'object' || r['method'] !== 'drawn' || r['consent'] !== true) return null;
+  const text = (k: string) => (typeof r[k] === 'string' ? (r[k] as string) : '');
+  if (!text('image').startsWith(PNG_PREFIX) || !text('textDigest') || !text('signedByUserId') || !text('signedAt')) return null;
+  return { version: text('version'), textDigest: text('textDigest'), image: text('image'), signedName: text('signedName'), signedByUserId: text('signedByUserId'), signedAt: text('signedAt'), consent: true, method: 'drawn' };
+}
+
+/** True when the stored signature still matches the contract terms (they were not edited after signing). */
+export async function drawnSignatureMatches(sig: DrawnSignature, text: string): Promise<boolean> {
+  return sig.version === CONTRACT_TEXT_VERSION && sig.textDigest === (await sha256Hex(text));
+}

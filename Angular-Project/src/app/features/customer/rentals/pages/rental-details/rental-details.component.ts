@@ -1,3 +1,5 @@
+import { periodError } from '../../../../../core/services/availability-periods';
+import { bufferOfProduct } from '../../../../../core/integration/equipment-calendar';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CompanyService } from '../../../../../core/data/company.service';
@@ -106,12 +108,12 @@ export class RentalDetailsComponent implements OnInit {
     const terms = this.product?.rental;
     if (this.startDate && this.startDate < this.today) return 'Start date cannot be in the past.';
     if (!terms || !this.startDate || !this.endDate) return '';
-    return rentalDateError(terms, this.startDate, this.endDate);
+    return rentalDateError(terms, this.startDate, this.endDate) || periodError(this.product?.availability, this.startDate, this.endDate);
   }
 
   get available(): number | null {
     if (!this.product || !this.startDate || !this.endDate || this.dateError) return null;
-    return availableQuantity(this.product.stock.forRent, this.reservations, this.startDate, this.endDate);
+    return availableQuantity(this.product.stock.forRent, this.reservations, this.startDate, this.endDate, bufferOfProduct(this.product));
   }
 
   get estimate() {

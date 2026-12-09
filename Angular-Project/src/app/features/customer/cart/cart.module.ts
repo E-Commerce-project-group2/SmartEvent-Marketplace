@@ -1,3 +1,4 @@
+import { PreCheckoutReviewComponent } from '../../../core/integration/pre-checkout-review.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
@@ -28,6 +29,6 @@ const routes: Routes = [
     MyOrdersComponent,
     OrderDetailsComponent,
   ],
-  imports: [SharedModule, RouterModule.forChild(routes)],
+  imports: [SharedModule, RouterModule.forChild(routes), PreCheckoutReviewComponent],
 })
 export class CartModule {}

@@ -1,40 +1,40 @@
-<app-page-header title="Inventory review">
-  <a page-actions class="btn btn-secondary" routerLink="../products">Manage products</a>
-  <button page-actions class="btn btn-primary" type="button" [disabled]="loading" (click)="load()">Refresh</button>
+<app-page-header [title]="'ui.inventory-review' | t">
+  <a page-actions class="btn btn-secondary" routerLink="../products">{{ 'ui.manage-products' | t }}</a>
+  <button page-actions class="btn btn-primary" type="button" [disabled]="loading" (click)="load()">{{ 'dash.refresh' | t }}</button>
 </app-page-header>
 
-<p *ngIf="loading" role="status">Checking products against orders and rentals…</p>
-<p *ngIf="error" class="error" role="alert">{{ error }}</p>
+<p *ngIf="loading" role="status">{{ 'ui.checking-products-against-orders-and-rentals' | t }}</p>
+<p *ngIf="error" class="error" role="alert">{{ error | tr }}</p>
 
 <ng-container *ngIf="!loading && !error">
-  <p class="record-meta">{{ issues.length | number }} of {{ productCount | number }} products need review.</p>
+  <p class="record-meta">{{ issues.length | number }} {{ 'ui.of' | t }} {{ productCount | number }} {{ 'ui.products-need-review' | t }}</p>
   <div class="filters" *ngIf="issues.length">
-    <label>Search flagged products <input type="search" [(ngModel)]="query" placeholder="Product or company ID"></label>
-    <label>Severity
+    <label>{{ 'ui.search-flagged-products' | t }} <input type="search" [(ngModel)]="query" [placeholder]="'ui.product-or-company-id' | t"></label>
+    <label>{{ 'ui.severity' | t }}
       <select [(ngModel)]="errorsOnly">
-        <option [ngValue]="false">All findings</option>
-        <option [ngValue]="true">Errors only</option>
+        <option [ngValue]="false">{{ 'ui.all-findings' | t }}</option>
+        <option [ngValue]="true">{{ 'ui.errors-only' | t }}</option>
       </select>
     </label>
   </div>
-  <p *ngIf="!productCount" class="notice">No products are available to check.</p>
-  <p *ngIf="productCount && !issues.length" class="notice">No conflicts were found in the loaded stock and transactions.</p>
-  <p *ngIf="issues.length && !visible.length" class="notice">No flagged products match these filters.</p>
+  <p *ngIf="!productCount" class="notice">{{ 'ui.no-products-are-available-to-check' | t }}</p>
+  <p *ngIf="productCount && !issues.length" class="notice">{{ 'ui.no-conflicts-were-found-in-the-loaded' | t }}</p>
+  <p *ngIf="issues.length && !visible.length" class="notice">{{ 'ui.no-flagged-products-match-these-filters' | t }}</p>
   <div class="records">
     <article class="record" *ngFor="let row of visible">
       <header class="record-heading">
         <h2>{{ row.product.name }}</h2>
         <span class="record-status" [attr.data-status]="row.findings[0].level === 'error' ? 'rejected' : 'pending'">
-          {{ row.findings[0].level === 'error' ? 'Conflict' : 'Warning' }}
+          {{ (row.findings[0].level === 'error' ? 'Conflict' : 'Warning') | tr }}
         </span>
       </header>
-      <p class="record-meta">Product {{ row.product.id }} · Company {{ row.product.companyId }}</p>
+      <p class="record-meta">{{ 'dash.product' | t }} {{ row.product.id }} {{ 'ui.company-2' | t }} {{ row.product.companyId }}</p>
       <dl class="record-facts">
-        <div><dt>Sale stock</dt><dd>{{ row.product.stock.forSale | number }}</dd></div>
-        <div><dt>Rental stock</dt><dd>{{ row.product.stock.forRent | number }}</dd></div>
+        <div><dt>{{ 'ui.sale-stock' | t }}</dt><dd>{{ row.product.stock.forSale | number }}</dd></div>
+        <div><dt>{{ 'ui.rental-stock' | t }}</dt><dd>{{ row.product.stock.forRent | number }}</dd></div>
       </dl>
       <ul>
-        <li *ngFor="let finding of row.findings">{{ finding.message }}</li>
+        <li *ngFor="let finding of row.findings">{{ finding.message | tr }}</li>
       </ul>
       <app-admin-ai-review review="inventory" [ref]="row.product.id"
         [facts]="{ saleStock: row.product.stock.forSale, rentalStock: row.product.stock.forRent,

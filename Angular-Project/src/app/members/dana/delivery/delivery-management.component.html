@@ -1,49 +1,50 @@
 <main class="manage-page" lang="en">
   <header class="page-heading">
-    <p class="eyebrow">Service Provider</p>
-    <h1>Delivery Management</h1>
-    <p>Review shipments assigned to your delivery company, assign a driver, and record each handoff.</p>
-    <button type="button" class="secondary-button" [disabled]="loading" (click)="load()">Refresh</button>
+    <p class="eyebrow">{{ 'ui.service-provider' | t }}</p>
+    <h1>{{ 'ui.delivery-management-2' | t }}</h1>
+    <p>{{ 'ui.review-shipments-assigned-to-your-delivery-company' | t }}</p>
+    <button type="button" class="secondary-button" [disabled]="loading" (click)="load()">{{ 'dash.refresh' | t }}</button>
   </header>
 
-  <p *ngIf="notice" class="notice" role="status">{{ notice }}</p>
-  <p *ngIf="error" class="error" role="alert">{{ error }}</p>
-  <p *ngIf="loading" role="status">Loading delivery requests…</p>
+  <p *ngIf="notice" class="notice" role="status">{{ notice | tr }}</p>
+  <p *ngIf="error" class="error" role="alert">{{ error | tr }}</p>
+  <p *ngIf="loading" role="status">{{ 'ui.loading-delivery-requests' | t }}</p>
 
-  <label class="filter-field">Status
+  <label class="filter-field">{{ 'ui.status' | t }}
     <select [(ngModel)]="filter" name="deliveryStatus">
-      <option value="all">All statuses</option>
+      <option value="all">{{ 'ui.all-statuses' | t }}</option>
       <option *ngFor="let status of statuses" [value]="status">{{ statusLabel(status) | titlecase }}</option>
     </select>
   </label>
 
-  <section *ngIf="!loading && !error && filtered.length" class="shipment-list" aria-label="Assigned delivery shipments">
+  <section *ngIf="!loading && !error && filtered.length" class="shipment-list" [attr.aria-label]="'ui.assigned-delivery-shipments' | t">
     <article class="shipment-card" *ngFor="let shipment of filtered">
       <div class="card-heading">
-        <div><p class="eyebrow">{{ shipment.shipmentNumber }} · {{ legLabel(shipment) }}</p><h2>Shipment details</h2></div>
+        <div><p class="eyebrow">{{ shipment.shipmentNumber }} · {{ legLabel(shipment) | tr }}</p><h2>{{ 'ui.shipment-details' | t }}</h2></div>
         <span class="status" [attr.data-status]="shipment.status">{{ statusLabel(shipment.status) | titlecase }}</span>
       </div>
 
       <div class="shipment-meta">
-        <span *ngIf="shipment.orderId">Order ID: {{ shipment.orderId }}</span>
-        <span *ngIf="shipment.rentalId">Rental ID: {{ shipment.rentalId }}</span>
-        <span>Supplier company: {{ shipment.supplierCompanyId }}</span>
-        <span *ngIf="shipment.contractId">Contract: {{ shipment.contractId }}</span>
-        <span *ngIf="shipment.scheduledPickupAt">Pickup: {{ shipment.scheduledPickupAt | date:'medium' }}</span>
-        <span *ngIf="shipment.estimatedDeliveryAt">Estimated arrival: {{ shipment.estimatedDeliveryAt | date:'medium' }}</span>
+        <span *ngIf="shipment.orderId">{{ 'ui.order-id' | t }} {{ shipment.orderId }}</span>
+        <span *ngIf="shipment.rentalId">{{ 'ui.rental-id' | t }} {{ shipment.rentalId }}</span>
+        <span *ngIf="shipment.bookingId">{{ 'ui.booking-id' | t }} {{ shipment.bookingId }}</span>
+        <span>{{ 'ui.supplier-company' | t }} {{ shipment.supplierCompanyId }}</span>
+        <span *ngIf="shipment.contractId">{{ 'ui.contract' | t }} {{ shipment.contractId }}</span>
+        <span *ngIf="shipment.scheduledPickupAt">{{ 'ui.pickup-2' | t }} {{ shipment.scheduledPickupAt | date:'medium' }}</span>
+        <span *ngIf="shipment.estimatedDeliveryAt">{{ 'ui.estimated-arrival' | t }} {{ shipment.estimatedDeliveryAt | date:'medium' }}</span>
       </div>
-      <p *ngIf="hasAmbiguousSource(shipment)" class="error" role="alert">Both orderId and rentalId are set. Add sourceType or clear the unrelated ID before linking this shipment to an order or rental.</p>
+      <p *ngIf="hasAmbiguousSource(shipment)" class="error" role="alert">{{ 'ui.both-orderid-and-rentalid-are-set-add' | t }}</p>
 
       <div class="route-grid">
-        <section><h3>Pickup</h3><p>{{ shipment.pickup.name }} · {{ shipment.pickup.phone }}</p><p>{{ shipment.pickup.address }}, {{ shipment.pickup.city }}</p></section>
-        <section><h3>Drop-off</h3><p>{{ shipment.dropoff.name }} · {{ shipment.dropoff.phone }}</p><p>{{ shipment.dropoff.address }}, {{ shipment.dropoff.city }}</p></section>
+        <section><h3>{{ 'ui.pickup' | t }}</h3><p>{{ shipment.pickup.name }} · {{ shipment.pickup.phone }}</p><p>{{ shipment.pickup.address }}, {{ shipment.pickup.city }}</p></section>
+        <section><h3>{{ 'ui.drop-off' | t }}</h3><p>{{ shipment.dropoff.name }} · {{ shipment.dropoff.phone }}</p><p>{{ shipment.dropoff.address }}, {{ shipment.dropoff.city }}</p></section>
       </div>
 
-      <p *ngIf="shipment.vehicle" class="vehicle"><strong>Vehicle:</strong> {{ shipment.vehicle.plateNumber }} · {{ shipment.vehicle.make || shipment.vehicle.model }} · {{ shipment.vehicle.color }} · {{ shipment.vehicle.type }}</p>
-      <p *ngIf="shipment.driver" class="vehicle"><strong>Driver:</strong> {{ shipment.driver.name }} · {{ shipment.driver.phone }}</p>
-      <p class="fee">Delivery fee: {{ shipment.deliveryFee }} {{ shipment.currency }} · Paid by {{ shipment.feePayer | titlecase }}</p>
+      <p *ngIf="shipment.vehicle" class="vehicle"><strong>{{ 'ui.vehicle' | t }}</strong> {{ shipment.vehicle.plateNumber }} · {{ shipment.vehicle.make || shipment.vehicle.model }} · {{ shipment.vehicle.color }} · {{ shipment.vehicle.type }}</p>
+      <p *ngIf="shipment.driver" class="vehicle"><strong>{{ 'ui.driver' | t }}</strong> {{ shipment.driver.name }} · {{ shipment.driver.phone }}</p>
+      <p class="fee">{{ 'ui.delivery-fee-2' | t }} {{ shipment.deliveryFee }} {{ shipment.currency }} {{ 'ui.paid-by' | t }} {{ shipment.feePayer | titlecase }}</p>
 
-      <ol *ngIf="shipment.trackingHistory.length" class="tracking-history" aria-label="Shipment history">
+      <ol *ngIf="shipment.trackingHistory.length" class="tracking-history" [attr.aria-label]="'ui.shipment-history' | t">
         <li *ngFor="let entry of shipment.trackingHistory">
           <strong>{{ statusLabel(entry.status) | titlecase }}</strong> · {{ entry.at | date:'short' }}
           <span *ngIf="entry.note"> · {{ entry.note }}</span>
@@ -52,32 +53,32 @@
       </ol>
 
       <section *ngIf="nextStatus(shipment) as next" class="update-panel">
-        <h3>Update this trip</h3>
+        <h3>{{ 'ui.update-this-trip' | t }}</h3>
         <div *ngIf="next === 'assigned'" class="form-grid">
-          <label>Vehicle type<input [name]="'vehicle-type-' + shipment.id" [(ngModel)]="assignmentFor(shipment).type" maxlength="60" required /></label>
-          <label>Plate number<input [name]="'vehicle-plate-' + shipment.id" [(ngModel)]="assignmentFor(shipment).plateNumber" maxlength="40" required /></label>
-          <label>Vehicle model<input [name]="'vehicle-model-' + shipment.id" [(ngModel)]="assignmentFor(shipment).model" maxlength="80" required /></label>
-          <label>Vehicle color<input [name]="'vehicle-color-' + shipment.id" [(ngModel)]="assignmentFor(shipment).color" maxlength="40" required /></label>
-          <label>Driver name<input [name]="'driver-name-' + shipment.id" [(ngModel)]="assignmentFor(shipment).driverName" maxlength="100" required /></label>
-          <label>Driver phone<input [name]="'driver-phone-' + shipment.id" [(ngModel)]="assignmentFor(shipment).driverPhone" maxlength="40" required /></label>
+          <label>{{ 'ui.vehicle-type' | t }}<input [name]="'vehicle-type-' + shipment.id" [(ngModel)]="assignmentFor(shipment).type" maxlength="60" required /></label>
+          <label>{{ 'ui.plate-number' | t }}<input [name]="'vehicle-plate-' + shipment.id" [(ngModel)]="assignmentFor(shipment).plateNumber" maxlength="40" required /></label>
+          <label>{{ 'ui.vehicle-model' | t }}<input [name]="'vehicle-model-' + shipment.id" [(ngModel)]="assignmentFor(shipment).model" maxlength="80" required /></label>
+          <label>{{ 'ui.vehicle-color' | t }}<input [name]="'vehicle-color-' + shipment.id" [(ngModel)]="assignmentFor(shipment).color" maxlength="40" required /></label>
+          <label>{{ 'ui.driver-name' | t }}<input [name]="'driver-name-' + shipment.id" [(ngModel)]="assignmentFor(shipment).driverName" maxlength="100" required /></label>
+          <label>{{ 'ui.driver-phone' | t }}<input [name]="'driver-phone-' + shipment.id" [(ngModel)]="assignmentFor(shipment).driverPhone" maxlength="40" required /></label>
         </div>
         <div class="form-grid">
-          <label>Update note / handoff proof<textarea [name]="'delivery-note-' + shipment.id" [(ngModel)]="note[shipment.id]" rows="2" maxlength="500" required></textarea></label>
-          <label>Current city (manual update; no GPS feed)<input [name]="'delivery-location-' + shipment.id" [(ngModel)]="location[shipment.id]" maxlength="80" /></label>
+          <label>{{ 'ui.update-note-handoff-proof' | t }}<textarea [name]="'delivery-note-' + shipment.id" [(ngModel)]="note[shipment.id]" rows="2" maxlength="500" required></textarea></label>
+          <label>{{ 'ui.current-city-manual-update-no-gps-feed' | t }}<input [name]="'delivery-location-' + shipment.id" [(ngModel)]="location[shipment.id]" maxlength="80" /></label>
         </div>
         <div class="actions">
-          <button type="button" class="primary-button" [disabled]="busyId === shipment.id" (click)="progress(shipment, next)">{{ busyId === shipment.id ? 'Saving…' : actionLabel(next) }}</button>
-          <button type="button" class="danger-button" [disabled]="busyId === shipment.id" (click)="reportException(shipment)">Report exception</button>
+          <button type="button" class="primary-button" [disabled]="busyId === shipment.id" (click)="progress(shipment, next)">{{ (busyId === shipment.id ? 'Saving…' : actionLabel(next)) | tr }}</button>
+          <button type="button" class="danger-button" [disabled]="busyId === shipment.id" (click)="reportException(shipment)">{{ 'ui.report-exception' | t }}</button>
         </div>
       </section>
 
       <section *ngIf="shipment.exception" class="exception" role="status">
-        <h3>Open delivery exception</h3><p>{{ shipment.exception.code }} · {{ shipment.exception.reason }}</p>
+        <h3>{{ 'ui.open-delivery-exception' | t }}</h3><p>{{ shipment.exception.code }} · {{ shipment.exception.reason }}</p>
       </section>
     </article>
   </section>
 
   <section *ngIf="!loading && !error && !filtered.length" class="empty-state" role="status">
-    <h2>No assigned shipments</h2><p>New deliveries assigned to your provider company will appear here.</p>
+    <h2>{{ 'ui.no-assigned-shipments' | t }}</h2><p>{{ 'ui.new-deliveries-assigned-to-your-provider-company' | t }}</p>
   </section>
 </main>

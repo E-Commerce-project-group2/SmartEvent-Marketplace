@@ -26,7 +26,7 @@ test('AI pages need a signed-in account', () => {
 
 test('auth pages: only the account-specific ones are guarded; the public ones never are', () => {
   const guarded = routeLines('features/public/auth/auth.module.ts').filter((l) => /canActivate/.test(l)).map((l) => /path: '([^']+)'/.exec(l)![1]);
-  assert.deepEqual(guarded.sort(), ['enroll', 'pending', 'verify-email']);
+  assert.deepEqual(guarded.sort(), ['enroll', 'pending']);
 });
 
 test('public company pages are unguarded, and the Delivery directory comes before the :id profile route', () => {

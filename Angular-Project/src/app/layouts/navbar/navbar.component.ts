@@ -1,3 +1,4 @@
+import { NotificationCenterComponent } from '../../members/sara/notifications/notification-center.component';
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
@@ -23,6 +24,9 @@ export class NavbarComponent {
   readonly ready = this.auth.ready;
   readonly profile = this.auth.user;
   private readonly bio = inject(BiometricService);
+  /** Same compact bell as the dashboards (one NotificationCenterComponent, one NotificationService). */
+  readonly notificationBell = NotificationCenterComponent;
+  readonly notificationBellInputs = { compact: true };
   readonly menuOpen = signal(false);
   /** Mobile and tablet: the links collapse behind a menu button. */
   readonly mobileOpen = signal(false);
@@ -34,11 +38,8 @@ export class NavbarComponent {
     return p ? p.name || p.email : '';
   });
   readonly awaitingApproval = computed(() => this.auth.isAwaitingApproval());
-  /** Signed in with an email address Firebase has not verified: only the verification page opens. */
-  readonly unverified = computed(() => !!this.auth.firebaseUser() && !this.auth.firebaseUser()!.emailVerified);
   /** The note shown above the menu links: why the dashboard is not open (person status and company status combined). */
   readonly statusNote = computed(() => {
-    if (this.unverified()) return 'Verify your email';
     const status = this.auth.effectiveStatus();
     return !this.awaitingApproval() ? '' : status === 'rejected' ? 'Application not approved' : status === 'suspended' ? 'Business suspended' : 'Waiting for approval';
   });
@@ -47,14 +48,14 @@ export class NavbarComponent {
   readonly menu = computed<MenuLink[]>(() => {
     const p = this.auth.user();
     if (!p) return [];
-    // protected pages are closed until the email is verified, so no role links are offered
-    if (this.unverified()) return [{ label: 'Verify your email', url: '/auth/verify-email' }];
     switch (p.role) {
       case 'customer':
         return [
           { label: 'My Profile', url: '/account' },
           { label: 'My Addresses', url: '/account/addresses' },
           { label: 'My Reviews', url: '/account/reviews' },
+          { label: 'My Disputes', url: '/account/disputes' },
+          { label: 'My Deposits', url: '/account/deposits' },
           { label: 'My Orders', url: '/cart/orders' },
           { label: 'My Bookings', url: '/services/my-bookings' },
         ];

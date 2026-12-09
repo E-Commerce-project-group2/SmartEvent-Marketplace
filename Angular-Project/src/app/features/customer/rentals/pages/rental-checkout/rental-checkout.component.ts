@@ -1,3 +1,6 @@
+import { periodError } from '../../../../../core/services/availability-periods';
+import { earlyReturnText } from '../../../../../core/integration/rental-lifecycle';
+import { bufferOfProduct } from '../../../../../core/integration/equipment-calendar';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
@@ -37,6 +40,9 @@ export class RentalCheckoutComponent implements OnInit {
   loading = false;
   errorMessage = '';
   retryable = false;
+
+  /** Decision 7: the early-return policy the customer accepts by paying (saved on the rental). */
+  earlyReturnPolicyText = '';
 
   constructor(
     private route: ActivatedRoute,
@@ -87,7 +93,7 @@ export class RentalCheckoutComponent implements OnInit {
         return;
       }
 
-      const dateError = rentalDateError(product.rental, this.startDate, this.endDate);
+      const dateError = rentalDateError(product.rental, this.startDate, this.endDate) || periodError(product.availability, this.startDate, this.endDate);
       if (dateError) {
         this.errorMessage = dateError;
         return;
@@ -98,7 +104,7 @@ export class RentalCheckoutComponent implements OnInit {
         this.delivery ? this.users.getById(customer.id) : Promise.resolve(null),
         this.companies.getById(product.companyId),
       ]);
-      const available = availableQuantity(product.stock.forRent, reservations, this.startDate, this.endDate);
+      const available = availableQuantity(product.stock.forRent, reservations, this.startDate, this.endDate, bufferOfProduct(product));
       if (this.quantity > available) {
         this.errorMessage = `Only ${available} units are available for these dates. Update your rental details.`;
         return;
@@ -114,6 +120,7 @@ export class RentalCheckoutComponent implements OnInit {
       this.addressId = (previousAddress ?? this.addresses.find(address => address.isDefault) ?? this.addresses[0])?.id ?? '';
       this.days = rentalDays(this.startDate, this.endDate);
       this.cost = rentalCost(product.rental, this.days, this.quantity, this.delivery);
+      this.earlyReturnPolicyText = earlyReturnText(product.rental.earlyReturnPolicy);
     } catch {
       this.errorMessage = 'Could not load your rental checkout. Please try again.';
       this.retryable = true;

@@ -1,12 +1,12 @@
 <section class="denied card card-body" role="alert">
   <p class="code">403</p>
-  <h1 class="page-title">Access denied</h1>
-  <p>You do not have permission to open this page<ng-container *ngIf="user() as u"> with a <strong>{{ u.role }}</strong> account</ng-container>.</p>
-  <p class="text-muted">Administrator and business pages also stay closed while the server cannot confirm your account. Try again in a moment.</p>
-  <p class="text-muted">If you think this is a mistake, sign in with the right account or contact support.</p>
+  <h1 class="page-title">{{ 'ui.access-denied' | t }}</h1>
+  <p>{{ 'ui.you-do-not-have-permission-to-open' | t }}<ng-container *ngIf="user() as u"> {{ 'ui.with-a' | t }} <strong>{{ u.role }}</strong> {{ 'ui.account' | t }}</ng-container>.</p>
+  <p class="text-muted">{{ 'ui.administrator-and-business-pages-also-stay-closed' | t }}</p>
+  <p class="text-muted">{{ 'ui.if-you-think-this-is-a-mistake' | t }}</p>
   <div class="actions">
-    <a class="btn btn-primary" routerLink="/">Back to home</a>
-    <a class="btn btn-secondary" *ngIf="user()" [routerLink]="homeUrl()">My area</a>
-    <a class="btn btn-secondary" *ngIf="!user()" routerLink="/auth/login">Sign in</a>
+    <a class="btn btn-primary" routerLink="/">{{ 'ui.back-to-home' | t }}</a>
+    <a class="btn btn-secondary" *ngIf="user()" [routerLink]="homeUrl()">{{ 'ui.my-area' | t }}</a>
+    <a class="btn btn-secondary" *ngIf="!user()" routerLink="/auth/login">{{ 'nav.signIn' | t }}</a>
   </div>
 </section>

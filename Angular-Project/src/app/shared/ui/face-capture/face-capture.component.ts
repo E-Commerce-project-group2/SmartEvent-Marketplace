@@ -32,24 +32,24 @@ const VERIFY_MIN_FRAMES = 5;
   imports: [CommonModule, SharedModule],
   // Presentation only: the shared modal gives the frame, title, close button, Escape, focus handling and scroll lock.
   template: `
-    <app-modal [open]="true" title="Face ID" size="sm" [closeOnBackdrop]="false" (closed)="cancel()">
-      <div class="panel" role="group" aria-label="Face ID">
+    <app-modal [open]="true" [title]="'ui.face-id' | t" size="sm" [closeOnBackdrop]="false" (closed)="cancel()">
+      <div class="panel" role="group" [attr.aria-label]="'ui.face-id' | t">
         <div class="video-wrap" [class.ok]="phase() === 'done'" [class.bad]="error()">
-          <video #video playsinline muted aria-label="Camera preview"></video>
+          <video #video playsinline muted [attr.aria-label]="'ui.camera-preview' | t"></video>
           <span class="beam" *ngIf="!error() && phase() !== 'done'"></span>
         </div>
         <ul class="steps" *ngIf="checklist().length">
-          <li *ngFor="let c of checklist()" class="badge" [class.badge-success]="c.done">{{ c.done ? '✓' : '○' }} {{ c.label }}</li>
+          <li *ngFor="let c of checklist()" class="badge" [class.badge-success]="c.done">{{ c.done ? '✓' : '○' }} {{ c.label | tr }}</li>
         </ul>
-        <div class="bar" *ngIf="progress() && !error()" role="progressbar" aria-label="Verifying your face" [attr.aria-valuenow]="progress()"><i [style.width.%]="progress()"></i></div>
+        <div class="bar" *ngIf="progress() && !error()" role="progressbar" [attr.aria-label]="'ui.verifying-your-face' | t" [attr.aria-valuenow]="progress()"><i [style.width.%]="progress()"></i></div>
         <p class="msg" role="status" aria-live="polite">{{ error() ? '' : message() }}</p>
-        <p class="form-error" role="alert" *ngIf="error()">{{ error() }}</p>
-        <label class="form-check voice" *ngIf="mode === 'enroll'"><input type="checkbox" [checked]="voice()" (change)="voice.set($any($event.target).checked)" /> Voice guidance</label>
-        <p class="note text-muted text-caption">The camera picture stays in this browser and is never uploaded or saved.</p>
+        <p class="form-error" role="alert" *ngIf="error()">{{ error() | tr }}</p>
+        <label class="form-check voice" *ngIf="mode === 'enroll'"><input type="checkbox" [checked]="voice()" (change)="voice.set($any($event.target).checked)" /> {{ 'ui.voice-guidance' | t }}</label>
+        <p class="note text-muted text-caption">{{ 'ui.the-camera-picture-stays-in-this-browser' | t }}</p>
       </div>
       <ng-container modal-footer>
-        <button type="button" class="btn btn-primary" (click)="retry()" *ngIf="error()">Try again</button>
-        <button type="button" class="btn btn-secondary" (click)="cancel()">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="retry()" *ngIf="error()">{{ 'common.retry' | t }}</button>
+        <button type="button" class="btn btn-secondary" (click)="cancel()">{{ 'common.cancel' | t }}</button>
       </ng-container>
     </app-modal>
   `,

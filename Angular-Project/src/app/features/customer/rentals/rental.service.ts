@@ -1,3 +1,9 @@
+import { DATE_CHANGE_REASON, EARLY_RETURN_REASON, checkDateChange, earlyReturnRefund } from '../../../core/integration/rental-lifecycle';
+import type { DateChangeCheck, EarlyReturnResult, RentalTermsSnapshot } from '../../../core/integration/rental-lifecycle';
+import { periodError } from '../../../core/services/availability-periods';
+import type { AvailabilityPeriods } from '../../../core/models/product.model';
+import { bufferOfProduct } from '../../../core/integration/equipment-calendar';
+import type { RentalAgreementSignature } from '../../../core/integration/e-signature/rental-agreement';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -19,6 +25,8 @@ export interface RentalProduct {
   status: string;
   stock: { forRent: number };
   rental: RentalTerms | null;
+  /** Decision 28: rental window, blocked (maintenance) periods and preparation buffer, as on the catalog product. */
+  availability?: AvailabilityPeriods | null;
 }
 
 const demoProduct: RentalProduct = {
@@ -64,7 +72,10 @@ export interface RentalRecord {
     refunds?: MockRefund[];
   };
   productSnapshot: { name: string };
-  pricing?: { total: number; currency: string; depositStatus?: string | null; deposit?: number; lateFeePerDay?: number };
+  pricing?: { total: number; currency: string; depositStatus?: string | null; deposit?: number; lateFeePerDay?: number;
+    subtotal?: number; unitPricePerDay?: number; deliveryFee?: number;
+    /** Decision 7: the supplier terms the customer accepted at checkout (core/integration/rental-lifecycle.ts). Absent on older rentals. */
+    terms?: RentalTermsSnapshot | null };
   quantity: number;
   period: { startDate: string; endDate: string };
   delivery: {
@@ -75,8 +86,14 @@ export interface RentalRecord {
     address?: { line1: string; city: string } | null;
   };
   status: string;
-  returnCheck?: { conditionBefore: string; conditionAfter: string; damageCharge: number; notes: string; settlement?: ReturnSettlement };
+  /** When the request was sent. A pending request holds stock for PENDING_HOLD_DAYS after it (decision 23, revised). */
+  createdAt?: string;
+  returnCheck?: { conditionBefore: string; conditionAfter: string; damageCharge: number; notes: string; settlement?: ReturnSettlement; earlyReturn?: EarlyReturnResult };
+  /** O32: date changes confirmed by the customer, oldest first (the contract history). */
+  modifications?: { at: string; byUserId: string; from: { startDate: string; endDate: string }; to: { startDate: string; endDate: string }; difference: number }[];
   statusHistory: { status: string; at: string; byUserId?: string; note?: string }[];
+  /** Customer's typed-name signature of the rental agreement (core/integration/e-signature). Absent = not signed. */
+  agreement?: RentalAgreementSignature | null;
 }
 
 // The map proposes free cancellation at least 72 hours before handover.
@@ -103,6 +120,11 @@ export class RentalService {
   }
 
   async create(body: object): Promise<RentalRecord> {
+    // Only the signed-in customer places a transaction for themself (company, provider and admin accounts cannot buy). Client-side check only.
+    const user = this.auth.user();
+    if (!user || user.role !== 'customer' || String(user.id) !== String((body as { customerId?: unknown }).customerId ?? '')) {
+      throw new Error('Only the signed-in customer can do this.');
+    }
     const saved = await firstValueFrom(this.http.post<RentalRecord>(this.url, body));
     this.alerts.rentalRequested(saved);
     return saved;
@@ -138,6 +160,17 @@ export class RentalService {
     };
     const saved = await firstValueFrom(this.http.put<RentalRecord>(`${this.url}/${encodeURIComponent(id)}`, update));
     this.alerts.rentalChanged(rental, saved, true);
+    return saved;
+  }
+
+  /** Stores the customer's signature on their own rental. Re-reads first; never overwrites an existing signature. */
+  async signAgreement(id: string, customerId: string, signature: RentalAgreementSignature): Promise<RentalRecord> {
+    const rental = await this.getById(id, customerId);
+    if (!rental) throw new Error('Rental not found for your account.');
+    if (rental.agreement) throw new Error('This agreement is already signed.');
+    if (signature.signedByUserId !== customerId) throw new Error('Only the customer of this rental can sign it.');
+    const saved = await firstValueFrom(this.http.put<RentalRecord>(`${this.url}/${encodeURIComponent(id)}`, { agreement: signature }));
+    if (saved.agreement?.textDigest !== signature.textDigest) throw new Error('The signature was not saved. Refresh and try again.');
     return saved;
   }
 
@@ -196,10 +229,15 @@ export class RentalService {
     }
 
     if (status === 'approved') {
+      // decision 23 (revised): a request whose start day has arrived can no longer be accepted; it can only be rejected
+      const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date());
+      if (rental.period.startDate.slice(0, 10) <= today) throw new Error('This request was not accepted before its start date. Reject it so the customer is refunded.');
       const product = await this.getRentalProduct(rental.productId, demo);
       if (!product || product.companyId !== companyId) throw new Error('Rental stock is unavailable for this product.');
       const others = (await this.getByProduct(rental.productId)).filter(item => item.id !== id);
-      const available = availableQuantity(product.stock.forRent, others, rental.period.startDate, rental.period.endDate);
+      const blocked = periodError(product.availability, rental.period.startDate, rental.period.endDate);
+      if (blocked) throw new Error(blocked);
+      const available = availableQuantity(product.stock.forRent, others, rental.period.startDate, rental.period.endDate, bufferOfProduct(product));
       if (rental.quantity > available) throw new Error(`Only ${available} units are available for this rental.`);
     }
 
@@ -217,9 +255,14 @@ export class RentalService {
       }
       const actualReturnDate = returnDateInJordan(now);
       const settlement = calculateReturnSettlement(rental, actualReturnDate, damageCharge);
-      const payment = refundMockPayment(
+      const depositPayment = refundMockPayment(
         rental.payment, 'rental', id, 'Deposit returned after equipment return', now.toISOString(), settlement.depositRefund,
       );
+      // Decision 7: the early-return refund follows the policy saved at checkout (default: none); it is made once only.
+      const early = earlyReturnRefund(rental, actualReturnDate);
+      const payment = early.refund > 0
+        ? refundMockPayment(depositPayment ?? rental.payment, 'rental', id, EARLY_RETURN_REASON, now.toISOString(), early.refund) ?? depositPayment
+        : depositPayment;
       if (payment) update.payment = payment;
       if (rental.pricing && settlement.depositHeld > 0) {
         update.pricing = {
@@ -237,6 +280,7 @@ export class RentalService {
         conditionAfter: condition,
         damageCharge: settlement.damageCharge,
         settlement,
+        earlyReturn: early,
         notes: notes?.trim() ?? '',
       };
     }
@@ -246,6 +290,58 @@ export class RentalService {
     return saved;
   }
 
+
+  /**
+   * O32: the customer moves the dates of their own rental after confirming the exact difference shown to them. Re-reads the
+   * rental, re-checks the rules and the shared availability (without this rental), then charges or refunds the difference in mock
+   * money and appends the change to the history. No fee or penalty is added.
+   */
+  /** O32: what a date change would cost, read only. The same check runs again when the customer confirms. */
+  async previewDateChange(id: string, customerId: string, startDate: string, endDate: string): Promise<{ rental: RentalRecord; check: DateChangeCheck }> {
+    const rental = await this.getById(id, customerId);
+    if (!rental) throw new Error('Rental not found for your account.');
+    const product = await this.products.getById(rental.productId);
+    if (!product?.rental || product.companyId !== rental.companyId) throw new Error('This equipment is unavailable for a date change.');
+    const blocked = periodError(product.availability, startDate, endDate);
+    if (blocked) return { rental, check: { problem: blocked, newSubtotal: 0, difference: 0, days: 0 } };
+    const others = (await this.getByProduct(rental.productId)).filter((r) => r.id !== rental.id);
+    const free = availableQuantity(product.stock.forRent, others, startDate, endDate, bufferOfProduct(product));
+    return { rental, check: checkDateChange(rental, startDate, endDate, product.rental, free, returnDateInJordan()) };
+  }
+
+  async changeDatesByCustomer(id: string, customerId: string, startDate: string, endDate: string, confirmedDifference: number): Promise<RentalRecord> {
+    const { rental, check } = await this.previewDateChange(id, customerId, startDate, endDate);
+    if (check.problem) throw new Error(check.problem);
+    if (Math.abs(check.difference - confirmedDifference) > 0.0005) throw new Error('The price changed. Check the new amount and confirm again.');
+
+    const at = new Date().toISOString();
+    const from = { startDate: rental.period.startDate, endDate: rental.period.endDate };
+    const to = { startDate, endDate };
+    const update: Partial<RentalRecord> = {
+      period: { ...rental.period, ...to, days: check.days } as RentalRecord['period'],
+      delivery: {
+        ...rental.delivery,
+        deliveryDate: rental.delivery.deliveryDate === from.startDate ? startDate : rental.delivery.deliveryDate,
+        returnDate: rental.delivery.returnDate === from.endDate ? endDate : rental.delivery.returnDate,
+      },
+      statusHistory: [...rental.statusHistory, { status: rental.status, at, byUserId: customerId, note: `Dates changed from ${from.startDate} – ${from.endDate} to ${startDate} – ${endDate}` }],
+      modifications: [...(rental.modifications ?? []), { at, byUserId: customerId, from, to, difference: check.difference }],
+    };
+    if (rental.pricing) {
+      const total = Math.round(((rental.pricing.total ?? 0) + check.difference) * 1000) / 1000;
+      update.pricing = { ...rental.pricing, subtotal: check.newSubtotal, total };
+    }
+    if (check.difference > 0 && rental.payment) {
+      update.payment = { ...rental.payment, amount: Math.round((rental.payment.amount + check.difference) * 1000) / 1000,
+        adjustments: [...((rental.payment as { adjustments?: unknown[] }).adjustments ?? []), { type: 'charge', amount: check.difference, reason: DATE_CHANGE_REASON, at }] } as RentalRecord['payment'];
+    } else if (check.difference < 0) {
+      const refunded = refundMockPayment(rental.payment, 'rental', id, DATE_CHANGE_REASON, at, -check.difference);
+      if (refunded) update.payment = refunded;
+    }
+    const saved = await firstValueFrom(this.http.put<RentalRecord>(`${this.url}/${encodeURIComponent(id)}`, update));
+    this.alerts.rentalDatesChanged(rental, saved);
+    return saved;
+  }
 
   async getByEvent(eventId: string): Promise<RentalRecord[]> {
     const customer = this.auth.user();

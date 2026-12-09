@@ -1,41 +1,41 @@
-<app-page-header title="Manage categories">
-  <button page-actions class="btn btn-primary" [disabled]="records.loading || records.saving" (click)="edit()">Add category</button>
+<app-page-header [title]="'ui.manage-categories' | t">
+  <button page-actions class="btn btn-primary" [disabled]="records.loading || records.saving" (click)="edit()">{{ 'ui.add-category' | t }}</button>
 </app-page-header>
-<p *ngIf="records.loading" role="status">Loading categories…</p>
-<p *ngIf="records.error" class="error" role="alert">{{ records.error }} <button class="btn" (click)="load()">Reload</button></p>
+<p *ngIf="records.loading" role="status">{{ 'reg.loadingCategories' | t }}</p>
+<p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
 <form *ngIf="editing" class="record" (ngSubmit)="save()">
-  <h2>{{ editId ? 'Edit category' : 'New category' }}</h2>
+  <h2>{{ (editId ? 'Edit category' : 'New category') | tr }}</h2>
   <div class="filters">
-    <label>Name <input name="name" [(ngModel)]="draft.name" required maxlength="100"></label>
-    <label>Arabic name <input name="nameAr" [(ngModel)]="draft.nameAr" maxlength="100" dir="auto"></label>
-    <label>Type <select name="kind" [(ngModel)]="draft.kind"><option *ngFor="let kind of kinds" [value]="kind">{{ kind }}</option></select></label>
-    <label>Sort order <input name="sortOrder" type="number" min="0" step="1" [(ngModel)]="draft.sortOrder" required></label>
+    <label>{{ 'reg.name' | t }} <input name="name" [(ngModel)]="draft.name" required maxlength="100"></label>
+    <label>{{ 'ui.arabic-name' | t }} <input name="nameAr" [(ngModel)]="draft.nameAr" maxlength="100" dir="auto"></label>
+    <label>{{ 'reg.type' | t }} <select name="kind" [(ngModel)]="draft.kind"><option *ngFor="let kind of kinds" [value]="kind">{{ kind | tr }}</option></select></label>
+    <label>{{ 'ui.sort-order' | t }} <input name="sortOrder" type="number" min="0" step="1" [(ngModel)]="draft.sortOrder" required></label>
   </div>
-  <label>Description <textarea name="description" [(ngModel)]="draft.description" maxlength="500"></textarea></label>
+  <label>{{ 'reg.description' | t }} <textarea name="description" [(ngModel)]="draft.description" maxlength="500"></textarea></label>
   <p *ngIf="validation" class="error" role="alert">{{ validation }}</p>
   <div class="actions">
-    <button class="btn btn-primary" type="submit" [disabled]="records.saving">Save</button>
-    <button class="btn btn-secondary" type="button" (click)="editing = false" [disabled]="records.saving">Cancel</button>
+    <button class="btn btn-primary" type="submit" [disabled]="records.saving">{{ 'common.save' | t }}</button>
+    <button class="btn btn-secondary" type="button" (click)="editing = false" [disabled]="records.saving">{{ 'common.cancel' | t }}</button>
   </div>
 </form>
-<div class="filters"><label>Search categories <input type="search" [(ngModel)]="query"></label></div>
+<div class="filters"><label>{{ 'ui.search-categories' | t }} <input type="search" [(ngModel)]="query"></label></div>
 <app-admin-ai-review *ngIf="!records.loading && !records.error && visible.length > 1" review="categories"
   [sources]="categorySources">
-  <p class="record-meta">Checks up to 24 categories matching your search.</p>
+  <p class="record-meta">{{ 'ui.checks-up-to-24-categories-matching-your' | t }}</p>
 </app-admin-ai-review>
-<p *ngIf="!records.loading && !records.error && !visible.length">No categories match this search.</p>
+<p *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-categories-match-this-search' | t }}</p>
 <div class="records">
   <article class="record" *ngFor="let category of visible">
     <header class="record-heading">
       <h2>{{ category.name }}</h2>
       <span class="record-status" [attr.data-status]="category.isActive ? 'active' : 'inactive'">
-        {{ category.isActive ? 'Active' : 'Inactive' }}
+        {{ (category.isActive ? 'Active' : 'Inactive') | tr }}
       </span>
     </header>
-    <p class="record-meta">{{ category.kind }}</p>
+    <p class="record-meta">{{ category.kind | tr }}</p>
     <div class="actions">
-      <button class="btn btn-primary" [disabled]="records.saving" (click)="edit(category)">Edit</button>
-      <button class="btn btn-secondary" [disabled]="records.saving" (click)="toggle(category)">{{ category.isActive ? 'Deactivate' : 'Reactivate' }}</button>
+      <button class="btn btn-primary" [disabled]="records.saving" (click)="edit(category)">{{ 'reg.edit' | t }}</button>
+      <button class="btn btn-secondary" [disabled]="records.saving" (click)="toggle(category)">{{ (category.isActive ? 'Deactivate' : 'Reactivate') | tr }}</button>
     </div>
   </article>
 </div>

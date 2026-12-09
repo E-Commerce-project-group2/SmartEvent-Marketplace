@@ -1,31 +1,32 @@
 <section class="page-container">
-  <app-page-header title="Checkout"></app-page-header>
-  <p><a routerLink="/cart">Back to shopping cart</a></p>
-  <app-loading *ngIf="loading" label="Checking cart prices and stock..."></app-loading>
-  <p *ngIf="errorMessage" class="form-error" role="alert">{{ errorMessage }}</p>
+  <app-page-header [title]="'ui.checkout-2' | t"></app-page-header>
+  <p><a routerLink="/cart">{{ 'ui.back-to-shopping-cart' | t }}</a></p>
+  <app-loading *ngIf="loading" [label]="'Checking cart prices and stock...' | tr"></app-loading>
+  <p *ngIf="errorMessage" class="form-error" role="alert">{{ errorMessage | tr }}</p>
 
   <ng-container *ngIf="!loading && quote as summary">
-    <app-empty-state *ngIf="!summary.lines.length" title="Your cart is empty"
-      message="Add products to your cart before checking out."></app-empty-state>
+    <app-empty-state *ngIf="!summary.lines.length" [title]="'ui.your-cart-is-empty' | t"
+      [message]="'Add products to your cart before checking out.' | tr"></app-empty-state>
 
     <ng-container *ngIf="summary.lines.length">
-      <div class="table-container" role="region" tabindex="0" aria-label="Checkout items">
+      <div class="table-container" role="region" tabindex="0" [attr.aria-label]="'ui.checkout-items' | t">
         <table class="data-table">
-          <thead><tr><th>Product</th><th>Quantity</th><th>Price</th><th>Fees and deposit</th><th>Total</th><th>Event</th></tr></thead>
+          <thead><tr><th>{{ 'dash.product' | t }}</th><th>{{ 'ui.quantity' | t }}</th><th>{{ 'ui.price' | t }}</th><th>{{ 'ui.fees-and-deposit' | t }}</th><th>{{ 'ui.total' | t }}</th><th>{{ 'ui.event' | t }}</th></tr></thead>
           <tbody>
             <tr *ngFor="let line of summary.lines">
               <th scope="row">
                 {{ line.product.name }}
                 <div *ngIf="line.item.rental as period" class="text-muted">
-                  {{ period.startDate | date:'mediumDate' }} &ndash; {{ period.endDate | date:'mediumDate' }} ({{ line.days }} days)
+                  {{ period.startDate | date:'mediumDate' }} &ndash; {{ period.endDate | date:'mediumDate' }} ({{ line.days }} {{ 'ui.days' | t }}
                 </div>
+                <div *ngIf="line.item.rental" class="text-muted">{{ earlyReturnText($any(line.product).rental?.earlyReturnPolicy) | tr }}</div>
               </th>
               <td>{{ line.item.quantity }}</td>
-              <td>{{ line.subtotal | currency:'JOD':'code' }}</td>
-              <td>{{ line.deliveryFee + line.deposit | currency:'JOD':'code' }}</td>
-              <td>{{ line.total | currency:'JOD':'code' }}</td>
+              <td>{{ line.subtotal | money }}</td>
+              <td>{{ line.deliveryFee + line.deposit | money }}</td>
+              <td>{{ line.total | money }}</td>
               <td>
-                <p *ngIf="eventIds[line.item.lineId] as eventId" class="text-muted">Linked to event #{{ eventId }}</p>
+                <p *ngIf="eventIds[line.item.lineId] as eventId" class="text-muted">{{ 'ui.linked-to-event' | t }}{{ eventId }}</p>
                 <ng-container *ngComponentOutlet="eventSelector; inputs: {
                   selectedEventId: eventIds[line.item.lineId], onSelection: eventSelections[line.item.lineId]
                 }"></ng-container>
@@ -36,12 +37,12 @@
       </div>
 
       <section class="card card-body checkout-summary">
-        <h2>Customer and delivery address</h2>
+        <h2>{{ 'ui.customer-and-delivery-address' | t }}</h2>
         <p>{{ auth.user()?.name }} &middot; {{ auth.user()?.email }}</p>
 
-        <label *ngIf="addresses.length" class="form-group form-label">Saved address
+        <label *ngIf="addresses.length" class="form-group form-label">{{ 'ui.saved-address' | t }}
           <select class="form-select" [(ngModel)]="addressId">
-            <option *ngFor="let address of addresses" [value]="address.id">{{ address.label }}</option>
+            <option *ngFor="let address of addresses" [value]="address.id">{{ address.label | tr }}</option>
           </select>
         </label>
         <address *ngIf="selectedAddress as address">
@@ -49,13 +50,14 @@
           {{ address.line1 }}, {{ address.city }}<br>
           {{ address.phone }}
         </address>
-        <p *ngIf="!addresses.length">Add a delivery address to continue.</p>
-        <a routerLink="/account/addresses">Manage addresses</a>
+        <p *ngIf="!addresses.length">{{ 'ui.add-a-delivery-address-to-continue' | t }}</p>
+        <a routerLink="/account/addresses">{{ 'ui.manage-addresses' | t }}</a>
 
-        <p><strong>Total {{ summary.total | currency:'JOD':'code' }}</strong></p>
+        <app-pre-checkout-review *ngIf="quote" [lines]="quote.lines" [eventIds]="eventIds"></app-pre-checkout-review>
+        <p><strong>{{ 'ui.total' | t }} {{ summary.total | money }}</strong></p>
         <div>
           <button class="btn btn-primary" type="button" (click)="goToPayment()" [disabled]="!selectedAddress">
-            Continue to mock payment
+            {{ 'ui.continue-to-mock-payment' | t }}
           </button>
         </div>
       </section>

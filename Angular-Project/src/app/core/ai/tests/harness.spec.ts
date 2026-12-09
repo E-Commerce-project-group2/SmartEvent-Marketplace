@@ -6,8 +6,18 @@ import { readFile } from 'node:fs/promises';
 import { from } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { AuthorizationService } from '../../auth/authorization.service';
+import { CompanyService } from '../../data/company.service';
 import { MockApiService } from '../../data/mock-api.service';
+import { AiCartService } from '../../integration/ai-cart-proposal';
+import { FaqService } from '../../integration/faq.service';
+import { SupplierQualityService } from '../../integration/supplier-quality.service';
+import { AiWorkspaceService } from '../../integration/ai-workspace.service';
+import { OrderService } from '../../../features/customer/cart/order.service';
+import { RentalService } from '../../../features/customer/rentals/rental.service';
+import { ProductService } from '../../services/product.service';
+import { ServiceCatalogService } from '../../services/service-catalog.service';
 import { AiService } from '../services/ai.service';
+import { AiAuditService } from '../services/ai-audit.service';
 import { AiAgentService } from '../services/ai-agent.service';
 import { AiCatalogService } from '../services/ai-catalog.service';
 import { AiGatewayService } from '../services/ai-gateway.service';
@@ -52,9 +62,53 @@ export const FIXTURES: Record<string, object[]> = {
   orders: [{ id: 'o1', userId: 'u1', number: 'ORD-MINE', status: 'pending', total: 25 }],
 };
 
+type Fx = Record<string, any>;
+
+/**
+ * Stand-ins for the marketplace services AiCatalogService reads. They turn the short test fixtures above into the real record shapes
+ * (core/models/product.model.ts, service.model.ts), so the real adapter code runs on them. Test data only.
+ */
+function marketplaceFakes(fixtures: Record<string, object[]>) {
+  const rows = (k: string) => (fixtures[k] ?? []) as Fx[];
+  const companyIds = new Set([...rows('products'), ...rows('services')].map((r) => String(r.companyId)));
+  return [
+    {
+      provide: ProductService,
+      useValue: {
+        list: async () => rows('products').map((p) => ({
+          id: p.id, companyId: p.companyId, categoryId: p.category, name: p.name, description: p.description, images: [], offerType: p.offerType,
+          sale: { price: p.salePrice, currency: 'JOD' },
+          rental: { dailyPrice: p.rentPricePerDay, weeklyPrice: p.rentPricePerWeek || null, deposit: p.deposit, deliveryFee: p.deliveryFee, terms: [] },
+          stock: { forSale: p.quantity, forRent: p.rentQuantity }, condition: p.condition, rating: { avg: p.rating, count: p.reviewCount },
+          status: p.status === 'draft' ? 'draft' : 'published', isActive: true,
+        })),
+      },
+    },
+    {
+      provide: ServiceCatalogService,
+      useValue: {
+        listPublished: async () => rows('services').map((r) => ({
+          id: r.id, companyId: r.companyId, serviceType: r.kind, name: r.name, description: r.description ?? '', categoryId: r.category,
+          pricing: { model: r.unit, amount: r.price, currency: 'JOD' }, venue: { capacity: { min: 0, max: r.capacity }, city: r.location },
+          coverage: { cities: [r.location] }, status: 'published',
+        })),
+      },
+    },
+    { provide: CompanyService, useValue: { listPublic: async () => [...companyIds].map((id) => ({ id })) } },
+    {
+      provide: RentalService,
+      useValue: {
+        getByProduct: async (id: string) => rows('rentals').filter((r) => r.productId === id).map((r) => ({ productId: r.productId, quantity: r.quantity, status: r.status, period: { startDate: r.start, endDate: r.end } })),
+        getByCustomer: async (uid: string) => rows('rentals').filter((r) => r.userId === uid).map((r) => ({ id: r.id, rentalNumber: r.number, status: r.status, pricing: { total: r.total } })),
+      },
+    },
+    { provide: OrderService, useValue: { getByCustomer: async (uid: string) => rows('orders').filter((r) => r.userId === uid).map((r) => ({ id: r.id, orderNumber: r.number, status: r.status, pricing: { total: r.total } })) } },
+  ];
+}
+
 export function harness(role = 'customer', fixtures = FIXTURES) {
   const user = { id: 'u1', role, companyId: role === 'customer' ? null : '1', email: 'test@example.test', status: 'active' };
-  const services = [AiService, AiAgentService, AiCatalogService, AiGatewayService, AiImageGenerationService, AiMemoryService, AiRagService, AiSecurityService, AiVisionService];
+  const services = [AiAuditService, AiService, AiAgentService, AiCatalogService, AiGatewayService, AiImageGenerationService, AiMemoryService, AiRagService, AiSecurityService, AiVisionService];
   const injector = Injector.create({
     providers: [
       ...services.map((s) => ({ provide: s, useClass: s, deps: [] })),
@@ -72,6 +126,14 @@ export function harness(role = 'customer', fixtures = FIXTURES) {
         },
       },
       { provide: MockApiService, useValue: { list: async (r: string) => fixtures[r] ?? [] } },
+      ...marketplaceFakes(fixtures),
+      // the cart is covered in core/integration/ai-cart-proposal.spec.ts; here it only has to exist
+      // workspace writes are covered in core/integration/ai-workspace.rules.spec.ts; here they never confirm
+      { provide: AiWorkspaceService, useValue: { suggestions: async () => [], compareQuotations: async () => [], createEvent: async () => ({ confirmed: false, message: 'test stand-in' }), addRequirement: async () => ({ confirmed: false, message: 'test stand-in' }), createRfq: async () => ({ confirmed: false, message: 'test stand-in' }), updateCartLine: async () => ({ confirmed: false, message: 'test stand-in' }), requestBooking: async () => ({ confirmed: false, message: 'test stand-in' }) } },
+      // FAQ store not set up (no published entries) and no supplier score: the assistant works on the file knowledge only
+      { provide: FaqService, useValue: { published: async () => [], revision: () => 0 } },
+      { provide: SupplierQualityService, useValue: { publicScore: async () => null } },
+      { provide: AiCartService, useValue: { propose: async () => ({ ok: false, reason: 'test stand-in' }), add: async () => ({ confirmed: false, message: 'test stand-in' }) } },
     ],
   });
   return { ai: injector.get(AiService), injector, user };

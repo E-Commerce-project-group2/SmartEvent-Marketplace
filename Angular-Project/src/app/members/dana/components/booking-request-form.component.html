@@ -1,23 +1,27 @@
 <main class="booking-page" lang="en">
-  <p *ngIf="loading" class="state" role="status">Preparing the booking form…</p>
-  <section *ngIf="!loading && !service" class="state"><p role="alert">{{ error }}</p><a routerLink="/services">Back to services</a></section>
+  <p *ngIf="loading" class="state" role="status">{{ 'ui.preparing-the-booking-form' | t }}</p>
+  <section *ngIf="!loading && !service" class="state"><p role="alert">{{ error | tr }}</p><a routerLink="/services">{{ 'ui.back-to-services' | t }}</a></section>
   <section *ngIf="service" class="booking-layout">
     <form class="booking-form" (ngSubmit)="submit()">
-      <a class="back-link" [routerLink]="[detailsRoute, service.id]">← Details</a>
-      <p class="eyebrow">Booking request</p><h1>{{ service.name }}</h1><p class="intro">Send your request to the provider for review and confirmation.</p>
+      <a class="back-link" [routerLink]="[detailsRoute, service.id]">{{ 'ui.details-3' | t }}</a>
+      <p class="eyebrow">{{ 'ui.booking-request' | t }}</p><h1>{{ service.name }}</h1><p class="intro">{{ 'ui.send-your-request-to-the-provider-for' | t }}</p>
       <app-add-to-event [(eventId)]="eventId"></app-add-to-event>
-      <label>Event type<input type="text" name="eventType" [(ngModel)]="eventType" required maxlength="80" placeholder="e.g. Conference" /></label>
-      <label>Event date<input type="date" name="eventDate" [(ngModel)]="eventDate" [min]="minDate" required /></label>
-      <div class="time-fields"><label>Start time<input type="time" name="startTime" [(ngModel)]="startTime" required /></label><label>End time<input type="time" name="endTime" [(ngModel)]="endTime" required /></label></div>
-      <label>Guest count<input type="number" name="guests" [(ngModel)]="guests" [min]="minGuests" [max]="maxGuests || 10000" required /><small *ngIf="maxGuests">Available guest count: {{ minGuests }} to {{ maxGuests }} guests.</small></label>
-      <label *ngIf="service.packages.length">Package<select name="packageId" [(ngModel)]="selectedPackageId"><option value="">No package</option><option *ngFor="let item of service.packages" [value]="item.id">{{ item.name }} · {{ item.price }} {{ service.pricing.currency }}</option></select></label>
-      <label *ngIf="cateringMenu.length">Menu items<select name="menuSelection" [(ngModel)]="selectedMenuIds" multiple><option *ngFor="let item of cateringMenu" [value]="item.id">{{ item.name }} · {{ item.section }}</option></select></label>
-      <label>Event address<input type="text" name="address" [(ngModel)]="locationAddress" required maxlength="160" /></label>
-      <label>City<input type="text" name="city" [(ngModel)]="locationCity" required maxlength="80" /></label>
-      <label>Additional requirements<textarea name="notes" [(ngModel)]="notes" rows="4" maxlength="800"></textarea></label>
-      <p *ngIf="error" class="form-error" role="alert">{{ error }}</p>
-      <button type="submit" [disabled]="!canSubmit">{{ submitting ? 'Sending request…' : 'Send booking request' }}</button>
+      <label>{{ 'ui.event-type' | t }}<input type="text" name="eventType" [(ngModel)]="eventType" required maxlength="80" [placeholder]="'ui.e-g-conference' | t" /></label>
+      <label>{{ 'ui.event-date' | t }}<input type="date" name="eventDate" [(ngModel)]="eventDate" [min]="minDate" required /></label>
+      <div class="time-fields"><label>{{ 'ui.start-time' | t }}<input type="time" name="startTime" [(ngModel)]="startTime" required /></label><label>{{ 'ui.end-time' | t }}<input type="time" name="endTime" [(ngModel)]="endTime" required /></label></div>
+      <label>{{ 'ui.guest-count' | t }}<input type="number" name="guests" [(ngModel)]="guests" [min]="minGuests" [max]="maxGuests || 10000" required /><small *ngIf="maxGuests">{{ 'ui.available-guest-count' | t }} {{ minGuests }} {{ 'ui.to' | t }} {{ maxGuests }} {{ 'ui.guests-3' | t }}</small></label>
+      <label *ngIf="service.packages.length">{{ 'ui.package-3' | t }}<select name="packageId" [(ngModel)]="selectedPackageId"><option value="">{{ 'ui.no-package' | t }}</option><option *ngFor="let item of service.packages" [value]="item.id">{{ item.name }} · {{ item.price }} {{ service.pricing.currency }}</option></select></label>
+      <label *ngIf="cateringMenu.length">{{ 'ui.menu-items' | t }}<select name="menuSelection" [(ngModel)]="selectedMenuIds" multiple><option *ngFor="let item of cateringMenu" [value]="item.id">{{ item.name }} · {{ item.section }}</option></select></label>
+      <label>{{ 'ui.event-address' | t }}<input type="text" name="address" [(ngModel)]="locationAddress" required maxlength="160" /></label>
+      <label>{{ 'reg.city' | t }}<input type="text" name="city" [(ngModel)]="locationCity" required maxlength="80" /></label>
+      <label>{{ 'ui.additional-requirements' | t }}<textarea name="notes" [(ngModel)]="notes" rows="4" maxlength="800"></textarea></label>
+      <p *ngIf="error" class="form-error" role="alert">{{ error | tr }}</p>
+      <p *ngIf="cartMessage" role="status">{{ cartMessage | tr }} <a routerLink="/cart">{{ 'ui.open-cart' | t }}</a></p>
+      <div class="form-actions">
+        <button type="submit" [disabled]="!canSubmit">{{ (submitting ? 'Sending request…' : 'Send booking request') | tr }}</button>
+        <button type="button" class="secondary" [disabled]="!canSubmit" (click)="addToCart()">{{ 'ui.add-to-cart' | t }}</button>
+      </div>
     </form>
-    <aside class="booking-summary"><h2>Booking summary</h2><p>{{ service.name }}</p><p>Guests: {{ guests }}</p><p *ngIf="durationHours">Duration: {{ durationHours }} hour</p><div class="summary-total"><span>Estimated total</span><strong>{{ total }} {{ service.pricing.currency }}</strong></div><small>This request does not include payment. The provider confirms the price and date.</small></aside>
+    <aside class="booking-summary"><h2>{{ 'ui.booking-summary' | t }}</h2><p>{{ service.name }}</p><p>{{ 'ui.guests-4' | t }} {{ guests }}</p><p *ngIf="durationHours">{{ 'ui.duration' | t }} {{ durationHours }} {{ 'ui.hour' | t }}</p><div class="summary-total"><span>{{ 'ui.estimated-total' | t }}</span><strong>{{ total }} {{ service.pricing.currency }}</strong></div><small>{{ 'ui.this-request-does-not-include-payment-the' | t }}</small></aside>
   </section>
 </main>

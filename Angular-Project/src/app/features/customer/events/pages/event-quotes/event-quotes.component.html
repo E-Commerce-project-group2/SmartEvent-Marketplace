@@ -1,131 +1,131 @@
 <section class="rfq-page">
-  <a [routerLink]="['/events', eventId, 'requirements']">Back to Event Requirements</a>
+  <a [routerLink]="['/events', eventId, 'requirements']">{{ 'ui.back-to-event-requirements' | t }}</a>
   <header class="rfq-heading">
     <div>
-      <h1>Quote requests</h1>
+      <h1>{{ 'ui.quote-requests' | t }}</h1>
       @if (event) { <p>{{ event.name }}</p> }
     </div>
-    <button class="btn btn-secondary" type="button" [disabled]="loading || saving" (click)="load()">Refresh</button>
+    <button class="btn btn-secondary" type="button" [disabled]="loading || saving" (click)="load()">{{ 'dash.refresh' | t }}</button>
   </header>
   @if (loading) {
-    <p role="status">Loading quote requests and suppliers…</p>
+    <p role="status">{{ 'ui.loading-quote-requests-and-suppliers' | t }}</p>
   }
   @if (error) {
-    <p class="notice error" role="alert">{{ error }}</p>
+    <p class="notice error" role="alert">{{ error | tr }}</p>
   }
   @if (message) {
-    <p class="notice success" role="status">{{ message }}</p>
+    <p class="notice success" role="status">{{ message | tr }}</p>
   }
 
   @if (event; as current) {
     @if (current.requirements.length) {
       <form class="rfq-panel request-form" (ngSubmit)="sendRequest()" novalidate>
-        <h2>Request a quote</h2>
+        <h2>{{ 'ui.request-a-quote' | t }}</h2>
         <div class="request-grid">
           <fieldset [disabled]="loading || saving">
-            <legend>Requirements to price</legend>
+            <legend>{{ 'ui.requirements-to-price' | t }}</legend>
             @for (item of current.requirements; track item.id) {
               <label class="rfq-option">
                 <input type="checkbox" [name]="'item-' + item.id" [(ngModel)]="selectedItems[item.id]" />
-                <span>{{ item.label }}</span><span class="quantity">Qty {{ item.quantity }}</span>
+                <span>{{ item.label | tr }}</span><span class="quantity">{{ 'ui.qty' | t }} {{ item.quantity }}</span>
               </label>
             }
           </fieldset>
 
           <fieldset [disabled]="loading || saving">
-            <legend>Suppliers</legend>
+            <legend>{{ 'ui.suppliers' | t }}</legend>
             @if (catalogError) {
-              <p role="status">{{ catalogError }}</p>
+              <p role="status">{{ catalogError | tr }}</p>
             }
             @let matches = matchedSuppliers;
             @if (matches.length) {
-              <p>Matches from the published catalog. Suppliers confirm availability.</p>
+              <p>{{ 'ui.matches-from-the-published-catalog-suppliers-confirm' | t }}</p>
             }
             @for (supplier of suppliers; track supplier.id) {
               <label class="rfq-option">
                 <input type="checkbox" [name]="'supplier-' + supplier.id" [(ngModel)]="selectedSuppliers[supplier.id]" />
                 <span>{{ supplier.name }}</span>
                 @if (matches.includes(supplier)) {
-                  <span class="match">Catalog match</span>
+                  <span class="match">{{ 'ui.catalog-match' | t }}</span>
                 }
               </label>
             } @empty {
-              <p>No approved suppliers available.</p>
+              <p>{{ 'ui.no-approved-suppliers-available' | t }}</p>
             }
           </fieldset>
 
         </div>
         <div class="request-footer">
           <div>
-            <label for="quote-expiry">Request expiry</label>
+            <label for="quote-expiry">{{ 'ui.request-expiry' | t }}</label>
             <input id="quote-expiry" type="datetime-local" name="expiry" [(ngModel)]="expiresAt"
               [disabled]="loading || saving" required />
           </div>
-          <button class="btn btn-primary" type="submit" [disabled]="loading || saving">Send quote request</button>
+          <button class="btn btn-primary" type="submit" [disabled]="loading || saving">{{ 'ui.send-quote-request' | t }}</button>
         </div>
       </form>
     } @else {
-      <p class="rfq-panel">Add and save event requirements before requesting a quote.</p>
+      <p class="rfq-panel">{{ 'ui.add-and-save-event-requirements-before-requesting' | t }}</p>
     }
 
-    <h2 class="section-title">Requests and offers</h2>
+    <h2 class="section-title">{{ 'ui.requests-and-offers' | t }}</h2>
     @for (request of requests; track request.id) {
       <article class="rfq-panel">
-        <h3>Request #{{ request.id }} · {{ request.status | titlecase }}</h3>
-        <p>Expires {{ request.expiresAt | date:'medium' }}</p>
+        <h3>{{ 'ui.request' | t }}{{ request.id }} · {{ request.status | titlecase }}</h3>
+        <p>{{ 'ui.expires' | t }} {{ request.expiresAt | date:'medium' }}</p>
         <ul>
           @for (item of request.items; track item.itemId) {
-            <li>{{ item.name }} · Qty {{ item.quantity }}</li>
+            <li>{{ item.name }} {{ 'ui.qty-2' | t }} {{ item.quantity }}</li>
           }
         </ul>
         @for (quote of request.quotes; track quote.id) {
           <section class="offer">
-            <h4>{{ supplierName(quote.companyId) }} · Version {{ quote.version }}</h4>
-            <p>Valid until {{ quote.validUntil | date:'medium' }}</p>
+            <h4>{{ supplierName(quote.companyId) }} {{ 'ui.version' | t }} {{ quote.version }}</h4>
+            <p>{{ 'ui.valid-until' | t }} {{ quote.validUntil | date:'medium' }}</p>
             <ul>
               @for (item of quote.items; track $index) {
                 <li>{{ item.name }} · {{ item.offeredQuantity }} × {{ item.unitPrice | number }} {{ quote.currency }}</li>
               }
             </ul>
-            <p><strong>Total {{ quoteTotal(quote) | number }} {{ quote.currency }}</strong></p>
+            <p><strong>{{ 'ui.total' | t }} {{ quoteTotal(quote) | number }} {{ quote.currency }}</strong></p>
             <p>{{ quote.terms }}</p>
             @if (request.acceptedQuoteId === quote.id) {
-              <p class="notice success">Accepted offer</p>
+              <p class="notice success">{{ 'ui.accepted-offer' | t }}</p>
             } @else if (quote.revisionRequest) {
-              <p>Revision requested: {{ quote.revisionRequest.message }}</p>
+              <p>{{ 'ui.revision-requested' | t }} {{ quote.revisionRequest.message | tr }}</p>
             } @else if (canRespond(request, quote)) {
               @if (revision; as draft) {
                 @if (draft.quoteId === quote.id && draft.requestId === request.id) {
                   <label>
-                    What should the supplier revise?
+                    {{ 'ui.what-should-the-supplier-revise' | t }}
                     <textarea rows="3" maxlength="500" [(ngModel)]="draft.note" [disabled]="saving"></textarea>
                   </label>
                   <button class="btn btn-primary" type="button" [disabled]="saving || !draft.note.trim()"
-                    (click)="respond(request, quote, draft.note)">Send revision request</button>
-                  <button class="btn btn-secondary" type="button" [disabled]="saving" (click)="revision = null">Cancel</button>
+                    (click)="respond(request, quote, draft.note)">{{ 'ui.send-revision-request' | t }}</button>
+                  <button class="btn btn-secondary" type="button" [disabled]="saving" (click)="revision = null">{{ 'common.cancel' | t }}</button>
                 }
               }
               @if (acceptance?.quoteId === quote.id && acceptance?.requestId === request.id) {
-                <p>Accept version {{ quote.version }} of this offer?</p>
+                <p>{{ 'ui.accept-version' | t }} {{ quote.version }} {{ 'ui.of-this-offer' | t }}</p>
                 <button class="btn btn-primary" type="button" [disabled]="saving"
-                  (click)="respond(request, quote, null)">Confirm acceptance</button>
-                <button class="btn btn-secondary" type="button" [disabled]="saving" (click)="acceptance = null">Cancel</button>
+                  (click)="respond(request, quote, null)">{{ 'ui.confirm-acceptance' | t }}</button>
+                <button class="btn btn-secondary" type="button" [disabled]="saving" (click)="acceptance = null">{{ 'common.cancel' | t }}</button>
               } @else {
                 <div class="page-actions">
                   <button class="btn btn-secondary" type="button" [disabled]="saving"
-                    (click)="acceptance = null; revision = { quoteId: quote.id, requestId: request.id, note: '' }">Request revision</button>
+                    (click)="acceptance = null; revision = { quoteId: quote.id, requestId: request.id, note: '' }">{{ 'ui.request-revision' | t }}</button>
                   <button class="btn btn-primary" type="button" [disabled]="saving"
-                    (click)="revision = null; acceptance = { quoteId: quote.id, requestId: request.id }">Accept offer</button>
+                    (click)="revision = null; acceptance = { quoteId: quote.id, requestId: request.id }">{{ 'ui.accept-offer' | t }}</button>
                 </div>
               }
             }
           </section>
         } @empty {
-          <p>No offers received yet.</p>
+          <p>{{ 'ui.no-offers-received-yet' | t }}</p>
         }
       </article>
     } @empty {
-      <p class="rfq-panel empty-state">No quote requests for this event yet.</p>
+      <p class="rfq-panel empty-state">{{ 'ui.no-quote-requests-for-this-event-yet' | t }}</p>
     }
   }
 </section>

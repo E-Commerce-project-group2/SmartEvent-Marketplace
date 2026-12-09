@@ -1,19 +1,19 @@
 <section class="page-container">
-  <app-page-header title="Financial Reports"></app-page-header>
-  <app-loading *ngIf="loading" label="Loading financial reports..."></app-loading>
+  <app-page-header [title]="'ui.financial-reports' | t"></app-page-header>
+  <app-loading *ngIf="loading" [label]="'Loading financial reports...' | tr"></app-loading>
 
   <div *ngIf="errorMessage" class="card card-body">
-    <p class="form-error" role="alert">{{ errorMessage }}</p>
-    <button type="button" class="btn btn-secondary" (click)="load()">Try again</button>
+    <p class="form-error" role="alert">{{ errorMessage | tr }}</p>
+    <button type="button" class="btn btn-secondary" (click)="load()">{{ 'common.retry' | t }}</button>
   </div>
 
   <ng-container *ngIf="report as summary">
     <section class="card card-body revenue-summary">
-      <h2>Sales and rental revenue</h2>
+      <h2>{{ 'ui.sales-and-rental-revenue' | t }}</h2>
       <p *ngIf="revenueTotal !== null; else unavailable">
-        <strong>{{ revenueTotal | currency:'JOD':'code' }}</strong>
+        <strong>{{ revenueTotal | money }}</strong>
       </p>
-      <ng-template #unavailable><p>Combined total unavailable.</p></ng-template>
+      <ng-template #unavailable><p>{{ 'ui.combined-total-unavailable' | t }}</p></ng-template>
     </section>
 
     <ng-container *ngComponentOutlet="summaryComponent; inputs: { report: summary }"></ng-container>

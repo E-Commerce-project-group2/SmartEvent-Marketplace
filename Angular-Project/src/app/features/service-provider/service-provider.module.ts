@@ -1,3 +1,10 @@
+import { DeliveryContractsComponent } from '../../core/integration/delivery-contracts.component';
+import { DeliveryTripsComponent } from '../../core/integration/delivery-trips.component';
+import { ProviderFinanceComponent } from '../../core/integration/provider-finance.component';
+import { BookingMilestonesComponent } from '../../core/integration/booking-milestones.component';
+import { ProviderContractsComponent } from '../../core/integration/provider-contracts.component';
+import { SupplierRfqComponent } from '../../core/integration/supplier-rfq.component';
+import { CompanyDisputesComponent } from '../../core/integration/disputes/company-disputes.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
@@ -16,6 +23,12 @@ const routes: Routes = [
   { path: 'deliveries', component: DanaDeliveryManagementComponent },
   { path: 'calendar', component: ServiceProviderAvailabilityCalendarComponent },
   { path: 'profile', component: CompanyProfileEditComponent },
+  { path: 'disputes', component: CompanyDisputesComponent },
+  { path: 'quote-requests', component: SupplierRfqComponent },
+  { path: 'delivery-contracts', component: ProviderContractsComponent },
+  { path: 'reports', component: ProviderFinanceComponent },
+  { path: 'delivery', component: DeliveryContractsComponent },
+  { path: 'delivery-trips', component: DeliveryTripsComponent },
 ];
 
 @NgModule({
@@ -26,6 +39,6 @@ const routes: Routes = [
     ServiceProviderAvailabilityCalendarComponent,
     DanaDeliveryManagementComponent,
   ],
-  imports: [SharedModule, CompanyProfileEditComponent, RouterModule.forChild(routes)],
+  imports: [SharedModule, CompanyProfileEditComponent, BookingMilestonesComponent, RouterModule.forChild(routes)],
 })
 export class ServiceProviderModule {}

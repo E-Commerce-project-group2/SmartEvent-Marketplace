@@ -124,7 +124,7 @@ test('customer submit: terms are required, the request has no company, and verif
   assert.equal(calls[0]!.accountType, 'customer');
   assert.equal(calls[0]!.phone, '+962790000000');
   assert.equal(calls[0]!.company, undefined);
-  assert.deepEqual(nav, ['/auth/verify-email']);
+  assert.deepEqual(nav, ['/auth/enroll']);
   assert.equal(c.loading(), false);
   assert.equal((globalThis as any).sessionStorage.getItem('se.register.draft.v1'), null, 'draft cleared after success');
 });
@@ -152,7 +152,7 @@ test('equipment company: needs Sale, Rental or Both; the request carries no cate
   assert.equal(req.company?.serviceCategoryId, undefined);
   assert.deepEqual(Object.keys(req).sort(), ['accountType', 'company', 'email', 'name', 'password', 'phone']);
   assert.ok(!Object.keys(req.company!).some((k) => ['status', 'ownerUserId', 'ownerFirebaseUid', 'role', 'featured', 'rating', 'serviceScope'].includes(k)));
-  assert.deepEqual(nav, ['/auth/verify-email']);
+  assert.deepEqual(nav, ['/auth/enroll']);
 });
 
 test('service provider: all eight categories are shown, Delivery is unavailable while the API has no row', async () => {
@@ -214,7 +214,7 @@ test('every category: its own questions appear, required ones block, and the req
     const req = calls[0]!;
     assert.equal(req.company?.serviceCategoryId, `c${i + 1}`, slug);
     assert.deepEqual(validateRegistration(req, { categories: FULL_CATALOG }), [], slug);
-    assert.deepEqual(nav, ['/auth/verify-email'], slug);
+    assert.deepEqual(nav, ['/auth/enroll'], slug);
   }
 });
 

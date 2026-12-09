@@ -10,9 +10,11 @@ export interface DeliveryTrackingEntry { status: string; at: string; note: strin
 export interface DeliveryShipment {
   id: string;
   shipmentNumber: string;
-  sourceType?: 'order' | 'rental';
+  sourceType?: 'order' | 'rental' | 'booking';
   orderId?: DeliveryIdentifier | null;
   rentalId?: DeliveryIdentifier | null;
+  /** DFD SP21: a service provider's delivery leg for a confirmed service booking (sourceType 'booking'). */
+  bookingId?: DeliveryIdentifier | null;
   legType: 'delivery' | 'return';
   supplierCompanyId: DeliveryIdentifier;
   deliveryProviderCompanyId: DeliveryIdentifier;
@@ -126,6 +128,17 @@ export function normalizeDeliveryShipment(value: unknown): DeliveryShipment | nu
   const supplierId = item['supplierCompanyId'];
   const pickup = party(item['pickup']);
   const dropoff = party(item['dropoff']);
+  // Integration rule (DEL-01/02): only records marked recordType "shipment" are shipments (contracts and old rows without the marker are not).
+  // A shipment belongs to one transaction: an order, a rental or (SP21) a service booking. A row holding more than one id is accepted
+  // only when sourceType says which one it is.
+  const has = (key: string) => item[key] !== undefined && item[key] !== null && item[key] !== '';
+  const hasOrder = has('orderId');
+  const hasRental = has('rentalId');
+  const hasBooking = has('bookingId');
+  const explicitSource = item['sourceType'] === 'order' || item['sourceType'] === 'rental' || item['sourceType'] === 'booking';
+  const idCount = Number(hasOrder) + Number(hasRental) + Number(hasBooking);
+  if (item['recordType'] !== 'shipment' || idCount === 0 || (idCount > 1 && !explicitSource)) return null;
+  if (item['sourceType'] === 'booking' && !hasBooking) return null;
   if (!id || !shipmentNumber || !statuses.includes(status) || !['delivery', 'return'].includes(legType)
       || providerId === undefined || providerId === null || supplierId === undefined || supplierId === null || !pickup || !dropoff) return null;
   const exceptionValue = record(item['exception']);
@@ -135,9 +148,10 @@ export function normalizeDeliveryShipment(value: unknown): DeliveryShipment | nu
   } : null;
   return {
     id, shipmentNumber,
-    ...(item['sourceType'] === 'order' || item['sourceType'] === 'rental' ? { sourceType: item['sourceType'] } : {}),
+    ...(explicitSource ? { sourceType: item['sourceType'] as 'order' | 'rental' | 'booking' } : {}),
     orderId: (item['orderId'] as DeliveryIdentifier | null | undefined) ?? null,
     rentalId: (item['rentalId'] as DeliveryIdentifier | null | undefined) ?? null,
+    ...(hasBooking ? { bookingId: item['bookingId'] as DeliveryIdentifier } : {}),
     legType: legType as DeliveryShipment['legType'], supplierCompanyId: supplierId as DeliveryIdentifier,
     deliveryProviderCompanyId: providerId as DeliveryIdentifier,
     deliveryServiceId: (item['deliveryServiceId'] as DeliveryIdentifier | null | undefined) ?? null,
@@ -196,4 +210,10 @@ export function prepareDeliveryProgressUpdate(current: DeliveryShipment, input: 
   }
   if (input.status === 'failed') patch.exception = { code: 'DELIVERY_EXCEPTION', reason: note, reportedAt: at, resolved: false };
   return patch;
+}
+
+export function listShipmentsForBooking(values: readonly unknown[], bookingId: string): DeliveryShipment[] {
+  if (!bookingId.trim()) return [];
+  return values.map(normalizeDeliveryShipment).filter((item): item is DeliveryShipment =>
+    !!item && item.sourceType === 'booking' && String(item.bookingId ?? '') === bookingId.trim());
 }

@@ -1,51 +1,51 @@
-<app-page-header title="Provider categories">
-  <button page-actions class="btn btn-primary" type="button" [disabled]="loading" (click)="load()">Refresh</button>
+<app-page-header [title]="'dash.providerCategories' | t">
+  <button page-actions class="btn btn-primary" type="button" [disabled]="loading" (click)="load()">{{ 'dash.refresh' | t }}</button>
 </app-page-header>
 
-<p *ngIf="loading" role="status">Loading provider categories…</p>
-<p *ngIf="error" class="error" role="alert">{{ error }}</p>
+<p *ngIf="loading" role="status">{{ 'ui.loading-provider-categories' | t }}</p>
+<p *ngIf="error" class="error" role="alert">{{ error | tr }}</p>
 
 <ng-container *ngIf="!loading && !error">
-  <p class="notice" *ngIf="bookingsUnavailable">Service booking totals are unavailable. Provider counts are still shown.</p>
+  <p class="notice" *ngIf="bookingsUnavailable">{{ 'ui.service-booking-totals-are-unavailable-provider-counts' | t }}</p>
 
-  <div class="category-grid" role="group" aria-label="Select a provider category">
+  <div class="category-grid" role="group" [attr.aria-label]="'ui.select-a-provider-category' | t">
     <button type="button" class="category-card" *ngFor="let group of groups"
       [attr.aria-pressed]="!showUnassigned && group.slug === selected?.slug" (click)="select(group)">
-      <strong>{{ group.label }}</strong>
-      <span>{{ group.id ? (group.providers.length + ' providers') : 'Awaiting category setup' }}</span>
+      <strong>{{ group.label | tr }}</strong>
+      <span>{{ (group.id ? (group.providers.length + ' providers') : 'Awaiting category setup') | tr }}</span>
     </button>
     <button type="button" class="category-card" [attr.aria-pressed]="showUnassigned" (click)="showUnassigned = true">
-      <strong>Unassigned providers</strong>
-      <span>{{ unassigned.length }} providers</span>
+      <strong>{{ 'ui.unassigned-providers' | t }}</strong>
+      <span>{{ unassigned.length }} {{ 'ui.providers' | t }}</span>
     </button>
   </div>
 
   <section *ngIf="!showUnassigned && selected as group" class="category-detail">
-    <h2>{{ group.label }}</h2>
-    <p *ngIf="!group.id" class="notice">This category needs an active record in the shared catalogue.</p>
+    <h2>{{ group.label | tr }}</h2>
+    <p *ngIf="!group.id" class="notice">{{ 'ui.this-category-needs-an-active-record-in' | t }}</p>
     <ng-container *ngIf="group.id">
       <dl class="record-facts">
-        <div><dt>Providers</dt><dd>{{ group.providers.length | number }}</dd></div>
-        <div><dt>Approved</dt><dd>{{ group.approved | number }}</dd></div>
-        <div><dt>Pending</dt><dd>{{ group.pending | number }}</dd></div>
+        <div><dt>{{ 'ui.providers-2' | t }}</dt><dd>{{ group.providers.length | number }}</dd></div>
+        <div><dt>{{ 'ui.approved' | t }}</dt><dd>{{ group.approved | number }}</dd></div>
+        <div><dt>{{ 'ui.pending' | t }}</dt><dd>{{ group.pending | number }}</dd></div>
         <div *ngIf="group.slug !== delivery">
-          <dt>Service bookings</dt>
-          <dd>{{ group.bookingCount === null ? 'Unavailable' : (group.bookingCount | number) }}</dd>
+          <dt>{{ 'ui.service-bookings' | t }}</dt>
+          <dd>{{ group.bookingCount === null ? ('Unavailable' | tr) : (group.bookingCount | number) }}</dd>
         </div>
       </dl>
-      <p *ngIf="group.slug === delivery" class="notice">Shipment activity needs the delivery records to be connected.</p>
-      <p *ngIf="!group.providers.length" class="notice">No providers are assigned to this category.</p>
+      <p *ngIf="group.slug === delivery" class="notice">{{ 'ui.shipment-activity-needs-the-delivery-records-to' | t }}</p>
+      <p *ngIf="!group.providers.length" class="notice">{{ 'ui.no-providers-are-assigned-to-this-category' | t }}</p>
       <a *ngIf="group.providers.length" class="btn btn-secondary category-action" routerLink="../companies"
-        [queryParams]="{ categoryId: group.id }">Manage providers in this category</a>
+        [queryParams]="{ categoryId: group.id }">{{ 'ui.manage-providers-in-this-category' | t }}</a>
     </ng-container>
   </section>
 
   <section *ngIf="showUnassigned" class="category-detail">
-    <h2>Unassigned providers</h2>
-    <p>These accounts have no active provider category linked.</p>
-    <p *ngIf="!unassigned.length" class="notice">All provider accounts are assigned to an active category.</p>
+    <h2>{{ 'ui.unassigned-providers' | t }}</h2>
+    <p>{{ 'ui.these-accounts-have-no-active-provider-category' | t }}</p>
+    <p *ngIf="!unassigned.length" class="notice">{{ 'ui.all-provider-accounts-are-assigned-to-an' | t }}</p>
     <ul *ngIf="unassigned.length">
-      <li *ngFor="let provider of unassigned">{{ provider.name }} · {{ provider.status }}</li>
+      <li *ngFor="let provider of unassigned">{{ provider.name }} · {{ provider.status | tr }}</li>
     </ul>
   </section>
 </ng-container>

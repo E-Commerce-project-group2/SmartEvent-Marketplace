@@ -1,24 +1,24 @@
 @if (connected) {
   <section class="panel">
-    <h2>Comments</h2>
-    @if (loading) { <p role="status">Loading comments…</p> }
-    @if (error) { <p class="error" role="alert">{{ error }}</p> }
-    @if (!loading && !error && threads.length === 0) { <p>No comments yet.</p> }
+    <h2>{{ 'ui.comments' | t }}</h2>
+    @if (loading) { <p role="status">{{ 'ui.loading-comments' | t }}</p> }
+    @if (error) { <p class="error" role="alert">{{ error | tr }}</p> }
+    @if (!loading && !error && threads.length === 0) { <p>{{ 'ui.no-comments-yet' | t }}</p> }
     @for (comment of threads; track comment.id) {
       <article class="panel">
         <strong>{{ comment.authorName }}</strong>
         <p>{{ comment.body }}</p>
         @if (signedIn) {
           <div class="actions">
-            <button type="button" class="secondary" [disabled]="busy" [attr.aria-pressed]="comment.liked" (click)="like(comment)">Like · {{ comment.likes }}</button>
-            <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = comment.id">Reply</button>
+            <button type="button" class="secondary" [disabled]="busy" [attr.aria-pressed]="comment.liked" (click)="like(comment)">{{ 'ui.like' | t }} {{ comment.likes }}</button>
+            <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = comment.id">{{ 'ui.reply' | t }}</button>
           </div>
         }
         @for (reply of replies(comment.id); track reply.id) {
           <blockquote>
             <strong>{{ reply.authorName }}</strong><p>{{ reply.body }}</p>
             @if (signedIn) {
-              <button type="button" class="secondary" [disabled]="busy" [attr.aria-pressed]="reply.liked" (click)="like(reply)">Like · {{ reply.likes }}</button>
+              <button type="button" class="secondary" [disabled]="busy" [attr.aria-pressed]="reply.liked" (click)="like(reply)">{{ 'ui.like' | t }} {{ reply.likes }}</button>
             }
           </blockquote>
         }
@@ -26,12 +26,12 @@
     }
     @if (signedIn) {
       <form #commentForm="ngForm" class="form" (ngSubmit)="post()">
-        <label>{{ replyingTo ? 'Write a reply' : 'Write a comment' }}
+        <label>{{ (replyingTo ? 'Write a reply' : 'Write a comment') | tr }}
           <textarea required rows="3" name="comment" maxlength="2000" [(ngModel)]="text"></textarea>
         </label>
         <div class="actions">
-          <button type="submit" [disabled]="loading || busy || commentForm.invalid || !text.trim()">{{ replyingTo ? 'Post reply' : 'Post comment' }}</button>
-          @if (replyingTo) { <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = null">Cancel reply</button> }
+          <button type="submit" [disabled]="loading || busy || commentForm.invalid || !text.trim()">{{ (replyingTo ? 'Post reply' : 'Post comment') | tr }}</button>
+          @if (replyingTo) { <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = null">{{ 'ui.cancel-reply' | t }}</button> }
         </div>
       </form>
     }

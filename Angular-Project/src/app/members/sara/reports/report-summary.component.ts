@@ -1,3 +1,4 @@
+import { SharedModule } from '../../../shared/shared.module';
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import type { DashboardReport } from '../../../core/services/report.service';
@@ -5,7 +6,7 @@ import type { DashboardReport } from '../../../core/services/report.service';
 @Component({
   selector: 'app-report-summary',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SharedModule],
   templateUrl: './report-summary.component.html',
   styleUrls: ['./report-summary.component.css'],
 })
