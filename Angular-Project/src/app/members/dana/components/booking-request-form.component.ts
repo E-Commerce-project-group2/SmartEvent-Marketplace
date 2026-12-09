@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BookingService } from '../../../core/services/booking.service';
+import { BookingAvailabilityService } from '../../../core/services/booking-availability.service';
 import { ServiceCatalogService } from '../../../core/services/service-catalog.service';
 import { bookingEventLink } from '../../../core/services/booking-event-links';
 import { SharedModule } from '../../../shared/shared.module';
@@ -21,6 +22,7 @@ export class BookingRequestFormComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly catalog = inject(ServiceCatalogService);
   private readonly bookings = inject(BookingService);
+  private readonly bookingAvailability = inject(BookingAvailabilityService);
   service: ServiceRecord | null = null;
   loading = true;
   submitting = false;
@@ -84,6 +86,16 @@ export class BookingRequestFormComponent implements OnInit {
     this.submitting = true;
     this.error = '';
     try {
+      const availability = await this.bookingAvailability.check(this.service, {
+        date: this.eventDate,
+        startTime: this.startTime,
+        endTime: this.endTime,
+        guests: this.guests,
+      });
+      if (!availability.available) {
+        this.error = availability.reason;
+        return;
+      }
       await this.bookings.create({
         customerId: user.id, companyId: this.service.companyId, serviceId: this.service.id,
         serviceType: this.service.serviceType, serviceSnapshot: { name: this.service.name }, eventType: this.eventType,
@@ -97,7 +109,7 @@ export class BookingRequestFormComponent implements OnInit {
       });
       await this.router.navigateByUrl('/services/my-bookings');
     } catch {
-      this.error = 'Could not send the request. Check the details and try again.';
+      this.error = 'Could not verify availability or send the request. Check your connection and try again.';
     } finally {
       this.submitting = false;
     }

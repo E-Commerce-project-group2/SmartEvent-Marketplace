@@ -1,6 +1,8 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { BookingService } from '../../../../core/services/booking.service';
+import { BookingAvailabilityService } from '../../../../core/services/booking-availability.service';
+import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
 import { NotificationService } from '../../../../core/data/notification.service';
 import type { BookingRecord, BookingStatus } from '../../../../core/models/booking.model';
 
@@ -13,6 +15,8 @@ import type { BookingRecord, BookingStatus } from '../../../../core/models/booki
 export class ServiceProviderManageBookingsComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly bookingService = inject(BookingService);
+  private readonly bookingAvailability = inject(BookingAvailabilityService);
+  private readonly catalog = inject(ServiceCatalogService);
   private readonly notifications = inject(NotificationService);
   bookings: BookingRecord[] = [];
   filter: BookingStatus | 'all' = 'all';
@@ -32,6 +36,18 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
     this.busyId = booking.id;
     const userId = this.auth.user()?.id ?? booking.companyId;
     try {
+      if (status === 'confirmed') {
+        const service = await this.catalog.getById(booking.serviceId);
+        if (!service) {
+          this.notice = 'This service is no longer available, so the booking cannot be confirmed.';
+          return;
+        }
+        const availability = await this.bookingAvailability.check(service, { ...booking.schedule, guests: booking.guests }, booking.id);
+        if (!availability.available) {
+          this.notice = `Cannot confirm this booking. ${availability.reason}`;
+          return;
+        }
+      }
       const updated = await this.bookingService.updateStatus(booking.id, status, userId);
       if (!updated) {
         this.notice = 'Booking status was already updated. No notification was sent.';

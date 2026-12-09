@@ -49,6 +49,7 @@ export class BookingService {
     try {
       const current = await firstValueFrom(this.http.get<BookingRecord>(`${BOOKINGS_URL}/${encodedId}`));
       if (current.status === status) return null;
+      if ((status === 'confirmed' || status === 'rejected') && current.status !== 'pending') return null;
       return await firstValueFrom(this.http.patch<BookingRecord>(`${BOOKINGS_URL}/${encodedId}`, {
         status,
         statusHistory: [...(current.statusHistory ?? []), { status, at: new Date().toISOString(), byUserId, note }],
