@@ -15,5 +15,5 @@ Wedding, engagement, conference, exhibition, birthday, graduation, corporate and
 Venues, catering, services such as photography and decoration, and packages that combine items.
 
 ## What works today
-Registration, sign in, user profiles, addresses, company profiles, the companies directory and the AI tools work. Online product pages, the shopping cart, checkout, payment, booking requests and order tracking are still being built, so an order or booking cannot be placed on the platform yet.
-الطلب والحجز والدفع أونلاين لسا مش متاحين بالمنصة.
+Customers can browse products and services, add equipment to the cart, request service bookings, and track their orders. Checkout uses test payments only. The shopping assistant can propose an equipment cart addition, and the customer must approve it before the application saves it.
+الكستمر بقدر يتصفح المنتجات والخدمات ويضيف المعدات للسلة ويبعث طلب حجز ويتابع طلباته. الدفع تجريبي، والإضافة من المساعد بتحتاج موافقة قبل الحفظ.

@@ -65,11 +65,52 @@ export const productCard = (p: Product, note = ''): AiCard => ({
   title: p.name,
   subtitle: [p.offerType !== 'sale' && p.rentPricePerDay ? `Rent ${p.rentPricePerDay} JOD/day` : '', p.offerType !== 'rent' && p.salePrice ? `Buy ${p.salePrice} JOD` : '', note].filter(Boolean).join(' · '),
   image: p.image,
-  link: '',
+  link: `/products/${encodeURIComponent(p.id)}`,
 });
 
 const brief = (p: Product) => ({ id: p.id, name: p.name, category: p.category, offer: p.offerType, rentPerDayJOD: p.rentPricePerDay, salePriceJOD: p.salePrice, saleStock: p.quantity, rentUnits: p.rentQuantity, rating: p.reviewCount ? p.rating : 'no reviews' });
 const matches = (text: string, query: string) => !query || query.toLowerCase().split(/\s+/).some((w) => w.length > 1 && text.toLowerCase().includes(w));
+const arabicEquipment: Readonly<Record<string, (typeof PRODUCT_CATEGORIES)[number]>> = {
+  كرسي: 'Chairs', كراسي: 'Chairs', مقعد: 'Chairs', مقاعد: 'Chairs',
+  طاوله: 'Tables', طاولات: 'Tables', منضده: 'Tables', مناضد: 'Tables',
+  خيمه: 'Tents', خيم: 'Tents', خيام: 'Tents',
+  صوت: 'Sound', صوتي: 'Sound', صوتيه: 'Sound', صوتيات: 'Sound', سماعه: 'Sound', سماعات: 'Sound', مكبرات: 'Sound',
+  ميكروفون: 'Sound', ميكروفونات: 'Sound', مايك: 'Sound', مايكات: 'Sound',
+  اضاءه: 'Lighting', اناره: 'Lighting', اضواء: 'Lighting',
+  شاشه: 'Screens', شاشات: 'Screens', بروجكتر: 'Screens', بروجيكتور: 'Screens',
+  ديكور: 'Decoration', زينه: 'Decoration', تزيين: 'Decoration',
+  مسرح: 'Stages', مسارح: 'Stages', منصه: 'Stages', منصات: 'Stages',
+};
+
+function arabicProductCategories(query: string) {
+  const words = query.normalize('NFKC')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .match(/\p{Script=Arabic}+/gu) ?? [];
+  return new Set<string>(words.flatMap(word => {
+    const category = arabicEquipment[word] ?? arabicEquipment[word.replace(/^و?(?:ال)?/, '')];
+    return category ? [category] : [];
+  }));
+}
+
+/** The catalog adapter can return a category ID instead of the assistant's category label. */
+const productKindTerms: Readonly<Record<string, RegExp>> = {
+  Chairs: /\b(chairs?|stools?|seats?)\b/i,
+  Tables: /\b(tables?|desks?)\b/i,
+  Tents: /\b(tents?|canop(?:y|ies)|marquees?)\b/i,
+  Sound: /\b(speakers?(?!\s+podium)|microphones?|mics?|mixers?|sound|audio|pa)\b/i,
+  Lighting: /\b(lights?|lighting|spotlights?)\b/i,
+  Screens: /\b(screens?|displays?|projectors?|video wall)\b/i,
+  Decoration: /\b(decor|decorations?|backdrops?|centerpieces?|arches?)\b/i,
+  Stages: /\b(stages?|platforms?|podiums?)\b/i,
+};
+
+function matchesProductKind(product: Product, category: string): boolean {
+  if (product.category.toLowerCase() === category.toLowerCase()) return true;
+  if (PRODUCT_CATEGORIES.some(kind => kind.toLowerCase() === product.category.toLowerCase())) return false;
+  return productKindTerms[category]?.test(product.name) ?? false;
+}
+
 const none = 'No matching records in the live catalog.';
 
 /** The text of a rule violation thrown by the date or price helpers, or null when the call is fine. */
@@ -100,17 +141,17 @@ function cartTools(deps: ToolDeps): ToolDefinition[] {
   const customerOnly = ['customer'] as const;
   return [
     {
-      name: 'preview_cart_item', description: 'Check a product for the cart (price, stock, dates) and show the exact proposal. Call it before add_to_cart. Never adds anything.',
+      name: 'preview_cart_item', description: 'Call this immediately when the customer asks to put equipment in their cart, including Arabic such as ضيف الكرسي للكارت. Required inputs: product_id, buy or rent, and quantity. Buy needs no dates or event details. Rent needs start and end. This checks the proposal without saving.',
       parameters: cartArgs, roles: customerOnly, needsConfirm: false, unavailable,
       async execute(a) {
         const r = await cart!.propose(toInput(a));
         if (!r.ok) return { data: { ok: false, problem: r.reason } };
         const p = r.proposal;
-        return { data: { ok: true, ...p, note: 'Nothing was added. Ask the customer to confirm, then call add_to_cart with the same values.' }, cards: [{ title: p.name, subtitle: `${p.mode === 'rent' ? `Rent ${p.quantity} from ${p.rental!.startDate} to ${p.rental!.endDate}` : `Buy ${p.quantity}`} · about ${p.estimatedTotal} JOD`, image: '', link: '' }] };
+        return { data: { ok: true, ...p, note: 'Nothing was added. If the customer requested the addition, call add_to_cart now with the same values. The application shows the Allow / No dialog before saving.' }, cards: [{ title: p.name, subtitle: `${p.mode === 'rent' ? `Rent ${p.quantity} from ${p.rental!.startDate} to ${p.rental!.endDate}` : `Buy ${p.quantity}`} · about ${p.estimatedTotal} JOD`, image: '', link: '' }] };
       },
     },
     {
-      name: 'add_to_cart', description: 'Add a previewed product to the cart. The customer is asked to confirm first.',
+      name: 'add_to_cart', description: 'For an explicit request to add an item to the cart, call this immediately after a successful preview with the same inputs. The application pauses for Allow / No before saving. Do not ask for a separate chat confirmation. Adding to the cart does not place an order or charge the customer.',
       parameters: cartArgs, roles: customerOnly, needsConfirm: true, write: true, unavailable,
       async execute(a, ctx) {
         const input = toInput(a);
@@ -187,16 +228,18 @@ export function buildTools(deps: ToolDeps): ToolDefinition[] {
   return [
     read(
       'search_products',
-      'Search the live product catalog. Always set category when the user names a kind of item. Product names are mostly English, so write query in English or leave it out.',
+      'Search the live product catalog for actual recommendations. Use a short item name in Arabic or English, or set a category. Search each equipment kind separately when needed. Keep the date, guest count and total event budget out of the item query.',
       obj({ query: str(), category: oneOf(PRODUCT_CATEGORIES), max_price: num(), offer: oneOf(['rent', 'buy']) }, []),
       async (a) => {
+        const query = String(a['query'] ?? '');
+        const categories = arabicProductCategories(query);
         const pool = (await deps.catalog.products())
-          .filter((p) => !a['category'] || p.category === a['category'])
+          .filter((p) => a['category'] ? matchesProductKind(p, String(a['category'])) : !categories.size || [...categories].some(category => matchesProductKind(p, category)))
           .filter((p) => !a['offer'] || p.offerType !== (a['offer'] === 'rent' ? 'sale' : 'rent'))
           .filter((p) => a['max_price'] === undefined || (a['offer'] === 'buy' ? p.salePrice : p.rentPricePerDay || p.salePrice) <= Number(a['max_price']));
-        const named = pool.filter((p) => matches(`${p.name} ${p.category} ${p.description}`, String(a['query'] ?? '')));
-        // an Arabic or too specific query must not hide a category that has stock
-        const found = (named.length || !a['category'] ? named : pool).slice(0, 8);
+        const named = pool.filter((p) => matches(`${p.name} ${p.category} ${p.description}`, query));
+        // A known category can offer alternatives when none of its names match the query.
+        const found = (named.length || (!a['category'] && !categories.size) ? named : pool).slice(0, 8);
         return { data: found.length ? found.map(brief) : none, cards: found.map((p) => productCard(p)) };
       },
     ),

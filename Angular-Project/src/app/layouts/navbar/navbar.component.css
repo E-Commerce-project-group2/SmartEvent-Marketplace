@@ -2,17 +2,28 @@
 :host { display: block; background: var(--primary); }
 
 nav {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-5);
-  max-width: var(--container-max); margin: 0 auto; padding: var(--space-2) var(--space-4);
+  display: flex; align-items: center; justify-content: space-between; gap: clamp(12px, 1.5vw, 24px);
+  min-height: 68px; max-width: var(--container-max); margin: 0 auto; padding: var(--space-2) var(--space-4);
 }
 
 a { color: var(--on-primary); font-size: var(--label-size); line-height: var(--label-line); font-weight: 500; text-decoration: none; }
 a:hover { color: var(--gold-hover); text-decoration: underline; }
 a.active { color: var(--gold); }
-a.brand { font-family: var(--font-heading); font-size: var(--h3-size); line-height: var(--h3-line); font-weight: 600; }
+a.brand { display: inline-flex; align-items: center; gap: 8px; font: 600 clamp(1.22rem, 2vw, 1.6rem)/1 var(--font-heading); white-space: nowrap; flex: none; }
+.brand-logo { display: block; width: clamp(40px, 4vw, 48px); height: auto; object-fit: contain; filter: brightness(1.12) drop-shadow(0 0 .7px var(--gold-hover)); }
 a.brand:hover { color: var(--on-primary); text-decoration: none; }
+.nav-links { display: flex; align-items: center; gap: clamp(9px, 1.1vw, 17px); }
+.nav-links a { display: flex; align-items: center; min-height: var(--control-height); white-space: nowrap; }
+.end { display: flex; align-items: center; gap: clamp(6px, .8vw, 12px); min-width: 0; }
+.end > a { white-space: nowrap; }
+.who { white-space: nowrap; }
+:host ::ng-deep .notifications .bell > summary { color: var(--on-primary); padding-inline: var(--space-2); }
+:host ::ng-deep .notifications .bell > summary:hover,
+:host ::ng-deep .notifications .bell[open] > summary { background: var(--primary-hover); }
+:host ::ng-deep .notifications .bell > summary > span:not(.count) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:host ::ng-deep .end .rates-source { max-width: 92px; color: var(--on-primary); line-height: 1.15; font-size: .66rem; }
+:host ::ng-deep .end .rates-source a { color: var(--gold-hover); }
 
-.end { margin-inline-start: auto; display: flex; align-items: center; gap: var(--space-4); }
 .cta, .who {
   display: inline-flex; align-items: center; min-height: var(--control-height); padding: 0 var(--space-4);
   font: 600 var(--label-size) / var(--label-line) var(--font-body); color: var(--primary); background: var(--gold);
@@ -40,10 +51,13 @@ a.brand:hover { color: var(--on-primary); text-decoration: none; }
 .toggle:hover { background: var(--primary-hover); }
 
 /* Tablet and mobile: links collapse behind the menu button */
-@media (max-width: 1023px) {
+@media (max-width: 1100px) {
+  nav { flex-wrap: wrap; justify-content: flex-start; gap: 4px 14px; }
   .toggle { display: inline-flex; }
-  nav:not(.open) > a:not(.brand), nav:not(.open) > .end { display: none; }
-  nav.open > a:not(.brand) { flex: 1 1 100%; display: flex; align-items: center; min-height: var(--control-height); }
-  nav.open > .end { flex: 1 1 100%; flex-wrap: wrap; margin-inline-start: 0; padding: var(--space-3) 0; border-top: 1px solid var(--primary-hover); }
+  nav:not(.open) > .nav-links, nav:not(.open) > .end { display: none; }
+  nav.open > .nav-links { flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+  .nav-links a { white-space: normal; }
+  nav.open > .end { flex: 1 1 100%; flex-wrap: wrap; padding: var(--space-2) 0; border-top: 1px solid var(--primary-hover); }
   .dropdown { position: static; margin-top: var(--space-2); }
+  :host ::ng-deep .notifications .bell .panel { position: fixed; inset-inline: 12px; width: auto; }
 }

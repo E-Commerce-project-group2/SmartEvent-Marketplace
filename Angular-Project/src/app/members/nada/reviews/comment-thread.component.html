@@ -1,22 +1,38 @@
 @if (connected) {
-  <section class="panel">
+  <section class="panel feedback-panel" [class.product-feedback]="target.type === 'product'">
     <h2>{{ 'ui.comments' | t }}</h2>
+    <details #composer class="feedback-composer" [hidden]="!signedIn" [open]="target.type !== 'product'">
+      <summary #composerToggle class="button">{{ 'Add comment' | tr }}</summary>
+      @if (signedIn) {
+        <form #commentForm="ngForm" class="form comment-composer-form" (ngSubmit)="post()">
+          <button type="button" class="secondary feedback-close" [attr.aria-label]="'ui.close' | t"
+            (click)="composer.open = false; composerToggle.focus()"><span aria-hidden="true">×</span></button>
+          <label>{{ (replyingTo ? 'Write a reply' : 'Write a comment') | tr }}
+            <textarea required rows="3" name="comment" maxlength="2000" [(ngModel)]="text"></textarea>
+          </label>
+          <div class="actions">
+            <button type="submit" [disabled]="loading || busy || commentForm.invalid || !text.trim()">{{ (replyingTo ? 'Post reply' : 'Post comment') | tr }}</button>
+            @if (replyingTo) { <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = null">{{ 'ui.cancel-reply' | t }}</button> }
+          </div>
+        </form>
+      }
+    </details>
     @if (loading) { <p role="status">{{ 'ui.loading-comments' | t }}</p> }
     @if (error) { <p class="error" role="alert">{{ error | tr }}</p> }
     @if (!loading && !error && threads.length === 0) { <p>{{ 'ui.no-comments-yet' | t }}</p> }
-    @for (comment of threads; track comment.id) {
-      <article class="panel">
-        <strong>{{ comment.authorName }}</strong>
-        <p>{{ comment.body }}</p>
+    @for (comment of visibleEntries; track comment.id) {
+      <article class="feedback-entry">
+        <ng-container *ngTemplateOutlet="commentContent; context: { $implicit: comment }"></ng-container>
+
         @if (signedIn) {
           <div class="actions">
             <button type="button" class="secondary" [disabled]="busy" [attr.aria-pressed]="comment.liked" (click)="like(comment)">{{ 'ui.like' | t }} {{ comment.likes }}</button>
-            <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = comment.id">{{ 'ui.reply' | t }}</button>
+            <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = comment.id; composer.open = true; composer.scrollIntoView({ block: 'nearest' })">{{ 'ui.reply' | t }}</button>
           </div>
         }
         @for (reply of replies(comment.id); track reply.id) {
-          <blockquote>
-            <strong>{{ reply.authorName }}</strong><p>{{ reply.body }}</p>
+          <blockquote class="feedback-reply">
+            <ng-container *ngTemplateOutlet="commentContent; context: { $implicit: reply }"></ng-container>
             @if (signedIn) {
               <button type="button" class="secondary" [disabled]="busy" [attr.aria-pressed]="reply.liked" (click)="like(reply)">{{ 'ui.like' | t }} {{ reply.likes }}</button>
             }
@@ -24,16 +40,50 @@
         }
       </article>
     }
-    @if (signedIn) {
-      <form #commentForm="ngForm" class="form" (ngSubmit)="post()">
-        <label>{{ (replyingTo ? 'Write a reply' : 'Write a comment') | tr }}
-          <textarea required rows="3" name="comment" maxlength="2000" [(ngModel)]="text"></textarea>
-        </label>
-        <div class="actions">
-          <button type="submit" [disabled]="loading || busy || commentForm.invalid || !text.trim()">{{ (replyingTo ? 'Post reply' : 'Post comment') | tr }}</button>
-          @if (replyingTo) { <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = null">{{ 'ui.cancel-reply' | t }}</button> }
-        </div>
-      </form>
+    @if (pageCount > 1) {
+      <div class="feedback-pagination" role="group" aria-label="Pagination">
+        <button class="secondary" type="button" aria-label="Previous page" [disabled]="page === 1" (click)="goToPage(page - 1)"><span aria-hidden="true">‹</span></button>
+        <span role="status" aria-live="polite">{{ page }}/{{ pageCount }}</span>
+        <button class="secondary" type="button" aria-label="Next page" [disabled]="page === pageCount" (click)="goToPage(page + 1)"><span aria-hidden="true">›</span></button>
+      </div>
     }
   </section>
 }
+
+<ng-template #commentContent let-entry>
+  <div class="row feedback-comment-header">
+    <strong>{{ entry.authorName }}</strong>
+    @if (signedIn && entry.ownedByViewer && editing?.id !== entry.id && confirmingId !== entry.id) {
+      <details #actions class="feedback-comment-menu">
+        <summary class="button secondary" [attr.aria-label]="'Comment actions' | tr">⋯</summary>
+        <div class="feedback-comment-options">
+          <button type="button" class="secondary" [disabled]="busy" (click)="actions.open = false; beginEdit(entry)">{{ 'reg.edit' | t }}</button>
+          <button type="button" class="secondary" [disabled]="busy" (click)="actions.open = false; confirmRemove(entry)">{{ 'ui.delete' | t }}</button>
+        </div>
+      </details>
+    }
+  </div>
+  @if (editing; as draft) {
+    @if (draft.id === entry.id) {
+      <form class="form feedback-inline-form" (ngSubmit)="saveEdit(entry)">
+        <label>{{ (entry.parentId ? 'Edit reply' : 'Edit comment') | tr }}
+          <textarea name="editedComment" rows="3" maxlength="2000" required [(ngModel)]="draft.body"></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit" [disabled]="busy || !draft.body.trim()">{{ 'Save changes' | tr }}</button>
+          <button type="button" class="secondary" [disabled]="busy" (click)="editing = null">{{ 'common.cancel' | t }}</button>
+        </div>
+      </form>
+    }
+  }
+  @if (editing?.id !== entry.id) { <p>{{ entry.body }}</p> }
+  @if (confirmingId === entry.id) {
+    <div class="feedback-inline-form">
+      <p>{{ (entry.parentId ? 'Delete this reply?' : 'Delete this comment? Its replies will no longer appear in the thread.') | tr }}</p>
+      <div class="actions">
+        <button type="button" [disabled]="busy" (click)="remove(entry)">{{ 'ui.delete' | t }}</button>
+        <button type="button" class="secondary" [disabled]="busy" (click)="confirmingId = null">{{ 'common.cancel' | t }}</button>
+      </div>
+    </div>
+  }
+</ng-template>

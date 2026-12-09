@@ -1,20 +1,11 @@
-<section class="panel">
+<section class="panel feedback-panel" [class.product-feedback]="target.targetType === 'product'">
   <h2>{{ 'ui.reviews-2' | t }}</h2>
-  @if (loading) { <p role="status">{{ 'ui.loading-reviews' | t }}</p> }
-  @if (error) { <p class="error" role="alert">{{ error | tr }}</p> }
-  @if (!loading && !error && records.length === 0) { <p>{{ 'ui.no-reviews-yet-2' | t }}</p> }
-  @for (review of records; track review.id) {
-    <article class="panel">
-      <div class="row"><h3>{{ review.title }}</h3><span class="badge">{{ review.rating }} / 5</span></div>
-      @if (review.verified) { <span class="badge">{{ 'ui.verified-purchase-or-booking' | t }}</span> }
-      <p>{{ review.body }}</p>
-      <small class="muted">{{ review.createdAt | date:'mediumDate' }}</small>
-      @if (review.reply; as reply) { <p class="notice"><strong>{{ 'ui.company-reply' | t }}</strong> · {{ reply.body }}</p> }
-    </article>
-  }
   @if (customer) {
-    <form #reviewForm="ngForm" class="form" (ngSubmit)="publish()">
-      <h3>{{ 'ui.write-a-review' | t }}</h3>
+    <details #reviewComposer class="feedback-composer" [open]="target.targetType === 'service'">
+      <summary #reviewToggle class="button">{{ 'Add review' | tr }}</summary>
+    <form #reviewForm="ngForm" class="form comment-composer-form" (ngSubmit)="publish()">
+      <button type="button" class="secondary feedback-close" [attr.aria-label]="'ui.close' | t"
+        (click)="reviewComposer.open = false; reviewToggle.focus()"><span aria-hidden="true">×</span></button>
       <label>{{ 'ui.rating' | t }} <select name="rating" [(ngModel)]="rating" required>
         @for (option of [1,2,3,4,5]; track option) { <option [ngValue]="option">{{ option }} / 5</option> }
       </select></label>
@@ -22,5 +13,63 @@
       <label>{{ 'ui.review' | t }} <textarea name="body" [(ngModel)]="body" rows="4" maxlength="2000" required></textarea></label>
       <div><button type="submit" [disabled]="saving || reviewForm.invalid">{{ (saving ? 'Publishing…' : 'Publish review') | tr }}</button></div>
     </form>
+    </details>
+  }
+  @if (loading) { <p role="status">{{ 'ui.loading-reviews' | t }}</p> }
+  @if (error) { <p class="error" role="alert">{{ error | tr }}</p> }
+  @if (!loading && !error && records.length === 0) { <p>{{ 'ui.no-reviews-yet-2' | t }}</p> }
+  @for (review of visibleEntries; track review.id) {
+    <article class="feedback-entry">
+      <div class="row feedback-comment-header">
+        <h3>{{ review.title }}</h3>
+        <div class="actions">
+          <span class="badge">{{ review.rating }} / 5</span>
+          @if (owns(review) && editing?.id !== review.id && confirmingId !== review.id) {
+            <details #actions class="feedback-comment-menu">
+              <summary class="button secondary" [attr.aria-label]="'Review actions' | tr">⋯</summary>
+              <div class="feedback-comment-options">
+                <button type="button" class="secondary" [disabled]="saving" (click)="actions.open = false; beginEdit(review)">{{ 'reg.edit' | t }}</button>
+                <button type="button" class="secondary" [disabled]="saving" (click)="actions.open = false; confirmRemove(review)">{{ 'ui.delete' | t }}</button>
+              </div>
+            </details>
+          }
+        </div>
+      </div>
+      @if (review.verified) { <span class="badge">{{ (review.sourceRef?.type === 'shipment' ? 'ui.verified-2' : 'ui.verified-purchase-or-booking') | t }}</span> }
+      @if (editing; as draft) {
+        @if (draft.id === review.id) {
+          <form #editForm="ngForm" class="form feedback-inline-form" (ngSubmit)="saveEdit(review)">
+            <label>{{ 'ui.rating' | t }} <select name="editRating" [(ngModel)]="draft.rating" required>
+              @for (option of [1,2,3,4,5]; track option) { <option [ngValue]="option">{{ option }} / 5</option> }
+            </select></label>
+            <label>{{ 'ui.title-2' | t }} <input name="editTitle" [(ngModel)]="draft.title" maxlength="100" required></label>
+            <label>{{ 'ui.review' | t }} <textarea name="editBody" [(ngModel)]="draft.body" rows="4" maxlength="2000" required></textarea></label>
+            <div class="actions">
+              <button type="submit" [disabled]="saving || editForm.invalid">{{ 'ui.save-review' | t }}</button>
+              <button type="button" class="secondary" [disabled]="saving" (click)="editing = null">{{ 'common.cancel' | t }}</button>
+            </div>
+          </form>
+        }
+      }
+      @if (editing?.id !== review.id) { <p>{{ review.body }}</p> }
+      @if (confirmingId === review.id) {
+        <div class="feedback-inline-form">
+          <p>{{ 'ui.delete-this-review' | t }}</p>
+          <div class="actions">
+            <button type="button" [disabled]="saving" (click)="remove(review)">{{ 'ui.delete-review' | t }}</button>
+            <button type="button" class="secondary" [disabled]="saving" (click)="confirmingId = null">{{ 'common.cancel' | t }}</button>
+          </div>
+        </div>
+      }
+      <small class="muted">{{ review.createdAt | date:'mediumDate' }}</small>
+      @if (review.reply; as reply) { <p class="notice"><strong>{{ 'ui.company-reply' | t }}</strong> · {{ reply.body }}</p> }
+    </article>
+  }
+  @if (pageCount > 1) {
+    <div class="feedback-pagination" role="group" aria-label="Pagination">
+      <button class="secondary" type="button" aria-label="Previous page" [disabled]="page === 1" (click)="goToPage(page - 1)"><span aria-hidden="true">‹</span></button>
+      <span role="status" aria-live="polite">{{ page }}/{{ pageCount }}</span>
+      <button class="secondary" type="button" aria-label="Next page" [disabled]="page === pageCount" (click)="goToPage(page + 1)"><span aria-hidden="true">›</span></button>
+    </div>
   }
 </section>

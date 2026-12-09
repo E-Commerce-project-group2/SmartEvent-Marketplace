@@ -1,5 +1,9 @@
-<app-navbar></app-navbar>
+@if (showSiteChrome()) {
+  <app-navbar></app-navbar>
+}
 <main>
   <router-outlet></router-outlet>
 </main>
-<app-footer></app-footer>
+@if (showSiteChrome()) {
+  <app-footer></app-footer>
+}
