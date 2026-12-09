@@ -259,6 +259,35 @@
       <label class="form-group form-label" for="pf-note">Condition note (optional)
         <input id="pf-note" name="conditionNote" class="form-control" [(ngModel)]="draft.conditionNote" />
       </label>
+      <div class="ai-block">
+        <h3 class="ai-title">Check condition with AI</h3>
+        <p class="text-caption text-muted">Looks for visible damage in up to 4 photos. It is not a safety inspection. You confirm every finding. Optional.</p>
+        <label class="form-group form-label" for="ai-cond-photos">Photos of the item (up to 4, stay on your computer)
+          <input id="ai-cond-photos" type="file" class="form-control" multiple accept="image/jpeg,image/png,image/webp" (change)="onConditionPhotos($event)" />
+        </label>
+        <div class="ai-row">
+          <button type="button" class="btn btn-secondary" (click)="runConditionCheck()" [disabled]="conditionPanel.busy">Check condition</button>
+        </div>
+        <p class="text-caption" *ngIf="conditionPanel.unavailable" role="status">{{ conditionPanel.unavailable }} You can still choose the condition yourself.</p>
+        <div class="ai-panel" *ngIf="conditionReview" role="group" aria-label="AI findings">
+          <p class="text-caption"><strong>AI impression:</strong> {{ conditionReview.overall }}.</p>
+          <p class="text-caption text-muted" *ngIf="conditionReview.findings.length">Tick the findings that are real defects. Only those go into the note.</p>
+          <p class="text-caption text-muted" *ngIf="!conditionReview.findings.length">AI found no visible damage in these photos.</p>
+          <ul class="ai-list" *ngIf="conditionReview.findings.length">
+            <li *ngFor="let finding of conditionReview.findings; let i = index">
+              <label class="form-check"><input type="checkbox" [checked]="confirmedFindings.has(i)" (change)="toggleFinding(i)" /> <strong>{{ finding.issue }}</strong> ({{ finding.where }})</label>
+              <p class="text-caption text-muted">Seen: {{ finding.evidence }} · Severity: {{ finding.severity }}</p>
+            </li>
+          </ul>
+          <p class="text-caption text-muted" *ngIf="conditionReview.cannotJudge.length">Cannot be judged from these photos: {{ conditionReview.cannotJudge.join('; ') }}.</p>
+          <div class="ai-row" *ngIf="conditionReview.findings.length && !conditionReviewed">
+            <button type="button" class="btn btn-secondary" (click)="confirmFindings()">I have checked the findings: suggest a condition</button>
+          </div>
+        </div>
+        <ng-container *ngIf="conditionPanel.busy || conditionPanel.error || conditionPanel.items.length || conditionPanel.facts.length">
+          <ng-container *ngTemplateOutlet="aiReview; context: { panel: conditionPanel }"></ng-container>
+        </ng-container>
+      </div>
     </fieldset>
 
     <p class="form-error" *ngIf="saveError" role="alert">{{ saveError }}</p>

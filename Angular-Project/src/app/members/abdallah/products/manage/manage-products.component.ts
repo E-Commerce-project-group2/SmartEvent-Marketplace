@@ -15,6 +15,8 @@ import { prepareImage } from '../../../../core/ai/utils/media';
 import { checkAvailability } from '../../ai/ai-availability';
 import { applySuggestion, SuggestionPanel } from '../../ai/ai-suggestions';
 import { suggestListing } from '../../ai/seller-assistant';
+import { checkCondition, conditionSuggestions, MAX_PHOTOS } from '../../ai/condition-checker';
+import type { ConditionReview } from '../../ai/condition-checker';
 import type { Suggestion } from '../../ai/ai-suggestions';
 import { priceAdvice, priceSuggestions } from '../../ai/price-advice';
 import { offerChangeError } from '../../../../core/services/inventory-conflicts';
@@ -84,6 +86,12 @@ export class ManageProductsComponent implements OnInit {
   readonly sellerPanel = new SuggestionPanel();
   sellerPhoto: File | null = null;
   sellerNotes = '';
+  /** AI-PROD-03: visible damage from photos. The seller confirms each finding; only confirmed ones reach the note. */
+  readonly conditionPanel = new SuggestionPanel();
+  conditionPhotos: File[] = [];
+  conditionReview: ConditionReview | null = null;
+  readonly confirmedFindings = new Set<number>();
+  conditionReviewed = false;
   archiving: { product: Product; message: string } | null = null;
   restoring: Product | null = null;
   /** True while the orders, rentals and reviews of a product are being read. */
@@ -192,6 +200,55 @@ export class ManageProductsComponent implements OnInit {
     this.sellerPanel.unavailable = '';
     this.sellerPhoto = null;
     this.sellerNotes = '';
+    this.conditionPanel.clear();
+    this.conditionPanel.unavailable = '';
+    this.conditionPhotos = [];
+    this.conditionReview = null;
+    this.confirmedFindings.clear();
+    this.conditionReviewed = false;
+  }
+
+  onConditionPhotos(event: Event): void {
+    this.conditionPhotos = Array.from((event.target as HTMLInputElement).files ?? []).slice(0, MAX_PHOTOS);
+  }
+
+  /** AI-PROD-03: the vision model reports visible damage. Nothing is suggested for the form until the seller has gone through the findings. */
+  async runConditionCheck(): Promise<void> {
+    const files = this.conditionPhotos;
+    const status = await checkAvailability(this.ai, 'vision');
+    this.conditionPanel.unavailable = status.ok ? '' : status.reason;
+    if (!status.ok) { this.conditionPanel.clear(); this.conditionReview = null; return; }
+    this.conditionReview = null;
+    this.confirmedFindings.clear();
+    this.conditionReviewed = false;
+    await this.conditionPanel.run(async (signal, setStatus) => {
+      setStatus('Looking at the photos… the first answer can take a minute while the model loads.');
+      const prepared = await Promise.all(files.map((file) => prepareImage(file)));
+      const review = await checkCondition(this.ai, prepared.map((p) => p.base64), this.draft.name, signal);
+      this.conditionReview = review;
+      return conditionSuggestions(this.draft, review, this.confirmedFindings, false);
+    });
+  }
+
+  toggleFinding(index: number): void {
+    if (this.confirmedFindings.has(index)) this.confirmedFindings.delete(index);
+    else this.confirmedFindings.add(index);
+    this.conditionReviewed = false; // the seller confirms again before anything is offered
+    this.refreshCondition();
+  }
+
+  confirmFindings(): void {
+    this.conditionReviewed = true;
+    this.refreshCondition();
+  }
+
+  private refreshCondition(): void {
+    if (!this.conditionReview) return;
+    const out = conditionSuggestions(this.draft, this.conditionReview, this.confirmedFindings, this.conditionReviewed);
+    this.conditionPanel.items = out.items;
+    this.conditionPanel.facts = out.facts;
+    this.conditionPanel.applied.clear();
+    this.conditionPanel.refused.clear();
   }
 
   onSellerPhoto(event: Event): void {
