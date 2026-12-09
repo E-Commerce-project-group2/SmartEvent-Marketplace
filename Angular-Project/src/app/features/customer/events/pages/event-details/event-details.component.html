@@ -33,6 +33,9 @@
         <a class="btn btn-primary" [routerLink]="['/events', event.id, 'design']">Event Designer</a>
         <a class="btn btn-primary" [routerLink]="['/events', event.id, 'room-scanner']">Room Scanner</a>
         <a class="btn btn-primary" [routerLink]="['/events', event.id, 'venue-layout']">Venue Layout</a>
+        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'feasibility']">Feasibility Analyzer</a>
+        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'risk-planner']">Risk Planner</a>
+        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'sustainability']">Sustainability Advisor</a>
       </nav>
 
       <section class="panel schedule-panel" aria-labelledby="event-readiness">
@@ -389,6 +392,10 @@
           </div>
         } @else {
           <p>Linked orders, rentals, bookings and suppliers are unavailable.</p>
+        }
+        @if (event.status === 'completed') {
+          <app-post-event-analytics [event]="event" [links]="links" [actualSpent]="actualSpent"
+            [loading]="linksLoading" [supplierCount]="suppliers.length"></app-post-event-analytics>
         }
       </details>
     }

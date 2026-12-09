@@ -1,0 +1,16 @@
+.analytics-panel {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border-color);
+  border-inline-start: var(--space-1) solid var(--gold);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-3); }
+dt, .data-note { color: var(--text-muted); }
+dd { font-weight: 600; }
+h2, h3, dl, dd, p { margin: 0; }
+.insights { margin-bottom: 0; overflow-wrap: anywhere; }
+.notice { padding: var(--space-3); border-radius: var(--radius-control); color: var(--danger); background: var(--danger-bg); }

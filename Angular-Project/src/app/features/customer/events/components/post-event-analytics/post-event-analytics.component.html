@@ -1,0 +1,45 @@
+<section class="analytics-panel" aria-labelledby="post-event-heading">
+  <h2 id="post-event-heading">Post-event analytics</h2>
+  <dl class="metrics">
+    <div><dt>Planned budget</dt><dd>{{ event.budget.total | number }} JOD</dd></div>
+    <div>
+      <dt>Recorded spending</dt>
+      <dd>{{ recordedSpend === null ? 'Unavailable' : (recordedSpend | number) + ' JOD' }}</dd>
+    </div>
+    <div>
+      <dt>Remaining budget</dt>
+      <dd>{{ remaining === null ? 'Unavailable' : (remaining | number) + ' JOD' }}</dd>
+    </div>
+  </dl>
+
+  @if (loading) {
+    <p role="status">Loading linked records…</p>
+  } @else if (links) {
+    <dl class="metrics">
+      <div><dt>Orders</dt><dd>{{ links.orders.length }}</dd></div>
+      <div><dt>Equipment rentals</dt><dd>{{ links.rentals.length }}</dd></div>
+      <div><dt>Bookings</dt><dd>{{ links.bookings.length }}</dd></div>
+      <div><dt>Suppliers</dt><dd>{{ supplierCount }}</dd></div>
+    </dl>
+    @if (recordedSpend === null) {
+      <p class="data-note">There are no linked costs to total, or some linked costs are missing.</p>
+    }
+  } @else {
+    <p class="data-note">Linked records are unavailable. Spending and supplier totals are incomplete.</p>
+  }
+
+  <div class="page-actions">
+    <button class="btn btn-primary" type="button" [disabled]="busy || loading" (click)="review()">Generate improvement ideas</button>
+    @if (busy) { <button class="btn btn-secondary" type="button" (click)="cancel()">Cancel</button> }
+  </div>
+  @if (busy) { <p role="status">Reviewing the recorded outcomes…</p> }
+  @if (error) { <p class="notice" role="alert">{{ error }}</p> }
+  @if (insights.length) {
+    <div>
+      <h3>Suggestions for next time</h3>
+      <ul class="insights">
+        @for (insight of insights; track $index) { <li>{{ insight }}</li> }
+      </ul>
+    </div>
+  }
+</section>
