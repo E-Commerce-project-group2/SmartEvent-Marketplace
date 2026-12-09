@@ -1,1 +1,55 @@
-<h1>Payment</h1>
+<section class="payment">
+  <h1>Test Payment</h1>
+  <p *ngIf="!params['productId']">Start from Rental Checkout to make a test payment.</p>
+
+  <ng-container *ngIf="params['productId']">
+    <p class="test-notice">Use demo details only. No money will be charged.</p>
+    <p class="payment-total">Total <strong>{{ amount | currency:'JOD':'code' }}</strong></p>
+
+    <form (ngSubmit)="pay()" autocomplete="off" novalidate>
+      <fieldset [disabled]="busy">
+        <label for="payment-method">Payment method</label>
+        <select id="payment-method" name="method" [(ngModel)]="method" (ngModelChange)="message = ''">
+          <option value="card">Test card</option>
+          <option value="wallet">Test wallet</option>
+        </select>
+
+        <ng-container *ngIf="method === 'card'">
+          <p id="test-card-hint">Try Demo Customer, 4242 4242 4242 4242, a future expiry like 12/34, and CVC 123.</p>
+
+          <label for="holder-name">Name on card</label>
+          <input id="holder-name" name="holderName" [(ngModel)]="holderName" maxlength="80">
+
+          <label for="card-number">Card number</label>
+          <input id="card-number" name="cardNumber" [(ngModel)]="cardNumber"
+            inputmode="numeric" maxlength="19" aria-describedby="test-card-hint">
+
+          <div class="card-fields">
+            <div>
+              <label for="card-expiry">Expiry date</label>
+              <input id="card-expiry" name="expiry" [(ngModel)]="expiry"
+                inputmode="numeric" placeholder="MM/YY" maxlength="5">
+            </div>
+            <div>
+              <label for="card-cvc">CVC</label>
+              <input id="card-cvc" name="cvc" [(ngModel)]="cvc" type="password"
+                inputmode="numeric" maxlength="3">
+            </div>
+          </div>
+        </ng-container>
+
+        <label class="decline-option">
+          <input type="checkbox" name="simulateFailure" [(ngModel)]="simulateFailure">
+          Simulate a declined payment
+        </label>
+      </fieldset>
+
+      <p *ngIf="message" role="alert">{{ message }}</p>
+      <button type="submit" [disabled]="busy">
+        {{ busy ? 'Processing...' : 'Pay ' + (amount | currency:'JOD':'code') }}
+      </button>
+    </form>
+
+    <p><a routerLink="/rentals/checkout" [queryParams]="params">Back to Rental Checkout</a></p>
+  </ng-container>
+</section>

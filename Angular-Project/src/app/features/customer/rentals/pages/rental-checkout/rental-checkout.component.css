@@ -1,3 +1,17 @@
-:host {
-  display: block;
+.rental-checkout {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0 0 0.5rem;
+}
+
+address {
+  margin: 0.75rem 0;
 }

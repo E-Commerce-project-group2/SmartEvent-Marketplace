@@ -1,1 +1,58 @@
-<h1>Rental Checkout</h1>
+<section class="rental-checkout">
+  <h1>Rental Checkout</h1>
+  <a *ngIf="productId" [routerLink]="['/rentals/new', productId]"
+    [queryParams]="{ startDate, endDate, quantity, method: delivery ? 'delivery' : 'pickup', demo: demo ? '1' : null }">
+    Back to rental details
+  </a>
+  <a *ngIf="!productId" routerLink="/products">Browse products</a>
+
+  <p *ngIf="loading" role="status">Checking price and availability...</p>
+  <div *ngIf="errorMessage" role="alert">
+    <p>{{ errorMessage }}</p>
+    <button *ngIf="retryable" type="button" (click)="loadCheckout()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="cost as estimate">
+    <p *ngIf="demo">Demo product from the project map.</p>
+    <h2>Rental summary</h2>
+    <p>{{ productName }} &times; {{ quantity }}</p>
+    <p *ngIf="companyName">{{ companyName }}</p>
+    <p>{{ startDate | date:'mediumDate' }} &ndash; {{ endDate | date:'mediumDate' }} ({{ days }} days)</p>
+    <dl>
+      <dt>Rental cost</dt><dd>{{ estimate.subtotal | currency:'JOD':'code' }}</dd>
+      <dt>Delivery fee</dt><dd>{{ estimate.deliveryFee | currency:'JOD':'code' }}</dd>
+      <dt>Security deposit</dt><dd>{{ estimate.deposit | currency:'JOD':'code' }}</dd>
+      <dt>Total</dt><dd>{{ estimate.total | currency:'JOD':'code' }}</dd>
+    </dl>
+
+    <h2>Customer details</h2>
+    <p>{{ customerName }}</p>
+    <p>{{ customerEmail }}</p>
+    <p *ngIf="customerPhone">{{ customerPhone }}</p>
+
+    <h2>{{ delivery ? 'Delivery address' : 'Pickup' }}</h2>
+    <ng-container *ngIf="delivery">
+      <label *ngIf="addresses.length">
+        Saved address
+        <select [(ngModel)]="addressId">
+          <option *ngFor="let address of addresses" [value]="address.id">{{ address.label }}</option>
+        </select>
+      </label>
+      <address *ngIf="selectedAddress as address">
+        {{ address.recipientName }}<br>
+        {{ address.line1 }}<ng-container *ngIf="address.line2">, {{ address.line2 }}</ng-container><br>
+        {{ address.city }}, {{ address.country }}<br>
+        {{ address.phone }}
+      </address>
+      <p *ngIf="!addresses.length">Add a delivery address to continue.</p>
+      <a routerLink="/account/addresses">Manage addresses</a>
+    </ng-container>
+    <p *ngIf="!delivery">Pick up the equipment from the rental company.</p>
+    <p *ngIf="!delivery || selectedAddress">
+      <a routerLink="/cart/payment" [queryParams]="{
+        productId, startDate, endDate, quantity, addressId, checkoutId,
+        method: delivery ? 'delivery' : 'pickup', demo: demo ? '1' : null, amount: estimate.total
+      }">Continue to mock payment</a>
+    </p>
+  </ng-container>
+</section>

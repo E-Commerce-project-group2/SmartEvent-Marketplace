@@ -1,3 +1,13 @@
-:host {
-  display: block;
+.confirmation {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0 0 0.75rem;
 }

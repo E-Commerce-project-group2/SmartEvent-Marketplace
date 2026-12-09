@@ -1,43 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CompanyService } from '../../../../../core/data/company.service';
-import { MockApiService } from '../../../../../core/data/mock-api.service';
-import { availableQuantity, rentalCost, rentalDays } from '../../rental-estimate';
-import type { RentalTerms } from '../../rental-estimate';
+import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../../rental-estimate';
 import { RentalService } from '../../rental.service';
-import type { RentalRecord } from '../../rental.service';
-
-interface RentalProduct {
-  id: string;
-  name: string;
-  companyId: string;
-  offerType: string;
-  status: string;
-  stock: { forRent: number };
-  rental: RentalTerms | null;
-}
-
-const demoProduct: RentalProduct = {
-  id: '5',
-  name: 'Chiavari Gold Chair',
-  companyId: '1',
-  offerType: 'both',
-  status: 'published',
-  stock: { forRent: 200 },
-  rental: {
-    dailyPrice: 2,
-    weeklyPrice: 11,
-    minDays: 1,
-    maxDays: 30,
-    deliveryFee: 5,
-    deposit: 30,
-    terms: [
-      'Chairs must be returned clean and stacked.',
-      'Damaged or missing chairs are charged at the sale price.',
-      'Deposit is refunded within 3 days of a clean return.',
-    ],
-  },
-};
+import type { RentalProduct, RentalRecord } from '../../rental.service';
 
 @Component({
   selector: 'app-rental-details',
@@ -59,7 +25,6 @@ export class RentalDetailsComponent implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
-    private api: MockApiService,
     private companies: CompanyService,
     private rentals: RentalService,
   ) {}
@@ -72,14 +37,19 @@ export class RentalDetailsComponent implements OnInit {
     const id = this.route.snapshot.paramMap.get('productId');
     if (!id || this.loading) return;
 
-    this.demo = id === demoProduct.id && this.route.snapshot.queryParamMap.get('demo') === '1';
+    const params = this.route.snapshot.queryParamMap;
+    this.demo = id === '5' && params.get('demo') === '1';
+    this.startDate = params.get('startDate') ?? '';
+    this.endDate = params.get('endDate') ?? '';
+    this.quantity = Number(params.get('quantity')) || 1;
+    this.deliveryMethod = params.get('method') === 'pickup' ? 'pickup' : 'delivery';
     this.loading = true;
     this.errorMessage = '';
     this.product = null;
 
     try {
-      const product = this.demo ? demoProduct : await this.api.get<RentalProduct>('products', id);
-      if (!product?.rental || product.offerType === 'sale' || product.status !== 'published') return;
+      const product = await this.rentals.getRentalProduct(id, this.demo);
+      if (!product) return;
 
       const [company, reservations] = await Promise.all([
         this.companies.getById(product.companyId),
@@ -88,6 +58,7 @@ export class RentalDetailsComponent implements OnInit {
       this.companyName = company?.name ?? 'Company details unavailable';
       this.reservations = reservations;
       this.product = product;
+      this.limitQuantity();
     } catch {
       this.errorMessage = 'Could not load the rental details. Please try again.';
     } finally {
@@ -133,11 +104,7 @@ export class RentalDetailsComponent implements OnInit {
     const terms = this.product?.rental;
     if (this.startDate && this.startDate < this.today) return 'Start date cannot be in the past.';
     if (!terms || !this.startDate || !this.endDate) return '';
-    if (!Number.isFinite(this.days) || this.days <= 0) return 'End date must be after the start date.';
-    if (this.days < terms.minDays || this.days > terms.maxDays) {
-      return `Choose a rental period between ${terms.minDays} and ${terms.maxDays} days.`;
-    }
-    return '';
+    return rentalDateError(terms, this.startDate, this.endDate);
   }
 
   get available(): number | null {

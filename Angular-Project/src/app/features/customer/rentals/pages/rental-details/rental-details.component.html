@@ -45,6 +45,12 @@
         <dt>Estimated total</dt><dd>{{ cost.total | currency:'JOD':'code' }}</dd>
       </dl>
 
+      <p *ngIf="estimate">
+        <a routerLink="/rentals/checkout" [queryParams]="{
+          productId: equipment.id, startDate, endDate, quantity, method: deliveryMethod, demo: demo ? '1' : null
+        }">Continue to checkout</a>
+      </p>
+
       <h2>Rental terms</h2>
       <p>Minimum {{ terms.minDays }} days. Maximum {{ terms.maxDays }} days.</p>
       <ul><li *ngFor="let term of terms.terms">{{ term }}</li></ul>

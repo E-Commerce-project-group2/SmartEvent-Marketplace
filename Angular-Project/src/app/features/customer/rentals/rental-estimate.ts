@@ -20,6 +20,18 @@ export function rentalDays(start: string, end: string): number {
   return (Date.parse(end) - Date.parse(start)) / dayMs;
 }
 
+export function rentalDateError(terms: RentalTerms, start: string, end: string): string {
+  if (!start || !end) return 'Choose a start and end date.';
+  const days = rentalDays(start, end);
+  if (!Number.isInteger(days) || days <= 0) return 'End date must be after the start date.';
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date());
+  if (start < today) return 'Start date cannot be in the past.';
+  if (days < terms.minDays || days > terms.maxDays) {
+    return `Choose a rental period between ${terms.minDays} and ${terms.maxDays} days.`;
+  }
+  return '';
+}
+
 export function rentalCost(terms: RentalTerms, days: number, quantity: number, delivery: boolean) {
   let unitCost = days * terms.dailyPrice;
   if (terms.weeklyPrice && days >= 7) {

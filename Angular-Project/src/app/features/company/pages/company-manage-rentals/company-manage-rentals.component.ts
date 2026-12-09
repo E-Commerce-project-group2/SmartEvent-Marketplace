@@ -1,4 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { UserService } from '../../../../core/data/user.service';
+import { rentalDays } from '../../../customer/rentals/rental-estimate';
+import { RentalService } from '../../../customer/rentals/rental.service';
+import type { RentalRecord, RentalAction } from '../../../customer/rentals/rental.service';
 
 @Component({
   selector: 'app-company-manage-rentals',
@@ -6,4 +12,72 @@ import { Component } from '@angular/core';
   templateUrl: './company-manage-rentals.component.html',
   styleUrls: ['./company-manage-rentals.component.css'],
 })
-export class CompanyManageRentalsComponent {}
+export class CompanyManageRentalsComponent implements OnInit {
+  rentalsList: RentalRecord[] = [];
+  customerNames: Record<string, string> = {};
+  loading = false;
+  savingId = '';
+  errorMessage = '';
+  actionMessage = '';
+  conditions = ['Like new', 'Good', 'Fair', 'Damaged'];
+  returnCondition: Record<string, string> = {};
+  returnNotes: Record<string, string> = {};
+
+  constructor(
+    private auth: AuthService,
+    private route: ActivatedRoute,
+    private rentals: RentalService,
+    private users: UserService,
+  ) {}
+
+  ngOnInit(): void {
+    void this.loadRentals();
+  }
+
+  async loadRentals(): Promise<void> {
+    const companyId = this.auth.user()?.companyId;
+    if (!companyId) {
+      this.errorMessage = 'Your account is not linked to a company.';
+      return;
+    }
+
+    this.loading = true;
+    this.errorMessage = '';
+    try {
+      this.rentalsList = await this.rentals.getByCompany(companyId);
+      const customerIds = [...new Set(this.rentalsList.map(rental => rental.customerId))];
+      this.customerNames = {};
+      await Promise.all(customerIds.map(async id => {
+        const customer = await this.users.getById(id).catch(() => null);
+        if (customer?.name) this.customerNames[id] = customer.name;
+      }));
+    } catch {
+      this.errorMessage = 'Could not load rental requests. Please try again.';
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  days(rental: RentalRecord): number {
+    return rentalDays(rental.period.startDate, rental.period.endDate);
+  }
+
+  async update(rental: RentalRecord, status: RentalAction): Promise<void> {
+    const actor = this.auth.user();
+    if (!actor?.companyId || actor.role !== 'company' || this.savingId) return;
+
+    this.savingId = rental.id;
+    this.actionMessage = '';
+    try {
+      const updated = await this.rentals.updateCompanyStatus(
+        rental.id, actor.companyId, actor.id, status, this.route.snapshot.queryParamMap.get('demo') === '1',
+        this.returnCondition[rental.id], this.returnNotes[rental.id],
+      );
+      this.rentalsList = this.rentalsList.map(item => item.id === updated.id ? updated : item);
+    } catch (error) {
+      this.actionMessage = error instanceof Error ? error.message : 'Could not update this rental.';
+    } finally {
+      this.savingId = '';
+    }
+  }
+}
