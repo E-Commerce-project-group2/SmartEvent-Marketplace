@@ -38,6 +38,7 @@ export class AdminMarketplaceService {
     const customerNames = new Map(users.map((user) => [user.id, user.name]));
     return bookings.map((booking): AdminOperationRow => ({
       id: booking.id,
+      eventId: booking.eventId,
       reference: booking.bookingNumber,
       label: booking.serviceSnapshot?.name || booking.bookingNumber || booking.id,
       kind: booking.serviceType,
