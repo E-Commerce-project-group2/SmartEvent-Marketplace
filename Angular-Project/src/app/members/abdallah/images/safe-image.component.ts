@@ -1,5 +1,6 @@
 import { NgIf } from '@angular/common';
 import { Component, Input, OnChanges } from '@angular/core';
+import { TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 
 /**
  * IMG-01: one way to show a photo that is an external link. Lazy loading, no referrer sent to the image host, and a placeholder
@@ -11,14 +12,14 @@ import { Component, Input, OnChanges } from '@angular/core';
   standalone: true,
   template: `
     <img *ngIf="src && !failed; else placeholder" [src]="src" [alt]="alt" [attr.loading]="eager ? 'eager' : 'lazy'" referrerpolicy="no-referrer" (error)="failed = true" />
-    <ng-template #placeholder><span class="placeholder" role="img" [attr.aria-label]="alt || fallbackText">{{ fallbackText }}</span></ng-template>
+    <ng-template #placeholder><span class="placeholder" role="img" [attr.aria-label]="alt || fallbackText">{{ fallbackText | tr }}</span></ng-template>
   `,
   styles: [`
     :host { display: block; width: 100%; height: 100%; }
     img, .placeholder { width: 100%; height: 100%; display: block; object-fit: cover; background: var(--disabled-bg); border-radius: inherit; }
     .placeholder { display: grid; place-items: center; padding: var(--space-3); box-sizing: border-box; color: var(--text-muted); font-size: var(--caption-size); text-align: center; }
   `],
-  imports: [NgIf],
+  imports: [NgIf, TranslateTextPipe],
 })
 export class SafeImageComponent implements OnChanges {
   @Input() src = '';

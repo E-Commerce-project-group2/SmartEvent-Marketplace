@@ -1,0 +1,176 @@
+diff --git a/Angular-Project/src/app/features/company/pages/company-manage-rentals/company-manage-rentals.component.html b/Angular-Project/src/app/features/company/pages/company-manage-rentals/company-manage-rentals.component.html
+index 45e8774..8e7b28c 100644
+--- a/Angular-Project/src/app/features/company/pages/company-manage-rentals/company-manage-rentals.component.html
++++ b/Angular-Project/src/app/features/company/pages/company-manage-rentals/company-manage-rentals.component.html
+@@ -75,6 +75,12 @@
+       <ng-container *ngIf="rental.delivery.actualReturnDate as actualDate">
+         <dt>{{ 'ui.actual-return' | t }}</dt><dd>{{ actualDate | date:'mediumDate' }}</dd>
+       </ng-container>
++      <ng-container *ngIf="rental.returnCheck?.conditionBefore as before">
++        <dt>{{ 'Condition at hand-over' | tr }}</dt><dd>{{ before | titlecase }}</dd>
++      </ng-container>
++      <ng-container *ngIf="rental.unitCodes?.length">
++        <dt>{{ 'Unit codes' | tr }}</dt><dd>{{ rental.unitCodes?.join(', ') }}</dd>
++      </ng-container>
+       <ng-container *ngIf="rental.returnCheck?.conditionAfter as condition">
+         <dt>{{ 'ui.condition-on-return' | t }}</dt><dd>{{ condition | titlecase }}</dd>
+       </ng-container>
+@@ -88,6 +94,17 @@
+       <ng-container *ngTemplateOutlet="settlementDetails; context: { $implicit: settlement }"></ng-container>
+     </ng-container>
+ 
++    <div *ngIf="rental.status === 'approved'">
++      <label class="form-group form-label">{{ 'Condition at hand-over' | tr }}
++        <select class="form-select" [(ngModel)]="handoverCondition[rental.id]" [disabled]="!!savingId">
++          <option *ngFor="let condition of handoverConditions" [value]="condition">{{ condition }}</option>
++        </select>
++      </label>
++      <label *ngIf="selectedProduct?.tracking" class="form-group form-label">{{ 'Unit codes handed over (one per unit, separated by commas)' | tr }}
++        <input class="form-control" [(ngModel)]="handoverCodes[rental.id]" [disabled]="!!savingId">
++      </label>
++    </div>
++
+     <div *ngIf="rental.status === 'delivered' || rental.status === 'overdue'">
+       <label class="form-group form-label">{{ 'ui.condition-on-return' | t }}
+         <select class="form-select" [(ngModel)]="returnCondition[rental.id]" [disabled]="!!savingId">
+@@ -95,6 +112,7 @@
+           <option *ngFor="let condition of conditions" [value]="condition">{{ condition }}</option>
+         </select>
+       </label>
++      <p class="status-pending status-block" *ngIf="worseThanHandover(rental)" role="status">{{ 'It came back in worse condition than at hand-over. Consider a damage charge.' | tr }}</p>
+       <label *ngIf="returnCondition[rental.id] === 'Damaged'" class="form-group form-label">{{ 'ui.damage-charge-jod' | t }}
+         <input class="form-control" type="number" min="0" step="0.001" [(ngModel)]="damageCharges[rental.id]" [disabled]="!!savingId">
+       </label>
+diff --git a/Angular-Project/src/app/features/company/pages/company-manage-rentals/company-manage-rentals.component.ts b/Angular-Project/src/app/features/company/pages/company-manage-rentals/company-manage-rentals.component.ts
+index 42df612..eaf525c 100644
+--- a/Angular-Project/src/app/features/company/pages/company-manage-rentals/company-manage-rentals.component.ts
++++ b/Angular-Project/src/app/features/company/pages/company-manage-rentals/company-manage-rentals.component.ts
+@@ -1,6 +1,12 @@
+ import { Component, OnInit } from '@angular/core';
+ import { ActivatedRoute } from '@angular/router';
+ import { AuthService } from '../../../../core/auth/auth.service';
++import { conditionChange, conditionLabel, normalizeCondition } from '../../../../core/services/condition';
++import { bufferOfProduct } from '../../../../core/integration/equipment-calendar';
++import { ProductService } from '../../../../core/services/product.service';
++import { todayInAmman } from '../../../../core/services/stock-rules';
++import { freeUnitCodes } from '../../../../core/services/unit-codes';
++import type { Product } from '../../../../core/models/product.model';
+ import { OrderShipmentService } from '../../../customer/cart/order-shipment.service';
+ import type { LinkedShipment } from '../../../customer/cart/order-shipment.service';
+ import { UserService } from '../../../../core/data/user.service';
+@@ -31,6 +37,11 @@ export class CompanyManageRentalsComponent implements OnInit {
+   returnCondition: Record<string, string> = {};
+   returnNotes: Record<string, string> = {};
+   damageCharges: Record<string, number | null> = {};
++  /** INV-06 / INV-05: what the company records when it hands the equipment over. */
++  handoverConditions = ['New', 'Like new', 'Good', 'Fair'];
++  handoverCondition: Record<string, string> = {};
++  handoverCodes: Record<string, string> = {};
++  selectedProduct: Product | null = null;
+ 
+   constructor(
+     private auth: AuthService,
+@@ -38,6 +49,7 @@ export class CompanyManageRentalsComponent implements OnInit {
+     private rentals: RentalService,
+     private users: UserService,
+     private shipmentService: OrderShipmentService,
++    private products: ProductService,
+   ) {}
+ 
+   ngOnInit(): void {
+@@ -71,7 +83,28 @@ export class CompanyManageRentalsComponent implements OnInit {
+   openDetails(rental: RentalRecord): void {
+     this.actionMessage = '';
+     this.selectedRental = rental;
++    this.selectedProduct = null;
+     void this.loadShipments();
++    void this.loadHandover(rental);
++  }
++
++  /** Pre-fills the hand-over form: the product's listed condition and the first free unit codes (the company confirms or changes both). */
++  private async loadHandover(rental: RentalRecord): Promise<void> {
++    if (rental.status !== 'approved') return;
++    const product = await this.products.getById(rental.productId).catch(() => null);
++    if (this.selectedRental?.id !== rental.id) return;
++    this.selectedProduct = product;
++    if (!product) return;
++    this.handoverCondition[rental.id] ??= conditionLabel(normalizeCondition(product.condition));
++    if (product.tracking && this.handoverCodes[rental.id] === undefined) {
++      const others = this.rentalsList.filter((item) => item.id !== rental.id && item.productId === rental.productId);
++      this.handoverCodes[rental.id] = freeUnitCodes(product.tracking, others as never, rental.productId, rental.period.startDate, rental.period.endDate, rental.quantity, todayInAmman(), bufferOfProduct(product)).codes.join(', ');
++    }
++  }
++
++  /** True when the condition chosen on return is worse than the one recorded at hand-over (a hint for the damage charge; the charge rule is not changed). */
++  worseThanHandover(rental: RentalRecord): boolean {
++    return conditionChange(rental.returnCheck?.conditionBefore, this.returnCondition[rental.id]) === 'worse';
+   }
+ 
+   async loadShipments(): Promise<void> {
+@@ -125,7 +158,8 @@ export class CompanyManageRentalsComponent implements OnInit {
+     try {
+       const updated = await this.rentals.updateCompanyStatus(
+         rental.id, actor.companyId, actor.id, status, this.route.snapshot.queryParamMap.get('demo') === '1',
+-        this.returnCondition[rental.id], this.returnNotes[rental.id], this.enteredDamage(rental),
++        status === 'delivered' ? this.handoverCondition[rental.id] : this.returnCondition[rental.id], this.returnNotes[rental.id], this.enteredDamage(rental),
++        status === 'delivered' ? (this.handoverCodes[rental.id] ?? '').split(/[\s,;]+/).filter(Boolean) : undefined,
+       );
+       this.rentalsList = this.rentalsList.map(item => item.id === updated.id ? updated : item);
+       this.selectedRental = updated;
+diff --git a/Angular-Project/src/app/features/customer/rentals/rental.service.ts b/Angular-Project/src/app/features/customer/rentals/rental.service.ts
+index bf0ed00..d44049c 100644
+--- a/Angular-Project/src/app/features/customer/rentals/rental.service.ts
++++ b/Angular-Project/src/app/features/customer/rentals/rental.service.ts
+@@ -1,3 +1,5 @@
++import { conditionLabel, normalizeCondition } from '../../../core/services/condition';
++import { freeUnitCodes } from '../../../core/services/unit-codes';
+ import { DATE_CHANGE_REASON, EARLY_RETURN_REASON, checkDateChange, earlyReturnRefund } from '../../../core/integration/rental-lifecycle';
+ import type { DateChangeCheck, EarlyReturnResult, RentalTermsSnapshot } from '../../../core/integration/rental-lifecycle';
+ import { periodError } from '../../../core/services/availability-periods';
+@@ -88,6 +90,8 @@ export interface RentalRecord {
+   status: string;
+   /** When the request was sent. A pending request holds stock for PENDING_HOLD_DAYS after it (decision 23, revised). */
+   createdAt?: string;
++  /** INV-05 (proposed, optional): the unit codes handed over; see core/services/unit-codes.ts. */
++  unitCodes?: string[];
+   returnCheck?: { conditionBefore: string; conditionAfter: string; damageCharge: number; notes: string; settlement?: ReturnSettlement; earlyReturn?: EarlyReturnResult };
+   /** O32: date changes confirmed by the customer, oldest first (the contract history). */
+   modifications?: { at: string; byUserId: string; from: { startDate: string; endDate: string }; to: { startDate: string; endDate: string }; difference: number }[];
+@@ -215,7 +219,7 @@ export class RentalService {
+ 
+   async updateCompanyStatus(
+     id: string, companyId: string, actorId: string, status: RentalAction, demo: boolean,
+-    condition?: string, notes?: string, damageCharge = 0,
++    condition?: string, notes?: string, damageCharge = 0, unitCodes?: string[],
+   ): Promise<RentalRecord> {
+     const url = `${this.url}/${encodeURIComponent(id)}`;
+     const rental = await firstValueFrom(this.http.get<RentalRecord>(url));
+@@ -247,6 +251,28 @@ export class RentalService {
+       statusHistory: [...rental.statusHistory, { status, at: now.toISOString(), byUserId: actorId, note: notes?.trim() ?? '' }],
+     };
+     if (status === 'rejected') Object.assign(update, this.refundRental(rental, 'Rejected by company', now.toISOString()));
++    if (status === 'delivered') {
++      // INV-06: the condition at hand-over is the baseline for the damage assessment on return (the existing field returnCheck.conditionBefore, no schema change)
++      const before = normalizeCondition(condition);
++      if (condition && !before) throw new Error('Choose the condition of the equipment at hand-over.');
++      if (before) {
++        update.returnCheck = {
++          conditionBefore: conditionLabel(before), conditionAfter: rental.returnCheck?.conditionAfter ?? '', damageCharge: rental.returnCheck?.damageCharge ?? 0, notes: rental.returnCheck?.notes ?? '',
++          ...(rental.returnCheck?.settlement ? { settlement: rental.returnCheck.settlement } : {}),
++        };
++      }
++      // INV-05 (optional, needs the team's approval of rentals.unitCodes): the codes that went out must be free for the whole period
++      if (unitCodes?.length) {
++        const codes = [...new Set(unitCodes.map((code) => code.trim().toUpperCase()).filter(Boolean))];
++        if (codes.length !== rental.quantity) throw new Error(`Enter ${rental.quantity} different unit code${rental.quantity === 1 ? '' : 's'}, one for each unit handed over.`);
++        const tracked = await this.products.getById(rental.productId);
++        const others = (await this.getByProduct(rental.productId)).filter(item => item.id !== id);
++        const offer = freeUnitCodes(tracked?.tracking, others as never, rental.productId, rental.period.startDate, rental.period.endDate, tracked?.tracking?.count ?? 0, returnDateInJordan(now), bufferOfProduct(tracked));
++        const taken = codes.filter((code) => !offer.codes.includes(code));
++        if (taken.length) throw new Error(`These codes are not free for this period: ${taken.join(', ')}.`);
++        update.unitCodes = codes;
++      }
++    }
+     if (status === 'returned') {
+       if (!condition) throw new Error('Select the condition of the returned equipment.');
+       if (!Number.isFinite(damageCharge) || damageCharge < 0 ||

@@ -27,7 +27,7 @@ import { SafeImageComponent } from './safe-image.component';
       <button type="button" class="btn btn-link" (click)="remove(i)" [attr.aria-label]="('Remove photo ' | tr) + (i + 1)">{{ 'ui.remove' | t }}</button>
     </div>
     <button type="button" class="btn btn-secondary" (click)="add()" [disabled]="links.length >= max">{{ 'ui.add-a-photo-link' | t }}</button>
-    <p class="form-error" *ngIf="error" role="alert">{{ error | tr }}</p>
+    <p class="form-error" *ngIf="showErrors && error" role="alert">{{ error | tr }}</p>
   `,
   styles: [`
     .row { display: grid; grid-template-columns: 72px minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; margin-bottom: var(--space-3); }
@@ -39,6 +39,8 @@ export class ImageUrlFieldComponent {
   @Input() links: ImageLink[] = [];
   @Input() max = MAX_IMAGE_LINKS;
   @Input() idPrefix = 'img';
+  /** False when the page shows its own error for the photos (Manage Products does). */
+  @Input() showErrors = true;
   @Output() linksChange = new EventEmitter<ImageLink[]>();
 
   get error(): string {
