@@ -1,1 +1,73 @@
-<h1>Create Event</h1>
+<section class="create-event">
+  <div class="event-content">
+    <a class="back-link" routerLink="/events">Back to My Events</a>
+    <h1>Create Event</h1>
+
+    @if (auth.user()?.role === 'customer') {
+      <form class="event-form" #form="ngForm" (ngSubmit)="saveEvent(form)" novalidate>
+        <fieldset [disabled]="saving">
+          <legend>Event details</legend>
+
+          <div class="form-grid">
+            <label for="event-name">
+              Event name
+              <input id="event-name" name="name" [(ngModel)]="eventForm.name" required />
+            </label>
+            <label for="event-type">
+              Event type
+              <select id="event-type" name="type" [(ngModel)]="eventForm.type" required>
+                <option value="" disabled>Select an event type</option>
+                @for (type of eventTypes; track type) {
+                  <option [value]="type">{{ type }}</option>
+                }
+              </select>
+            </label>
+            <label for="event-date">
+              Date
+              <input id="event-date" name="date" type="date" [(ngModel)]="eventForm.date" [min]="today" required />
+            </label>
+            <label for="event-attendees">
+              Number of attendees
+              <input id="event-attendees" name="attendees" type="number" [(ngModel)]="eventForm.attendees" min="1" step="1" required />
+            </label>
+            <label for="event-start">
+              Start time
+              <input id="event-start" name="startTime" type="time" [(ngModel)]="eventForm.startTime" required />
+            </label>
+            <label for="event-end">
+              End time
+              <input id="event-end" name="endTime" type="time" [(ngModel)]="eventForm.endTime" required />
+            </label>
+            <label for="event-address">
+              Event location
+              <input id="event-address" name="address" [(ngModel)]="eventForm.address" required />
+            </label>
+            <label for="event-budget">
+              Budget (JOD)
+              <input id="event-budget" name="budget" type="number" [(ngModel)]="eventForm.budget" min="0" step="0.01" required />
+            </label>
+            <label for="event-description" class="full-width">
+              Description
+              <textarea id="event-description" name="description" [(ngModel)]="eventForm.description" rows="4" required></textarea>
+            </label>
+            <label for="event-photo" class="full-width">
+              Venue photo URL (optional)
+              <input id="event-photo" name="photoUrl" type="url" [(ngModel)]="eventForm.photoUrl" pattern="https?://[^\s]+" />
+            </label>
+          </div>
+        </fieldset>
+
+        @if (errorMessage) {
+          <p class="form-message error" role="alert">{{ errorMessage }}</p>
+        }
+        @if (successMessage) {
+          <p class="form-message success" role="status">{{ successMessage }}</p>
+        }
+
+        <button type="submit" [disabled]="saving">{{ saving ? 'Saving…' : 'Create event' }}</button>
+      </form>
+    } @else {
+      <p class="form-message error" role="alert">A customer account is required to create an event.</p>
+    }
+  </div>
+</section>

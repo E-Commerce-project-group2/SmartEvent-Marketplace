@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
+import { ItemPickerComponent } from '../../../members/abdallah/products/picker/item-picker.component';
 import { SharedModule } from '../../../shared/shared.module';
 import { authGuard } from '../../../core/auth/auth.guards';
 import { MyEventsComponent } from './pages/my-events/my-events.component';
@@ -22,6 +23,6 @@ const routes: Routes = [
     EventRequirementsComponent,
     EventDetailsComponent,
   ],
-  imports: [SharedModule, RouterModule.forChild(routes)],
+  imports: [SharedModule, ItemPickerComponent, RouterModule.forChild(routes)],
 })
 export class EventsModule {}

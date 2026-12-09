@@ -1,1 +1,322 @@
-<h1>Event Details</h1>
+<section class="event-details">
+  <div class="details-content">
+    <a routerLink="/events">Back to My Events</a>
+
+    @if (loading) {
+      <h1>Event Details</h1>
+      <p role="status">Loading event details…</p>
+    } @else if (errorMessage) {
+      <h1>Event Details</h1>
+      <p class="message" role="alert">{{ errorMessage }}</p>
+      @if (canRetry) {
+        <button type="button" (click)="loadEvent()">Try again</button>
+      }
+    } @else if (event) {
+      <header class="event-heading">
+        <h1>{{ event.name }}</h1>
+        <span class="status" [class.confirmed]="event.status === 'confirmed' || event.status === 'completed'"
+          [class.cancelled]="event.status === 'cancelled'">{{ event.status | titlecase }}</span>
+      </header>
+      <p class="description">{{ event.description }}</p>
+      <a [routerLink]="['/events', event.id, 'requirements']">Manage requirements</a>
+
+      <div class="details-grid">
+        <section class="panel">
+          <h2>Event details</h2>
+          <dl>
+            <div><dt>Type</dt><dd>{{ event.type }}</dd></div>
+            <div><dt>Date</dt><dd>{{ event.date | date:'mediumDate' }}</dd></div>
+            <div><dt>Time</dt><dd>{{ event.startTime }} – {{ event.endTime }}</dd></div>
+            <div><dt>Attendees</dt><dd>{{ event.attendees }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="panel">
+          <h2>Venue</h2>
+          @if (event.venue.photoUrl) {
+            <img class="venue-photo" [src]="event.venue.photoUrl" alt="Venue for {{ event.name }}" />
+          }
+          <p>{{ event.venue.address || 'Venue undecided' }}</p>
+        </section>
+
+        <section class="panel">
+          <h2>Budget</h2>
+          <p>Planned total: <strong>{{ event.budget.total | number }} {{ event.budget.currency }}</strong></p>
+          @let spent = actualSpent;
+          @if (spent !== null) {
+            <p>Actual spending: <strong>{{ spent | number }} {{ event.budget.currency }}</strong></p>
+            @if (spent > event.budget.total) {
+              <p class="message" role="status">Actual spending exceeds the planned budget.</p>
+            }
+          } @else {
+            <p>Actual spending is unavailable until linked costs are loaded.</p>
+          }
+          @if (event.budget.allocations.length) {
+            <dl class="allocations">
+              @for (allocation of event.budget.allocations; track $index) {
+                <div><dt>{{ allocation.category }}</dt><dd>{{ allocation.planned | number }} {{ event.budget.currency }}</dd></div>
+              }
+            </dl>
+          }
+
+          @if (!budgetDraft && exceedsPlannedBudget(event.budget)) {
+            <p class="message" role="status">The saved category allocations exceed the planned total. Edit the budget to correct them.</p>
+          }
+          @if (budgetSaved) {
+            <p role="status">Budget saved.</p>
+          }
+          @if (budgetDraft; as draft) {
+            <form class="budget-form" #budgetForm="ngForm" (ngSubmit)="saveBudget(budgetForm, draft)" novalidate>
+              <fieldset [disabled]="savingEvent">
+                <label>Planned total (JOD)
+                  <input type="number" name="total" [(ngModel)]="draft.total" min="0" step="0.001" required />
+                </label>
+                @for (allocation of draft.allocations; track $index; let index = $index) {
+                  <div class="allocation-row">
+                    <label>Category
+                      <input [name]="'category-' + index" list="budget-categories" [(ngModel)]="allocation.category" required />
+                    </label>
+                    <label>Planned amount (JOD)
+                      <input [name]="'planned-' + index" type="number" [(ngModel)]="allocation.planned" min="0" step="0.001" required />
+                    </label>
+                    <button type="button" class="secondary" (click)="draft.allocations.splice(index, 1)">Remove category</button>
+                  </div>
+                }
+                <datalist id="budget-categories">
+                  @for (category of budgetCategories; track category) {
+                    <option [value]="category"></option>
+                  }
+                </datalist>
+                <button type="button" class="secondary" (click)="draft.allocations.push({ category: '', planned: 0 })">Add category</button>
+              </fieldset>
+              @if (budgetError) {
+                <p class="message" role="alert">{{ budgetError }}</p>
+              }
+              <div class="budget-actions">
+                <button type="submit" [disabled]="savingEvent">{{ budgetSaving ? 'Saving…' : 'Save budget' }}</button>
+                <button type="button" class="secondary" [disabled]="budgetSaving" (click)="budgetDraft = null">Cancel</button>
+              </div>
+            </form>
+          } @else if (canEdit) {
+            <button type="button" class="secondary" (click)="editBudget(event.budget)">Edit budget</button>
+          }
+        </section>
+      </div>
+
+      <section class="panel schedule-panel">
+        <h2>Schedule</h2>
+        @if (scheduleSaved) {
+          <p role="status">Schedule saved.</p>
+        }
+        @if (scheduleDraft; as draft) {
+          <form class="schedule-form" #scheduleForm="ngForm" (ngSubmit)="saveSchedule(scheduleForm, draft)" novalidate>
+            <fieldset [disabled]="savingEvent">
+              <legend>Schedule items</legend>
+              @for (item of draft; track item.id; let index = $index) {
+                <div class="schedule-editor-row">
+                  <label>Title <input [name]="'title-' + item.id" [(ngModel)]="item.title" required /></label>
+                  <label>Type
+                    <select [name]="'kind-' + item.id" [(ngModel)]="item.kind" required>
+                      @for (kind of scheduleKinds; track kind) {
+                        <option [value]="kind">{{ kind | titlecase }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label>Start time <input [name]="'start-' + item.id" type="time" [(ngModel)]="item.start" required /></label>
+                  <label>End time <input [name]="'end-' + item.id" type="time" [(ngModel)]="item.end" required /></label>
+                  <label>Speaker (optional) <input [name]="'speaker-' + item.id" [(ngModel)]="item.speaker" /></label>
+                  <button class="secondary" type="button" (click)="draft.splice(index, 1)">Remove item</button>
+                </div>
+              }
+              <button class="secondary" type="button" (click)="addScheduleItem(draft)">Add item</button>
+            </fieldset>
+            @if (scheduleError) {
+              <p class="message" role="alert">{{ scheduleError }}</p>
+            }
+            <div class="schedule-actions">
+              <button type="submit" [disabled]="savingEvent">{{ scheduleSaving ? 'Saving…' : 'Save schedule' }}</button>
+              <button class="secondary" type="button" [disabled]="scheduleSaving" (click)="scheduleDraft = null">Cancel</button>
+            </div>
+          </form>
+        } @else {
+          @if (event.schedule.length) {
+            <ul class="schedule-list">
+              @for (item of event.schedule; track item.id) {
+                <li>
+                  <strong>{{ item.start }} – {{ item.end }}</strong>
+                  <span>{{ item.title }} · {{ item.kind | titlecase }}
+                    @if (item.speaker) { · {{ item.speaker }} }
+                  </span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>No schedule items yet.</p>
+          }
+          @if (canEdit) {
+            <button class="secondary" type="button" (click)="editSchedule(event.schedule)">Edit schedule</button>
+          }
+        }
+      </section>
+
+      <section class="panel schedule-panel">
+        <h2>Tasks</h2>
+        @if (tasksSaved) {
+          <p role="status">Tasks saved.</p>
+        }
+        @if (tasksDraft; as draft) {
+          <form class="schedule-form" #tasksForm="ngForm" (ngSubmit)="saveTasks(tasksForm, draft)" novalidate>
+            <fieldset [disabled]="savingEvent">
+              <legend>Task checklist</legend>
+              @for (task of draft; track task.id; let index = $index) {
+                <div class="schedule-editor-row">
+                  <label>Task <input [name]="'task-' + task.id" [(ngModel)]="task.title" required /></label>
+                  <label>Assignee
+                    <select [name]="'assignee-' + task.id" [(ngModel)]="task.assigneeUserId" required>
+                      <option value="" disabled>Select an assignee</option>
+                      @for (userId of assigneeIds; track userId) {
+                        <option [value]="userId">{{ assigneeName(userId) }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label>Due date <input [name]="'due-' + task.id" type="date" [(ngModel)]="task.dueDate" required /></label>
+                  <label>Status
+                    <select [name]="'status-' + task.id" [(ngModel)]="task.status" required>
+                      <option value="open">Open</option>
+                      <option value="done">Done</option>
+                    </select>
+                  </label>
+                  <button class="secondary" type="button" (click)="draft.splice(index, 1)">Remove task</button>
+                </div>
+              }
+              <button class="secondary" type="button" (click)="addTask(draft)">Add task</button>
+            </fieldset>
+            @if (tasksError) {
+              <p class="message" role="alert">{{ tasksError }}</p>
+            }
+            <div class="schedule-actions">
+              <button type="submit" [disabled]="savingEvent">{{ tasksSaving ? 'Saving…' : 'Save tasks' }}</button>
+              <button type="button" class="secondary" [disabled]="tasksSaving" (click)="tasksDraft = null">Cancel</button>
+            </div>
+          </form>
+        } @else {
+          @if (event.tasks.length) {
+            <ul class="schedule-list">
+              @for (task of event.tasks; track task.id) {
+                <li>
+                  <strong>{{ task.title }}</strong>
+                  <span>{{ assigneeName(task.assigneeUserId) }} · Due {{ task.dueDate | date:'mediumDate' }}</span>
+                  <span class="status" [class.confirmed]="task.status === 'done'">{{ task.status | titlecase }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>No tasks yet.</p>
+          }
+          @if (canEdit) {
+            <button type="button" class="secondary" (click)="editTasks(event.tasks)">Edit tasks</button>
+          }
+        }
+      </section>
+
+      <section class="panel schedule-panel">
+        <h2>Event team</h2>
+        <p>Your role: {{ eventRole | titlecase }}</p>
+        @if (eventRole === 'owner') {
+          <form class="budget-form" #inviteForm="ngForm" (ngSubmit)="inviteCollaborator(inviteForm)" novalidate>
+            <fieldset [disabled]="savingEvent">
+              <label>Customer email
+                <input type="email" name="inviteEmail" [(ngModel)]="inviteEmail" required email />
+              </label>
+              <label>Role
+                <select name="inviteRole" [(ngModel)]="inviteRole">
+                  <option value="viewer">Viewer</option>
+                  <option value="editor">Editor</option>
+                </select>
+              </label>
+              <button type="submit">{{ teamSaving ? 'Saving…' : 'Add collaborator' }}</button>
+            </fieldset>
+          </form>
+        }
+        @if (teamError) { <p class="message" role="alert">{{ teamError }}</p> }
+        @if (teamMessage) { <p role="status">{{ teamMessage }}</p> }
+        <ul class="schedule-list">
+          @for (member of event.team; track member.userId) {
+            <li>
+              <strong>{{ assigneeName(member.userId) }}</strong>
+              @if (eventRole === 'owner' && member.userId !== event.userId) {
+                <label>Role
+                  <select [ngModel]="member.role" (ngModelChange)="changeCollaboratorRole(member.userId, $event)" [disabled]="savingEvent">
+                    <option value="viewer">Viewer</option>
+                    <option value="editor">Editor</option>
+                  </select>
+                </label>
+              } @else {
+                <span>{{ member.role | titlecase }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+
+      <details class="panel schedule-panel">
+        <summary>Event summary report</summary>
+        <dl class="report-totals">
+          <div><dt>Planned budget</dt><dd>{{ event.budget.total | number }} {{ event.budget.currency }}</dd></div>
+          <div>
+            <dt>Actual spending</dt>
+            <dd>{{ actualSpent === null ? 'Unavailable' : (actualSpent | number) + ' ' + event.budget.currency }}</dd>
+          </div>
+          <div>
+            <dt>Remaining budget</dt>
+            <dd>{{ budgetDifference === null ? 'Unavailable' : (budgetDifference | number) + ' ' + event.budget.currency }}</dd>
+          </div>
+        </dl>
+
+        @if (linksLoading) {
+          <p role="status">Loading linked records…</p>
+        } @else if (linksError) {
+          <p class="message" role="alert">{{ linksError }}</p>
+          <button type="button" (click)="loadLinks(event.id)">Try again</button>
+        } @else if (links) {
+          <div class="details-grid">
+            <section class="panel">
+              <h2>Orders</h2>
+              @for (order of links.orders; track order.id) {
+                <p>{{ order.name }} · {{ order.status | titlecase }}</p>
+              } @empty {
+                <p>No linked orders.</p>
+              }
+            </section>
+            <section class="panel">
+              <h2>Equipment rentals</h2>
+              @for (rental of links.rentals; track rental.id) {
+                <p>{{ rental.name }} · {{ rental.status | titlecase }}</p>
+              } @empty {
+                <p>No linked rentals.</p>
+              }
+            </section>
+            <section class="panel">
+              <h2>Bookings</h2>
+              @for (booking of links.bookings; track booking.id) {
+                <p>{{ booking.name }} · {{ booking.status | titlecase }}</p>
+              } @empty {
+                <p>No linked bookings.</p>
+              }
+            </section>
+            <section class="panel">
+              <h2>Suppliers</h2>
+              @for (supplier of suppliers; track supplier.id) {
+                <p>{{ supplier.name }}</p>
+              } @empty {
+                <p>No supplier details available.</p>
+              }
+            </section>
+          </div>
+        } @else {
+          <p>Linked orders, rentals, bookings and suppliers are unavailable.</p>
+        }
+      </details>
+    }
+  </div>
+</section>
