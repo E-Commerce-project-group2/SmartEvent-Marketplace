@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../../core/data/company.service';
 import type { CompanyRecord } from '../../../../../core/data/user-company.models';
-import { RentalService } from '../../rental.service';
+import { RentalService, canCancelRental } from '../../rental.service';
 import type { RentalRecord } from '../../rental.service';
 
 @Component({
@@ -17,6 +17,9 @@ export class RentalOrderDetailsComponent implements OnInit {
   company: CompanyRecord | null = null;
   loading = false;
   errorMessage = '';
+  actionError = '';
+  confirmCancellation = false;
+  cancelling = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -27,6 +30,26 @@ export class RentalOrderDetailsComponent implements OnInit {
 
   ngOnInit(): void {
     void this.loadDetails();
+  }
+
+  get cancellationAvailable(): boolean {
+    return !!this.rental && canCancelRental(this.rental);
+  }
+
+  async cancelRental(): Promise<void> {
+    const customerId = this.auth.user()?.id;
+    if (!this.rental || !customerId || this.cancelling) return;
+
+    this.confirmCancellation = false;
+    this.cancelling = true;
+    this.actionError = '';
+    try {
+      this.rental = await this.rentalService.cancelByCustomer(this.rental.id, customerId);
+    } catch (error) {
+      this.actionError = error instanceof Error ? error.message : 'Could not cancel this rental. Please try again.';
+    } finally {
+      this.cancelling = false;
+    }
   }
 
   async loadDetails(): Promise<void> {
