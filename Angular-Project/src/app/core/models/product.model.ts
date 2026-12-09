@@ -34,7 +34,10 @@ export interface Product {
     brand: string;
     material: string;
     color: string;
+    /** Size of ONE unit. `depth` is the length (front to back). 0 means not entered. */
     dimensions: { width: number; depth: number; height: number; unit: 'cm' };
+    /** PROD-11: weight of ONE unit. Optional: records saved before PROD-11 have none. See core/services/cargo.ts. */
+    weight?: { value: number; unit: 'kg' } | null;
   };
   tags: string[];
   location: { city: string };

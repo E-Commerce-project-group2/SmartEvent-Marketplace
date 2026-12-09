@@ -88,7 +88,8 @@
         <div><dt>Condition</dt><dd>{{ conditionLabel | titlecase }}</dd></div>
         <div *ngIf="product.specifications.details"><dt>Details</dt><dd>{{ product.specifications.details }}</dd></div>
         <div *ngIf="product.specs.brand && product.specs.brand !== 'Unspecified'"><dt>Brand</dt><dd>{{ product.specs.brand }}</dd></div>
-        <div *ngIf="dimensions"><dt>Size</dt><dd>{{ dimensions }}</dd></div>
+        <div *ngIf="dimensions"><dt>Size (W × L × H, one unit)</dt><dd>{{ dimensions }}</dd></div>
+        <div *ngIf="cargo.weight"><dt>Weight (one unit)</dt><dd>{{ cargo.weight }}</dd></div>
       </dl></section>
       <section class="card card-body details-card"><h2>Rental terms</h2>
         <ng-container *ngIf="product.rental; else noRental">

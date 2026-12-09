@@ -1,6 +1,6 @@
 /* Layout only. Table, form fields, buttons, badges, statuses, modal and dialogs come from the design system. */
 .data-table td.wrap { white-space: normal; min-width: 120px; }
-.low { margin-inline-start: var(--space-2); }
+.low, .cargo-flag { margin-inline-start: var(--space-2); }
 .danger { color: var(--danger); }
 .two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-4); }
 .three-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 var(--space-4); }

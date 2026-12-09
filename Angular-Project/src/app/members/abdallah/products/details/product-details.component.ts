@@ -9,6 +9,7 @@ import { CartService } from '../../../../core/services/cart.service';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
 import { RentalService } from '../../../../features/customer/rentals/rental.service';
 import { todayInAmman } from '../../../../core/services/stock-rules';
+import { unitCargo } from '../../../../core/services/cargo';
 import { buyLineId, checkBuy, checkRent, rentLineId } from '../product-rules';
 import type { BuyCheck, RentCheck, RentalReservation } from '../product-rules';
 import type { CartLine } from '../../../../core/models/cart.model';
@@ -108,6 +109,11 @@ export class ProductDetailsComponent {
     const size = this.product?.specs?.dimensions;
     return size && size.width > 0 && size.depth > 0 && size.height > 0
       ? `${size.width} × ${size.depth} × ${size.height} ${size.unit}` : '';
+  }
+  /** PROD-11: weight and size of one unit for delivery. Empty when nothing was entered. */
+  get cargo(): { weight: string } {
+    const weight = this.product ? unitCargo(this.product).weightKg : null;
+    return { weight: weight !== null ? `${weight} kg` : '' };
   }
   get stockMessage(): string {
     const p = this.product;

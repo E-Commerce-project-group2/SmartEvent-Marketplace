@@ -31,6 +31,34 @@ const best = topRequested(rows, 5);
 - Low-stock alerts use the `low_stock` entry of the notification catalogue ([sara/INTEGRATION.md](../sara/INTEGRATION.md)): `Low stock · {product name} has {n} available for sale.` to the company owner (`companies.ownerUserId`), link `/dashboard/company/inventory`, `relatedRef { type: 'product' }`. A pool alerts once when it falls to 3 units or fewer and once more when it runs out; rising stock or staying low never repeats it. Direct edits in Manage Products do not alert, because the owner typed the number.
 - Order approval: Yaqeen's `OrderService.updateCompanyStatus` checks sale stock and then calls `StockService.reduce`, which refuses to go below zero.
 
+## Cargo details for delivery (`PROD-11`)
+
+`core/services/cargo.ts` (pure functions, no Angular, no MockAPI, no new service) turns the cargo details of a product into what the delivery module needs. Call it with the products you already read through `ProductService`.
+
+```ts
+const product = await products.getById(order.items[0].productId);
+const one = cargoFor(product, 1);                       // one unit: weight, sides, volume in m3
+const load = cargoForLines(order.items, productsOfOrder);   // a whole order; for a rental pass [{ productId, quantity }]
+
+load.totalWeightKg;        // kg, null when anything is missing
+load.totalVolumeM3;        // m3, sum of the unit boxes (upper bound)
+load.heaviestPieceKg;      // the heaviest single piece
+load.longestSideCm;        // the longest side of any single piece
+load.needsManualAssessment // true: ask for a manual assessment, do not price or load-plan from the numbers
+load.problems;             // why, e.g. "Lounge Sofa: Missing: weight."
+```
+
+| Stored on the product (one unit) | Meaning |
+|---|---|
+| `specs.weight { value, unit: 'kg' }` | Weight of one unit. Optional. |
+| `specs.dimensions { width, depth, height, unit: 'cm' }` | Size of one unit. `depth` is the length. 0 means not entered. |
+
+Totals are never stored: the **quantity** comes from your line. Units are fixed (kg, cm). A missing figure gives `null`, never a guess. The live catalog has no weights yet, so for now every product is "manual assessment" until the companies enter them (or the team approves a data fill-in).
+
+- **Dana (`DEL-06`, `DEL-07` vehicle load and availability, `DEL-04` if it is assigned to Abdallah):** use `totalWeightKg`, `totalVolumeM3`, `heaviestPieceKg` and `longestSideCm` to match a shipment with a vehicle, and route `needsManualAssessment` to a manual quote. Vehicles, availability and pricing stay with you.
+- **Yaqeen (`DEL-01` shipment integration, `DEL-02` return):** orders and rentals carry only a name and image snapshot, so cargo is looked up by `productId`. A product edited after the order would change the numbers: store a `cargoSnapshot` (the `OrderCargo` result) on the shipment when you create it. That field is yours; it is not added here.
+- **Nada (`CART-08` delivery cost):** the same function works on cart lines (`{ productId, quantity }`).
+
 ## Archived products (`PROD-10`)
 
 A product with `status: 'archived'` is off the market but not gone. For other owners:

@@ -9,6 +9,7 @@ import { buildRecord, emptyDraft, MAX_IMAGES, toDraft, validateDraft } from '../
 import type { ProductDraft } from '../../../../core/services/product-record';
 import { ProductService } from '../../../../core/services/product.service';
 import { StockService } from '../../../../core/services/stock.service';
+import { cargoGapText, unitCargo } from '../../../../core/services/cargo';
 import { archiveBlockedByRentals, archiveError, archiveImpact, archiveMessage, countTransactions, deleteBlocker, KEPT_STATUS_NOTES, restoreError } from '../../../../core/services/product-archive';
 import type { ArchiveImpact, Dependencies } from '../../../../core/services/product-archive';
 import { ReviewService } from '../../../../core/services/review.service';
@@ -115,6 +116,17 @@ export class ManageProductsComponent implements OnInit {
   /** Why the Visibility choice is locked for this product, or '' when the company can choose. */
   get visibilityNote(): string {
     return this.editing ? KEPT_STATUS_NOTES[this.editing.status] ?? '' : '';
+  }
+
+  /** PROD-11: tells the company what delivery needs. Nothing is required: a product without it is assessed manually. */
+  get cargoNote(): string {
+    const cargo = unitCargo({ specs: { brand: '', material: '', color: '', dimensions: { width: this.draft.width || 0, depth: this.draft.depth || 0, height: this.draft.height || 0, unit: 'cm' }, weight: this.draft.weightKg != null ? { value: this.draft.weightKg, unit: 'kg' } : null } });
+    return cargo.needsManualAssessment ? `Optional, but delivery needs the weight and all three sizes of one unit. ${cargoGapText(cargo.missing)}. Without them the delivery is assessed manually.` : '';
+  }
+
+  /** True when weight or a size is missing, so delivery would assess this product manually. */
+  cargoIncomplete(p: Product): boolean {
+    return unitCargo(p).needsManualAssessment;
   }
 
   categoryName(id: string): string {

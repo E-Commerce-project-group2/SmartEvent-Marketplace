@@ -21,7 +21,7 @@ Every record carries prices, stock and rating twice: as nested contract fields a
 | `stock` | `{ forSale, forRent }`. **Two separate pools** (open decision 9). |
 | `quantity`, `availableQuantity`, `isAvailable` | Flat fields kept in step with `stock`: `quantity = forSale + forRent`; units already taken stay out of `availableQuantity`; `isAvailable = availableQuantity > 0`. |
 | `condition`, `conditionNote` | `new`, `like_new`, `good` or `fair`, plus a note. |
-| `specs`, `specifications` | `{ brand, material, color, dimensions: { width, depth, height, unit: 'cm' } }` and `{ details }` (one readable line). |
+| `specs`, `specifications` | `{ brand, material, color, dimensions: { width, depth, height, unit: 'cm' }, weight?: { value, unit: 'kg' } }` and `{ details }` (one readable line). `dimensions` and `weight` describe **one unit** and are the cargo details for delivery (`PROD-11`, see below). |
 | `tags`, `location.city`, `rating { avg, count }`, `reviewCount` | Rating values are written only by the review task (`REV-03`). |
 | `status`, `isActive`, `archivedAt` | `draft`, `pending`, `published`, `suspended` or `archived`. Only `published` and active products are public. The admin suspends and restores with `ProductService.setStatus`. The company archives with `ProductService.archive` (`status` archived, `isActive` false, `archivedAt` set) and restores with `ProductService.restore` (`status` draft, `isActive` true, `archivedAt` null). `archivedAt` is an ISO 8601 time and is absent on records that were never archived (`PROD-10`). |
 
@@ -32,6 +32,13 @@ Every record carries prices, stock and rating twice: as nested contract fields a
 - **Rental stock** is the number of units the company owns for rent. A rental never changes it. Availability on a date is calculated from the rentals on that date: pending, approved and delivered rentals count as reserved, and the end date is not occupied (open decisions 8, 23 and 28).
 - Rental stock cannot be lowered below the units that active rentals need at the same time (`StockService.set` and Manage Products refuse it).
 - Snapshots: orders and rentals keep the product name and price at the time, so editing a product never rewrites an old record.
+
+### Cargo details (`PROD-11`)
+
+- **Per unit, stored.** `specs.weight` is `{ value, unit: 'kg' }` and `specs.dimensions` is `{ width, depth, height, unit: 'cm' }`. `depth` is the **length** (front to back); the name is kept so nothing existing changes. Units are fixed: kilograms and centimetres. A weight is above 0, at most 5 000 kg, with at most 3 decimals. Each side is 0 (not entered) up to 1 500 cm; either all three sides are entered or none.
+- **Optional.** Records saved before this task have no `specs.weight` and some have a size of 0. They still load and save. Nothing is invented for them: all 35 live products have no weight, and one has a size of 0 × 0 × 0.
+- **Incomplete means manual.** A product with no weight, or a side that is 0, is *incomplete*. Delivery treats it as needing a **manual assessment**: `cargoFor` returns `null` totals and `needsManualAssessment: true`. Manage Products shows a "Delivery details missing" flag on those products.
+- **Per unit versus shipment.** The product only stores one unit. A shipment's totals are **calculated** from the quantity on the order or rental line (not from the stock): total weight, total volume (the sum of the unit boxes, an upper bound that does not pack or stack), the heaviest piece (the weight of one unit) and the longest side of any single piece. They are never stored on the product.
 
 ### Archiving (`PROD-10`)
 

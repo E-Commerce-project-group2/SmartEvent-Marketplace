@@ -1,4 +1,5 @@
 import type { Product, ProductCondition, ProductOfferType, ProductStatus } from '../models/product.model';
+import { MAX_SIDE_CM, MAX_WEIGHT_KG } from './cargo';
 
 /** What the Manage Products form edits. Plain values only, so the form stays simple. */
 export interface ProductDraft {
@@ -28,6 +29,8 @@ export interface ProductDraft {
   width: number;
   depth: number;
   height: number;
+  /** PROD-11: weight of one unit in kg. `null` means not entered. */
+  weightKg: number | null;
   city: string;
   tags: string;
 }
@@ -45,7 +48,7 @@ export function emptyDraft(): ProductDraft {
     name: '', nameAr: '', description: '', descriptionAr: '', categoryId: '', offerType: 'sale', status: 'published',
     condition: 'new', conditionNote: '', salePrice: null, dailyPrice: null, weeklyPrice: null, minDays: 1, maxDays: 30,
     deposit: 0, deliveryFee: 0, rentalTerms: '', stockForSale: 0, stockForRent: 0, images: [], brand: '', material: '',
-    color: '', width: 0, depth: 0, height: 0, city: '', tags: '',
+    color: '', width: 0, depth: 0, height: 0, weightKg: null, city: '', tags: '',
   };
 }
 
@@ -58,7 +61,7 @@ export function toDraft(p: Product): ProductDraft {
     rentalTerms: (p.rental?.terms ?? []).join('\n'), stockForSale: p.stock.forSale, stockForRent: p.stock.forRent,
     images: p.images.map((image) => ({ ...image })),
     brand: p.specs.brand === 'Unspecified' ? '' : p.specs.brand, material: p.specs.material, color: p.specs.color === 'Unspecified' ? '' : p.specs.color,
-    width: p.specs.dimensions.width, depth: p.specs.dimensions.depth, height: p.specs.dimensions.height,
+    width: p.specs.dimensions.width, depth: p.specs.dimensions.depth, height: p.specs.dimensions.height, weightKg: p.specs.weight?.value ?? null,
     city: p.location.city, tags: p.tags.join(', '),
   };
 }
@@ -67,6 +70,11 @@ const isUrl = (value: string): boolean => /^https?:\/\/\S+\.\S+/.test(value.trim
 const isCount = (value: number): boolean => Number.isInteger(value) && value >= 0;
 /** A JOD price: above 0, up to the limit, at most 3 decimals (fils). */
 const isPrice = (value: number | null): boolean => value != null && Number.isFinite(value) && value > 0 && value <= MAX_PRICE && Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6;
+
+/** A number from an input; an empty number input gives null, which means not entered. */
+const side = (value: number | null): number => (typeof value === 'number' ? value : 0);
+/** A weight in kg: above 0, up to the limit, at most 3 decimals (grams). */
+const isWeight = (value: number): boolean => Number.isFinite(value) && value > 0 && value <= MAX_WEIGHT_KG && Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6;
 
 /** Returns one message per invalid field. An empty object means the draft can be saved. */
 export function validateDraft(d: ProductDraft): Record<string, string> {
@@ -91,7 +99,10 @@ export function validateDraft(d: ProductDraft): Record<string, string> {
   if (rents && !(isCount(d.stockForRent) && d.stockForRent <= MAX_STOCK)) errors['stockForRent'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
   if (d.images.length > MAX_IMAGES) errors['images'] = `Use at most ${MAX_IMAGES} photos.`;
   else if (d.images.some((image) => !isUrl(image.url))) errors['images'] = 'Every photo needs a valid link that starts with http:// or https://.';
-  if ([d.width, d.depth, d.height].some((n) => !(n >= 0))) errors['size'] = 'Sizes cannot be negative.';
+  const sides = [d.width, d.depth, d.height].map(side);
+  if (sides.some((n) => n < 0 || n > MAX_SIDE_CM || !Number.isFinite(n))) errors['size'] = `Each size must be between 0 and ${MAX_SIDE_CM} cm.`;
+  else if (sides.some((n) => n > 0) && sides.some((n) => n <= 0)) errors['size'] = 'Enter all three sizes (width, length, height), or leave all of them empty.';
+  if (d.weightKg != null && !isWeight(d.weightKg)) errors['weight'] = `The weight must be above 0 and up to ${MAX_WEIGHT_KG} kg, with at most 3 decimals, or leave it empty.`;
   return errors;
 }
 
@@ -110,8 +121,9 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product): 
   // units already sold or rented stay out of the available count when the owner changes the totals
   const taken = old ? Math.max(0, old.quantity - old.availableQuantity) : 0;
   const availableQuantity = Math.max(0, quantity - taken);
-  const dims = { width: d.width, depth: d.depth, height: d.height, unit: 'cm' as const };
-  const details = [d.material.trim(), dims.width > 0 && dims.depth > 0 && dims.height > 0 ? `${dims.width} × ${dims.depth} × ${dims.height} cm` : '']
+  const dims = { width: side(d.width), depth: side(d.depth), height: side(d.height), unit: 'cm' as const };
+  const weight = d.weightKg != null && d.weightKg > 0 ? { value: d.weightKg, unit: 'kg' as const } : null;
+  const details = [d.material.trim(), dims.width > 0 && dims.depth > 0 && dims.height > 0 ? `${dims.width} × ${dims.depth} × ${dims.height} cm` : '', weight ? `${weight.value} kg` : '']
     .filter(Boolean).join('; ');
   const terms = d.rentalTerms.split('\n').map((line) => line.trim()).filter(Boolean);
   const sale = sells ? { price: d.salePrice as number, currency: 'JOD' as const } : null;
@@ -134,7 +146,7 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product): 
     currency: 'JOD', rentalTerms: rental ? terms.join(' ') : null,
     stock: { forSale, forRent }, quantity, availableQuantity, isAvailable: availableQuantity > 0, isActive: status !== 'archived',
     condition: d.condition, conditionNote: d.conditionNote.trim(),
-    specs: { brand: d.brand.trim() || 'Unspecified', material: d.material.trim(), color: d.color.trim() || 'Unspecified', dimensions: dims },
+    specs: { brand: d.brand.trim() || 'Unspecified', material: d.material.trim(), color: d.color.trim() || 'Unspecified', dimensions: dims, ...(weight ? { weight } : {}) },
     specifications: { details },
     tags: d.tags.split(',').map((tag) => tag.trim().toLowerCase()).filter(Boolean),
     location: { city: d.city.trim() },

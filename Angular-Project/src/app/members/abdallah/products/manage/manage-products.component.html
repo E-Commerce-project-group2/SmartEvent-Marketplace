@@ -41,7 +41,8 @@
         </thead>
         <tbody>
           <tr *ngFor="let p of visible">
-            <td><a [routerLink]="['/products', p.id]">{{ p.name }}</a></td>
+            <td><a [routerLink]="['/products', p.id]">{{ p.name }}</a>
+              <span class="badge badge-warning cargo-flag" *ngIf="p.status !== 'archived' && cargoIncomplete(p)" title="Weight or a size of one unit is missing, so delivery is assessed manually. Edit the product to add it.">Delivery details missing</span></td>
             <td class="wrap">{{ categoryName(p.categoryId) }}</td>
             <td><span class="badge">{{ offerLabel(p) }}</span></td>
             <td class="wrap">
@@ -202,7 +203,7 @@
     </fieldset>
 
     <fieldset class="form-section">
-      <legend>Specifications</legend>
+      <legend>Specifications and delivery size</legend>
       <div class="two-cols">
         <label class="form-group form-label" for="pf-brand">Brand
           <input id="pf-brand" name="brand" class="form-control" [(ngModel)]="draft.brand" />
@@ -218,7 +219,7 @@
         <label class="form-group form-label" for="pf-width">Width (cm)
           <input id="pf-width" name="width" class="form-control" type="number" min="0" [(ngModel)]="draft.width" />
         </label>
-        <label class="form-group form-label" for="pf-depth">Depth (cm)
+        <label class="form-group form-label" for="pf-depth">Length (cm)
           <input id="pf-depth" name="depth" class="form-control" type="number" min="0" [(ngModel)]="draft.depth" />
         </label>
         <label class="form-group form-label" for="pf-height">Height (cm)
@@ -226,6 +227,11 @@
         </label>
       </div>
       <p class="form-error" *ngIf="errors['size']" role="alert">{{ errors['size'] }}</p>
+      <label class="form-group form-label" for="pf-weight">Weight of one unit (kg)
+        <input id="pf-weight" name="weightKg" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.weightKg" />
+      </label>
+      <p class="form-error" *ngIf="errors['weight']" role="alert">{{ errors['weight'] }}</p>
+      <p class="text-caption text-muted" *ngIf="cargoNote">{{ cargoNote }}</p>
       <label class="form-group form-label" for="pf-note">Condition note (optional)
         <input id="pf-note" name="conditionNote" class="form-control" [(ngModel)]="draft.conditionNote" />
       </label>
