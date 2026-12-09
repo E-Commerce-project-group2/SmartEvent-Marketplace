@@ -1,5 +1,9 @@
 import type { Product, ProductCondition, ProductOfferType, ProductStatus } from '../models/product.model';
 import { MAX_SIDE_CM, MAX_WEIGHT_KG } from './cargo';
+import { cleanPeriods, periodsErrors, readPeriods } from './availability-periods';
+import { adjustmentLines, appendAdjustments } from './stock-adjustments';
+import { trackingError } from './unit-codes';
+import { isImageUrl } from './image-links';
 
 /** What the Manage Products form edits. Plain values only, so the form stays simple. */
 export interface ProductDraft {
@@ -33,6 +37,13 @@ export interface ProductDraft {
   weightKg: number | null;
   city: string;
   tags: string;
+  /** PROD-01: rental window (empty = no limit) and days kept back. Only used when the product is for rent. */
+  availFrom: string;
+  availTo: string;
+  blocked: { from: string; to: string; reason: string }[];
+  /** INV-05: code prefix (empty = no unit codes) and how many units get a code. */
+  trackingPrefix: string;
+  trackingCount: number | null;
 }
 
 export const MAX_IMAGES = 8;
@@ -49,6 +60,7 @@ export function emptyDraft(): ProductDraft {
     condition: 'new', conditionNote: '', salePrice: null, dailyPrice: null, weeklyPrice: null, minDays: 1, maxDays: 30,
     deposit: 0, deliveryFee: 0, rentalTerms: '', stockForSale: 0, stockForRent: 0, images: [], brand: '', material: '',
     color: '', width: 0, depth: 0, height: 0, weightKg: null, city: '', tags: '',
+    availFrom: '', availTo: '', blocked: [], trackingPrefix: '', trackingCount: null,
   };
 }
 
@@ -63,10 +75,13 @@ export function toDraft(p: Product): ProductDraft {
     brand: p.specs.brand === 'Unspecified' ? '' : p.specs.brand, material: p.specs.material, color: p.specs.color === 'Unspecified' ? '' : p.specs.color,
     width: p.specs.dimensions.width, depth: p.specs.dimensions.depth, height: p.specs.dimensions.height, weightKg: p.specs.weight?.value ?? null,
     city: p.location.city, tags: p.tags.join(', '),
+    availFrom: readPeriods(p.availability)?.from ?? '', availTo: readPeriods(p.availability)?.to ?? '',
+    blocked: (readPeriods(p.availability)?.blocked ?? []).map((b) => ({ ...b })),
+    trackingPrefix: p.tracking?.prefix ?? '', trackingCount: p.tracking?.count ?? null,
   };
 }
 
-const isUrl = (value: string): boolean => /^https?:\/\/\S+\.\S+/.test(value.trim());
+const isUrl = isImageUrl;
 const isCount = (value: number): boolean => Number.isInteger(value) && value >= 0;
 /** A JOD price: above 0, up to the limit, at most 3 decimals (fils). */
 const isPrice = (value: number | null): boolean => value != null && Number.isFinite(value) && value > 0 && value <= MAX_PRICE && Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6;
@@ -103,7 +118,30 @@ export function validateDraft(d: ProductDraft): Record<string, string> {
   if (sides.some((n) => n < 0 || n > MAX_SIDE_CM || !Number.isFinite(n))) errors['size'] = `Each size must be between 0 and ${MAX_SIDE_CM} cm.`;
   else if (sides.some((n) => n > 0) && sides.some((n) => n <= 0)) errors['size'] = 'Enter all three sizes (width, length, height), or leave all of them empty.';
   if (d.weightKg != null && !isWeight(d.weightKg)) errors['weight'] = `The weight must be above 0 and up to ${MAX_WEIGHT_KG} kg, with at most 3 decimals, or leave it empty.`;
+  if (rents) {
+    const problems = periodsErrors(periodsOf(d));
+    if (problems.length) errors['availability'] = problems[0];
+  }
+  const tracked = trackingOf(d);
+  if (d.trackingPrefix.trim() || d.trackingCount != null) {
+    const total = (sells ? d.stockForSale : 0) + (rents ? d.stockForRent : 0);
+    const problem = tracked ? trackingError(tracked, total) : 'Enter how many units get a code.';
+    if (problem) errors['tracking'] = problem;
+  }
   return errors;
+}
+
+/** The availability periods the form describes; null when nothing is entered. */
+export function periodsOf(d: ProductDraft) {
+  const from = d.availFrom.trim() || null;
+  const to = d.availTo.trim() || null;
+  return from || to || d.blocked.length ? { from, to, blocked: d.blocked.map((b) => ({ ...b })) } : null;
+}
+
+/** The unit-code range the form describes; null when no prefix or no count is entered. */
+export function trackingOf(d: ProductDraft): { prefix: string; first: number; count: number } | null {
+  const prefix = d.trackingPrefix.trim().toUpperCase();
+  return prefix && d.trackingCount != null ? { prefix, first: 1, count: Number(d.trackingCount) } : null;
 }
 
 const slugify = (name: string): string => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -112,7 +150,7 @@ const slugify = (name: string): string => name.trim().toLowerCase().replace(/[^a
  * Builds the full record to save. The live records carry price, stock and rating twice (nested contract fields and
  * flat fields), so both are written here and always agree. When editing, fields the form does not touch are kept.
  */
-export function buildRecord(d: ProductDraft, companyId: string, old?: Product): Record<string, unknown> {
+export function buildRecord(d: ProductDraft, companyId: string, old?: Product, by?: { userId: string; now?: string }): Record<string, unknown> {
   const sells = d.offerType !== 'rent';
   const rents = d.offerType !== 'sale';
   const forSale = sells ? d.stockForSale : 0;
@@ -133,6 +171,12 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product): 
         deliveryFee: d.deliveryFee, lateFeePerDay: old?.rental?.lateFeePerDay ?? 0, earlyReturnPolicy: old?.rental?.earlyReturnPolicy ?? 'no_refund', terms,
       }
     : null;
+  // O19: a stock number that changes through the form (a new product, or a pool that was just opened) is recorded like any other change
+  const lines = adjustmentLines(old?.stock ?? { forSale: 0, forRent: 0 }, { forSale, forRent }, {
+    byUserId: by?.userId ?? 'system', reason: old ? 'Stock set in the product form' : 'Opening stock', requestId: `form-${by?.now ?? 'save'}-${old?.id ?? 'new'}`, source: 'form', at: by?.now ?? new Date().toISOString(),
+  });
+  const history = appendAdjustments(old?.stockAdjustments, lines);
+  const tracking = trackingOf(d);
   // the form only chooses between draft and published; suspended (admin), archived and pending are never changed by an edit
   const status: ProductStatus = old && KEPT_STATUSES.includes(old.status) ? old.status : d.status;
   return {
@@ -153,5 +197,8 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product): 
     rating: old?.rating ?? { avg: 0, count: 0 }, reviewCount: old?.reviewCount ?? 0,
     status,
     ...(old?.archivedAt ? { archivedAt: old.archivedAt } : {}),
+    availability: rents ? cleanPeriods(periodsOf(d)) : null,
+    tracking: tracking && (sells || rents) ? tracking : null,
+    ...(history.length ? { stockAdjustments: history } : {}),
   };
 }

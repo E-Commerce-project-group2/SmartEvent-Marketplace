@@ -1,4 +1,5 @@
 import type { Product } from '../../../core/models/product.model';
+import { periodError } from '../../../core/services/availability-periods';
 import { rentalCost, rentalDateError, rentalDays } from '../../../features/customer/rentals/rental-estimate';
 
 /**
@@ -38,6 +39,8 @@ export function rentalColumn(product: Product, request: RentalRequest, available
   if (!terms || product.offerType === 'sale') return none('Not for rent');
   const dateError = rentalDateError(terms, request.startDate, request.endDate);
   if (dateError) return none(dateError);
+  const periodProblem = periodError(product.availability, request.startDate, request.endDate);
+  if (periodProblem) return none(periodProblem);
   const days = rentalDays(request.startDate, request.endDate);
   return { error: '', days, cost: rentalCost(terms, days, request.quantity, true), available, short: available !== null && request.quantity > available };
 }

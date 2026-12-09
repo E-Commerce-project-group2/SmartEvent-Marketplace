@@ -9,6 +9,8 @@ import { CompareProductsComponent } from './pages/compare-products/compare-produ
 import { WishlistComponent } from './pages/wishlist/wishlist.component';
 import { AdvancedSearchComponent } from './pages/advanced-search/advanced-search.component';
 import { ProductDetailsComponent } from './pages/product-details/product-details.component';
+import { SafeImageComponent } from '../../../members/abdallah/images/safe-image.component';
+import { PackageDetailsComponent } from '../../../members/abdallah/products/package-details/package-details.component';
 import { ProductSearchSectionComponent } from '../../../members/abdallah/search/product-search-section.component';
 import { WishlistToggleComponent } from '../../../members/nada/wishlist/wishlist-toggle.component';
 import { ReviewPanelComponent } from '../../../members/nada/reviews/review-panel.component';
@@ -30,7 +32,8 @@ const routes: Routes = [
     AdvancedSearchComponent,
     ProductDetailsComponent,
     ProductSearchSectionComponent,
+    PackageDetailsComponent,
   ],
-  imports: [SharedModule, CompanyCardComponent, WishlistToggleComponent, ReviewPanelComponent, CommentThreadComponent, RouterModule.forChild(routes)],
+  imports: [SafeImageComponent, SharedModule, CompanyCardComponent, WishlistToggleComponent, ReviewPanelComponent, CommentThreadComponent, RouterModule.forChild(routes)],
 })
 export class MarketplaceModule {}

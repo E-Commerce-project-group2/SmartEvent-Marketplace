@@ -15,7 +15,24 @@ const URL = 'https://6abb8256b2118ed7abb8cb8f.mockapi.io/api/products';
 export class ProductService {
   private readonly http = inject(HttpClient);
 
+  /**
+   * Every product that can be bought or rented. PROD-12: equipment packages are records of the same resource (`isPackage`); they are
+   * left out here, so no page that lists, searches, counts or moderates products sees a package by accident. `listPackages()` returns them.
+   */
   async list(): Promise<Product[]> {
+    return (await this.listEverything()).filter((product) => !product.isPackage);
+  }
+
+  /** PROD-12: the equipment packages (all companies, all statuses). Callers filter by status and company. */
+  async listPackages(): Promise<Product[]> {
+    return (await this.listEverything()).filter((product) => product.isPackage === true);
+  }
+
+  async listPackagesByCompany(companyId: string): Promise<Product[]> {
+    return (await this.listPackages()).filter((product) => product.companyId === companyId);
+  }
+
+  private async listEverything(): Promise<Product[]> {
     const rows = (await firstValueFrom(this.http.get<Partial<Product>[]>(URL))) ?? [];
     return rows.map((row) => normalize(row));
   }

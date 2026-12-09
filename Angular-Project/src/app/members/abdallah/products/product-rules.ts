@@ -1,6 +1,7 @@
 import type { CartLine } from '../../../core/models/cart.model';
 import type { Product } from '../../../core/models/product.model';
 import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../../../features/customer/rentals/rental-estimate';
+import { periodAllowsDate, periodError } from '../../../core/services/availability-periods';
 
 /**
  * PROD-04: the checks and the price on Product Details, as plain functions.
@@ -63,6 +64,8 @@ export function checkRent(product: Product, request: RentRequest, reservations: 
   const dateError = rentalDateError(terms, startDate, endDate);
   if (dateError) return fail(dateError);
   const days = rentalDays(startDate, endDate);
+  const periodProblem = periodError(product.availability, startDate, endDate); // PROD-01: the company's rental window and blocked days
+  if (periodProblem) return fail(periodProblem, days);
 
   const inCart = cartLines.filter((line) => line.mode === 'rent' && line.productId === product.id && line.rental);
   if (inCart.some((line) => line.lineId === rentLineId(product.id, startDate, endDate))) {
@@ -89,6 +92,7 @@ export function checkRent(product: Product, request: RentRequest, reservations: 
  */
 export function rentableOnDate(product: Product, date: string, reservations: readonly RentalReservation[]): boolean {
   if (!product.rental || !date || !Number.isFinite(Date.parse(date))) return false;
+  if (!periodAllowsDate(product.availability, date)) return false;
   const next = new Date(Date.parse(date) + 86_400_000).toISOString().slice(0, 10);
   return availableQuantity(product.stock.forRent, [...reservations], date, next) > 0;
 }

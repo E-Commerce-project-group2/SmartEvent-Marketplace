@@ -21,6 +21,7 @@ const LABELS: Record<keyof ProductDraft, string> = {
   dailyPrice: 'daily price', weeklyPrice: 'weekly price', minDays: 'minimum days', maxDays: 'maximum days', deposit: 'deposit',
   deliveryFee: 'delivery fee', rentalTerms: 'rental terms', stockForSale: 'sale stock', stockForRent: 'rental stock', images: 'photos',
   brand: 'brand', material: 'material', color: 'color', width: 'width', depth: 'length', height: 'height', weightKg: 'weight', city: 'city', tags: 'tags',
+  availFrom: 'first rental day', availTo: 'last rental day', blocked: 'blocked days', trackingPrefix: 'unit code prefix', trackingCount: 'tracked units',
 };
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);

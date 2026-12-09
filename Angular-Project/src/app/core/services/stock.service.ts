@@ -4,8 +4,16 @@ import { CompanyService } from '../data/company.service';
 import { NotificationService } from '../data/notification.service';
 import { RentalService } from '../../features/customer/rentals/rental.service';
 import { ProductService } from './product.service';
+import { adjustmentLines, alreadyApplied, appendAdjustments, automaticReason, newRequestId } from './stock-adjustments';
 import { applyStockChange, applyStockCount, LOW_STOCK_LIMIT, lowStockAlerts, rentStockError, todayInAmman } from './stock-rules';
 import type { StockMode } from './stock-rules';
+
+/** O19: who changes the stock, why, and the id that makes one adjustment apply only once. */
+export interface StockChangeInfo {
+  byUserId: string;
+  reason: string;
+  requestId: string;
+}
 
 export type { StockMode } from './stock-rules';
 export { LOW_STOCK_LIMIT } from './stock-rules';
@@ -25,12 +33,18 @@ export class StockService {
   private readonly companies = inject(CompanyService);
   private readonly notifications = inject(NotificationService);
 
-  /** Sets both stock numbers (the owner counted the shelves). Rental stock cannot drop below what active rentals need. */
-  async set(id: string, forSale: number, forRent: number): Promise<Product> {
+  /**
+   * Sets both stock numbers (the owner counted the shelves). Rental stock cannot drop below what active rentals need.
+   * O19: with `info`, the change is recorded in the product's stock history, and a request id that is already in the history is
+   * ignored (the product is returned unchanged), so a double click or a retry cannot apply the same adjustment twice.
+   */
+  async set(id: string, forSale: number, forRent: number, info?: StockChangeInfo): Promise<Product> {
     const current = await this.read(id);
+    if (info && alreadyApplied(current.stockAdjustments, info.requestId)) return current;
     const next = applyStockCount({ ...current.stock, quantity: current.quantity, availableQuantity: current.availableQuantity }, forSale, forRent);
     if (forRent < current.stock.forRent) await this.assertRentStock(id, forRent);
-    const saved = await this.products.update(id, { stock: { forSale: next.forSale, forRent: next.forRent }, quantity: next.quantity, availableQuantity: next.availableQuantity, isAvailable: next.isAvailable });
+    const lines = adjustmentLines(current.stock, next, { byUserId: info?.byUserId ?? 'system', reason: info?.reason ?? 'Stock counted', requestId: info?.requestId ?? newRequestId('system'), source: 'count', at: new Date().toISOString() });
+    const saved = await this.products.update(id, { stock: { forSale: next.forSale, forRent: next.forRent }, quantity: next.quantity, availableQuantity: next.availableQuantity, isAvailable: next.isAvailable, ...(lines.length ? { stockAdjustments: appendAdjustments(current.stockAdjustments, lines) } : {}) });
     await this.alertLowStock(current, saved);
     return saved;
   }
@@ -48,13 +62,13 @@ export class StockService {
   }
 
   /** An approved order takes units from sale stock; a rental request takes them from rental stock. */
-  reduce(id: string, mode: StockMode, units: number): Promise<Product> {
-    return this.change(id, mode, -units);
+  reduce(id: string, mode: StockMode, units: number, info?: StockChangeInfo): Promise<Product> {
+    return this.change(id, mode, -units, info);
   }
 
   /** A cancelled order or a returned rental gives the units back. */
-  restore(id: string, mode: StockMode, units: number): Promise<Product> {
-    return this.change(id, mode, units);
+  restore(id: string, mode: StockMode, units: number, info?: StockChangeInfo): Promise<Product> {
+    return this.change(id, mode, units, info);
   }
 
   isLow(product: Product): boolean {
@@ -63,10 +77,12 @@ export class StockService {
     return stock.some((n) => n <= LOW_STOCK_LIMIT);
   }
 
-  private async change(id: string, mode: StockMode, delta: number): Promise<Product> {
+  private async change(id: string, mode: StockMode, delta: number, info?: StockChangeInfo): Promise<Product> {
     const current = await this.read(id); // read again right before writing
+    if (info && alreadyApplied(current.stockAdjustments, info.requestId)) return current;
     const next = applyStockChange({ ...current.stock, quantity: current.quantity, availableQuantity: current.availableQuantity }, mode, delta);
-    const saved = await this.products.update(id, { stock: { forSale: next.forSale, forRent: next.forRent }, quantity: next.quantity, availableQuantity: next.availableQuantity, isAvailable: next.isAvailable });
+    const lines = adjustmentLines(current.stock, next, { byUserId: info?.byUserId ?? 'system', reason: info?.reason ?? automaticReason(mode, delta), requestId: info?.requestId ?? newRequestId('system'), source: mode === 'sale' ? 'order' : 'rental', at: new Date().toISOString() });
+    const saved = await this.products.update(id, { stock: { forSale: next.forSale, forRent: next.forRent }, quantity: next.quantity, availableQuantity: next.availableQuantity, isAvailable: next.isAvailable, ...(lines.length ? { stockAdjustments: appendAdjustments(current.stockAdjustments, lines) } : {}) });
     await this.alertLowStock(current, saved);
     return saved;
   }

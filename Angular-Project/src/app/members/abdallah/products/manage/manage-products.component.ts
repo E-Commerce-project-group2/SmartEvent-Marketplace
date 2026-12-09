@@ -16,6 +16,7 @@ import { checkAvailability } from '../../ai/ai-availability';
 import { applySuggestion, SuggestionPanel } from '../../ai/ai-suggestions';
 import { suggestListing } from '../../ai/seller-assistant';
 import { checkStale, staleMessage } from '../stale-update';
+import { PackageEditor } from '../package-editor';
 import { browserEnhanceIo } from '../../ai/image-canvas';
 import { enhanceImage, LIGHTING_CHOICES } from '../../ai/image-enhancer';
 import type { Enhanced, Lighting } from '../../ai/image-enhancer';
@@ -87,6 +88,9 @@ export class ManageProductsComponent implements OnInit {
   staleLatest: Product | null = null;
 
   deleting: Product | null = null;
+  /** PROD-12: the Packages tab. */
+  view: 'products' | 'packages' = 'products';
+  readonly packages = new PackageEditor(this.productsApi, this.toast, () => this.companyId, () => this.products);
   /** AI-PROD-04: price advice for the form. It only suggests; the seller clicks Use to put a price in the form. */
   readonly pricePanel = new SuggestionPanel();
   /** AI-PROD-01: listing suggestions from a photo or facts. The photo stays in the browser. */
@@ -124,6 +128,7 @@ export class ManageProductsComponent implements OnInit {
       this.products = products;
       this.categories = categories;
       this.company = company;
+      await this.packages.load().catch(() => { this.packages.list = []; });
     } catch {
       this.error = 'Your products could not be loaded. Please try again.';
     } finally {
@@ -161,6 +166,11 @@ export class ManageProductsComponent implements OnInit {
   /** True when weight or a size is missing, so delivery would assess this product manually. */
   cargoIncomplete(p: Product): boolean {
     return unitCargo(p).needsManualAssessment;
+  }
+
+  /** PROD-12: the number of units in a package. */
+  unitsIn(p: Product): number {
+    return (p.package?.items ?? []).reduce((sum, item) => sum + item.quantity, 0);
   }
 
   categoryName(id: string): string {
@@ -217,6 +227,19 @@ export class ManageProductsComponent implements OnInit {
     this.errors = {};
     this.saveError = '';
     this.staleLatest = null;
+  }
+
+  /** O19: a stock number that is already set is changed in Inventory (with a reason), not in this form. */
+  stockLocked(pool: 'sale' | 'rent'): boolean {
+    return !!this.editing && !!(pool === 'sale' ? this.editing.sale : this.editing.rental);
+  }
+
+  addBlocked(): void {
+    if (this.draft.blocked.length < 10) this.draft.blocked = [...this.draft.blocked, { from: '', to: '', reason: '' }];
+  }
+
+  removeBlocked(index: number): void {
+    this.draft.blocked = this.draft.blocked.filter((_, i) => i !== index);
   }
 
   private resetAi(): void {
@@ -399,7 +422,7 @@ export class ManageProductsComponent implements OnInit {
         }
         base = latest as Product;
       }
-      const record = buildRecord(this.draft, this.companyId, base);
+      const record = buildRecord(this.draft, this.companyId, base, { userId: this.auth.user()?.id ?? 'system' });
       if (base && (base.sale && !record['sale'] || base.rental && !record['rental'])) {
         // INV-04: the product stops being for sale or for rent, so customers' promises must be settled first
         let blocked: string | null;
@@ -449,7 +472,10 @@ export class ManageProductsComponent implements OnInit {
     }
     const waiting = archiveBlockedByRentals(impact);
     if (waiting) { this.toast.error(waiting); return; }
-    this.archiving = { product: p, message: archiveMessage(p.name, impact) };
+    // PROD-12: a package that contains this product stops being available when it is archived
+    const broken = this.packages.list.filter((pk) => pk.status !== 'archived' && (pk.package?.items ?? []).some((item) => item.productId === p.id)).map((pk) => pk.name);
+    const note = broken.length ? ` ${broken.length === 1 ? 'The package' : 'These packages'} “${broken.join('”, “')}” include${broken.length === 1 ? 's' : ''} this product and will not be available until you change ${broken.length === 1 ? 'it' : 'them'}.` : '';
+    this.archiving = { product: p, message: archiveMessage(p.name, impact) + note };
   }
 
   async confirmArchive(): Promise<void> {

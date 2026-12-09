@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import type { Product } from '../../../core/models/product.model';
 import { ProductService } from '../../../core/services/product.service';
@@ -14,6 +14,11 @@ import { OrderService } from '../../../features/customer/cart/order.service';
 import type { OrderRecord } from '../../../features/customer/cart/order.service';
 import { RentalService } from '../../../features/customer/rentals/rental.service';
 import type { RentalRecord } from '../../../features/customer/rentals/rental.service';
+import { describeAdjustment, MAX_REASON, newRequestId, reasonError } from '../../../core/services/stock-adjustments';
+import type { StockAdjustment } from '../../../core/models/product.model';
+import { qrPath, qrSvg } from '../../../core/services/qr-code';
+import { labelsHtml, lookupUnit, qrText, unitCodes } from '../../../core/services/unit-codes';
+import type { LookupResult } from '../../../core/services/unit-codes';
 import { ToastService } from '../../../shared/components/toast/toast.service';
 
 /**
@@ -30,7 +35,7 @@ import { ToastService } from '../../../shared/components/toast/toast.service';
   templateUrl: './inventory.component.html',
   styleUrls: ['./inventory.component.css'],
 })
-export class InventoryComponent implements OnInit {
+export class InventoryComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly productsApi = inject(ProductService);
   private readonly stock = inject(StockService);
@@ -56,6 +61,12 @@ export class InventoryComponent implements OnInit {
   forRent: number | null = 0;
   stockError = '';
   saving = false;
+  /** O19: why the stock changes, and the id of this dialog's adjustment (a retry of the same dialog is applied once). */
+  reason = '';
+  readonly maxReason = MAX_REASON;
+  private requestId = '';
+  /** O19: the product whose stock history is open. */
+  historyOf: Product | null = null;
   /** INV-06: the product whose condition is being updated after a worse return. */
   conditionBusy = '';
   conditionError = '';
@@ -196,7 +207,99 @@ export class InventoryComponent implements OnInit {
     this.editing = p;
     this.forSale = p.stock.forSale;
     this.forRent = p.stock.forRent;
+    this.reason = '';
+    this.requestId = newRequestId(this.auth.user()?.id ?? '');
     this.stockError = '';
+  }
+
+  /** O19: the last changes of the stock, newest first. */
+  history(p: Product): StockAdjustment[] {
+    return [...(p.stockAdjustments ?? [])].reverse();
+  }
+
+  describe = describeAdjustment;
+
+  // ---- INV-05: unit codes, QR labels and lookup ----
+  /** The product whose labels are open. */
+  labelsOf: Product | null = null;
+  lookupText = '';
+  lookup: LookupResult | null = null;
+  scanning = false;
+  scanError = '';
+  private stream: MediaStream | null = null;
+  private scanTimer: ReturnType<typeof setInterval> | null = null;
+  readonly canScan = typeof window !== 'undefined' && 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
+
+  get tracked(): Product[] { return this.listed.filter((p) => !!p.tracking); }
+  codesOf(p: Product): string[] { return unitCodes(p.tracking); }
+  qrOf(p: Product, code: string): { size: number; d: string } | null { return qrPath(qrText(p, code)); }
+  openLabels(p: Product): void { this.labelsOf = p; }
+  closeLabels(): void { this.labelsOf = null; }
+
+  /** Opens a print page with every label of the product; the browser's print dialog does the rest. */
+  printLabels(p: Product): void {
+    const page = window.open('', '_blank');
+    if (!page) { this.stockError = ''; this.toast.error('The print window was blocked. Allow pop-ups for this site and try again.'); return; }
+    page.document.write(labelsHtml(p, (text) => qrSvg(text, 140)));
+    page.document.close();
+    page.focus();
+    page.print();
+  }
+
+  findCode(): void {
+    this.lookup = this.lookupText.trim() ? lookupUnit(this.lookupText, this.companyId, this.products, this.rentals) : null;
+  }
+
+  lookupMessage(): string {
+    const r = this.lookup;
+    if (!r) return '';
+    switch (r.kind) {
+      case 'invalid': return 'This is not a Smart Event unit code. A code looks like SE-1-12-CH-0007.';
+      case 'other-company': return 'This code belongs to another company.';
+      case 'unknown-product': return 'This product is not in your inventory (it may have been deleted).';
+      case 'not-a-unit': return `${r.productName}: this code is outside the range you currently label.`;
+      default: return `${r.code} is unit ${r.number} of ${r.of} of ${r.productName}. ${r.activeRentalId ? `It is out on rental ${r.activeRentalId}.` : 'No active rental has recorded this code.'}`;
+    }
+  }
+
+  /** Camera scan where the browser has BarcodeDetector; typing the code always works. */
+  async startScan(video: HTMLVideoElement): Promise<void> {
+    this.scanError = '';
+    try {
+      const Detector = (window as unknown as { BarcodeDetector: new (o: { formats: string[] }) => { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> } }).BarcodeDetector;
+      const detector = new Detector({ formats: ['qr_code'] });
+      this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = this.stream;
+      await video.play();
+      this.scanning = true;
+      this.scanTimer = setInterval(async () => {
+        try {
+          const found = await detector.detect(video);
+          if (found.length) { this.lookupText = found[0].rawValue; this.findCode(); this.stopScan(video); }
+        } catch { /* a frame that cannot be read is skipped */ }
+      }, 400);
+    } catch {
+      this.scanError = 'The camera could not be started. Type the code instead.';
+      this.stopScan(video);
+    }
+  }
+
+  stopScan(video?: HTMLVideoElement): void {
+    if (this.scanTimer) clearInterval(this.scanTimer);
+    this.scanTimer = null;
+    this.stream?.getTracks().forEach((track) => track.stop());
+    this.stream = null;
+    if (video) video.srcObject = null;
+    this.scanning = false;
+  }
+
+  ngOnDestroy(): void { this.stopScan(); }
+
+  openHistory(p: Product): void { this.historyOf = p; }
+  closeHistory(): void { this.historyOf = null; }
+
+  sourceLabel(line: StockAdjustment): string {
+    return line.source === 'order' ? 'Order' : line.source === 'rental' ? 'Rental' : line.source === 'form' ? 'Product form' : 'Count';
   }
 
   closeEdit(): void {
@@ -212,10 +315,20 @@ export class InventoryComponent implements OnInit {
       this.stockError = 'Enter a whole number of units, 0 or more.';
       return;
     }
+    if (sale === p.stock.forSale && rent === p.stock.forRent) {
+      this.stockError = 'The numbers are the same as before. Change a number to save.';
+      return;
+    }
+    const reasonProblem = reasonError(this.reason);
+    if (reasonProblem) {
+      this.stockError = reasonProblem;
+      return;
+    }
     this.saving = true;
     this.stockError = '';
     try {
-      await this.stock.set(p.id, sale, rent); // reads the product again right before writing; refuses rental stock below active rentals
+      // reads the product again right before writing; refuses rental stock below active rentals; records the reason; ignores a request id that was already applied
+      await this.stock.set(p.id, sale, rent, { byUserId: this.auth.user()?.id ?? '', reason: this.reason, requestId: this.requestId });
       this.toast.success('Stock updated');
       this.editing = null;
       this.products = await this.productsApi.listByCompany(this.companyId);
