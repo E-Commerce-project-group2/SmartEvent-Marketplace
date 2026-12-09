@@ -4,6 +4,7 @@ import type { Category } from '../../../../core/models/category.model';
 import { CategoryService } from '../../../../core/services/category.service';
 import type { NewCategory } from '../../../../core/services/category.service';
 import { AdminRecords } from '../../admin-records';
+import type { AdminReviewSource } from '../../admin-ai-review.component';
 
 const emptyCategory = (): NewCategory => ({
   name: '', nameAr: '', kind: 'product', slug: '', icon: '', parentId: null,
@@ -25,6 +26,12 @@ export class AdminManageCategoriesComponent {
   editing = false;
   query = '';
   validation = '';
+
+  get categorySources(): AdminReviewSource[] {
+    return this.visible.slice(0, 24).map(({ id, name, nameAr, slug, kind, isActive }) => ({
+      ref: id, facts: { name, nameAr, slug, kind, isActive },
+    }));
+  }
 
   ngOnInit(): void { void this.load(); }
 

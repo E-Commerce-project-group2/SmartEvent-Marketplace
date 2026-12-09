@@ -16,6 +16,8 @@ import { NotificationCenterComponent } from '../../members/sara/notifications/no
 import { ReportSummaryComponent } from '../../members/sara/reports/report-summary.component';
 import { AdminOperationsComponent } from './admin-operations.component';
 import { AdminContentComponent } from './pages/admin-content/admin-content.component';
+import { AdminAiReviewComponent } from './admin-ai-review.component';
+import { AdminAiStatusComponent } from './admin-ai-status.component';
 
 const routes: Routes = [
   { path: '', component: AdminHomeComponent },
@@ -30,6 +32,7 @@ const routes: Routes = [
   { path: 'contact', component: AdminContactInboxComponent },
   { path: 'notifications', component: NotificationCenterComponent },
   { path: 'content', component: AdminContentComponent },
+  { path: 'ai-status', component: AdminAiStatusComponent },
 ];
 
 @NgModule({
@@ -45,6 +48,6 @@ const routes: Routes = [
     AdminReportsAnalyticsComponent,
     AdminContactInboxComponent,
   ],
-  imports: [SharedModule, ReportSummaryComponent, AdminOperationsComponent, RouterModule.forChild(routes)],
+  imports: [SharedModule, ReportSummaryComponent, AdminOperationsComponent, AdminAiReviewComponent, RouterModule.forChild(routes)],
 })
 export class AdminModule {}

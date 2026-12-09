@@ -13,5 +13,8 @@
       <textarea [name]="'text-' + block.id" [(ngModel)]="block.text" maxlength="6000" required></textarea>
     </label>
   </fieldset>
+  <app-admin-ai-review *ngFor="let block of content.pageText" review="content" [ref]="block.id"
+    [facts]="{ title: block.label, publicText: block.text, revision: content.revision }">
+  </app-admin-ai-review>
   <button type="submit" class="btn btn-primary" [disabled]="busy || !content.pageText.length">{{ busy ? 'Saving…' : 'Save page text' }}</button>
 </form>

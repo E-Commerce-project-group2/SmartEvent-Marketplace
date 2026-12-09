@@ -17,6 +17,9 @@
     </header>
     <p class="record-meta">{{ user.role.replace('_', ' ') }} · {{ user.email }}</p>
     <p *ngIf="user.statusReason">{{ user.statusReason }}</p>
+    <app-admin-ai-review review="account" [ref]="user.id"
+      [facts]="{ role: user.role, status: user.status, emailVerified: user.emailVerified, hasLinkedCompany: !!user.companyId }">
+    </app-admin-ai-review>
     <ng-container *ngIf="user.id !== auth.user()?.id">
       <div class="actions" *ngIf="user.status !== 'suspended'; else reactivate">
         <label>Reason for suspension <input [(ngModel)]="reasons[user.id]" maxlength="250"></label>
