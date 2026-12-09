@@ -1,40 +1,85 @@
 :host {
   display: block;
   background: var(--primary);
+  color: var(--on-primary);
+}
+
+.footer {
+  border-block-start: 1px solid var(--gold);
 }
 
 .footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) repeat(2, minmax(0, 1fr));
+  gap: 24px clamp(18px, 4vw, 56px);
   max-width: var(--container-max);
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-4);
+  margin-inline: auto;
+  padding: clamp(26px, 5vw, 56px) var(--space-4) 20px;
 }
 
 .footer-brand {
-  color: var(--on-primary);
-  font-family: var(--font-heading);
-  font-size: var(--h3-size);
-  line-height: var(--h3-line);
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font: 600 1.7rem/1 var(--font-heading);
 }
 
-.footer-links {
-  display: flex;
-  gap: var(--space-5);
+.footer-brand img {
+  display: block;
+  width: 54px;
+  height: auto;
+  filter: brightness(1.12) drop-shadow(0 -0.5px 0.4px var(--gold-hover)) drop-shadow(0 0 0.45px var(--on-primary));
+}
+
+.footer-about p {
+  max-width: 32ch;
+  margin: 12px 0 0;
+  color: #d6dfec;
+}
+
+.footer-links h2 {
+  margin: 0 0 8px;
+  color: var(--gold-hover);
+  font: 600 1.1rem/1.3 var(--font-heading);
+}
+
+.footer-links ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: var(--label-size);
 }
 
 a {
   color: var(--on-primary);
-  font-size: var(--label-size);
-  line-height: var(--label-line);
   text-decoration: none;
 }
 
 a:hover {
   color: var(--gold-hover);
   text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--gold-hover);
+  outline-offset: 3px;
+}
+
+.footer-legal {
+  grid-column: 1 / -1;
+  border-block-start: 1px solid #f7f4ed35;
+  padding-block-start: 16px;
+  color: #d6dfec;
+}
+
+@media (max-width: 680px) {
+  .footer-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-about { grid-column: 1 / -1; }
 }

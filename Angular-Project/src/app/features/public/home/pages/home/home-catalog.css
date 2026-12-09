@@ -1,0 +1,10 @@
+.equipment-categories{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.search-results,.catalog-cards{margin-top:24px}
+.search-results .public-title{font-size:1.65rem}
+.catalog-link{display:grid;align-content:start;gap:8px;text-decoration:none;color:var(--primary)}
+.catalog-link:hover h3,.review-preview a:hover{text-decoration:underline;text-underline-offset:3px}
+.catalog-link small,.review-preview small{color:var(--text-muted);font-weight:600}
+.catalog-link h3,.catalog-link p,.review-preview h3,.review-preview p{margin:0}
+.review-preview{padding:12px 0;border-block-end:1px solid var(--border-color);display:grid;gap:5px}
+.review-preview a{color:var(--primary);font-size:.875rem}
+.review-preview p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}

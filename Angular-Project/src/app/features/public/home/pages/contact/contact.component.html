@@ -1,8 +1,4 @@
 <div class="public-wrap">
-  <div class="brand-line">
-    <a class="brand-mark" routerLink="/"><img class="brand-emblem" src="/ensemble-public/ensemble-emblem.webp" width="60" height="58" alt="">Ensemble</a>
-    <nav class="brand-links" aria-label="Ensemble pages"><a routerLink="/">Explore</a><a routerLink="/about">About us</a><a routerLink="/contact" aria-current="page">Contact</a></nav>
-  </div>
   <section class="split-hero contact-hero" aria-labelledby="contact-title">
     <div class="split-hero-text"><h1 id="contact-title" class="public-title">How can we help?</h1><p class="public-copy">Have a question about an equipment order, a rental or a booking? Send us the details.</p></div>
     <img class="feature-image" src="/ensemble-public/concierge.webp" alt="A hospitality professional helping a visitor" fetchpriority="high">
@@ -32,7 +28,7 @@
     </div>
     <aside class="contact-side">
       <div class="panel"><h2 class="public-title">Contact options</h2><p>For help with a particular listing, find the company’s contact details on its profile.</p><a class="text-link" routerLink="/companies">Find a provider <span aria-hidden="true">↗</span></a></div>
-      <div class="panel contact-faq"><h2 class="public-title">Frequently asked questions</h2>
+      <div class="panel contact-faq" id="faq" #faqPanel tabindex="-1"><h2 class="public-title">Frequently asked questions</h2>
         @for (item of faq; track item.question) { <details><summary>{{ item.question }}</summary><p>{{ item.answer }}</p></details> }
       </div>
     </aside>
