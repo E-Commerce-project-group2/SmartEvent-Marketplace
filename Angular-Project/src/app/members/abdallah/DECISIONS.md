@@ -2,36 +2,31 @@
 
 Written for the team after the end-to-end verification of 9 Dec 2026. Each decision says what is being asked, what exists today, the options, a recommendation, who must approve, and what is already prepared so work can start the day it is approved. Nothing here is implemented against a shared contract or live MockAPI data. QR tracking (`INV-05`) and the AI packages (`AI-PROD-01` to `AI-PROD-05`) stay postponed and are not part of this document; the QR proposal remains in [PROPOSALS.md](PROPOSALS.md).
 
-## Team approval checklist (what is in the code but not yet approved)
+## Where every task stands (10 Dec 2026, after merging main and the re-evaluation)
 
-**Nothing below is in live MockAPI data. Every field is optional; records without them behave as before. The branch must not be merged into main until the team approves these.**
+Approvals recorded in `docs/BUSINESS-RULES.md` were given **by Tariq on 9 Dec 2026** (recorded as his approval, not a team or instructor approval). "Done" below means built, merged and covered by the focused tests; nothing was run signed in on a real account.
 
-| # | Change | Approver | If not approved |
+| Task | Status | Evidence | Still needs |
 |---|---|---|---|
-| 1 | `products.availability` `{ from, to, blocked[] }` (decision 28) | Team, Yaqeen (checkout patch) | Remove the section in Manage Products; the checks stay inert |
-| 2 | `products.stockAdjustments[]` (O19) | Team | Inventory still works but cannot keep history |
-| 3 | `products.tracking` `{ prefix, first, count }` (INV-05) | Team | Hide the "Unit codes" section |
-| 4 | `products.isPackage` and `products.package.items[]` (decision 29) | Team, Sara (moderation), Nada (optional `packageId`) | Hide the Packages tab |
-| 5 | Delivery category row: `kind: 'service'`, slug `delivery-logistics` | Tariq confirms the final slug; the owner posts it | Not posted; the code finds it by slug or by a `delivery` kind |
-| 6 | Root providers (`RENTAL_AVAILABILITY_PROVIDER`, `ENSEMBLE_COMMENTS`, `ENSEMBLE_REVIEW_LINKS`) | Starter owner | Cart rentals stay blocked, comments stay empty, ratings never update |
+| `CAT-01` categories | Done | `CategoryService`, `listProviderCategories()` | - |
+| `CAT-03` Delivery category | **Done** | Live row id 15, `kind: 'service'`, slug `delivery` (Tariq's migration). My helper and docs use the same slug since this pass. | - |
+| `PROD-01` products and availability periods | **Done, approved by Tariq (decision 28)** | The `availability` block (window, blocked days, `bufferDays`) is on `products`; every availability check uses one rule (`core/integration/equipment-calendar.ts`), including Yaqeen's checkout. | Team confirmation of decision 28 |
+| `PROD-02` to `PROD-09` listing, details, compare, manage, admin status, picker, statistics | Done | Pages under `members/abdallah`; this pass unified the stock rule (`core/services/offer-stock.ts`) | - |
+| `SRCH-01` Advanced Search | **Done on my side** | `SearchService.searchAll` reads products, services (published, approved companies) and companies (Tariq's provider) and sorts them together; the search section shows services, venues and catering; the listing links to Advanced Search. A provider registered with `SEARCH_PROVIDERS` replaces the built-in source of its kind. | Dana (`SRCH-02`) and Tariq (`SRCH-03`) may register providers; the page owner decides whether to call `searchAll` for one combined list |
+| `INV-01` to `INV-04` inventory, stock service, alerts, conflicts | **Done, now on the shared hold rule** | Reserved counts, the rental-stock floor and the conflict list use the same hold windows as availability (pending expiry, transit, buffer); an overdue rental keeps its units in the floor. Rental stock is **not** decremented: availability is calculated from rentals. | - |
+| `O19` stock adjustment history | Done in code | `products.stockAdjustments`, reason, apply-once request id, history dialog | Team approval of the field. Order and rental code should pass a request id to `StockService` (CROSS-TEAM-ISSUES.md) |
+| `INV-05` QR and unit tracking | **Done on my side** | `products.tracking`, derived codes, QR labels, lookup, `freeUnitCodes()` (the codes to offer for a rental period). Tariq added `unit-history.ts` on top. | Yaqeen records `unitCodes` at hand-over (patch in PROPOSALS.md). Until then lookups say "no recorded movement". A phone or independent QR reader has not decoded a label (no decoder available) |
+| `INV-06` condition records | **Done on my side** | One vocabulary; Inventory offers the listing update after a worse return | Yaqeen records `returnCheck.conditionBefore` at hand-over (patch in PROPOSALS.md) |
+| `PROD-12` equipment packages | **Done** | Stored as `products` records with `isPackage`; Tariq's customization (C14, `package-customize.ts`) is built on this shape | Team confirmation of decision 29 for the stored shape; a package discount still needs Nada and Yaqeen |
+| `IMG-01` image management | Done except one adoption | Decision (external links, placeholder), `SafeImageComponent` used on four pages | Starter owner: move the two components to `shared/` and import `ImageUrlFieldComponent` in `company.module.ts` so Manage Products can use it |
+| `INT-03`, `QA-02`, `QA-09` | Built and re-checked this pass | Focused tests, production build, browser check with fixtures | - |
+| `AI-PROD-01` to `AI-PROD-05` | Built; category mapping fixed this pass | The adapter now gives the engine its own category words | Verified only with a stand-in model (see `ai/README.md`) |
 
-**Package behaviour (item 4).** A package is a `products` record with `isPackage: true`, empty `sale`, `rental` and `stock`, and the list of components. It stores no price and no stock: both are calculated from the components exactly as the checkout charges them (no package discount). `ProductService.list()` and `listByCompany()` no longer return packages; `listPackages()` and `listPackagesByCompany()` do, and `getById` still returns one. A package is available only while every component is published and in stock; archiving a component warns the company. Customers add the components to the cart as ordinary lines, so the cart and checkout are unchanged.
+**Approvals still open** (nothing below is in live data; every product field is optional): `products.stockAdjustments` (O19), `products.tracking` (INV-05), the stored package shape (decision 29), and team confirmation of decisions 28 and 29, which only Tariq has approved.
 
-## Status of every task of Abdallah after the full-scope pass (9 Dec 2026)
+**Package behaviour.** A package is a `products` record with `isPackage: true`, empty `sale`, `rental` and `stock`, and the list of components. It stores no price and no stock: both are calculated from the components exactly as the checkout charges them (no package discount). `ProductService.list()` and `listByCompany()` no longer return packages; `listPackages()` and `listPackagesByCompany()` do, and `getById` still returns one. A package is available only while every component is published and in stock; archiving a component warns the company. Customers add the components to the cart as ordinary lines, so the cart and checkout are unchanged.
 
-| Task | Built (local, in code) | Still needs |
-|---|---|---|
-| `CAT-03` Delivery category | **Done.** Live row id 15, slug `delivery`, kind `service`. My helper and docs now use the same slug (an earlier `delivery-logistics` proposal was removed). | Nothing |
-| `INV-05` QR tracking | `products.tracking` range, derived unit codes, a dependency-free QR encoder, printable labels, code lookup (typed, or camera where the browser has `BarcodeDetector`) in Inventory | Team approval of the field. Yaqeen: `rentals.unitCodes` and the scan at hand-over and return (patch text in PROPOSALS.md). The QR image is checked against the standard's test vectors, **not yet decoded by an independent reader** (see verification). |
-| `INV-06` Condition records | One vocabulary; "set the listing to the returned condition" in Inventory | Yaqeen's hand-over form fills `returnCheck.conditionBefore` (exact patch in PROPOSALS.md). |
-| `PROD-12` Equipment packages | Storage as `products` records with `isPackage`; Packages tab in Manage Products; package page (price, dates, availability, cargo); packages on the listing; component archive warning | Team approval of decision 29. A package discount needs Nada's `packageId` and Yaqeen's repricing. Cart rentals need the provider in section 0. |
-| `O19` Stock adjustment history | `products.stockAdjustments`, required reason, apply-once request id, history dialog, automatic lines for orders and rentals; stock numbers that are already set are no longer edited in the product form | Team approval of the field (section 6). |
-| `IMG-01` Image management | Decision: external links plus a placeholder; one link rule; `SafeImageComponent` (Details, Compare, packages); `ImageUrlFieldComponent` (built, not yet used) | Starter owner: move both to `shared/`; the module of Manage Products must import the field (one line, PROPOSALS.md). |
-| `PROD-01` Availability periods | `products.availability`; enforced in `checkRent` (Details, packages), the date filter, Compare; edited in Manage Products | Team approval (decision 28). Yaqeen's checkout and `AvailabilityService` do not read it yet (one-line patch in PROPOSALS.md), so a periods violation is stopped on the product pages but not by his checkout. |
-| `SRCH-01` Advanced search | Product section with filters and sort (done earlier); `SearchProvider` contract and `SearchService.searchAll` with one sort across kinds | Dana (`SRCH-02`) and Tariq (`SRCH-03`) register their providers; the page can then call `searchAll`. |
-| `AI-PROD-01` to `AI-PROD-05` | All five built | See "AI verification" in `ai/README.md`: what ran for real and what did not. |
-
-## 0. A blocker found in testing that is not in my scope
+## 0. A blocker found in testing that is not in my scope (RESOLVED: Tariq registered the providers in `core/integration/app-integrations.ts`)
 
 **A customer cannot check out a cart that contains a rental.**
 

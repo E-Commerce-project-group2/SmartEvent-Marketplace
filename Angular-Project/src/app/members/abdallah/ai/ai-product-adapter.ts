@@ -1,3 +1,4 @@
+import { PRODUCT_CATEGORIES } from '../../../core/ai/models/domain.models';
 import type { Product as AiProduct, Reservation as AiReservation } from '../../../core/ai/models/domain.models';
 import type { Product } from '../../../core/models/product.model';
 
@@ -23,6 +24,8 @@ const hasWord = (text: string, words: RegExp): boolean => words.test(text.toLowe
  * It adds no data and changes no record. The real category id stays on the product (price advice and the Manage Products form use it).
  */
 export function aiCategoryOf(p: Pick<Product, 'categoryId' | 'name' | 'tags'>): AiCategory {
+  const given = (PRODUCT_CATEGORIES as readonly string[]).find((word) => word.toLowerCase() === String(p.categoryId).toLowerCase());
+  if (given) return given as AiCategory; // a source that already uses the engine's own words (the engine's test fixtures do) is kept as it is
   const text = `${p.name} ${(p.tags ?? []).join(' ')}`;
   if (hasWord(text, /\b(tents?|marquees?|canop(y|ies)|gazebos?)\b/)) return 'Tents';
   switch (String(p.categoryId)) {

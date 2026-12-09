@@ -130,6 +130,8 @@ async updateCompanyStatus(id, companyId, actorId, status, demo, condition?, note
     update.returnCheck = { conditionBefore: condition ?? '', conditionAfter: '', damageCharge: 0, notes: '', ...(rental.returnCheck?.settlement ? { settlement: rental.returnCheck.settlement } : {}) };
     // INV-05 (optional, needs the team's approval of rentals.unitCodes)
     if (unitCodes?.length) (update as { unitCodes?: string[] }).unitCodes = unitCodes;
+    // the codes to offer in the form: freeUnitCodes(product.tracking, rentalsOfProduct, productId, startDate, endDate, quantity, todayInAmman(), bufferOfProduct(product)).codes
+    // (core/services/unit-codes.ts; it skips codes held by overlapping rentals under the same hold rule as availability)
   }
 ```
 The Manage Rentals form pre-fills the select with `conditionLabel(normalizeCondition(product.condition))` from `core/services/condition.ts`, and on return shows `conditionChange(before, after)` ("worse" flags a possible damage charge). Inventory already reads `returnCheck.conditionAfter` to offer the listing update.

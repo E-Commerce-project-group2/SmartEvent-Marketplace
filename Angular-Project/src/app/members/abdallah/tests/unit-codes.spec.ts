@@ -102,3 +102,33 @@ test('QR: svg and path outputs are well formed', () => {
   assert.match(path.d, /^M\d+ \d+h1v1h-1z/);
   assert.equal(qrSvg('x'.repeat(100)), null);
 });
+
+import { freeUnitCodes } from '../../../core/services/unit-codes';
+import { day } from './fixtures';
+
+const todayStr = day(0);
+const held = (id: string, startOffset: number, endOffset: number, quantity: number, codes: string[] | undefined, status = 'approved') =>
+  ({ id, productId: '1', status, quantity, unitCodes: codes, period: { startDate: day(startOffset), endDate: day(endOffset) } });
+
+test('INV-05: free codes skip the units that overlapping holding rentals recorded, and ignore other periods and statuses', () => {
+  const rentals = [
+    held('r1', 3, 6, 2, ['CH-0001', 'CH-0002']),
+    held('r2', 3, 6, 1, ['CH-0003'], 'cancelled'),      // holds nothing
+    held('r3', 10, 12, 1, ['CH-0004']),                 // another period
+    held('r4', 4, 5, 1, undefined),                     // out, but no code recorded
+  ];
+  const offer = freeUnitCodes({ prefix: 'CH', first: 1, count: 5 }, rentals as never, '1', day(4), day(7), 2, todayStr);
+  assert.deepEqual(offer.codes, ['CH-0003', 'CH-0004']);
+  assert.equal(offer.shortBy, 0);
+  assert.equal(offer.untracked, 1, 'one unit is out without a recorded code');
+  const later = freeUnitCodes({ prefix: 'CH', first: 1, count: 5 }, rentals as never, '1', day(10), day(12), 5, todayStr);
+  assert.deepEqual(later.codes, ['CH-0001', 'CH-0002', 'CH-0003', 'CH-0005'], 'CH-0004 is out then');
+  assert.equal(later.shortBy, 1);
+});
+
+test('INV-05: a product with no tracking offers no codes, a bad quantity offers none, and back-to-back rentals share a code', () => {
+  assert.deepEqual(freeUnitCodes(null, [], '1', day(1), day(2), 2, todayStr), { codes: [], shortBy: 2, untracked: 0 });
+  assert.deepEqual(freeUnitCodes({ prefix: 'CH', first: 1, count: 2 }, [], '1', day(1), day(2), 0, todayStr).codes, []);
+  const back = [held('r1', 1, 3, 1, ['CH-0001'])];
+  assert.deepEqual(freeUnitCodes({ prefix: 'CH', first: 1, count: 1 }, back as never, '1', day(3), day(5), 1, todayStr).codes, ['CH-0001']);
+});

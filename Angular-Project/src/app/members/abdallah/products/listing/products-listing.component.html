@@ -1,5 +1,6 @@
 <div class="page-container">
   <app-page-header [title]="'nav.products' | t" [description]="'Find equipment for your event. Buy it or rent it by the day from event suppliers.' | tr">
+    <a page-actions class="btn btn-secondary" routerLink="/products/search" [queryParams]="{ q: query.trim() || null }">{{ 'ui.advanced-search' | t }}</a>
     <button page-actions type="button" class="btn btn-secondary filters-toggle" [attr.aria-expanded]="filtersOpen" aria-controls="product-filters" (click)="filtersOpen = !filtersOpen">
       {{ 'ui.filters' | t }}<span class="badge" *ngIf="activeFilters"> {{ activeFilters }}</span>
     </button>

@@ -112,7 +112,7 @@ export class InventoryComponent implements OnInit, OnDestroy {
   sold(p: Product): number { return unitsSold(this.orders, p.id); }
   waiting(p: Product): number { return unitsWaiting(this.orders, p.id); }
   rentedOut(p: Product): number { return unitsRentedOut(this.rentals, p.id); }
-  reserved(p: Product): number { return unitsReserved(this.rentals, p.id); }
+  reserved(p: Product): number { return unitsReserved(this.rentals, p.id, todayInAmman()); }
   /**
    * INV-04: where the sale pool or the rental pool can no longer cover what customers were promised from it.
    * Needs the orders and rentals, so it is empty while they could not be read.

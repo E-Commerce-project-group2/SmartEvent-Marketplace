@@ -1,3 +1,4 @@
+import { bufferOfProduct } from '../../../../core/integration/equipment-calendar';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../core/data/company.service';
@@ -437,7 +438,7 @@ export class ManageProductsComponent implements OnInit {
       const forRent = (record['stock'] as { forRent: number }).forRent;
       if (base && forRent < base.stock.forRent) {
         try {
-          await this.stock.assertRentStock(base.id, forRent); // active rentals still need these units
+          await this.stock.assertRentStock(base.id, forRent, bufferOfProduct(base)); // active rentals still need these units
         } catch (error) {
           this.saveError = error instanceof Error ? error.message : 'The rental stock could not be checked. Please try again.';
           return;

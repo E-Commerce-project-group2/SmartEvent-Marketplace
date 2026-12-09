@@ -1,3 +1,4 @@
+import { holdWindow } from '../integration/equipment-calendar';
 import type { Product } from '../models/product.model';
 
 /**
@@ -96,4 +97,45 @@ export function labelsHtml(product: Pick<Product, 'id' | 'companyId' | 'name' | 
     + 'body{font-family:Arial,sans-serif;margin:12mm}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}'
     + 'figure{margin:0;border:1px dashed #888;padding:4mm;text-align:center;break-inside:avoid}figure svg{width:36mm;height:36mm}figcaption{font-size:11pt;margin-top:2mm}'
     + `</style></head><body><div class="grid">${cells}</div></body></html>`;
+}
+
+/**
+ * INV-05: the codes to offer when units go out on a rental. The first `quantity` codes of the product that no other holding rental has
+ * recorded for an overlapping period. "Holding" and "overlapping" are the availability rule's own (hold window with transit, overdue and the
+ * product's buffer), so a code is never offered while the calendar says that unit is out. It only reads: recording the codes on the rental
+ * at hand-over belongs to the rentals owner (PROPOSALS.md). Rentals without `unitCodes` hold units but no code, so they are counted in
+ * `untracked`: the units that are out without a recorded code, which can reduce how many labelled units are really free.
+ */
+export interface UnitOffer {
+  codes: string[];
+  /** How many units were asked for but have no free code (not enough tracked units). */
+  shortBy: number;
+  /** Units out on overlapping rentals that did not record codes. */
+  untracked: number;
+}
+
+export function freeUnitCodes(
+  tracking: Tracking | null | undefined,
+  rentals: readonly (RentalWithCodes & { quantity?: number; period?: { startDate: string; endDate: string }; delivery?: unknown; createdAt?: string | null })[],
+  productId: string,
+  start: string,
+  end: string,
+  quantity: number,
+  today: string,
+  bufferDays = 0,
+): UnitOffer {
+  const all = unitCodes(tracking);
+  const taken = new Set<string>();
+  let untracked = 0;
+  for (const rental of rentals) {
+    if (rental.productId !== productId || !rental.period) continue;
+    const window = holdWindow({ id: rental.id, quantity: rental.quantity ?? 0, status: rental.status, period: rental.period, delivery: rental.delivery as never, createdAt: rental.createdAt }, today, bufferDays);
+    if (!window || !(window.from < end && start < window.to)) continue;
+    const recorded = (rental.unitCodes ?? []).filter((code) => all.includes(code));
+    recorded.forEach((code) => taken.add(code));
+    untracked += Math.max(0, (rental.quantity ?? 0) - recorded.length);
+  }
+  const free = all.filter((code) => !taken.has(code));
+  const wanted = Number.isInteger(quantity) && quantity > 0 ? quantity : 0;
+  return { codes: free.slice(0, wanted), shortBy: Math.max(0, wanted - free.length), untracked };
 }
