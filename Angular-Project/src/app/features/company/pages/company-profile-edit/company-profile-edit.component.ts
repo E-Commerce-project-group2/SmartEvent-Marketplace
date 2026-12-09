@@ -6,8 +6,12 @@ import { RouterModule } from '@angular/router';
 import { SharedModule } from '../../../../shared/shared.module';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../core/data/company.service';
-import { BUSINESS_TYPES, BUSINESS_TYPE_LABELS, GOVERNORATES } from '../../../../core/data/user-company.models';
-import type { BusinessType, CompanyRecord, Governorate, WorkingHours } from '../../../../core/data/user-company.models';
+import { BUSINESS_TYPE_LABELS, GOVERNORATES } from '../../../../core/data/user-company.models';
+import type { BusinessProfile, CompanyRecord, Governorate, WorkingHours } from '../../../../core/data/user-company.models';
+import { COMPANY_TYPE_LABELS, activityLabel, categoryLabel, companyKind, validateProfilePatch } from '../../../../core/data/company-directory';
+import { CATEGORY_FIELDS } from '../../../../core/auth/registration.models';
+import type { CategoryField } from '../../../../core/auth/registration.models';
+import { CategoryService } from '../../../../core/services/category.service';
 import { emailValidator, jordanPhoneValidator, normalizeJordanPhone } from '../../../../shared/validators';
 
 const url: ValidatorFn = Validators.pattern(/^$|^https?:\/\/\S+$/);
@@ -27,8 +31,9 @@ const DAYS: Record<string, string> = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesd
 export class CompanyProfileEditComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly companies = inject(CompanyService);
+  private readonly categories = inject(CategoryService);
 
-  readonly types = BUSINESS_TYPES;
+  readonly kindLabels = COMPANY_TYPE_LABELS;
   readonly typeLabels = BUSINESS_TYPE_LABELS;
   readonly governorates = GOVERNORATES;
   readonly dayNames = DAYS;
@@ -40,14 +45,23 @@ export class CompanyProfileEditComponent implements OnInit {
   readonly message = signal<{ ok: boolean; text: string } | null>(null);
   /** Suspended companies cannot edit (COMP-07). */
   readonly locked = signal(false);
+  /** Read-only: the account type, the service category and the sale/rent activity are fixed at registration. */
+  readonly kind = signal<'equipment_company' | 'service_provider'>('equipment_company');
+  readonly categoryName = signal('');
+  readonly activity = signal('');
+  /** The category questions of a service provider (same ones as registration) and the product categories of an equipment company. */
+  readonly fields = signal<readonly CategoryField[]>([]);
+  readonly productCategories = signal<{ id: string; name: string }[]>([]);
+  readonly cat = new FormGroup<Record<string, FormControl<any>>>({});
 
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(80)] }),
     legalName: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(120)] }),
     tagline: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100)] }),
-    description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1500)] }),
-    businessTypes: new FormControl<BusinessType[]>([], { nonNullable: true, validators: [Validators.required, Validators.minLength(1)] }),
-    logo: new FormControl('', { nonNullable: true, validators: [url] }),
+    description: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(20), Validators.maxLength(1500)] }),
+    serviceScope: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(300)] }),
+    specializationCategoryIds: new FormControl<string[]>([], { nonNullable: true }),
+    logo: new FormControl('', { nonNullable: true, validators: [Validators.required, url] }),
     cover: new FormControl('', { nonNullable: true, validators: [url] }),
     contact: new FormGroup({
       email: new FormControl('', { nonNullable: true, validators: [emailValidator] }),
@@ -93,6 +107,14 @@ export class CompanyProfileEditComponent implements OnInit {
       if (!c) throw new Error('no company');
       this.company.set(c);
       this.locked.set(c.status === 'suspended');
+      this.kind.set(companyKind(c));
+      this.activity.set(activityLabel(c.equipmentActivity));
+      const slug = await this.companies.categorySlugOf(c).catch(() => null);
+      this.categoryName.set(categoryLabel(slug));
+      if (slug) this.setFields(CATEGORY_FIELDS[slug], c.categoryProfile);
+      if (companyKind(c) === 'equipment_company') {
+        this.productCategories.set((await this.categories.list().catch(() => [])).filter((x) => x.kind === 'product' && x.isActive).map((x) => ({ id: x.id, name: x.name })));
+      }
       this.fill(c);
     } catch {
       this.loadError.set('No company profile was found for your account.');
@@ -104,7 +126,7 @@ export class CompanyProfileEditComponent implements OnInit {
   private fill(c: CompanyRecord): void {
     this.form.patchValue({
       name: c.name, legalName: c.legalName, tagline: c.tagline, description: c.description,
-      businessTypes: c.businessTypes, logo: c.logo, cover: c.cover,
+      serviceScope: c.serviceScope ?? '', specializationCategoryIds: c.specializationCategoryIds ?? [], logo: c.logo, cover: c.cover,
       contact: c.contact, social: c.social, address: c.address,
       serviceAreas: c.serviceAreas, offersDelivery: c.offersDelivery, foundedYear: c.foundedYear,
     });
@@ -115,6 +137,15 @@ export class CompanyProfileEditComponent implements OnInit {
     this.hours.clear();
     c.workingHours.forEach((h) => this.hours.push(this.hourGroup(h)));
     if (this.locked()) this.form.disable();
+  }
+
+  private setFields(fields: readonly CategoryField[], values: CompanyRecord['categoryProfile']): void {
+    this.fields.set(fields);
+    for (const f of fields) {
+      const v = values?.[f.key];
+      const initial = f.kind === 'multi' ? (Array.isArray(v) ? v : []) : f.kind === 'number' ? (typeof v === 'number' ? v : null) : typeof v === 'string' ? v : '';
+      this.cat.addControl(f.key, new FormControl<any>(initial, f.required ? [Validators.required] : []));
+    }
   }
 
   private hourGroup(h: WorkingHours): FormGroup {
@@ -136,7 +167,7 @@ export class CompanyProfileEditComponent implements OnInit {
   addPortfolio(p?: { id: string; title: string; description: string; image: string; eventType: string; year: number }): void {
     this.portfolio.push(
       new FormGroup({
-        id: new FormControl(p?.id ?? `pf-${Date.now()}`, { nonNullable: true }),
+        id: new FormControl(p?.id ?? `pf-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, { nonNullable: true }),
         title: new FormControl(p?.title ?? '', { nonNullable: true, validators: [Validators.required, Validators.maxLength(80)] }),
         description: new FormControl(p?.description ?? '', { nonNullable: true, validators: [Validators.maxLength(400)] }),
         image: new FormControl(p?.image ?? '', { nonNullable: true, validators: [url] }),
@@ -157,25 +188,34 @@ export class CompanyProfileEditComponent implements OnInit {
     control.markAsTouched();
   }
 
+  /** The category answers, without the empty ones (the same shape registration stored). */
+  private answers(): Record<string, string | number | string[]> {
+    const out: Record<string, string | number | string[]> = {};
+    for (const f of this.fields()) {
+      const v = this.cat.controls[f.key]?.value;
+      if (v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)) continue;
+      out[f.key] = typeof v === 'string' ? v.trim() : v;
+    }
+    return out;
+  }
+
   async save(): Promise<void> {
     this.message.set(null);
     const c = this.company();
-    if (!c || this.locked()) return;
-    if (this.form.invalid) {
+    if (!c || this.locked() || this.saving()) return; // a second click while saving does nothing
+    if (this.form.invalid || this.cat.invalid) {
+      this.cat.markAllAsTouched();
       this.form.markAllAsTouched();
       this.message.set({ ok: false, text: 'Please fix the highlighted fields.' });
       return;
     }
     const v = this.form.getRawValue();
     const phone = (s: string) => (s.trim() ? normalizeJordanPhone(s) : '');
-    this.saving.set(true);
-    try {
-      const updated = await this.companies.updateOwnProfile(c.id, {
+    const patch: Partial<BusinessProfile> = {
         name: v.name.trim(),
         legalName: v.legalName.trim(),
         tagline: v.tagline.trim(),
         description: v.description.trim(),
-        businessTypes: v.businessTypes,
         logo: v.logo.trim(),
         cover: v.cover.trim(),
         gallery: v.gallery.map((g) => g.trim()),
@@ -187,11 +227,27 @@ export class CompanyProfileEditComponent implements OnInit {
         offersDelivery: v.offersDelivery,
         foundedYear: v.foundedYear,
         workingHours: v.workingHours as WorkingHours[],
-      }, this.auth.user()!);
+    };
+    if (this.kind() === 'service_provider') {
+      patch.serviceScope = v.serviceScope.trim();
+      patch.categoryProfile = this.answers();
+    } else {
+      patch.specializationCategoryIds = v.specializationCategoryIds;
+    }
+    const slug = await this.companies.categorySlugOf(c).catch(() => null);
+    const problems = validateProfilePatch(patch, c, slug);
+    if (problems.length) {
+      this.message.set({ ok: false, text: problems.join(' ') });
+      return;
+    }
+    this.saving.set(true);
+    try {
+      const updated = await this.companies.updateOwnProfile(c.id, patch, this.auth.user()!);
       this.company.set(updated);
       this.message.set({ ok: true, text: 'Company profile saved.' });
-    } catch {
-      this.message.set({ ok: false, text: 'Could not save. Please try again.' });
+    } catch (e) {
+      const status = (e as { status?: number })?.status;
+      this.message.set({ ok: false, text: status === 400 || status === 403 || status === 401 ? (e as Error).message : 'Could not save. Please try again.' });
     } finally {
       this.saving.set(false);
     }

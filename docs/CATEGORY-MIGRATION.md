@@ -28,7 +28,7 @@ Owner of this document: Tareq (Auth and Accounts). The `categories` resource bel
 
 Do not renumber or reuse an id. Tell Tareq the new id; the app finds the category by slug, not by id.
 
-**Why it matters.** Until the row exists: `CompanyService.listDeliveryProviders()` returns `[]` (it does not fake a result), `AuthService.register()` cannot accept a Delivery provider, and no account can hold the `delivery:manage-own` permission. Delivery orders and contracts are a later phase and are not built.
+**Why it matters.** Until the row exists: `CompanyService.listDeliveryProviders()` returns `[]` and the Delivery Partner Directory (`/companies/delivery-partners`, COMP-10) shows "not available yet" (nothing is faked), `AuthService.register()` cannot accept a Delivery provider, and no account can hold the `delivery:manage-own` permission. Delivery orders and contracts are a later phase and are not built.
 
 **If the team prefers another slug**, change `DELIVERY_CATEGORY_SLUG` and the eight-slug list in `core/auth/authorization.models.ts` (one line each) and re-run the tests. Eight slugs and no more: a ninth category is refused.
 

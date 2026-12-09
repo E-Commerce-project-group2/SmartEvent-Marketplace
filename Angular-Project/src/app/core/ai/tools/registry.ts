@@ -42,6 +42,16 @@ const brief = (p: Product) => ({ id: p.id, name: p.name, category: p.category, o
 const matches = (text: string, query: string) => !query || query.toLowerCase().split(/\s+/).some((w) => w.length > 1 && text.toLowerCase().includes(w));
 const none = 'No matching records in the live catalog.';
 
+/** The text of a rule violation thrown by the date or price helpers, or null when the call is fine. */
+const rule = (test: () => unknown): string | null => {
+  try {
+    test();
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : 'invalid';
+  }
+};
+
 const NOT_BUILT = (what: string) => `${what} is not available in the platform yet, so nothing was done. Do not say it was done.`;
 
 export function buildTools(deps: ToolDeps): ToolDefinition[] {
@@ -91,13 +101,13 @@ export function buildTools(deps: ToolDeps): ToolDefinition[] {
       if (chosen.length < 2) throw new Error('Need at least two valid product ids.');
       const rows = compareOffers(chosen, Number(a['quantity']), Number(a['days'] ?? 1), a['mode'] as 'rent' | 'buy', (p) => (a['mode'] === 'rent' ? p.rentQuantity : p.quantity));
       return { data: rows.map((r) => ({ name: r.product.name, totalJOD: r.total, depositJOD: r.deposit, pros: r.pros, cons: r.cons })), cards: rows.map((r) => productCard(r.product, `Total ${r.total} JOD`)) };
-    }),
+    }, { check: (a) => (new Set(a['product_ids'] as string[]).size < 2 ? 'Give at least two different product ids.' : null) }),
     read('check_availability', 'Rental units free for a date range (YYYY-MM-DD).', obj({ product_id: str(), quantity: int(1), start: str(), end: str() }), async (a) => {
       const p = await find(String(a['product_id']));
       dayCount(String(a['start']), String(a['end']));
       const free = p.offerType === 'sale' ? 0 : availableUnits(p, await deps.catalog.reservations(), String(a['start']), String(a['end']));
       return { data: { name: p.name, freeUnits: free, enough: free >= Number(a['quantity']), note: 'Based on stored reservations; it must be re-checked when ordering.' }, cards: [productCard(p, `${free} free`)] };
-    }),
+    }, { check: (a) => rule(() => dayCount(String(a['start']), String(a['end']))) }),
     read('calculate_budget', 'Split a total budget (JOD) into categories.', obj({ budget: num(1), event_type: oneOf(EVENT_TYPES) }), async (a) => ({
       data: { lines: allocate(Number(a['budget']), defaultShares(String(a['event_type']))), note: 'Planning guideline, not market prices.' },
     })),

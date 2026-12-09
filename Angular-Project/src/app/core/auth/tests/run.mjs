@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 
 const here = 'src/app/core/auth/tests';
 const out = 'node_modules/.cache/auth-tests';
-const files = ['auth', 'lifecycle', 'auth-service', 'registration', 'wizard', 'flow'];
+const files = ['auth', 'lifecycle', 'auth-service', 'face-file', 'registration', 'wizard', 'flow', 'login', 'permissions', 'biometric', 'account', 'company-directory', 'notifications', 'routes'];
 
 // Firebase and the real environment files are replaced by in-memory fakes: no network, no real account is ever touched.
 const fakes = {
@@ -29,7 +29,8 @@ await build({
   tsconfig: 'tsconfig.json',
   logLevel: 'warning',
   plugins: [fakes],
+  external: ['@vladmandic/face-api'], // loaded on demand by the face login only; never needed by these tests
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
 });
-const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...files.map((f) => `${out}/${f}.spec.mjs`)], { stdio: 'inherit' });
+const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...files.map((f) => resolve(out, `${f}.spec.mjs`))], { stdio: 'inherit' });
 process.exit(result.status ?? 1);

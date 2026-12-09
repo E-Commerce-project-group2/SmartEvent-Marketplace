@@ -232,12 +232,15 @@ export type BusinessProfile = Pick<
   CompanyRecord,
   | 'name' | 'legalName' | 'tagline' | 'description' | 'businessTypes' | 'logo' | 'cover' | 'gallery' | 'portfolio'
   | 'contact' | 'social' | 'address' | 'serviceAreas' | 'workingHours' | 'foundedYear' | 'offersDelivery' | 'languages'
+  | 'serviceScope' | 'categoryProfile' | 'specializationCategoryIds'
 >;
 
 /** Fields an owner may change on their own company. Everything else needs an administrator or is read-only. */
 export const COMPANY_OWNER_EDITABLE_FIELDS: readonly (keyof BusinessProfile)[] = [
   'name', 'legalName', 'tagline', 'description', 'businessTypes', 'logo', 'cover', 'gallery', 'portfolio',
   'contact', 'social', 'address', 'serviceAreas', 'workingHours', 'foundedYear', 'offersDelivery', 'languages',
+  // category-specific registration answers (Phase 08, COMP-09); the category, type, activity and status stay read-only
+  'serviceScope', 'categoryProfile', 'specializationCategoryIds',
 ];
 
 /** Fields a user may change on their own profile. role, status, companyId, serviceCategoryId, firebaseUid and email are not here. */
@@ -261,4 +264,35 @@ export function isValidCompanyRecord(v: unknown): v is CompanyRecord {
     !!c && typeof c === 'object' && isText(c.id) && isText(c.ownerUserId) && isText(c.name) &&
     COMPANY_STATUSES.includes(c.status as CompanyStatus) && Array.isArray(c.businessTypes)
   );
+}
+
+/**
+ * A stored company can be older than the current contract (the live rows have no companyType, no gallery fields in some
+ * cases). Missing collections become empty and a missing type is derived from the business types; nothing else is invented.
+ */
+export function normalizeCompany(row: CompanyRecord): CompanyRecord {
+  const d = newCompanyDefaults();
+  const types = Array.isArray(row.businessTypes) ? row.businessTypes : [];
+  return {
+    ...row,
+    businessTypes: types,
+    companyType: row.companyType === 'equipment_company' || row.companyType === 'service_provider' ? row.companyType : types.length > 0 && types.every((t) => t === 'equipment') ? 'equipment_company' : 'service_provider',
+    serviceCategoryId: row.serviceCategoryId ?? null,
+    equipmentActivity: row.equipmentActivity ?? null,
+    tagline: row.tagline ?? '',
+    description: row.description ?? '',
+    logo: row.logo ?? '',
+    cover: row.cover ?? '',
+    gallery: Array.isArray(row.gallery) ? row.gallery : [],
+    portfolio: Array.isArray(row.portfolio) ? row.portfolio : [],
+    serviceAreas: Array.isArray(row.serviceAreas) ? row.serviceAreas : [],
+    workingHours: Array.isArray(row.workingHours) ? row.workingHours : [],
+    contact: { ...d.contact, ...(row.contact ?? {}) },
+    social: { ...d.social, ...(row.social ?? {}) },
+    address: { ...d.address, ...(row.address ?? {}) },
+    languages: Array.isArray(row.languages) ? row.languages : d.languages,
+    rating: Number(row.rating) || 0,
+    reviewCount: Number(row.reviewCount) || 0,
+    statusReason: row.statusReason ?? '',
+  };
 }

@@ -86,10 +86,13 @@ Exactly eight service-provider categories, identified by slug in `SERVICE_CATEGO
 `AuthorizationService.aiContext()` is the only source. `AiService` now uses it:
 - `AiService.authorized()` (used by `chat()` and `generate()`) calls `aiContext()`, which re-reads the account; no context means "not available for this account". The old `context()` stays only for reading or clearing your own history and now also requires an active account.
 - `AiContext` carries `capabilities` and `serviceCategorySlug` from it. `AiSecurityService.canUseTool` needs the role **and** `ai:use`.
-- Before **every** tool call `AiAgentService.run` checks again (`canUseTool` and `revalidate()`, which re-reads the account); if the account changed or lost access the run stops.
-- The context has no password, Firebase token, Firebase uid or biometric data; admin capabilities are removed and `canMutateAccounts` is always `false`. No AI tool changes roles, approves accounts or changes permissions, and none can bypass a suspension.
-- Sign out or an account switch removes the saved conversations of the old account from the tab (`effect` in `AiService`, plus `keepOnly` on every context call).
-- Files touched in the AI engine (it is not assigned to another member in `ARCHITECTURE.md`): `ai.service.ts`, `ai-agent.service.ts`, `ai-security.service.ts`, `ai.models.ts`, `tests/harness.spec.ts` (only a stand-in provider added). `ai.config.ts` and the workflow JSON files were **not** touched. No AI feature was built.
+- Before **every** tool call `AiAgentService.run` checks again (`canUseTool` and `revalidate()`, which re-reads the account and compares user, **role, company** and `ai:use`); if the account changed or lost access the run stops. Confirmed and `write` tools are checked before the user is asked, and again after they confirm, and **fail closed**: with no way to re-verify the account they do not run. A tool may also require an extra `capability` or a company (`requiresCompany`); without them it is not offered.
+- The context has no password, Firebase token, Firebase uid or biometric data; admin capabilities are removed and `canMutateAccounts` is always `false`. No AI tool changes roles, approves accounts or changes permissions, and none can bypass a suspension. Commands such as "approve my account", "make me admin" or "skip the payment" are refused in code (`forbiddenIntent`) without calling a model.
+- A `write` tool is reported as done only when the application service returns `confirmed: true`. No write tool exists yet; the cart, booking, event and RFQ tools are `unavailable` stubs.
+- Retrieved knowledge, tool results and files are wrapped as data and instruction-like sentences are removed; secrets are removed from model answers; money amounts that no data supports are flagged. Knowledge sections can be limited to roles (`<!-- audience: ... -->`).
+- Sign out, an account switch or a company switch removes the saved conversations, task notes and private vectors of the old context from the tab (`effect` in `AiService`, plus `scopeTo` on every context call).
+- **Limit, stated plainly: this is browser-level control.** MockAPI has no authentication or per-user access, so none of these checks is server-side security. A person using the browser's developer tools or calling the MockAPI URLs directly bypasses all of them, and a prompt-injected model can only be limited, not made safe. Real enforcement would need a server (not in this project) or Firebase-verified rules on a backend.
+- Phase 07 (AI-CORE-01 to 10) hardened the engine under `core/ai` only; see `core/ai/README.md` for the engine, the tests (`[simulated]` vs `[live]`) and measured performance. No team member's page or service was changed and no AI feature was built for them.
 - Unverified: the sign-out `effect` runs only in the real app (unit tests have no effect scheduler) and the AI pages were not exercised in a browser.
 
 ## Contracts per teammate
@@ -99,7 +102,7 @@ Exactly eight service-provider categories, identified by slug in `SERVICE_CATEGO
 | Abdallah | company identity, ownership, approved status; `delivery` category row (CAT-03) | `CompanyService.getForUser(user)`, `getById`, `getStatus(id)`, `AuthorizationService.ownsCompany(id)` |
 | Yaqeen | customer identity, addresses, supplier identity | `AuthService.user()`, `UserService.setAddresses(id, list)` (id must be the signed-in user), `CompanyService.getById` |
 | Dana | provider category, business profile, Delivery directory | `AuthorizationService.context().serviceCategorySlug`, `CompanyService.updateOwnProfile(id, patch)`, `listDeliveryProviders()` |
-| Marwa | authorized user lookup, approved company search | `UserService.lookupForInvitation(email)` (id, name, avatar only; requester is the session), `CompanyService.searchPublic({ categoryId, businessType, governorate, city, text })` |
+| Marwa | authorized user lookup, approved company search | `UserService.lookupForInvitation(email)` (id, name, avatar only; requester is the session and must be an active customer; 10 per minute; **use this, not `findByEmail`**: [ACCOUNT-MANAGEMENT.md](ACCOUNT-MANAGEMENT.md)), `CompanyService.searchPublic({ categoryId, businessType, governorate, city, text })` |
 | Nada | auth state, identity, navigation | `AuthService.user()`, `ready()`, `landingUrl()`, `roleHome()`, `isAwaitingApproval()` (pending **or** rejected seller), `AuthorizationService.context()` |
 | Sara | account status, company review | `UserService.getAccountStatus`, `decide`/`setStatus`; `CompanyService.decide`/`approve`/`reject`/`suspend`/`reinstate`/`reopen`; `ALLOWED_TRANSITIONS` and `AdminStatusDecision` from `account-lifecycle.ts`; `requestCorrection` refuses |
 
@@ -113,15 +116,36 @@ Exactly eight service-provider categories, identified by slug in `SERVICE_CATEGO
 6. **Real Firebase verification** has not been run (see [FIREBASE-VERIFICATION.md](FIREBASE-VERIFICATION.md)).
 7. **Admin screens** (Sara) should show only allowed moves.
 
+## Login, session and routing
+See [LOGIN-SESSION.md](LOGIN-SESSION.md) (Phase 03) and [ROLES-PERMISSIONS.md](ROLES-PERMISSIONS.md) (Phase 04).
+
 ## Tests
 
 From `Angular-Project`:
 
 ```
 node src/app/core/auth/tests/run.mjs     # auth.spec, lifecycle.spec, auth-service.spec
-node src/app/core/ai/tests/run.mjs       # existing AI harness (needs no network for these cases)
+node src/app/core/ai/tests/run.mjs       # AI engine, simulated tests (no servers); add "live" for the real Ollama and ComfyUI
 ```
 
 - `auth.spec.ts`, `lifecycle.spec.ts`: rules and services against an in-memory MockAPI (`support.ts`). They prove what the app allows and refuses. They are **not** API authorization tests: the fake API accepts every write, exactly like MockAPI.
 - `auth-service.spec.ts`: the real `AuthService` against an in-memory **fake** of `firebase/auth` and `firebase/app` (`tests/fakes/`, wired in by `run.mjs`; the real environment files are never loaded, no network, no account is created anywhere). It proves how `AuthService` reacts to Firebase and API answers. It does **not** prove real Firebase behaviour.
 - Not covered by any automated test: passkey / biometric sign in, the Firebase email-link flows, the pages, route guards in a router, the AI sign-out `effect`.
+
+## Account notifications (ACC-06) and AI permission context (SEC-02), Phase 09
+
+**Notifications.** After an administrator decision is stored, `UserService.decide` and `CompanyService.decide` tell the affected person through the existing `NotificationService` (Sara's; not changed). Both now return `notified`: `true` only when the notification was stored, `false` when the notifications resource failed or no type exists. A failure never undoes the decision and is never reported as delivered.
+
+| Event | Recipient | Type |
+|---|---|---|
+| Business registers | all admins (role broadcast) | `account_review` |
+| Company approved / rejected / suspended | company owner | `company_approved` / `company_rejected` / `company_suspended` |
+| Company reinstated (suspended to approved) | company owner | `company_reactivated` |
+| Company reopened for review | company owner | `company_reactivated` (existing text) |
+| Account activated / suspended | that account | `account_activated` / `account_suspended` |
+| Account reinstated | that account | `account_reactivated` |
+
+Duplicates: the lifecycle refuses a move to the current status (409), so one decision sends one notification; a refused or unauthorized decision sends none. Unsupported: **account rejection has no notification type** (the owner learns of it through the company rejection and the pending page), and delivery to a real inbox or email is not part of this contract. A notification is a MockAPI record, not a guarantee that anyone read it.
+
+**AI permission context.** Already implemented in Phase 01 to 07 and verified, no engine change: `aiContext()` reads the account and company fresh from the API (never from the prompt or cached session), returns `null` unless the effective status is active and `ai:use` is held, drops admin permissions, and carries no token, uid, password or biometric value. Each tool run re-checks the same person, role and company; sign-out or an account or company switch clears conversations, task notes and private vectors. These are browser-level controls: MockAPI has no authorization, so a person who calls the API directly is not stopped by any of them.
+

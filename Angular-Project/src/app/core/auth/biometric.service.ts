@@ -7,6 +7,51 @@ import type { BiometricMethod, FaceEnrollment } from './biometric-store';
 import { FaceService } from './face.service';
 import { BiometricError, WebAuthnService } from './webauthn.service';
 
+interface FileHandle {
+  queryPermission(o: object): Promise<string>;
+  requestPermission(o: object): Promise<string>;
+  createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }>;
+}
+
+/**
+ * Face sign-in is OFF. Matching a face in the browser (@vladmandic/face-api) has no liveness check (a photo or video
+ * passes), keeps numeric templates in localStorage, and nothing but this page verifies the result, so it cannot be
+ * trusted to open an account or to establish a Firebase session. Turn it on only after a trusted verification service
+ * with liveness detection exists (docs/BIOMETRICS-DECISION.md). Nothing new is stored while it is off; face data an
+ * earlier version saved can still be seen and removed in My Profile.
+ */
+export const FACE_SIGN_IN_ENABLED: boolean = false;
+export const FACE_DISABLED_REASON =
+  'Face sign-in is switched off: a face matched in the browser has no liveness check and cannot be trusted to open an account.';
+
+/** Remembers the chosen file per account (a file handle holds no face data, only the place of the file). */
+const handleStore = {
+  open: () =>
+    new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('se-face-file', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('h');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    }),
+  async get(uid: string): Promise<FileHandle | null> {
+    const db = await this.open();
+    return new Promise((resolve) => {
+      const r = db.transaction('h').objectStore('h').get(uid);
+      r.onsuccess = () => resolve((r.result as FileHandle) ?? null);
+      r.onerror = () => resolve(null);
+    });
+  },
+  async set(uid: string, handle: FileHandle): Promise<void> {
+    const db = await this.open();
+    await new Promise<void>((resolve) => {
+      const t = db.transaction('h', 'readwrite');
+      t.objectStore('h').put(handle, uid);
+      t.oncomplete = () => resolve();
+      t.onerror = () => resolve();
+    });
+  },
+};
+
 /**
  * The one entry point for face and fingerprint sign in.
  * - Face: the camera in this browser (FaceService). No device PIN. Always unlocks the session saved here.
@@ -43,16 +88,17 @@ export class BiometricService {
   readonly canLock = computed(() => {
     this.version();
     const me = this.auth.user();
-    return !!me && (!!biometricStore.get(me.firebaseUid) || !!biometricStore.getFace(me.firebaseUid));
+    return !!me && !!biometricStore.get(me.firebaseUid); // only a device passkey can unlock a saved session
   });
 
   /** What this device can do: a camera for Face, a platform authenticator for Fingerprint. */
   async support(): Promise<Record<BiometricMethod, boolean>> {
-    return { face: this.face.isCameraSupported(), fingerprint: await this.webauthn.isSupported() };
+    return { face: FACE_SIGN_IN_ENABLED && this.face.isCameraSupported(), fingerprint: await this.webauthn.isSupported() };
   }
 
   async enrollFingerprint(): Promise<void> {
     const me = this.requireUser();
+    this.requireChangeAllowed();
     if (this.mode === 'provider') {
       // no await before this call: browsers only allow the popup straight from the click
       await this.auth.linkProvider(this.providerId);
@@ -64,12 +110,69 @@ export class BiometricService {
 
   /** Called with the samples the camera panel collected. */
   saveFace(descriptors: number[][]): void {
+    if (!FACE_SIGN_IN_ENABLED) throw new BiometricError('unsupported', FACE_DISABLED_REASON); // no new face templates are stored
+    this.requireChangeAllowed();
     biometricStore.setFace(this.requireUser().firebaseUid, { descriptors, createdAt: new Date().toISOString() });
+    this.changed();
+    void this.autoSaveFaceFile(); // the local file follows every save, without another click
+  }
+
+  /**
+   * Keeps the local face file up to date automatically. Chrome and Edge: you choose the file ONCE, later saves
+   * overwrite it silently (the browser may ask permission again after a restart). Other browsers cannot write a file
+   * without a click, so a new copy is downloaded instead. Cancelling the file dialog means "do not save".
+   * Removing the face does not delete the file: delete it yourself.
+   */
+  async autoSaveFaceFile(): Promise<void> {
+    const uid = this.requireUser().firebaseUid;
+    const text = biometricStore.exportFace(uid);
+    if (!text) return;
+    const picker = (window as unknown as { showSaveFilePicker?: (o: object) => Promise<FileHandle> }).showSaveFilePicker;
+    if (picker) {
+      try {
+        let handle = await handleStore.get(uid);
+        if (handle && (await handle.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') handle = null;
+        if (!handle) {
+          handle = await picker.call(window, { suggestedName: 'smartevent-face-local.face.json', types: [{ description: 'Face file', accept: { 'application/json': ['.json'] } }] });
+          await handleStore.set(uid, handle);
+        }
+        const out = await handle.createWritable();
+        await out.write(text);
+        await out.close();
+        return;
+      } catch (e) {
+        if ((e as { name?: string })?.name === 'AbortError') return; // the person cancelled
+        // any other problem: fall back to a plain download below
+      }
+    }
+    this.downloadFaceFile();
+  }
+
+  /**
+   * Saves the face of the signed-in account to a file on THIS computer (the browser's Downloads folder), never to
+   * MockAPI or the project. The file holds personal numbers: do not commit, upload or share it.
+   */
+  downloadFaceFile(): void {
+    const text = biometricStore.exportFace(this.requireUser().firebaseUid);
+    if (!text) throw new BiometricError('not-enrolled', 'No face is saved for this account yet.');
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'smartevent-face-local.face.json';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /** Loads a face file saved earlier. It only works for the same account that created it. */
+  async loadFaceFile(file: File): Promise<void> {
+    if (file.size > 200_000) throw new BiometricError('not-enrolled', 'This is not a valid face file.');
+    biometricStore.importFace(this.requireUser().firebaseUid, await file.text());
     this.changed();
   }
 
   async remove(method: BiometricMethod): Promise<void> {
     const me = this.requireUser();
+    if (method !== 'face') this.requireChangeAllowed(); // removing legacy face data needs no password: it only deletes data
     if (method === 'face') biometricStore.setFace(me.firebaseUid, null);
     else if (this.mode === 'provider') await this.auth.unlinkProvider(this.providerId);
     else biometricStore.set(me.firebaseUid, null);
@@ -83,6 +186,7 @@ export class BiometricService {
 
   /** Can the login page use this method right now? */
   canSignIn(method: BiometricMethod): boolean {
+    if (method === 'face' && !FACE_SIGN_IN_ENABLED) return false;
     if (method === 'fingerprint' && this.mode === 'provider') return true;
     const lock = this.auth.lockedAccount();
     if (!lock) return false;
@@ -91,6 +195,7 @@ export class BiometricService {
 
   /** Faces the camera may match at login: only the account whose session is waiting here. */
   faceCandidates(): { userId: string; enrollment: FaceEnrollment }[] {
+    if (!FACE_SIGN_IN_ENABLED) return [];
     const lock = this.auth.lockedAccount();
     const enrollment = lock ? biometricStore.getFace(lock.firebaseUid) : null;
     return lock && enrollment ? [{ userId: lock.firebaseUid, enrollment }] : [];
@@ -98,6 +203,7 @@ export class BiometricService {
 
   /** After the camera panel recognized someone. */
   signInWithFace(matchedUid: string): Promise<AppUser> {
+    if (!FACE_SIGN_IN_ENABLED) return Promise.reject(new BiometricError('unsupported', FACE_DISABLED_REASON));
     if (this.auth.lockedAccount()?.firebaseUid !== matchedUid) {
       return Promise.reject(new BiometricError('not-enrolled', 'This face has no saved session here. Sign in with your email first.'));
     }
@@ -111,6 +217,24 @@ export class BiometricService {
     if (!saved) throw new BiometricError('not-enrolled', 'Fingerprint is not set up on this device. Sign in with your email first.');
     await this.webauthn.verify(saved);
     return this.auth.unlock();
+  }
+
+  /** When this method was turned on for the signed-in account (null if it is not). Shown in settings. */
+  enrolledSince(method: BiometricMethod): string | null {
+    this.version();
+    const me = this.auth.user();
+    if (!me) return null;
+    if (method === 'face') return biometricStore.getFace(me.firebaseUid)?.createdAt ?? null;
+    return this.mode === 'provider' ? null : biometricStore.get(me.firebaseUid)?.createdAt ?? null;
+  }
+
+  /**
+   * Changing a credential (turn on, remove) needs an active account and a password typed in the last 5 minutes, so a
+   * session left open on a shared computer cannot add its own unlock method. The settings screen asks for the password.
+   */
+  private requireChangeAllowed(): void {
+    if (this.auth.effectiveStatus() !== 'active') throw new BiometricError('not-enrolled', 'Device unlock is only available for an active account.');
+    if (!this.auth.recentlyConfirmed()) throw new AuthFailure('auth/requires-recent-login', 'Please confirm your password to continue.');
   }
 
   private changed(): void {

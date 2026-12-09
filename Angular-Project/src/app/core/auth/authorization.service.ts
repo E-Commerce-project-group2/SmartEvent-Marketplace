@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { CompanyService } from '../data/company.service';
+import { ApiError } from '../data/mock-api.service';
 import { UserService } from '../data/user.service';
 import { CategoryService } from '../services/category.service';
 import { AuthService } from './auth.service';
@@ -88,6 +89,19 @@ export class AuthorizationService {
 
   async hasCategory(slugs: readonly ServiceCategorySlug[]): Promise<boolean> {
     return hasCategory(await this.context(), slugs);
+  }
+
+  /**
+   * For every sensitive or privileged WRITE: re-reads the account (and company) from the API and requires the permission.
+   * Fails closed: signed out, unconfirmable (API down, record missing or reassigned) and not permitted all throw, so a
+   * cached session or the grace period of the route guards can never authorize a write. Returns the verified context
+   * (use its `companyId`, never one passed in by a caller). Browser-level only: see docs/ROLES-PERMISSIONS.md.
+   */
+  async requireFresh(permission: Permission): Promise<AuthorizationContext> {
+    const ctx = await this.context({ fresh: true });
+    if (!ctx.authenticated) throw new ApiError(403, 'Your account could not be confirmed, so this action is not available now.');
+    if (!hasPermission(ctx, permission)) throw new ApiError(403, 'You do not have permission to do this.');
+    return ctx;
   }
 
   /** Cross-company check: true only for the approved company this account owns. */

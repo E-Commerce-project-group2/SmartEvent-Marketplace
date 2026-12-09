@@ -5,6 +5,7 @@ import type { AdminStatusDecision } from '../auth/account-lifecycle';
 import { ApiError, MockApiService } from './mock-api.service';
 import { NotificationService } from './notification.service';
 import { USER_SELF_EDITABLE_FIELDS, isValidUserRecord, newUserDefaults } from './user-company.models';
+import { GOVERNORATES } from './user-company.models';
 import type { AccountStatus, Address, UserRecord, UserRole, UserSelfPatch } from './user-company.models';
 
 export interface NewUserInput {
@@ -34,6 +35,10 @@ export type UserPatch = Partial<Omit<UserRecord, 'id' | 'createdAt'>>;
 
 const RESOURCE = 'users';
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+const JO_PHONE = /^\+962 ?7\d{8}$/;
+const MAX_ADDRESSES = 10;
+/** At most this many invitation lookups per minute per signed-in account (stops guessing a list of emails). */
+const LOOKUPS_PER_MINUTE = 10;
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** A response that is not a usable user record is an API failure, never a user. */
@@ -115,11 +120,26 @@ export class UserService {
   async lookupForInvitation(email: string, requesterId?: string): Promise<InvitationLookupResult | null> {
     const wanted = normalizeEmail(email);
     // The requester is the signed-in account. An id passed by the caller (older call sites) must match it.
-    requesterId = this.requireSession(requesterId).id;
+    const me = this.requireSession(requesterId);
     if (!EMAIL_SHAPE.test(wanted)) throw new ApiError(400, 'Enter a valid email address.');
+    this.takeLookupTurn(me.id);
+    // the requester is re-read: only a confirmed, active customer may invite (a cached session is not enough)
+    const requester = await this.getById(me.id);
+    if (!requester || requester.firebaseUid !== me.firebaseUid || requester.status !== 'active' || requester.role !== 'customer') {
+      throw new ApiError(403, 'Only an active customer account can invite people to an event.');
+    }
     const found = await this.findByEmail(wanted);
-    if (!found || found.id === requesterId || found.status !== 'active') return null;
+    // one answer for "no such person", "yourself", "not a customer" and "not active": nothing else is revealed
+    if (!found || found.id === requester.id || found.role !== 'customer' || found.status !== 'active') return null;
     return { id: found.id, name: found.name, avatar: found.avatar };
+  }
+
+  private readonly lookupTurns = new Map<string, number[]>();
+  private takeLookupTurn(id: string): void {
+    const now = Date.now();
+    const recent = (this.lookupTurns.get(id) ?? []).filter((t) => now - t < 60_000);
+    if (recent.length >= LOOKUPS_PER_MINUTE) throw new ApiError(429, 'Too many lookups. Wait a minute and try again.');
+    this.lookupTurns.set(id, [...recent, now]);
   }
 
   /** Creates a complete record (MockAPI would fill any missing field with fake data). */
@@ -159,10 +179,17 @@ export class UserService {
    * role, status, companyId, serviceCategoryId, email, firebaseUid or anything else is refused, not silently trimmed.
    */
   async updateProfile(id: string, patch: UserSelfPatch): Promise<UserRecord> {
-    this.requireSession(id); // you can only edit your own profile
+    const me = this.requireSession(id); // you can only edit your own profile
+    // fail closed: the account is re-read first, so a suspension is never bypassed by a cached session, and an API
+    // outage stops the write (getById throws) instead of letting it through on stale permissions
+    const fresh = await this.getById(me.id);
+    if (!fresh || fresh.firebaseUid !== me.firebaseUid || (fresh.status !== 'active' && fresh.status !== 'pending')) {
+      throw new ApiError(403, 'Your account could not be confirmed, so it cannot be changed now.');
+    }
     const allowed: readonly string[] = USER_SELF_EDITABLE_FIELDS;
     const forbidden = Object.keys(patch).filter((k) => !allowed.includes(k));
     if (forbidden.length) throw new ApiError(403, `These fields cannot be edited here: ${forbidden.join(', ')}.`);
+    this.assertPatch(patch);
     if (patch.addresses) this.assertAddresses(patch.addresses);
     return trusted(await this.update(id, patch));
   }
@@ -177,7 +204,33 @@ export class UserService {
     return addresses;
   }
 
+  /** The same limits as the form, enforced again here so no page can skip them. */
+  private assertPatch(p: UserSelfPatch): void {
+    const bad = (m: string): never => {
+      throw new ApiError(400, m);
+    };
+    if (p.name !== undefined && (typeof p.name !== 'string' || p.name.trim().length < 2 || p.name.trim().length > 60)) bad('Enter a name of 2 to 60 characters.');
+    if (p.phone !== undefined && p.phone !== '' && !JO_PHONE.test(String(p.phone))) bad('Enter a valid Jordanian mobile number.');
+    if (p.avatar !== undefined && p.avatar !== '' && !/^https?:\/\/\S+$/.test(String(p.avatar))) bad('The photo link must start with http:// or https://.');
+    if (p.preferences !== undefined) {
+      const x = p.preferences;
+      if (!x || !['en', 'ar'].includes(x.language) || x.currency !== 'JOD' || ![x.emailNotifications, x.smsNotifications, x.marketingEmails].every((b) => typeof b === 'boolean')) bad('The preferences are not valid.');
+    }
+  }
+
   private assertAddresses(addresses: Address[]): void {
+    if (!Array.isArray(addresses) || addresses.length > MAX_ADDRESSES) throw new ApiError(400, `You can save up to ${MAX_ADDRESSES} addresses.`);
+    const ids = new Set<string>();
+    const text = (v: unknown, min: number, max: number): boolean => typeof v === 'string' && v.trim().length >= min && v.trim().length <= max;
+    for (const a of addresses) {
+      if (!a || !text(a.id, 1, 60) || ids.has(a.id)) throw new ApiError(400, 'Each address needs its own id.');
+      ids.add(a.id);
+      if (!text(a.label, 1, 40) || !text(a.recipientName, 2, 60) || !text(a.line1, 3, 120) || !text(a.city, 1, 60)) throw new ApiError(400, 'An address needs a label, recipient name, street and city.');
+      if (!GOVERNORATES.includes(a.governorate)) throw new ApiError(400, 'Choose a valid governorate.');
+      if (!JO_PHONE.test(String(a.phone))) throw new ApiError(400, 'An address needs a valid Jordanian mobile number.');
+      if (a.country !== 'Jordan' || (a.line2 ?? '').length > 120 || (a.notes ?? '').length > 200 || !/^\d{0,6}$/.test(a.postalCode ?? '')) throw new ApiError(400, 'The address has an invalid field.');
+      if (typeof a.isDefault !== 'boolean') throw new ApiError(400, 'The address default flag is not valid.');
+    }
     if (addresses.length && addresses.filter((a) => a.isDefault).length !== 1) {
       throw new ApiError(400, 'Exactly one address must be the default.');
     }
@@ -204,7 +257,7 @@ export class UserService {
     reason: string,
     adminUserId?: string,
     expectedVersion?: string,
-  ): Promise<{ record: UserRecord; decision: AdminStatusDecision }> {
+  ): Promise<{ record: UserRecord; decision: AdminStatusDecision; notified: boolean }> {
     const admin = await this.requireAdmin(adminUserId);
     if (admin.id === id) throw new ApiError(403, 'You cannot change the status of your own account.');
     const current = await this.getById(id);
@@ -219,8 +272,19 @@ export class UserService {
         statusChangedBy: admin.id,
       }),
     );
-    if (status === 'active' || status === 'suspended' || status === 'pending') void this.notifications.accountDecision(id, status, decision.reason); // ACC-06, never blocks the decision
-    return { record, decision };
+    // ACC-06: told after the decision is stored; a failed notification is reported (`notified: false`) and never undoes it.
+    // Rejection has no notification type in the shared contract, so nothing is sent (and `notified` stays false).
+    let notified = false;
+    try {
+      if (decision.previousStatus === 'suspended' && status === 'active') {
+        notified = await this.notifications.notifyUser(id, 'account_reactivated', 'Account reinstated', 'Your account was reinstated and is active again.', '/', { type: 'user', refId: id });
+      } else if (status === 'active' || status === 'suspended' || status === 'pending') {
+        notified = await this.notifications.accountDecision(id, status, decision.reason);
+      }
+    } catch {
+      notified = false;
+    }
+    return { record, decision, notified };
   }
 
   private buildDecision(current: UserRecord, status: AccountStatus, reason: string, actorUserId: string, expectedVersion?: string): AdminStatusDecision {

@@ -7,7 +7,9 @@ import { DELIVERY_CATEGORY_SLUG } from '../auth/authorization.models';
 import type { AppUser } from '../auth/auth.models';
 import { NEEDS_CORRECTION_ENABLED, LifecycleError, buildAdminDecision, companyStatusToState } from '../auth/account-lifecycle';
 import type { AdminStatusDecision } from '../auth/account-lifecycle';
-import { COMPANY_OWNER_EDITABLE_FIELDS, isPubliclyVisible, isValidCompanyRecord, newCompanyDefaults } from './user-company.models';
+import { COMPANY_OWNER_EDITABLE_FIELDS, isPubliclyVisible, isValidCompanyRecord, newCompanyDefaults, normalizeCompany } from './user-company.models';
+import { RESERVED_COMPANY_SLUGS, categoryOptions, categorySlugOf, companyKind, toSearchHit, validateProfilePatch } from './company-directory';
+import type { CategoryOption, CompanySearchHit, CompanySearchProvider, CompanySearchQuery } from './company-directory';
 import type { BusinessProfile, BusinessType, CompanyRecord, CompanyStatus, CompanyType, ContactInfo, EquipmentActivity, Governorate } from './user-company.models';
 
 export interface NewCompanyInput {
@@ -34,22 +36,15 @@ export interface NewCompanyInput {
   categoryProfile?: Record<string, string | number | string[]>;
 }
 
-export interface CompanySearch {
-  text?: string;
-  businessType?: BusinessType | '';
-  governorate?: Governorate | '';
-  city?: string;
-  /** categories.id of a service provider category. */
-  categoryId?: string;
-  sort?: 'rating' | 'name' | 'newest';
-}
+/** The search contract lives in company-directory.ts (SRCH-03); this name stays for the pages that already use it. */
+export type CompanySearch = CompanySearchQuery;
 
 const RESOURCE = 'companies';
 
 /** A response that is not a usable company record is an API failure, never a company. */
 function trusted(row: unknown): CompanyRecord {
   if (!isValidCompanyRecord(row)) throw new ApiError(502, 'The server returned an invalid company record.');
-  return row;
+  return normalizeCompany(row);
 }
 
 const trustedList = (rows: unknown[]): CompanyRecord[] => rows.map(trusted);
@@ -60,11 +55,13 @@ const trustedList = (rows: unknown[]): CompanyRecord[] => rows.map(trusted);
  * (see docs/AUTHORIZATION.md).
  */
 export interface CompanyReviewContract {
-  approve(id: string, adminUserId: string): Promise<CompanyRecord>;
-  reject(id: string, reason: string, adminUserId: string): Promise<CompanyRecord>;
-  requestCorrection(id: string, reason: string, adminUserId: string): Promise<CompanyRecord>;
-  suspend(id: string, reason: string, adminUserId: string): Promise<CompanyRecord>;
-  reinstate(id: string, adminUserId: string): Promise<CompanyRecord>;
+  /** expectedVersion = the `updatedAt` the administrator saw; a changed record is refused (stale screen). */
+  approve(id: string, adminUserId?: string, reason?: string, expectedVersion?: string): Promise<CompanyRecord>;
+  reject(id: string, reason: string, adminUserId?: string, expectedVersion?: string): Promise<CompanyRecord>;
+  requestCorrection(id: string, reason: string, adminUserId?: string): Promise<CompanyRecord>;
+  suspend(id: string, reason: string, adminUserId?: string, expectedVersion?: string): Promise<CompanyRecord>;
+  reinstate(id: string, adminUserId?: string, expectedVersion?: string): Promise<CompanyRecord>;
+  reopen(id: string, adminUserId?: string, expectedVersion?: string): Promise<CompanyRecord>;
 }
 
 /** Lowercase-with-dashes, keeps Arabic letters. */
@@ -100,6 +97,8 @@ export class CompanyService implements CompanyReviewContract {
     const text = (q.text ?? '').trim().toLowerCase();
     const city = (q.city ?? '').trim().toLowerCase();
     let rows = (await this.listPublic()).filter((c) => {
+      if (q.companyType && companyKind(c) !== q.companyType) return false;
+      if (q.activity && c.equipmentActivity !== q.activity && c.equipmentActivity !== 'both') return false;
       if (q.businessType && !c.businessTypes.includes(q.businessType)) return false;
       if (q.governorate && c.address.governorate !== q.governorate && !c.serviceAreas.includes(q.governorate)) return false;
       if (q.categoryId && c.serviceCategoryId !== q.categoryId) return false;
@@ -109,9 +108,29 @@ export class CompanyService implements CompanyReviewContract {
     });
     const sort = q.sort ?? 'rating';
     rows = [...rows].sort((a, b) =>
-      sort === 'name' ? a.name.localeCompare(b.name) : sort === 'newest' ? b.createdAt.localeCompare(a.createdAt) : b.rating - a.rating || b.reviewCount - a.reviewCount,
+      sort === 'name' ? a.name.localeCompare(b.name) : sort === 'newest' ? (b.createdAt ?? '').localeCompare(a.createdAt ?? '') : sort === 'popularity' ? b.reviewCount - a.reviewCount || b.rating - a.rating : b.rating - a.rating || b.reviewCount - a.reviewCount,
     );
     return rows;
+  }
+
+  /**
+   * SRCH-03: the company search as a provider for the advanced search page. It returns plain hits (no record internals) and
+   * is read-only. SearchService (Abdallah) can inject CompanyService and call `searchProvider.search(query)`; nothing of
+   * his is changed here.
+   */
+  readonly searchProvider: CompanySearchProvider = {
+    id: 'companies',
+    search: async (query: CompanySearchQuery = {}): Promise<CompanySearchHit[]> => (await this.searchPublic(query)).map(toSearchHit),
+  };
+
+  /** The eight approved service categories with their real ids (id is null while the shared resource has no row, e.g. Delivery before CAT-03). */
+  async serviceCategoryOptions(): Promise<CategoryOption[]> {
+    return categoryOptions(await this.categories.list());
+  }
+
+  /** The agreed slug of a company's service category, from the real category row (null for equipment companies or a missing row). */
+  async categorySlugOf(company: Pick<CompanyRecord, 'serviceCategoryId'>): Promise<ReturnType<typeof categorySlugOf>> {
+    return categorySlugOf(company, await this.categories.list());
   }
 
   /** Public page of one company: by slug or id. Non-approved companies are returned too; the page decides who may see them. */
@@ -142,10 +161,14 @@ export class CompanyService implements CompanyReviewContract {
     return rows.find((c) => c.kind === 'service' && c.isActive && c.slug === DELIVERY_CATEGORY_SLUG)?.id ?? null;
   }
 
-  /** Approved Delivery providers (category 8). Empty until the Delivery category and its companies exist. */
-  async listDeliveryProviders(): Promise<CompanyRecord[]> {
+  /**
+   * COMP-10: approved Service Providers in the independent Delivery category, by the REAL category id. Empty while the
+   * Delivery row (CAT-03, Abdallah) does not exist; Transportation & Setup is never used instead. Accepts the same location
+   * filters as the search.
+   */
+  async listDeliveryProviders(q: Omit<CompanySearchQuery, 'categoryId' | 'companyType'> = {}): Promise<CompanyRecord[]> {
     const id = await this.deliveryCategoryId();
-    return id ? this.searchPublic({ categoryId: id }) : [];
+    return id ? this.searchPublic({ ...q, categoryId: id, companyType: 'service_provider' }) : [];
   }
 
   async findBySlug(slug: string): Promise<CompanyRecord | null> {
@@ -161,7 +184,7 @@ export class CompanyService implements CompanyReviewContract {
   }
 
   private async uniqueSlug(name: string): Promise<string> {
-    const base = slugify(name);
+    const base = RESERVED_COMPANY_SLUGS.includes(slugify(name)) ? `${slugify(name)}-company` : slugify(name);
     for (let n = 1; n <= 50; n++) {
       const candidate = n === 1 ? base : `${base}-${n}`;
       if (!(await this.findBySlug(candidate))) return candidate;
@@ -223,7 +246,10 @@ export class CompanyService implements CompanyReviewContract {
     const current = await this.getById(id);
     if (!current) throw new ApiError(404, 'Company not found.');
     if (current.ownerUserId !== user.id) throw new ApiError(403, 'You can only edit your own company.');
-    if (current.status === 'suspended' || current.status === 'rejected') throw new ApiError(403, `A ${current.status} company cannot be edited.`);
+    if (current.status !== 'approved') throw new ApiError(403, `A ${current.status} company cannot be edited.`);
+    const slug = categorySlugOf(current, await this.categories.list());
+    const problems = validateProfilePatch(patch, current, slug);
+    if (problems.length) throw new ApiError(400, problems.join(' '));
     return this.update(id, patch);
   }
 
@@ -252,7 +278,7 @@ export class CompanyService implements CompanyReviewContract {
     reason: string,
     adminUserId?: string,
     expectedVersion?: string,
-  ): Promise<{ record: CompanyRecord; decision: AdminStatusDecision }> {
+  ): Promise<{ record: CompanyRecord; decision: AdminStatusDecision; notified: boolean }> {
     const admin = await this.users.requireAdmin(adminUserId);
     const company = await this.getById(id);
     if (!company) throw new ApiError(404, 'Company not found.');
@@ -276,9 +302,25 @@ export class CompanyService implements CompanyReviewContract {
       reviewedBy: admin.id,
       reviewedAt: at,
     });
-    void this.notifications.companyDecision(company.ownerUserId, status, company.name, decision.reason); // ACC-06
+    // ACC-06: the owner is told after the decision is stored. A failed notification is reported (`notified: false`), never hidden,
+    // and never undoes the decision. A reinstatement (suspended -> approved) gets its own message instead of "approved".
+    const notified = await this.tellOwner(company, company.status, status, decision.reason);
     await this.syncOwner(company.ownerUserId, status, text, admin.id, at);
-    return { record, decision };
+    return { record, decision, notified };
+  }
+
+  private async tellOwner(company: CompanyRecord, previous: CompanyStatus, status: CompanyStatus, reason: string): Promise<boolean> {
+    try {
+      if (previous === 'suspended' && status === 'approved') {
+        return await this.notifications.notifyUser(
+          company.ownerUserId, 'company_reactivated', 'Company reinstated', `${company.name} was reinstated and is visible to customers again.`,
+          '/auth/pending', { type: 'company', refId: company.id },
+        );
+      }
+      return await this.notifications.companyDecision(company.ownerUserId, status, company.name, reason);
+    } catch {
+      return false;
+    }
   }
 
   /** Keeps the owner account in step with the company decision (never touches a suspended person or an admin). */
@@ -304,31 +346,31 @@ export class CompanyService implements CompanyReviewContract {
   }
 
   /** Suspended -> approved again. Any other starting state is refused. */
-  async reinstate(id: string, adminUserId?: string): Promise<CompanyRecord> {
+  async reinstate(id: string, adminUserId?: string, expectedVersion?: string): Promise<CompanyRecord> {
     const company = await this.getById(id);
     if (!company) throw new ApiError(404, 'Company not found.');
     if (company.status !== 'suspended') throw new ApiError(400, 'Only a suspended company can be reinstated.');
-    return this.setStatus(id, 'approved', '', adminUserId);
+    return this.setStatus(id, 'approved', '', adminUserId, expectedVersion);
   }
 
   /** Rejected -> pending: the administrator opens the review again. */
-  async reopen(id: string, adminUserId?: string): Promise<CompanyRecord> {
+  async reopen(id: string, adminUserId?: string, expectedVersion?: string): Promise<CompanyRecord> {
     const company = await this.getById(id);
     if (!company) throw new ApiError(404, 'Company not found.');
     if (company.status !== 'rejected') throw new ApiError(400, 'Only a rejected company can be reopened for review.');
-    return this.setStatus(id, 'pending', '', adminUserId);
+    return this.setStatus(id, 'pending', '', adminUserId, expectedVersion);
   }
 
-  approve(id: string, adminUserId?: string, reason = ''): Promise<CompanyRecord> {
-    return this.setStatus(id, 'approved', reason, adminUserId);
+  approve(id: string, adminUserId?: string, reason = '', expectedVersion?: string): Promise<CompanyRecord> {
+    return this.setStatus(id, 'approved', reason, adminUserId, expectedVersion);
   }
 
-  reject(id: string, reason: string, adminUserId?: string): Promise<CompanyRecord> {
-    return this.setStatus(id, 'rejected', reason, adminUserId);
+  reject(id: string, reason: string, adminUserId?: string, expectedVersion?: string): Promise<CompanyRecord> {
+    return this.setStatus(id, 'rejected', reason, adminUserId, expectedVersion);
   }
 
-  suspend(id: string, reason: string, adminUserId?: string): Promise<CompanyRecord> {
-    return this.setStatus(id, 'suspended', reason, adminUserId);
+  suspend(id: string, reason: string, adminUserId?: string, expectedVersion?: string): Promise<CompanyRecord> {
+    return this.setStatus(id, 'suspended', reason, adminUserId, expectedVersion);
   }
 
   remove(id: string): Promise<void> {

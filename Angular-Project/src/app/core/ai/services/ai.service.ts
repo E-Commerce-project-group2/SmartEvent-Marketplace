@@ -13,11 +13,12 @@ import { AiMemoryService } from './ai-memory.service';
 import { AiRagService } from './ai-rag.service';
 import { AiSecurityService } from './ai-security.service';
 import { AiVisionService } from './ai-vision.service';
+import { AI_CAPABILITIES } from '../config/capabilities';
 import { AI_CONFIG } from '../config/ai.config';
 import { AI_FEATURES } from '../config/features';
 import { ASSISTANT, BASE, IMAGE_PROMPT, SUPPORT } from '../prompts/prompts';
 import { AiError } from '../models/ai.models';
-import type { AgentReply, AiContext, ChatMessage, Health, Schema } from '../models/ai.models';
+import type { AgentReply, AiContext, AiStatus, ChatMessage, Health, Schema } from '../models/ai.models';
 import { buildTools } from '../tools/registry';
 import { obj, str } from '../validators/schema';
 
@@ -34,6 +35,12 @@ export const PLACES: Record<string, [number, number]> = {
   Tafilah: [30.84, 35.6], Maan: [30.19, 35.73], Aqaba: [29.53, 35.01], Jerash: [32.28, 35.9], Ajloun: [32.33, 35.75], Mafraq: [32.34, 36.2],
 };
 
+const REFUSALS: Record<string, string> = {
+  privilege: 'I cannot change anyone\'s role or permissions. Roles are decided by the platform administrators.',
+  account: 'I cannot approve, reject, suspend or change accounts or companies. Only a signed-in administrator can do that in the admin pages.',
+  payment: 'I cannot take, skip, waive or refund payments, or bypass an approval. Payments and approvals follow the normal checkout and admin steps.',
+};
+
 /** The ONLY AI entry point for pages and components. */
 @Injectable({ providedIn: 'root' })
 export class AiService {
@@ -44,7 +51,8 @@ export class AiService {
   private readonly gateway = inject(AiGatewayService);
   private readonly images = inject(AiImageGenerationService);
   private readonly memory = inject(AiMemoryService);
-  private readonly eyes = inject(AiVisionService);
+  /** Typed image analysis: product(), condition(), venue(), eventPlanning(), searchQuery() and analyze(). */
+  readonly eyes = inject(AiVisionService);
   readonly security = inject(AiSecurityService);
   readonly rag = inject(AiRagService);
   readonly catalog = inject(AiCatalogService);
@@ -59,18 +67,28 @@ export class AiService {
     try {
       effect(() => {
         if (!this.auth.ready()) return; // until the saved session is checked "nobody" would wipe the history on every reload
-        this.memory.keepOnly(this.auth.user()?.id ?? '');
+        const user = this.auth.user();
+        this.scopeTo(user?.id ?? '', user?.companyId ?? null);
       });
     } catch {
       // no effect scheduler (plain unit tests): context() still drops other accounts' conversations on the next call
     }
   }
 
+  private scopedTo = '';
+  /** Everything kept for another account or company (conversations, task notes, private vectors) is dropped. */
+  private scopeTo(userId: string, companyId: string | null): void {
+    const scope = `${userId}|${companyId ?? ''}`;
+    this.memory.keepOnly(userId, companyId);
+    if (scope !== this.scopedTo) this.rag.forgetPrivate();
+    this.scopedTo = scope;
+  }
+
   /** Light check for reading or clearing your own history. Use authorized() before anything that calls a model or a tool. */
   context(): AiContext {
     const user = this.auth.user();
     if (!user || user.status !== 'active') throw new AiError('input', 'Please sign in first.');
-    this.memory.keepOnly(user.id); // another account's conversation never stays behind
+    this.scopeTo(user.id, user.companyId ?? null); // another account's conversation never stays behind
     return { userId: user.id, role: user.role, companyId: user.companyId };
   }
 
@@ -81,7 +99,7 @@ export class AiService {
   async authorized(): Promise<AiContext> {
     const ai = await this.authz.aiContext();
     if (!ai) throw new AiError('input', 'The assistant is not available for this account.');
-    this.memory.keepOnly(ai.userId);
+    this.scopeTo(ai.userId, ai.companyId);
     return { userId: ai.userId, role: ai.role, companyId: ai.companyId, capabilities: ai.capabilities, serviceCategorySlug: ai.serviceCategorySlug };
   }
 
@@ -92,6 +110,29 @@ export class AiService {
 
   health(): Promise<Health> {
     return this.gateway.health();
+  }
+
+  /** Health, the models loaded in GPU memory and the number of queued jobs. Needs no sign-in and reveals no user data. */
+  status(): Promise<AiStatus> {
+    return this.gateway.status();
+  }
+
+  /** What the engine offers, for the team's integrations: method, model, roles and limits of each capability. */
+  readonly capabilities = AI_CAPABILITIES;
+
+  /** Frees the memory of a generated image once the page no longer shows it. */
+  releaseImage(result: { url: string }): void {
+    this.images.release(result);
+  }
+
+  /** A small note about the task in progress, kept for this account and company in this tab only. Never put secrets in it. */
+  rememberTask(name: string, note: string): void {
+    const ctx = this.context();
+    this.memory.setTask(ctx.userId, name, this.security.clean(note, 1500), ctx.companyId);
+  }
+  recallTask(name: string): string {
+    const ctx = this.context();
+    return this.memory.task(ctx.userId, name, ctx.companyId);
   }
 
   structured<T>(request: Omit<StructuredRequest, 'system'> & { system: string }): Promise<T> {
@@ -114,37 +155,66 @@ export class AiService {
   }
 
   history(scope: 'assistant' | 'support'): ChatMessage[] {
-    return this.memory.history(this.context().userId, scope);
+    const ctx = this.context();
+    return this.memory.history(ctx.userId, scope, ctx.companyId);
   }
 
   forget(scope: 'assistant' | 'support'): void {
-    this.memory.clear(this.context().userId, scope);
+    const ctx = this.context();
+    this.memory.clear(ctx.userId, scope, ctx.companyId);
   }
 
   async chat(
     scope: 'assistant' | 'support',
     text: string,
-    options: { confirm: (tool: string, args: Record<string, unknown>) => Promise<boolean>; signal?: AbortSignal },
+    options: { confirm: (tool: string, args: Record<string, unknown>) => Promise<boolean>; signal?: AbortSignal; onToken?: (text: string) => void },
   ): Promise<AgentReply & { sources: string[]; flagged: boolean }> {
     const ctx = await this.authorized();
     const question = this.security.requireText(text, 'a message');
     const flagged = this.security.looksLikeInjection(question);
-    const hits = await this.rag.search(question, 4, options.signal);
+    const refused = this.security.forbiddenIntent(question);
+    if (refused) {
+      // no model is asked: these requests are refused the same way every time
+      const reply = REFUSALS[refused]!;
+      this.memory.appendIn(ctx.userId, ctx.companyId, scope, [{ role: 'user', content: question }, { role: 'assistant', content: reply }]);
+      return { text: reply, cards: [], imageUrl: '', navigate: '', toolsUsed: [], imageLabel: '', failedTools: [], unverifiedAmounts: [], sources: [], flagged: true };
+    }
+    let hits: Awaited<ReturnType<AiRagService['search']>> = [];
+    let searchFailed = false;
+    try {
+      hits = await this.rag.search(question, 4, options.signal, ctx.role);
+    } catch (e) {
+      if (e instanceof AiError && e.code === 'cancelled') throw e;
+      searchFailed = true; // the knowledge search is optional for shopping help; support must not answer without it
+      if (scope === 'support') throw e;
+    }
     const system = `${scope === 'support' ? SUPPORT : ASSISTANT}\nToday is ${new Date().toISOString().slice(0, 10)}. The user's role is ${ctx.role}.`;
+    const note = searchFailed
+      ? 'The knowledge base could not be searched right now. Do not state any platform policy.'
+      : scope === 'support' && !hits.length
+        ? 'No section of the knowledge base matches this question. Say you do not have this information and suggest the Contact page. Do not guess.'
+        : '';
     const knowledge: ChatMessage[] = hits.length
-      ? [{ role: 'system', content: this.security.untrusted('knowledge base', hits.map((h) => `[${h.source}] ${h.text}`).join('\n\n')) }]
-      : [];
+      ? [{ role: 'system', content: this.security.untrusted('knowledge base', hits.map((h) => `[${h.source}] ${this.security.neutralize(h.text)}`).join('\n\n')) }]
+      : note
+        ? [{ role: 'system', content: note }]
+        : [];
     const examples = scope === 'assistant' ? await this.examples() : [];
     const reply = await this.agent.run({
       messages: [{ role: 'system', content: system }, ...examples, ...this.history(scope), ...knowledge, { role: 'user', content: question }],
       // support can only look things up and navigate
       tools: scope === 'support' ? this.tools.filter((t) => t.name === 'get_order_status' || t.name === 'navigate_to_page') : this.tools,
       ctx,
-      revalidate: async () => (await this.authz.aiContext())?.userId === ctx.userId,
+      // the account is read again from the API before a tool runs: same person, same role, same company, still allowed
+      revalidate: async () => {
+        const now = await this.authz.aiContext();
+        return !!now && now.userId === ctx.userId && now.role === ctx.role && now.companyId === ctx.companyId && now.capabilities.includes('ai:use');
+      },
       confirm: options.confirm,
+      onToken: options.onToken,
       signal: options.signal,
     });
-    this.memory.append(ctx.userId, scope, { role: 'user', content: question }, { role: 'assistant', content: reply.text });
+    this.memory.appendIn(ctx.userId, ctx.companyId, scope, [{ role: 'user', content: question }, { role: 'assistant', content: reply.text }]);
     return { ...reply, sources: [...new Set(hits.map((h) => h.source))], flagged };
   }
 

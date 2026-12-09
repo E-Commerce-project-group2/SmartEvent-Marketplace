@@ -36,13 +36,42 @@ export function roleHome(role: UserRole): string {
   }
 }
 
+/** Spaces, control characters and backslashes: browsers read some of them as a different address. */
+function hasUnsafeChar(value: string): boolean {
+  for (const ch of value) {
+    const code = ch.charCodeAt(0);
+    if (code <= 32 || (code >= 127 && code <= 159) || code === 92) return true;
+  }
+  return false;
+}
+
 /**
- * Where to go after any successful sign in: pending sellers see their status page; otherwise an in-app
- * returnUrl wins (a guard sent the user here), then the role's home. Blocks open redirects like //evil.com.
+ * A returnUrl is followed only when it is an in-app path this account may use: no other site (//evil.com, /\evil.com),
+ * no control characters or spaces, no auth page (that would loop), and a dashboard only when it is the account's own.
+ * Everything else falls back to the role's home. Client-side only: the guards still check the real route.
  */
-export function landingUrl(profile: AppUser, returnUrl?: string | null): string {
-  if (profile.status === 'pending' || profile.status === 'rejected') return '/auth/pending';
-  return returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') && !returnUrl.startsWith('/\\') ? returnUrl : roleHome(profile.role);
+export function safeReturnUrl(role: UserRole, returnUrl?: string | null): string | null {
+  if (typeof returnUrl !== 'string' || returnUrl.length === 0 || returnUrl.length > 2000) return null;
+  if (!returnUrl.startsWith('/') || returnUrl.startsWith('//') || returnUrl.startsWith('/' + String.fromCharCode(92))) return null;
+  if (hasUnsafeChar(returnUrl)) return null;
+  const path = returnUrl.split(/[?#]/)[0].toLowerCase();
+  if (path === '/auth' || path.startsWith('/auth/')) return null;
+  if (path === '/dashboard' || path.startsWith('/dashboard/')) {
+    const home = roleHome(role);
+    if (home === '/' || (path !== home && !path.startsWith(home + '/'))) return null;
+  }
+  return returnUrl;
+}
+
+/**
+ * Where to go after any successful sign in. An unverified email goes to the verification page first; a pending or
+ * rejected business goes to the approval page; otherwise a safe returnUrl wins, then the role's home.
+ */
+export function landingUrl(profile: AppUser, returnUrl?: string | null, emailVerified = true): string {
+  if (!emailVerified) return '/auth/verify-email';
+  // 'suspended' only reaches here for a business whose company was suspended while its owner's account is active
+  if (profile.status === 'pending' || profile.status === 'rejected' || profile.status === 'suspended') return '/auth/pending';
+  return safeReturnUrl(profile.role, returnUrl) ?? roleHome(profile.role);
 }
 
 /** What the app keeps about the current sign in. No token, no password, no biometric data. */

@@ -11,6 +11,7 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   await auth.whenReady();
+  await auth.revalidate(); // a suspension or role change made since sign in takes effect here
   if (!auth.isLoggedIn()) return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
   if (auth.needsEmailVerification()) return router.createUrlTree(['/auth/verify-email']); // protected access needs a verified email
   return auth.needsEnrollment() ? router.createUrlTree(['/auth/enroll']) : true;
@@ -30,9 +31,13 @@ export const roleGuard =
     const auth = inject(AuthService);
     const router = inject(Router);
     await auth.whenReady();
+    await auth.revalidate();
     if (auth.isLoggedIn() && auth.needsEmailVerification()) return router.createUrlTree(['/auth/verify-email']);
     if (auth.needsEnrollment()) return router.createUrlTree(['/auth/enroll']);
-    if (auth.hasRole(roles)) return true;
+    if (auth.hasRole(roles)) {
+      // administrator and business routes need a recent confirmation from the API: if it is unreachable they stay closed
+      return roles.every((r) => r === 'customer') || auth.verifiedRecently() ? true : router.createUrlTree(['/auth/forbidden']);
+    }
     if (!auth.isLoggedIn()) {
       return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
     }
@@ -51,6 +56,7 @@ export const categoryGuard =
     const authz = inject(AuthorizationService);
     const router = inject(Router);
     await auth.whenReady();
+    await auth.revalidate();
     if (!auth.isLoggedIn()) return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
     if (auth.needsEmailVerification()) return router.createUrlTree(['/auth/verify-email']);
     if (await authz.hasCategory(slugs)) return true;

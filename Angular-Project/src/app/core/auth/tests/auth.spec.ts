@@ -85,7 +85,8 @@ test('profile update refuses role escalation and every privileged field', async 
 test('addresses need exactly one default', async () => {
   const { api, users } = build(sessionOf(user()));
   api.data['users']!.push(user());
-  const a = (id: string, isDefault: boolean) => ({ id, isDefault }) as never;
+  const a = (id: string, isDefault: boolean) =>
+    ({ id, isDefault, label: 'Home', recipientName: 'Sam Lee', phone: '+962791234567', line1: 'Main street 1', line2: '', city: 'Amman', governorate: 'Amman', postalCode: '', country: 'Jordan', notes: '' }) as never;
   await assert.rejects(users.setAddresses('u1', [a('1', false), a('2', false)]), (e: ApiError) => e.status === 400);
   await assert.rejects(users.setAddresses('u1', [a('1', true), a('2', true)]), (e: ApiError) => e.status === 400);
   await users.setAddresses('u1', [a('1', true), a('2', false)]);
@@ -121,7 +122,7 @@ test('external API failure is passed on, never turned into a fake success', asyn
 
 test('invitation lookup returns only id, name and avatar for another active user', async () => {
   const { api, users } = build(sessionOf(user()));
-  api.data['users']!.push(user({ id: 'u2', email: 'b@x.test', name: 'B', phone: '+962700000000', role: 'company' }), user({ id: 'u3', email: 'c@x.test', status: 'suspended' }), user());
+  api.data['users']!.push(user({ id: 'u2', email: 'b@x.test', name: 'B', phone: '+962700000000', role: 'customer' }), user({ id: 'u3', email: 'c@x.test', status: 'suspended' }), user());
   const hit = await users.lookupForInvitation('B@x.test', 'u1');
   assert.deepEqual(Object.keys(hit!).sort(), ['avatar', 'id', 'name']);
   assert.equal(await users.lookupForInvitation('c@x.test', 'u1'), null); // not active

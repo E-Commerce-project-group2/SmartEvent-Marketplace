@@ -590,6 +590,9 @@ test('re-authentication: a sensitive change needs the current password', async (
   assert.ok(fb.log.includes('updatePassword'));
   await assert.rejects(auth.requestEmailChange('wrong', 'new@x.test'), failure('auth/invalid-credential'));
   await assert.rejects(auth.requestEmailChange('NewPassw0rd!', 'taken@x.test'), failure('auth/email-already-in-use'));
+  await assert.rejects(auth.requestEmailChange('NewPassw0rd!', 'not-an-email'), failure('auth/invalid-email'));
+  await assert.rejects(auth.requestEmailChange('NewPassw0rd!', ' CARA@x.test '), failure('auth/same-email'));
+  assert.ok(!fb.log.some((l) => l.startsWith('verifyBeforeUpdateEmail:not') || l.startsWith('verifyBeforeUpdateEmail:cara')), 'nothing was sent for a bad or unchanged address');
   await auth.requestEmailChange('NewPassw0rd!', 'New@x.test');
   assert.ok(fb.log.includes('verifyBeforeUpdateEmail:new@x.test'));
   await assert.rejects(auth.confirmPassword('wrong'), failure('auth/invalid-credential'));
@@ -612,4 +615,204 @@ test('a changed Firebase email follows into the profile only when verified and n
     fb.current = acc.user;
   });
   assert.equal(taken.auth.user(), null, 'an email another profile uses is never copied across');
+});
+
+// ---------- Phase 03: open sessions follow account changes ----------
+/** Makes the last check look old, so revalidate() asks the API again. */
+const expire = (auth: AuthService) => void ((auth as unknown as { lastChecked: number }).lastChecked = 0);
+
+test('revalidate: asks the API at most once a minute, not on every navigation', async () => {
+  const { api, auth } = await restore((a) => { fb.current = seed(a, 'cara@x.test', { role: 'customer' }).user; });
+  const before = api.calls.length;
+  await auth.revalidate();
+  await auth.revalidate();
+  assert.equal(api.calls.length, before, 'checked a moment ago: nothing is asked');
+  expire(auth);
+  await Promise.all([auth.revalidate(), auth.revalidate()]);
+  assert.equal(api.calls.filter((c) => c.op === 'get' && c.resource === 'users').length, 1, 'two calls at once share one check');
+});
+
+test('revalidate: an administrator suspending the account ends the open session with a clear notice', async () => {
+  const { api, auth } = await restore((a) => { fb.current = seed(a, 'cara@x.test', { role: 'customer' }).user; });
+  assert.ok(auth.user());
+  api.data['users']![0].status = 'suspended';
+  expire(auth);
+  await auth.revalidate();
+  assert.equal(auth.user(), null);
+  assert.equal(auth.isLoggedIn(), false);
+  assert.match(auth.sessionNotice(), /suspended/);
+  assert.ok(fb.log.includes('signOut'), 'the Firebase session is closed too');
+});
+
+test('revalidate: an approval or role change reaches the open session', async () => {
+  const { api, auth } = await restore((a) => {
+    const acc = seed(a, 'biz@x.test', { role: 'company', status: 'pending', companyId: 'co1' });
+    a.data['companies']!.push(company({ id: 'co1', ownerUserId: `p-${acc.uid}` }));
+    fb.current = acc.user;
+  });
+  assert.equal(auth.isAwaitingApproval(), true);
+  api.data['users']![0].status = 'active';
+  expire(auth);
+  await auth.revalidate();
+  assert.equal(auth.user()?.status, 'active');
+  assert.equal(auth.hasRole(['company']), true);
+  assert.equal(auth.isAwaitingApproval(), false);
+});
+
+test('revalidate: a rejected customer is signed out, a rejected business stays to read the decision', async () => {
+  const customerSession = await restore((a) => { fb.current = seed(a, 'c@x.test', { role: 'customer' }).user; });
+  customerSession.api.data['users']![0].status = 'rejected';
+  expire(customerSession.auth);
+  await customerSession.auth.revalidate();
+  assert.equal(customerSession.auth.user(), null);
+  assert.match(customerSession.auth.sessionNotice(), /not approved/);
+
+  const business = await restore((a) => {
+    const acc = seed(a, 'b@x.test', { role: 'company', status: 'pending', companyId: 'co1' });
+    a.data['companies']!.push(company({ id: 'co1', ownerUserId: `p-${acc.uid}` }));
+    fb.current = acc.user;
+  });
+  business.api.data['users']![0].status = 'rejected';
+  business.api.data['users']![0].statusReason = 'Missing licence';
+  expire(business.auth);
+  await business.auth.revalidate();
+  assert.equal(business.auth.user()?.status, 'rejected');
+  assert.equal(business.auth.isRejected(), true);
+});
+
+test('revalidate: a deleted or reassigned profile ends the session; an API outage does not', async () => {
+  const gone = await restore((a) => { fb.current = seed(a, 'a@x.test', { role: 'customer' }).user; });
+  gone.api.data['users'] = [];
+  expire(gone.auth);
+  await gone.auth.revalidate();
+  assert.equal(gone.auth.user(), null);
+  assert.match(gone.auth.sessionNotice(), /account changed/);
+
+  const moved = await restore((a) => { fb.current = seed(a, 'b@x.test', { role: 'customer' }).user; });
+  moved.api.data['users']![0].firebaseUid = 'someone-else';
+  expire(moved.auth);
+  await moved.auth.revalidate();
+  assert.equal(moved.auth.user(), null, 'the profile now belongs to another login');
+
+  const outage = await restore((a) => { fb.current = seed(a, 'c@x.test', { role: 'customer' }).user; });
+  outage.api.failWith = new ApiError(0, 'Cannot reach the server.');
+  expire(outage.auth);
+  await outage.auth.revalidate(); // must not throw
+  assert.equal(outage.auth.user()?.email, 'c@x.test', 'a network problem keeps the session');
+  const asked = outage.api.calls.length;
+  await outage.auth.revalidate();
+  assert.equal(outage.api.calls.length, asked, 'and the failing API is not asked again at once');
+});
+
+test('session notice: a restore that was refused explains why; signing in again clears it', async () => {
+  const r = await restore((a) => { fb.current = seed(a, 's@x.test', { status: 'suspended', statusReason: 'Abuse' }).user; });
+  await new Promise((resolve) => setTimeout(resolve, 0)); // the sign-out event settles a tick after the session check
+  assert.equal(r.auth.user(), null);
+  assert.match(r.auth.sessionNotice(), /suspended/);
+  assert.match(r.auth.sessionNotice(), /Abuse/);
+  seed(r.api, 'ok@x.test', { role: 'customer' });
+  await r.auth.signIn('ok@x.test', 'Passw0rd!');
+  assert.equal(r.auth.sessionNotice(), '');
+});
+
+test('sign out clears the account: nothing of the old session is left in the signals', async () => {
+  const { auth } = await restore((a) => { fb.current = seed(a, 'cara@x.test', { role: 'customer' }).user; });
+  assert.ok(auth.user() && auth.firebaseUser());
+  await auth.signOut(true);
+  assert.equal(auth.user(), null);
+  assert.equal(auth.firebaseUser(), null);
+  assert.equal(auth.hasRole(['customer']), false);
+  assert.equal(auth.needsEmailVerification(), false);
+  await auth.revalidate(); // signed out: nothing to check, nothing thrown
+});
+
+// ---------- Phase 04: the person AND the business decide ----------
+/** A signed-in seller whose owner account is active; the company has the given status. */
+function sellerSession(companyStatus: 'pending' | 'approved' | 'rejected' | 'suspended', role: 'company' | 'service_provider' = 'company') {
+  return restore((a) => {
+    const provider = role === 'service_provider';
+    const acc = seed(a, 'biz@x.test', { role, status: 'active', companyId: 'co1', serviceCategoryId: provider ? '1' : null });
+    a.data['companies']!.push(company({ id: 'co1', ownerUserId: `p-${acc.uid}`, status: companyStatus, ...(provider && { companyType: 'service_provider', serviceCategoryId: '1', equipmentActivity: null }) }));
+    fb.current = acc.user;
+  });
+}
+
+test('a business with a suspended, rejected or pending company has no access even though its owner account is active', async () => {
+  for (const [status, awaiting] of [['suspended', 'suspended'], ['rejected', 'rejected'], ['pending', 'pending']] as const) {
+    const { auth } = await sellerSession(status);
+    assert.equal(auth.user()?.status, 'active', 'the person is active');
+    assert.equal(auth.effectiveStatus(), awaiting, status);
+    assert.equal(auth.hasRole(['company']), false, `${status}: roleGuard must not let it in`);
+    assert.equal(auth.isAwaitingApproval(), true, `${status}: it is sent to the status page`);
+  }
+  const ok = await sellerSession('approved');
+  assert.equal(ok.auth.effectiveStatus(), 'active');
+  assert.equal(ok.auth.hasRole(['company']), true);
+  assert.equal(ok.auth.isAwaitingApproval(), false);
+  assert.equal(ok.auth.isRejected(), false);
+  const rejected = await sellerSession('rejected');
+  assert.equal(rejected.auth.isRejected(), true);
+});
+
+test('customers and administrators are not judged by a company', async () => {
+  const c = await restore((a) => { fb.current = seed(a, 'c@x.test', { role: 'customer' }).user; });
+  assert.equal(c.auth.effectiveStatus(), 'active');
+  assert.equal(c.auth.companyStatus(), null);
+  assert.equal(c.auth.hasRole(['customer']), true);
+  assert.equal(c.auth.hasRole(['admin', 'company']), false);
+  const admin = await restore((a) => { fb.current = seed(a, 'a@x.test', { role: 'admin' }).user; });
+  assert.equal(admin.auth.hasRole(['admin']), true);
+  assert.equal(admin.auth.hasRole(['company']), false);
+});
+
+test('revalidate: suspending the company while the owner is signed in closes the dashboard; reinstating reopens it', async () => {
+  const { api, auth } = await sellerSession('approved', 'service_provider');
+  assert.equal(auth.hasRole(['service_provider']), true);
+  api.data['companies']![0].status = 'suspended';
+  expire(auth);
+  await auth.revalidate();
+  assert.ok(auth.user(), 'the person stays signed in to read the decision');
+  assert.equal(auth.hasRole(['service_provider']), false);
+  assert.equal(auth.isAwaitingApproval(), true);
+  api.data['companies']![0].status = 'approved';
+  expire(auth);
+  await auth.revalidate();
+  assert.equal(auth.hasRole(['service_provider']), true);
+});
+
+test('revalidate: a deleted or reassigned company ends the seller session', async () => {
+  const gone = await sellerSession('approved');
+  gone.api.data['companies'] = [];
+  expire(gone.auth);
+  await gone.auth.revalidate();
+  assert.equal(gone.auth.user(), null);
+  assert.match(gone.auth.sessionNotice(), /company/i);
+
+  const stolen = await sellerSession('approved');
+  stolen.api.data['companies']![0].ownerUserId = 'someone-else';
+  expire(stolen.auth);
+  await stolen.auth.revalidate();
+  assert.equal(stolen.auth.user(), null, 'a company that belongs to another owner is never trusted');
+});
+
+test('stale authorization: when the API cannot confirm the account, administrator and business routes stay closed', async () => {
+  const { api, auth } = await sellerSession('approved');
+  assert.equal(auth.verifiedRecently(), true, 'confirmed at sign in');
+  (auth as unknown as { lastVerified: number }).lastVerified = Date.now() - 10 * 60_000;
+  api.failWith = new ApiError(0, 'offline');
+  expire(auth);
+  await auth.revalidate();
+  assert.ok(auth.user(), 'the session itself is kept');
+  assert.equal(auth.verifiedRecently(), false, 'but it is not confirmed any more');
+  api.failWith = null;
+  expire(auth);
+  await auth.revalidate();
+  assert.equal(auth.verifiedRecently(), true, 'confirmed again once the API answers');
+});
+
+test('sign out forgets the company status as well', async () => {
+  const { auth } = await sellerSession('approved');
+  await auth.signOut(true);
+  assert.equal(auth.companyStatus(), null);
+  assert.equal(auth.effectiveStatus(), null);
 });

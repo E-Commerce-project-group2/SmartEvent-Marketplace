@@ -15,26 +15,54 @@
       <fieldset class="form-section">
         <legend>Basic information</legend>
         <label class="form-group form-label">Company name *<input class="form-control" formControlName="name" /></label>
+        <p class="form-error" role="alert" *ngIf="form.controls.description.touched && form.controls.description.invalid">The description must be 20 to 1500 characters.</p>
         <p class="form-error" role="alert" *ngIf="form.controls.name.touched && form.controls.name.invalid">Enter the company name (2–80 characters).</p>
         <label class="form-group form-label">Legal name<input class="form-control" formControlName="legalName" /></label>
         <label class="form-group form-label">Tagline<input class="form-control" formControlName="tagline" maxlength="100" /></label>
-        <label class="form-group form-label">Description<textarea class="form-control" formControlName="description" rows="5" maxlength="1500"></textarea></label>
-        <div class="group" role="group" aria-label="Categories">
-          <span class="form-label">Categories *</span>
-          <label class="form-check" *ngFor="let t of types">
-            <input type="checkbox" [checked]="form.controls.businessTypes.value.includes(t)" [disabled]="locked()" (change)="toggle(form.controls.businessTypes, t, $any($event.target).checked)" />
-            {{ typeLabels[t] }}
-          </label>
-        </div>
-        <p class="form-error" role="alert" *ngIf="form.controls.businessTypes.touched && form.controls.businessTypes.invalid">Choose at least one category.</p>
+        <label class="form-group form-label">Description *<textarea class="form-control" formControlName="description" rows="5" maxlength="1500"></textarea></label>
+        <p class="fixed" role="note">
+          <strong>{{ kindLabels[kind()] }}</strong><ng-container *ngIf="categoryName()"> · {{ categoryName() }}</ng-container><ng-container *ngIf="activity()"> · {{ activity() }}</ng-container>
+          <br /><span class="text-muted">The account type, category and activity were set at registration and cannot be changed here.</span>
+        </p>
         <label class="form-group form-label">Founded year<input class="form-control" type="number" formControlName="foundedYear" /></label>
         <label class="form-check"><input type="checkbox" formControlName="offersDelivery" /> We offer delivery</label>
       </fieldset>
 
+      <fieldset class="form-section" *ngIf="kind() === 'service_provider'">
+        <legend>Service details</legend>
+        <label class="form-group form-label">Service scope<textarea class="form-control" formControlName="serviceScope" rows="3" maxlength="300"></textarea></label>
+        <ng-container *ngFor="let f of fields()">
+          <div [formGroup]="cat">
+            <label class="form-group form-label" *ngIf="f.kind !== 'multi'">{{ f.label }}<ng-container *ngIf="f.required"> *</ng-container>
+              <textarea *ngIf="f.kind === 'textarea'" class="form-control" [formControlName]="f.key" rows="3" [attr.maxlength]="f.max || 300"></textarea>
+              <input *ngIf="f.kind === 'text'" class="form-control" [formControlName]="f.key" [attr.maxlength]="f.max || 300" />
+              <input *ngIf="f.kind === 'number'" class="form-control" type="number" [formControlName]="f.key" [min]="f.min ?? 1" [max]="f.max ?? 100000" />
+              <select *ngIf="f.kind === 'select'" class="form-select" [formControlName]="f.key"><option value="">Choose…</option><option *ngFor="let o of f.options" [value]="o">{{ o }}</option></select>
+            </label>
+            <div class="group" role="group" *ngIf="f.kind === 'multi'" [attr.aria-label]="f.label">
+              <span class="form-label">{{ f.label }}<ng-container *ngIf="f.required"> *</ng-container></span>
+              <label class="form-check" *ngFor="let o of f.options">
+                <input type="checkbox" [checked]="cat.controls[f.key].value.includes(o)" [disabled]="locked()" (change)="toggle(cat.controls[f.key], o, $any($event.target).checked)" /> {{ o }}
+              </label>
+            </div>
+            <p class="form-error" role="alert" *ngIf="f.required && cat.controls[f.key].touched && cat.controls[f.key].invalid">{{ f.label }} is required.</p>
+          </div>
+        </ng-container>
+      </fieldset>
+
+      <fieldset class="form-section" *ngIf="kind() === 'equipment_company' && productCategories().length">
+        <legend>Equipment specialisations</legend>
+        <div class="chips">
+          <label class="form-check" *ngFor="let p of productCategories()">
+            <input type="checkbox" [checked]="form.controls.specializationCategoryIds.value.includes(p.id)" [disabled]="locked()" (change)="toggle(form.controls.specializationCategoryIds, p.id, $any($event.target).checked)" /> {{ p.name }}
+          </label>
+        </div>
+      </fieldset>
+
       <fieldset class="form-section">
         <legend>Images</legend>
-        <label class="form-group form-label">Logo URL<input class="form-control" formControlName="logo" placeholder="https://…" /></label>
-        <p class="form-error" role="alert" *ngIf="form.controls.logo.invalid">Enter a link that starts with http:// or https://.</p>
+        <label class="form-group form-label">Logo URL *<input class="form-control" formControlName="logo" placeholder="https://…" /></label>
+        <p class="form-error" role="alert" *ngIf="form.controls.logo.invalid">The logo is required: enter a link that starts with http:// or https://.</p>
         <label class="form-group form-label">Cover image URL<input class="form-control" formControlName="cover" placeholder="https://…" /></label>
         <p class="form-error" role="alert" *ngIf="form.controls.cover.invalid">Enter a link that starts with http:// or https://.</p>
         <div class="group">
@@ -100,7 +128,7 @@
           <label class="form-group form-label">Year<input class="form-control" type="number" formControlName="year" /></label>
           <label class="form-group form-label">Image URL<input class="form-control" formControlName="image" placeholder="https://…" /></label>
           <p class="form-error" role="alert" *ngIf="p.controls['image'].invalid">Enter a link that starts with http:// or https://.</p>
-          <label class="form-group form-label">Description<textarea class="form-control" formControlName="description" rows="2"></textarea></label>
+          <label class="form-group form-label">Description *<textarea class="form-control" formControlName="description" rows="2"></textarea></label>
           <button type="button" class="btn btn-secondary" (click)="removePortfolio(i)" [disabled]="locked()">Remove item</button>
         </div>
         <button type="button" class="btn btn-secondary" (click)="addPortfolio()" [disabled]="locked()">Add portfolio item</button>

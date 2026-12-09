@@ -257,6 +257,13 @@ function checkAnswers(slug: ServiceCategorySlug, answers: unknown, out: Registra
   }
 }
 
+/** The category questions answered in a profile edit follow exactly the registration rules (Phase 08, COMP-09). */
+export function validateCategoryAnswers(slug: ServiceCategorySlug, answers: unknown): RegistrationIssue[] {
+  const out: RegistrationIssue[] = [];
+  checkAnswers(slug, answers, out);
+  return out;
+}
+
 /**
  * Validates a whole registration request. Returns every problem (empty list = valid). It checks the shape, the role,
  * the category against the SHARED catalog, the business activity, the relationship between the account type and the

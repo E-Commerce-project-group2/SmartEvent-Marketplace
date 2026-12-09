@@ -77,14 +77,16 @@ export function build(authUser: unknown = null) {
   let categories = CATEGORIES;
   let session: unknown = authUser;
   const notices: { kind: string; args: unknown[] }[] = [];
+  const noticeFailure = { on: false };
   const injector = Injector.create({
     providers: [
       { provide: MockApiService, useValue: api },
       {
         provide: NotificationService,
         useValue: {
-          accountDecision: async (...args: unknown[]) => void notices.push({ kind: 'account', args }),
-          companyDecision: async (...args: unknown[]) => void notices.push({ kind: 'company', args }),
+          accountDecision: async (...args: unknown[]) => { if (noticeFailure.on) throw new Error('notifications down'); notices.push({ kind: 'account', args }); return true; },
+          companyDecision: async (...args: unknown[]) => { if (noticeFailure.on) throw new Error('notifications down'); notices.push({ kind: 'company', args }); return true; },
+          notifyUser: async (...args: unknown[]) => { if (noticeFailure.on) return false; notices.push({ kind: 'user', args }); return true; },
         },
       },
       { provide: CategoryService, useValue: { list: async () => categories } },
@@ -101,6 +103,8 @@ export function build(authUser: unknown = null) {
     users: get(UserService),
     companies: get(CompanyService),
     authz: get(AuthorizationService),
+    /** Make the notification service fail (down) from now on. */
+    failNotices: (on = true) => void (noticeFailure.on = on),
     setCategories: (c: typeof CATEGORIES) => (categories = c),
     /** Switch who is signed in (the session), e.g. to try an action as another account. */
     signInAs: (u: unknown) => void (session = u),

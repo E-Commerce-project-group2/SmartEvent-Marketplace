@@ -1,10 +1,19 @@
 <section class="page">
-  <app-page-header title="Companies" description="Approved event companies, rental owners, venues, caterers and service providers."></app-page-header>
+  <app-page-header title="Companies" description="Approved equipment companies and service providers."></app-page-header>
+  <p class="text-muted"><a routerLink="/companies/delivery-partners">Looking for delivery? See delivery partners</a></p>
 
   <form class="filter-bar" [formGroup]="filters" (submit)="$event.preventDefault()" role="search" aria-label="Filter companies">
     <input class="form-control" type="search" formControlName="text" placeholder="Search by name or keyword" aria-label="Search companies" />
-    <select class="form-select" formControlName="businessType" aria-label="Category">
-      <option value="">All categories</option>
+    <select class="form-select" formControlName="companyType" aria-label="Company type">
+      <option value="">All company types</option>
+      <option *ngFor="let k of kinds" [value]="k">{{ kindLabels[k] }}</option>
+    </select>
+    <select class="form-select" formControlName="categoryId" aria-label="Service category">
+      <option value="">All service categories</option>
+      <option *ngFor="let c of categories()" [value]="c.id">{{ c.label }}</option>
+    </select>
+    <select class="form-select" formControlName="businessType" aria-label="Business type">
+      <option value="">All business types</option>
       <option *ngFor="let t of types" [value]="t">{{ typeLabels[t] }}</option>
     </select>
     <select class="form-select" formControlName="governorate" aria-label="Governorate">
@@ -29,6 +38,6 @@
 
   <p class="text-muted" *ngIf="!loading() && results().length">{{ results().length }} companies</p>
   <div class="card-grid" *ngIf="results().length">
-    <app-company-card *ngFor="let c of results()" [company]="c"></app-company-card>
+    <app-company-card *ngFor="let c of results()" [company]="c" [categoryLabel]="c.serviceCategoryId ? (categoryNames()[c.serviceCategoryId] || '') : ''"></app-company-card>
   </div>
 </section>

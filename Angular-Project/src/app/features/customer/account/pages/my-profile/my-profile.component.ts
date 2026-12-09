@@ -1,8 +1,10 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service';
+import { CompanyService } from '../../../../../core/data/company.service';
+import { ApiError } from '../../../../../core/data/mock-api.service';
 import { UserService } from '../../../../../core/data/user.service';
-import type { UserRecord } from '../../../../../core/data/user-company.models';
+import type { CompanyRecord, UserRecord } from '../../../../../core/data/user-company.models';
 import {
   emailValidator,
   jordanPhoneValidator,
@@ -22,6 +24,9 @@ import {
 export class MyProfileComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly users = inject(UserService);
+  private readonly companies = inject(CompanyService);
+  /** The business this account belongs to (company and service-provider accounts), read-only here. */
+  readonly company = signal<CompanyRecord | null>(null);
   readonly record = signal<UserRecord | null>(null);
   readonly loading = signal(true);
   readonly loadError = signal('');
@@ -63,6 +68,7 @@ export class MyProfileComponent implements OnInit {
       const rec = await this.users.getById(me.id);
       if (!rec) throw new Error('Profile not found');
       this.record.set(rec);
+      if (rec.companyId) this.company.set(await this.companies.getById(rec.companyId).catch(() => null));
       this.profileForm.reset({
         name: rec.name,
         phone: rec.phone,
@@ -105,8 +111,8 @@ export class MyProfileComponent implements OnInit {
       this.record.set(updated);
       await this.auth.refreshProfile(); // navbar shows the new name
       this.profileMsg.set({ ok: true, text: 'Profile saved.' });
-    } catch {
-      this.profileMsg.set({ ok: false, text: 'Could not save your profile. Please try again.' });
+    } catch (err) {
+      this.profileMsg.set({ ok: false, text: err instanceof ApiError && err.status < 500 ? err.message : 'Could not save your profile. Please try again.' });
     } finally {
       this.savingProfile.set(false);
     }

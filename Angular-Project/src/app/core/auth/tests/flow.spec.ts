@@ -14,7 +14,7 @@ import { AuthFailure, AuthService } from '../auth.service';
 import { AuthorizationService } from '../authorization.service';
 
 const router = { createUrlTree: (cmds: string[], extras?: { queryParams?: object }) => ({ url: cmds.join(''), ...extras }), navigateByUrl: async () => true };
-const base = { whenReady: async () => {}, isLoggedIn: () => true, needsEmailVerification: () => false, needsEnrollment: () => false, hasRole: () => true, isAwaitingApproval: () => false };
+const base = { whenReady: async () => {}, revalidate: async () => {}, verifiedRecently: () => true, isLoggedIn: () => true, needsEmailVerification: () => false, needsEnrollment: () => false, hasRole: () => true, isAwaitingApproval: () => false };
 
 async function run(guard: any, auth: Record<string, unknown>, hasCategory = true): Promise<any> {
   const injector = Injector.create({
@@ -145,4 +145,24 @@ test('verification page: signing out goes back to sign in', async () => {
   p.c.ngOnInit(); await p.c.logout(); p.c.ngOnDestroy();
   assert.equal(p.calls.signOut, 1);
   assert.deepEqual(p.nav, ['/auth/login']);
+});
+
+test('guards re-check the account first: a suspension made while the session was open sends the user to sign in', async () => {
+  let live = true;
+  const gone = { revalidate: async () => { live = false; }, isLoggedIn: () => live, hasRole: () => live };
+  for (const g of [authGuard, roleGuard(['company']), categoryGuard(['delivery'])]) {
+    live = true;
+    const r = await run(g, gone);
+    assert.equal(r.url, '/auth/login', 'the check runs before the guard decides');
+    assert.deepEqual(r.queryParams, { returnUrl: '/dashboard/company' });
+  }
+});
+
+test('stale authorization: administrator and business routes close when the API cannot confirm the account; customers are unaffected', async () => {
+  const stale = { verifiedRecently: () => false };
+  assert.equal((await run(roleGuard(['admin']), stale)).url, '/auth/forbidden');
+  assert.equal((await run(roleGuard(['company']), stale)).url, '/auth/forbidden');
+  assert.equal((await run(roleGuard(['service_provider']), stale)).url, '/auth/forbidden');
+  assert.equal(await run(roleGuard(['customer']), stale), true);
+  assert.equal(await run(roleGuard(['company']), { verifiedRecently: () => true }), true);
 });
