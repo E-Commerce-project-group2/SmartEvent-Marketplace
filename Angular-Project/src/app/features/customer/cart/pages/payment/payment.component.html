@@ -64,6 +64,6 @@
     </form>
 
     <p *ngIf="params['productId']"><a class="btn btn-link" routerLink="/rentals/checkout" [queryParams]="params">Back to Rental Checkout</a></p>
-    <p *ngIf="cartDraft && !cartDraft.paymentMethod"><a class="btn btn-link" routerLink="/cart/checkout">Back to Checkout</a></p>
+    <p *ngIf="cartDraft && !cartDraft.paymentMethod"><a class="btn btn-link" routerLink="/cart/checkout" [queryParams]="{ cartCheckout: params['cartCheckout'] }">Back to Checkout</a></p>
   </ng-container>
 </section>

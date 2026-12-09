@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { UserService } from '../../../../../core/data/user.service';
 import type { Address } from '../../../../../core/data/user-company.models';
 import { CartCheckoutService } from '../../cart-checkout.service';
+import { CheckoutEventSelectorComponent } from '../../checkout-event-selector.component';
 
 @Component({
   selector: 'app-checkout',
@@ -13,6 +14,9 @@ import { CartCheckoutService } from '../../cart-checkout.service';
 })
 export class CheckoutComponent implements OnInit {
   quote: Awaited<ReturnType<CartCheckoutService['quote']>> | null = null;
+  readonly eventSelector = CheckoutEventSelectorComponent;
+  eventIds: Record<string, string | null> = {};
+  eventSelections: Record<string, (eventId: string | null) => void> = {};
   addresses: Address[] = [];
   addressId = '';
   loading = false;
@@ -23,6 +27,7 @@ export class CheckoutComponent implements OnInit {
     private users: UserService,
     private checkout: CartCheckoutService,
     private router: Router,
+    private route: ActivatedRoute,
   ) {}
 
   ngOnInit(): void {
@@ -41,6 +46,15 @@ export class CheckoutComponent implements OnInit {
     try {
       const [quote, profile] = await Promise.all([this.checkout.quote(customer.id), this.users.getById(customer.id)]);
       this.quote = quote;
+      const previousId = this.route.snapshot.queryParamMap.get('cartCheckout');
+      const previous = previousId ? this.checkout.get(previousId, customer.id) : null;
+      this.eventIds = {};
+      this.eventSelections = {};
+      for (const { item } of quote.lines) {
+        const saved = previous?.eventIds?.[item.lineId];
+        this.eventIds[item.lineId] = saved === undefined ? item.eventId ?? null : saved;
+        this.eventSelections[item.lineId] = eventId => { this.eventIds[item.lineId] = eventId; };
+      }
       this.addresses = profile?.addresses ?? [];
       this.addressId = (this.addresses.find(address => address.isDefault) ?? this.addresses[0])?.id ?? '';
     } catch (error) {
@@ -57,7 +71,7 @@ export class CheckoutComponent implements OnInit {
     if (!customer || !address || !this.quote?.lines.length) return;
 
     try {
-      const cartCheckout = this.checkout.start(customer.id, address, this.quote);
+      const cartCheckout = this.checkout.start(customer.id, address, this.quote, this.eventIds);
       await this.router.navigate(['/cart/payment'], { queryParams: { cartCheckout } });
     } catch {
       this.errorMessage = 'Could not start payment. Please try again.';

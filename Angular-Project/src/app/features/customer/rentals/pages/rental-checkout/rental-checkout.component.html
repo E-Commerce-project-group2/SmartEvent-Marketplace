@@ -1,7 +1,7 @@
 <section class="page-container">
   <app-page-header title="Rental Checkout">
     <a page-actions class="btn btn-secondary" *ngIf="productId" [routerLink]="['/rentals/new', productId]"
-      [queryParams]="{ startDate, endDate, quantity, method: delivery ? 'delivery' : 'pickup', demo: demo ? '1' : null }">
+      [queryParams]="{ startDate, endDate, quantity, eventId, method: delivery ? 'delivery' : 'pickup', demo: demo ? '1' : null }">
       Back to rental details
     </a>
     <a page-actions class="btn btn-secondary" *ngIf="!productId" routerLink="/products">Browse products</a>
@@ -57,9 +57,14 @@
       </section>
     </div>
 
+    <div class="card card-body">
+      <p *ngIf="eventId" class="text-muted">Linked to event #{{ eventId }}</p>
+      <ng-container *ngComponentOutlet="eventSelector; inputs: { selectedEventId: eventId, onSelection: setEvent }"></ng-container>
+    </div>
+
     <div class="form-actions" *ngIf="!delivery || selectedAddress">
       <a class="btn btn-primary" routerLink="/cart/payment" [queryParams]="{
-        productId, startDate, endDate, quantity, addressId, checkoutId,
+        productId, startDate, endDate, quantity, addressId, checkoutId, eventId,
         method: delivery ? 'delivery' : 'pickup', demo: demo ? '1' : null, amount: estimate.total
       }">Continue to mock payment</a>
     </div>
