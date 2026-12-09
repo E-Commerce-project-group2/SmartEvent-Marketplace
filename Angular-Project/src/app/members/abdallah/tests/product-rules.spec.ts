@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rentalCost } from '../../../features/customer/rentals/rental-estimate';
-import { checkBuy, checkRent } from '../products/product-rules';
+import { checkBuy, checkRent, rentableOnDate } from '../products/product-rules';
 import { cartBuy, cartRent, chair, day, reservation } from './fixtures';
 
 const rent = (quantity: number, start = day(10), end = day(13)) => ({ startDate: start, endDate: end, quantity });
@@ -147,4 +147,25 @@ test('both pools can be used in full at the same time', () => {
   const cart = [cartBuy(10), cartRent(day(10), day(13), 10)];
   assert.equal(checkBuy(chair(), 1, cart).remaining, 0);
   assert.equal(checkRent(chair(), rent(1, day(10), day(13)), [], cart).available, 0);
+});
+
+// ---------- PROD-03 event date filter ----------
+
+test('event date: rentable when a unit is free that night, not when every unit is reserved', () => {
+  assert.equal(rentableOnDate(chair(), day(10), []), true);
+  assert.equal(rentableOnDate(chair(), day(10), [reservation(day(9), day(12), 9)]), true); // 1 unit left
+  assert.equal(rentableOnDate(chair(), day(10), [reservation(day(9), day(12), 10)]), false);
+  assert.equal(rentableOnDate(chair(), day(10), [reservation(day(9), day(12), 10, 'rejected')]), true);
+});
+
+test('event date: the end date of a rental is free again, and the start date is taken', () => {
+  assert.equal(rentableOnDate(chair(), day(12), [reservation(day(9), day(12), 10)]), true);
+  assert.equal(rentableOnDate(chair(), day(9), [reservation(day(9), day(12), 10)]), false);
+});
+
+test('event date: sale-only products, products without rental stock and bad dates do not match', () => {
+  assert.equal(rentableOnDate(chair({ rental: null, offerType: 'sale' }), day(10), []), false);
+  assert.equal(rentableOnDate(chair({ stock: { forSale: 10, forRent: 0 } }), day(10), []), false);
+  assert.equal(rentableOnDate(chair(), '', []), false);
+  assert.equal(rentableOnDate(chair(), 'not-a-date', []), false);
 });

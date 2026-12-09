@@ -7,6 +7,9 @@ import { CompanyService } from '../../../../core/data/company.service';
 import type { Category } from '../../../../core/models/category.model';
 import type { Product, ProductCondition, ProductOfferType } from '../../../../core/models/product.model';
 import { filterProducts, ofApprovedCompanies } from '../../../../core/services/product-search';
+import { RentalService } from '../../../../features/customer/rentals/rental.service';
+import { rentableOnDate } from '../product-rules';
+import type { RentalReservation } from '../product-rules';
 import type { ProductSort } from '../../../../core/services/product-search';
 
 /** PROD-03 Products listing: search, filters, sorting and cards for products to buy or rent. */
@@ -21,6 +24,7 @@ export class ProductsListingComponent implements OnInit {
   private readonly categoriesApi = inject(CategoryService);
   private readonly companiesApi = inject(CompanyService);
   private readonly route = inject(ActivatedRoute);
+  private readonly rentalsApi = inject(RentalService);
   /** Signed-in shoppers get Nada's wishlist toggle on every card. */
   readonly user = inject(AuthService).user;
 
@@ -54,7 +58,10 @@ export class ProductsListingComponent implements OnInit {
   minRating = 0;
   /** '' = all products, 'in-stock' = only products that can be bought or rented now. */
   availability = '';
+  /** Event date filter: only products that can be rented on this day. Rentals are read once, when a date is first chosen. */
   selectedDate = '';
+  dateError = '';
+  private reservations: (RentalReservation & { productId: string })[] | null = null;
   sort = 'newest';
   compareIds: string[] = [];
 
@@ -91,12 +98,29 @@ export class ProductsListingComponent implements OnInit {
   }
 
   /** Applies the search, the filters and the sort (the shared filterProducts helper) and goes back to the first page. */
+  /** Reads the rentals of the companies in the list (once), then applies the date with the other filters. */
+  async changeDate(): Promise<void> {
+    this.dateError = '';
+    if (this.selectedDate && this.reservations === null) {
+      try {
+        const lists = await Promise.all(this.companies.map((company) => this.rentalsApi.getByCompany(company.id)));
+        this.reservations = lists.flat();
+      } catch {
+        this.dateError = 'Availability for this date could not be checked. Try again.';
+        this.selectedDate = '';
+      }
+    }
+    this.apply();
+  }
+
   apply(): void {
-    this.results = filterProducts(this.products, {
+    const date = this.selectedDate;
+    const found = filterProducts(this.products, {
       text: this.query, categoryId: this.categoryId, companyId: this.companyId, location: this.location, offerType: this.offerType as ProductOfferType | '',
       condition: this.condition as ProductCondition | '', minPrice: this.minPrice, maxPrice: this.maxPrice, minRating: this.minRating,
       inStockOnly: this.availability === 'in-stock', sort: this.sort as ProductSort,
     });
+    this.results = date && this.reservations ? found.filter((product) => rentableOnDate(product, date, this.reservations!.filter((r) => r.productId === product.id))) : found;
     this.limit = this.pageSize;
   }
 
@@ -106,7 +130,7 @@ export class ProductsListingComponent implements OnInit {
 
   /** Number of filters the shopper has set (not counting the sort). */
   get activeFilters(): number {
-    return [this.query.trim(), this.categoryId, this.companyId, this.location.trim(), this.offerType, this.condition, this.availability, this.minPrice, this.maxPrice, this.minRating || '']
+    return [this.query.trim(), this.categoryId, this.companyId, this.location.trim(), this.offerType, this.condition, this.availability, this.selectedDate, this.minPrice, this.maxPrice, this.minRating || '']
       .filter((v) => v !== '' && v !== null).length;
   }
 

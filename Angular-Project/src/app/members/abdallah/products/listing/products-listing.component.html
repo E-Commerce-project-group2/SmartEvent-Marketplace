@@ -78,8 +78,9 @@
       </div>
       <div class="form-group">
         <label class="form-label" for="product-date">Event date</label>
-        <input id="product-date" class="form-control" type="date" [(ngModel)]="selectedDate" />
-        <p class="form-hint" *ngIf="selectedDate">Availability for this date cannot be checked yet, so results are not narrowed by date.</p>
+        <input id="product-date" class="form-control" type="date" [(ngModel)]="selectedDate" (ngModelChange)="changeDate()" />
+        <p class="form-hint" *ngIf="selectedDate && !dateError">Showing products that can be rented on this date. Products only for sale are hidden.</p>
+        <p class="form-error" *ngIf="dateError" role="alert">{{ dateError }}</p>
       </div>
       <button type="button" class="btn btn-primary filters-done" (click)="filtersOpen = false">Show {{ results.length }} products</button>
     </aside>

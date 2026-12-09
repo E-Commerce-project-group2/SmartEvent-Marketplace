@@ -81,3 +81,14 @@ export function checkRent(product: Product, request: RentRequest, reservations: 
   }
   return { error: '', days, available, cost: rentalCost(terms, days, quantity, true) };
 }
+
+/**
+ * PROD-03 "event date" filter: can this product be rented on that day? True when it has rental terms and at least one
+ * rental unit is free for the night that starts on `date` (pending, approved and delivered rentals count as reserved;
+ * the end date is not occupied). Products that are only for sale are not date-bound and are not matched.
+ */
+export function rentableOnDate(product: Product, date: string, reservations: readonly RentalReservation[]): boolean {
+  if (!product.rental || !date || !Number.isFinite(Date.parse(date))) return false;
+  const next = new Date(Date.parse(date) + 86_400_000).toISOString().slice(0, 10);
+  return availableQuantity(product.stock.forRent, [...reservations], date, next) > 0;
+}
