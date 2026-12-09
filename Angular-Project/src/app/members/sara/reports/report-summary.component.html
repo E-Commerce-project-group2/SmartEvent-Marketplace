@@ -22,19 +22,19 @@
   </div>
   <div class="table-container" *ngIf="report.topProducts as products; else missingRequests">
     <table class="data-table" *ngIf="products.length; else noRequests">
-      <caption>Most requested products</caption>
+      <caption>{{ report.topProductsTitle }}</caption>
       <thead><tr><th scope="col">Product</th><th scope="col">Units requested</th></tr></thead>
       <tbody><tr *ngFor="let item of products">
         <th scope="row">{{ item.label }}</th><td>{{ item.quantity | number }}</td>
       </tr></tbody>
     </table>
     <ng-template #noRequests>
-      <h2>Most requested products</h2><p>No product requests to rank.</p>
+      <h2>{{ report.topProductsTitle }}</h2><p>No product requests to rank.</p>
     </ng-template>
   </div>
   <ng-template #missingRequests>
     <div class="table-container">
-      <h2>Most requested products</h2><p>Purchase and rental quantities are unavailable.</p>
+      <h2>{{ report.topProductsTitle }}</h2><p>Product identifiers or requested quantities are unavailable.</p>
     </div>
   </ng-template>
   <div class="table-container revenue" *ngIf="report.revenueByMonth.length">
