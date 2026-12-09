@@ -24,6 +24,12 @@
       <p>{{ company.contact.email }} {{ company.contact.phone }}</p>
       <p *ngFor="let entry of company.statusHistory">{{ entry.at | date:'mediumDate' }} · {{ entry.status }} {{ entry.reason }}</p>
     </details>
+    <app-admin-ai-review review="company" [ref]="company.id" notes="optional"
+      [facts]="{ status: company.status, businessTypes: company.businessTypes.join(', '),
+        hasLegalName: !!company.legalName, hasDescription: !!company.description,
+        hasLocation: !!company.address.city, hasEmail: !!company.contact.email, hasPhone: !!company.contact.phone,
+        hasRegistrationNumber: !!company.commercialRegistrationNo, offersDelivery: company.offersDelivery }">
+    </app-admin-ai-review>
     <label>Reason for rejection or suspension <input [(ngModel)]="reasons[company.id]" maxlength="250"></label>
     <div class="actions">
       <button class="btn btn-primary" *ngIf="company.status !== 'approved'" [disabled]="records.saving" (click)="change(company, 'approved')">Approve</button>

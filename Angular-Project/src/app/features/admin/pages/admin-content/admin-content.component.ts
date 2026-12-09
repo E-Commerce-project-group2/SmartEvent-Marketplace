@@ -1,5 +1,6 @@
 import { Component, InjectionToken, inject } from '@angular/core';
 import { SharedModule } from '../../../../shared/shared.module';
+import { AdminAiReviewComponent } from '../../admin-ai-review.component';
 
 export interface AdminContent {
   revision: string;
@@ -15,7 +16,7 @@ export const ADMIN_CONTENT = new InjectionToken<{
 @Component({
   selector: 'app-admin-content',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, AdminAiReviewComponent],
   templateUrl: './admin-content.component.html',
   styleUrls: ['../../admin-page.css', './admin-content.component.css'],
 })

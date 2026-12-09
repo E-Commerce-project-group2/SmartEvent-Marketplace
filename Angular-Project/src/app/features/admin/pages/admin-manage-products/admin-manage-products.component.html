@@ -25,6 +25,10 @@
       <div *ngIf="product.sale as sale"><dt>Sale</dt><dd>{{ sale.price | currency:'JOD' }}</dd></div>
       <div *ngIf="product.rental as rental"><dt>Daily rental</dt><dd>{{ rental.dailyPrice | currency:'JOD' }}</dd></div>
     </dl>
+    <app-admin-ai-review review="product" [ref]="product.id" [allowImage]="true"
+      [facts]="{ title: product.name, offerType: product.offerType, status: product.status,
+        hasDescription: !!product.description, salePriceJod: product.sale?.price, dailyRentalJod: product.rental?.dailyPrice }">
+    </app-admin-ai-review>
     <div class="actions" *ngIf="product.status === 'published' || product.status === 'suspended'">
       <a class="btn btn-secondary" *ngIf="product.status === 'published'" [routerLink]="['/products', product.id]">View listing</a>
       <button class="btn" [class.btn-danger]="product.status === 'published'" [class.btn-secondary]="product.status === 'suspended'"

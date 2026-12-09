@@ -1,0 +1,35 @@
+<app-page-header title="AI status">
+  <button type="button" page-actions class="btn btn-primary" [disabled]="checking" (click)="check()">Check again</button>
+</app-page-header>
+
+<p *ngIf="checking" role="status">Checking model availability…</p>
+<p *ngIf="error" class="error" role="alert">{{ error }}</p>
+
+<ng-container *ngIf="!checking && health as status">
+  <p class="record-meta">Last checked {{ checkedAt | date:'medium' }}</p>
+  <p *ngIf="!status.ollama" class="notice">Ollama is unreachable. Continue with manual review while it is offline.</p>
+  <p *ngIf="status.ollama && (!status.models.agent || !status.models.vision || !status.models.embedding)" class="notice">
+    Some AI features are unavailable. Use manual review where the required model is missing.
+  </p>
+  <div class="records">
+    <article class="record" *ngFor="let model of models">
+      <header class="record-heading">
+        <h2>{{ model.label }}</h2>
+        <span class="record-status" [attr.data-status]="status.models[model.key] ? 'active' : 'pending'">
+          {{ status.models[model.key] ? 'Installed' : status.ollama ? 'Missing' : 'Unavailable' }}
+        </span>
+      </header>
+      <p class="record-meta">{{ status.models[model.key] || model.name }}</p>
+    </article>
+    <article class="record">
+      <header class="record-heading">
+        <h2>Image generation</h2>
+        <span class="record-status" [attr.data-status]="status.checkpoint ? 'active' : 'pending'">
+          {{ status.checkpoint ? 'Installed' : status.comfy ? 'Missing' : 'Unavailable' }}
+        </span>
+      </header>
+      <p class="record-meta">ComfyUI · {{ checkpoint }}</p>
+      <p class="record-meta">Used for concept images. Admin reviews use Ollama.</p>
+    </article>
+  </div>
+</ng-container>

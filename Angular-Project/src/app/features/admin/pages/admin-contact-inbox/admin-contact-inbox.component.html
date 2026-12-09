@@ -18,6 +18,9 @@
     <p>{{ message.name }} · {{ message.email }}</p>
     <p class="record-meta" *ngIf="message.createdAt">{{ message.createdAt | date:'medium' }}</p>
     <p class="message">{{ message.message }}</p>
+    <app-admin-ai-review review="support" [ref]="message.id" notes="required"
+      [facts]="{ createdAt: message.createdAt, handled: !!message.handledByUserId }">
+    </app-admin-ai-review>
     <button class="btn btn-primary" *ngIf="!message.handledByUserId; else handled" [disabled]="records.saving" (click)="markHandled(message)">Mark handled</button>
     <ng-template #handled><p class="record-meta" *ngIf="message.handledAt">Handled {{ message.handledAt | date:'medium' }}</p></ng-template>
   </article>

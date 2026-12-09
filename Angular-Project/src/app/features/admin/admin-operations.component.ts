@@ -5,6 +5,8 @@ import { InjectionToken } from '@angular/core';
 import { AdminRecords } from './admin-records';
 import { AdminTransactionsService } from './admin-transactions.service';
 import { AdminMarketplaceService } from './admin-marketplace.service';
+import { AdminAiReviewComponent } from './admin-ai-review.component';
+import type { AdminReviewSource } from './admin-ai-review.component';
 
 export type AdminOperationsView = 'catalog' | 'transactions' | 'bookings';
 
@@ -60,7 +62,7 @@ export const ADMIN_BOOKINGS = new InjectionToken<{
 @Component({
   selector: 'app-admin-operations',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AdminAiReviewComponent],
   templateUrl: './admin-operations.component.html',
   styleUrls: ['./admin-page.css'],
 })
@@ -102,6 +104,19 @@ export class AdminOperationsComponent {
       (!this.kind || row.kind === this.kind) &&
       this.includesDate(row) &&
       `${row.label} ${row.reference ?? ''} ${row.id} ${row.eventId ?? ''} ${row.company} ${row.customer ?? ''}`.toLowerCase().includes(text));
+  }
+
+  get riskSources(): AdminReviewSource[] {
+    return this.visible.slice(0, 24).map((row) => ({ ref: `${row.kind} ${row.id}`, facts: this.aiFacts(row) }));
+  }
+
+  aiFacts(row: AdminOperationRow): AdminReviewSource['facts'] {
+    return {
+      kind: row.kind, title: this.view === 'catalog' ? row.label : undefined,
+      status: row.status, eventId: row.eventId, date: row.date, time: row.time, endDate: row.endDate,
+      deliveryDate: row.deliveryDate, returnDate: row.returnDate, quantity: row.quantity,
+      totalJod: row.total, paymentStatus: row.paymentStatus,
+    };
   }
 
   private includesDate(row: AdminOperationRow): boolean {
