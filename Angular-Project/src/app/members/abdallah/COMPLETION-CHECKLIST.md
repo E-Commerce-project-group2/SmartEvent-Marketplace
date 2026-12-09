@@ -3,7 +3,9 @@
 **Meaning of the marks.** ✅ built, merged-main compatible and covered by the focused tests, the production build and (where it has a screen) a browser check against in-memory fixtures. 🟡 complete on my side, waiting on an approval or on another owner. ⛔ genuinely incomplete or unverified.
 Nothing was run signed in on a real account. `TASKS.md` is **not** marked: `AGENTS.md` says a task is struck through only when it is built, tested and verified, and the real sign-in check was never done.
 
-Last verification run (commit `a587aaa`): Products & Inventory 291/291, integration 194/194, auth 225/225, booking availability 29/29, Dana delivery 7/7, AI offline 75/75, i18n check OK, `tsc` clean (app and specs), production build passes with no warning.
+Guest-flow verification run (this pass): Products & Inventory 315/315, auth 231/231, integration 194/194, booking 29/29, Dana 7/7, AI 75/75, i18n OK, tsc clean, build passes.
+
+Previous verification run (commit `a587aaa`): Products & Inventory 291/291, integration 194/194, auth 225/225, booking availability 29/29, Dana delivery 7/7, AI offline 75/75, i18n check OK, `tsc` clean (app and specs), production build passes with no warning.
 
 ## Original TASKS.md
 | Task | Mark | Evidence | Open point |
@@ -43,8 +45,19 @@ Last verification run (commit `a587aaa`): Products & Inventory 291/291, integrat
 | `AI-PROD-01` to `-05` | 🟡 | all five built; category mapping fixed this pass | ⛔ verified only with a stand-in model (`gemma3:4b` aliased); the specified models and ComfyUI are not installed |
 | `ProductService.updateRating` | ✅ | wired by `reviewLinksFactory` | unverified reviews count in the average (Nada) |
 
+## Guest shopping flow (added 10 Dec 2026)
+| Item | Mark | Evidence | Open point |
+|---|---|---|---|
+| Guest browse, details, buy or rent, add to cart | ✅ | details and package pages; no MockAPI write | - |
+| Guest cart view, quantity, remove, refresh, navbar count | ✅ | `CartService` guest API, cart page, navbar; browser run | - |
+| Checkout needs a customer; return address kept through login, register, enrollment | ✅ (🟡 real sign in) | `roleGuard(['customer'])`, `returnUrl` tests, browser run | real Firebase sign in and registration not run |
+| Merge into customer carts only, combined quantities, separate rental lines, nothing dropped | ✅ | `cart-merge.ts`, 11 service tests, browser run | - |
+| Checkout revalidation incl. supplier approval | ✅ | `CartCheckoutService.quote`, 8 tests | - |
+
+Details: `GUEST-SHOPPING-FLOW.md`.
+
 ## Genuinely incomplete or unverified
-1. **No real signed-in verification** of any flow (Firebase login was never done).
+1. **No real signed-in verification** of any flow (Firebase login and registration were never done, including the guest flow's sign-in and register steps).
 2. **AI:** `qwen3.5:9b`, `qwen3-vl:4b-instruct`, ComfyUI and SDXL were never run; the enhancer's enlarge-and-sharpen step is untested.
 3. **QR:** a camera or phone scan was not run (the pane has no `BarcodeDetector`). Decoding by libquirc is verified.
 4. **Arabic:** the four labels I added this pass for the late fee and the early-return policy use the English fallback (`| tr`), so they show in English in Arabic mode until Tariq adds dictionary entries; the same applies to the hand-over labels in Yaqeen's patch. Everything else I built is translated.

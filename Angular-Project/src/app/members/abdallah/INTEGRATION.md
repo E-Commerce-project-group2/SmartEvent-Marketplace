@@ -142,3 +142,6 @@ The new `kind` value and the 15th row are a **proposal** until the team approves
 - **Delivery slug:** `DELIVERY_CATEGORY_SLUG = 'delivery'`.
 - **Search:** `SearchService.searchAll` also returns published services of approved companies and companies (Tariq's provider) unless a provider of that kind is registered.
 - **For Yaqeen:** `freeUnitCodes(...)` in `core/services/unit-codes.ts` returns the codes to offer at hand-over.
+
+## Guest shopping flow
+Done directly on `feature/abdallah` with the owners' approval for this flow only: cart, navbar, auth return address, checkout checks. See `GUEST-SHOPPING-FLOW.md`. Product and package details read the guest cart through `CartService.guestItems()`.
