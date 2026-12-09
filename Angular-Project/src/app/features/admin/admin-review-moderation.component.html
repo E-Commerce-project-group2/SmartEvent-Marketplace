@@ -1,40 +1,40 @@
-<app-page-header title="Review moderation">
-  <button page-actions type="button" class="btn btn-primary" (click)="load()" [disabled]="records.loading || records.saving">Refresh</button>
+<app-page-header [title]="'dash.reviewModeration' | t">
+  <button page-actions type="button" class="btn btn-primary" (click)="load()" [disabled]="records.loading || records.saving">{{ 'dash.refresh' | t }}</button>
 </app-page-header>
 
 <div class="filters">
-  <label>Search reviews <input type="search" [(ngModel)]="query" placeholder="Title, text or record ID"></label>
-  <label>Visibility
+  <label>{{ 'ui.search-reviews' | t }} <input type="search" [(ngModel)]="query" [placeholder]="'ui.title-text-or-record-id' | t"></label>
+  <label>{{ 'ui.visibility' | t }}
     <select [(ngModel)]="status">
-      <option value="">All reviews</option>
-      <option value="published">Published</option>
-      <option value="hidden">Hidden</option>
+      <option value="">{{ 'ui.all-reviews' | t }}</option>
+      <option value="published">{{ 'ui.published' | t }}</option>
+      <option value="hidden">{{ 'ui.hidden' | t }}</option>
     </select>
   </label>
-  <label>Target
+  <label>{{ 'ui.target' | t }}
     <select [(ngModel)]="targetType">
-      <option value="">All targets</option>
-      <option value="product">Product</option>
-      <option value="service">Service</option>
-      <option value="company">Company</option>
+      <option value="">{{ 'ui.all-targets' | t }}</option>
+      <option value="product">{{ 'dash.product' | t }}</option>
+      <option value="service">{{ 'ui.service' | t }}</option>
+      <option value="company">{{ 'ui.company-3' | t }}</option>
     </select>
   </label>
 </div>
 
-<p *ngIf="records.loading" role="status">Loading reviews…</p>
-<p *ngIf="records.error" role="alert" class="error">{{ records.error }}</p>
+<p *ngIf="records.loading" role="status">{{ 'ui.loading-reviews' | t }}</p>
+<p *ngIf="records.error" role="alert" class="error">{{ records.error | tr }}</p>
 <p *ngIf="feedback" role="status">{{ feedback }}</p>
-<p *ngIf="!ratingSyncConnected" class="notice">Public rating totals require the review rating connector.</p>
-<p *ngIf="pendingRatingSync().length" class="notice">Some public rating totals are pending synchronization.</p>
+<p *ngIf="!ratingSyncConnected" class="notice">{{ 'ui.public-rating-totals-require-the-review-rating' | t }}</p>
+<p *ngIf="pendingRatingSync().length" class="notice">{{ 'ui.some-public-rating-totals-are-pending-synchronization' | t }}</p>
 
 <ng-container *ngIf="!records.loading">
-  <p *ngIf="!records.error && !visible.length" class="notice">No reviews match these filters.</p>
+  <p *ngIf="!records.error && !visible.length" class="notice">{{ 'ui.no-reviews-match-these-filters' | t }}</p>
   <div class="records">
     <article class="record" *ngFor="let review of visible">
       <header class="record-heading">
-        <h2 dir="auto">{{ review.title || 'Review ' + review.id }}</h2>
+        <h2 dir="auto">{{ (review.title || 'Review ' + review.id) | tr }}</h2>
         <span class="record-status" [attr.data-status]="review.status === 'hidden' ? 'pending' : review.status">
-          {{ review.status || 'Unknown visibility' }}
+          {{ (review.status || 'Unknown visibility') | tr }}
         </span>
       </header>
       <p class="record-meta">{{ review.targetType | titlecase }} {{ review.targetId }} · {{ review.rating }}/5</p>
@@ -45,9 +45,9 @@
       </app-admin-ai-review>
       <div class="actions">
         <button *ngIf="review.status === 'published'" type="button" class="btn btn-danger"
-          [disabled]="records.saving" (click)="changeVisibility(review, 'hidden')">Hide review</button>
+          [disabled]="records.saving" (click)="changeVisibility(review, 'hidden')">{{ 'ui.hide-review' | t }}</button>
         <button *ngIf="review.status === 'hidden'" type="button" class="btn btn-secondary"
-          [disabled]="records.saving" (click)="changeVisibility(review, 'published')">Restore review</button>
+          [disabled]="records.saving" (click)="changeVisibility(review, 'published')">{{ 'ui.restore-review' | t }}</button>
       </div>
     </article>
   </div>

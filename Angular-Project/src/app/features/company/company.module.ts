@@ -1,7 +1,12 @@
+import { SupplierRfqComponent } from '../../core/integration/supplier-rfq.component';
+import { EquipmentCalendarComponent } from '../../core/integration/equipment-calendar.component';
+import { CompanyRefundsComponent } from '../../core/integration/refund-policy.component';
+import { CompanyDisputesComponent } from '../../core/integration/disputes/company-disputes.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
 import { SharedModule } from '../../shared/shared.module';
+import { DeliveryContractsComponent } from '../../core/integration/delivery-contracts.component';
 import { CompanyHomeComponent } from './pages/company-home/company-home.component';
 import { CompanyManageProductsComponent } from './pages/company-manage-products/company-manage-products.component';
 import { CompanyManageRentalsComponent } from './pages/company-manage-rentals/company-manage-rentals.component';
@@ -18,6 +23,11 @@ const routes: Routes = [
   { path: 'orders', component: CompanyManageOrdersComponent },
   { path: 'reports', component: CompanyFinancialReportsComponent },
   { path: 'profile', component: CompanyProfileEditComponent },
+  { path: 'delivery', component: DeliveryContractsComponent },
+  { path: 'disputes', component: CompanyDisputesComponent },
+  { path: 'quote-requests', component: SupplierRfqComponent },
+  { path: 'calendar', component: EquipmentCalendarComponent },
+  { path: 'refunds', component: CompanyRefundsComponent },
 ];
 
 @NgModule({

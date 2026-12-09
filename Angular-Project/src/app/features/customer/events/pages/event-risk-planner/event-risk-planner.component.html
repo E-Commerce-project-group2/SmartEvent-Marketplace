@@ -1,0 +1,55 @@
+<section class="risk-page">
+  <a [routerLink]="['/events', eventId]">{{ 'ui.back-to-event-details' | t }}</a>
+  <header>
+    <h1>{{ 'ui.risk-planner' | t }}</h1>
+    @if (event) { <p>{{ event.name }}</p> }
+  </header>
+
+  @if (loading) { <p role="status">{{ 'ui.loading-event' | t }}</p> }
+  @if (error) { <p class="notice" role="alert">{{ error }}</p> }
+  @if (!loading && !event) {
+    <button class="btn btn-secondary" type="button" (click)="load()">{{ 'common.retry' | t }}</button>
+  }
+
+  @if (event; as current) {
+    <form class="risk-panel" (ngSubmit)="assess()" novalidate>
+      <dl class="risk-grid">
+        <div><dt>{{ 'ui.event-date' | t }}</dt><dd>{{ current.date }}</dd></div>
+        <div><dt>{{ 'ui.event-hours' | t }}</dt><dd>{{ current.startTime }}–{{ current.endTime }}</dd></div>
+        <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ current.attendees }}</dd></div>
+      </dl>
+      <fieldset [disabled]="busy">
+        <div class="risk-grid">
+          <label class="form-label">{{ 'reg.governorate' | t }}
+            <select class="form-select" name="place" [(ngModel)]="place" required>
+              <option value="" disabled>{{ 'ui.select-a-governorate' | t }}</option>
+              @for (option of places; track option) { <option [value]="option">{{ option }}</option> }
+            </select>
+          </label>
+          <label class="form-label">{{ 'ui.event-setting' | t }}
+            <select class="form-select" name="setting" [(ngModel)]="setting" required>
+              <option value="" disabled>{{ 'ui.select-indoor-or-outdoor' | t }}</option>
+              <option value="indoor">{{ 'ui.indoor' | t }}</option>
+              <option value="outdoor">{{ 'ui.outdoor' | t }}</option>
+            </select>
+          </label>
+        </div>
+        <label class="form-label">{{ 'ui.concerns-optional' | t }}
+          <textarea class="form-control" name="concerns" [(ngModel)]="concerns" rows="3" maxlength="800"></textarea>
+        </label>
+      </fieldset>
+
+      <div class="page-actions">
+        <button class="btn btn-primary" type="submit" [disabled]="busy">{{ 'ui.assess-risks' | t }}</button>
+        @if (busy) { <button class="btn btn-secondary" type="button" (click)="cancel()">{{ 'common.cancel' | t }}</button> }
+      </div>
+      @if (busy) { <p role="status">{{ 'ui.checking-bookings-weather-and-possible-backups' | t }}</p> }
+    </form>
+
+    @if (blocks.length) {
+      <h2 class="section-title">{{ 'ui.risk-review' | t }}</h2>
+      <p class="result-note">{{ bookingNotice }} {{ 'ui.backup-ideas-and-likelihoods-are-suggestions-for' | t }}</p>
+      <app-ai-result [blocks]="blocks"></app-ai-result>
+    }
+  }
+</section>

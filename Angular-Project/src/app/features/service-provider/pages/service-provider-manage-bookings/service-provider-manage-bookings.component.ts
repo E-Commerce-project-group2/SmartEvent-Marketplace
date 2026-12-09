@@ -1,3 +1,7 @@
+import { latestConcept } from '../../../../core/integration/concept-exchange';
+import { feasibilityRequestOf, feasible, providerFeasibility } from '../../../../core/integration/provider-feasibility';
+import type { FeasibilityCheck } from '../../../../core/integration/provider-feasibility';
+import { paymentStage } from '../../../../core/integration/service-payment';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { BookingService } from '../../../../core/services/booking.service';
@@ -40,6 +44,47 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
 
   get filtered(): BookingRecord[] {
     return this.bookings.filter((item) => this.filter === 'all' || item.status === this.filter);
+  }
+
+  // ---- SP33: feasibility from the request's needed fields only; Decision 10: payment state ----
+  readonly stage = paymentStage;
+  feasibility: Record<string, { checks: FeasibilityCheck[]; verdict: string } | 'loading' | 'error'> = {};
+
+  async checkFeasibility(booking: BookingRecord): Promise<void> {
+    this.feasibility[booking.id] = 'loading';
+    try {
+      const service = await this.catalog.getById(booking.serviceId);
+      if (!service) throw new Error('missing');
+      const calendar = await this.bookingAvailability.check(service, { ...booking.schedule, guests: booking.guests }, booking.id).then((a) => a.available).catch(() => null);
+      const checks = providerFeasibility(feasibilityRequestOf(booking), service as never, new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman' }).format(new Date()), calendar);
+      this.feasibility[booking.id] = { checks, verdict: feasible(checks) };
+    } catch {
+      this.feasibility[booking.id] = 'error';
+    }
+  }
+
+  conceptText: Record<string, string> = {};
+  conceptImage: Record<string, string> = {};
+  conceptError: Record<string, string> = {};
+  readonly lastConcept = latestConcept;
+
+  async shareConcept(booking: BookingRecord): Promise<void> {
+    const user = this.auth.user();
+    if (!user?.companyId) return;
+    this.conceptError[booking.id] = '';
+    try {
+      const saved = await this.bookingService.shareConcept(booking.id, user.companyId, user.id, this.conceptText[booking.id] ?? '', this.conceptImage[booking.id] ?? '');
+      this.bookings = this.bookings.map((b) => (b.id === saved.id ? saved : b));
+      this.conceptText[booking.id] = '';
+      this.conceptImage[booking.id] = '';
+    } catch (e) {
+      this.conceptError[booking.id] = e instanceof Error ? e.message : 'The concept could not be shared. Please try again.';
+    }
+  }
+
+  feasibilityOf(id: string): { checks: FeasibilityCheck[]; verdict: string } | null {
+    const f = this.feasibility[id];
+    return f && f !== 'loading' && f !== 'error' ? f : null;
   }
 
   async update(booking: BookingRecord, status: 'confirmed' | 'rejected'): Promise<void> {
@@ -150,5 +195,10 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
     } catch {
       this.notice = 'Could not save the execution update. No notification was sent.';
     } finally { this.busyId = ''; }
+  }
+
+  /** Category steps saved by the milestones panel (core/integration/booking-milestones.component.ts). */
+  replaceBooking(updated: BookingRecord): void {
+    this.bookings = this.bookings.map((item) => item.id === updated.id ? updated : item);
   }
 }

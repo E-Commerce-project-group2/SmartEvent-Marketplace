@@ -25,6 +25,8 @@ import { CompanyService } from '../data/company.service';
 import { UserService } from '../data/user.service';
 import { NotificationService } from '../data/notification.service';
 import { CategoryService } from '../services/category.service';
+import { appendAccess } from '../integration/access-log';
+import type { AccessMethod, AccessOutcome } from '../integration/access-log';
 import { businessTypesFor, registrationErrorCode, validateRegistration } from './registration.models';
 import type { RegisterInput, RegistrationIssue } from './registration.models';
 import type { Address, CompanyRecord, CompanyStatus, UserRecord } from '../data/user-company.models';
@@ -206,7 +208,7 @@ export class AuthService {
   }
 
   /** Loads the profile for an identity and publishes both signals. Throws AuthFailure when sign in must be refused. */
-  private async applyIdentity(identity: FirebaseIdentity | null): Promise<AppUser | null> {
+  private async applyIdentity(identity: FirebaseIdentity | null, method?: AccessMethod): Promise<AppUser | null> {
     if (!identity) {
       this.firebaseUser.set(null);
       this.companyStatus.set(null);
@@ -230,12 +232,14 @@ export class AuthService {
     }
     if (profile.status === 'suspended') {
       await this.dropSession();
+      if (method) this.recordAccess(profile.id, method, 'refused', 'auth/suspended');
       const why = profile.statusReason ? ` Reason: ${profile.statusReason}` : '';
       throw new AuthFailure('auth/suspended', `This account has been suspended. Contact the administrator.${why}`);
     }
     // A rejected seller may sign in to read the decision on the status page (no permissions). A rejected customer may not.
     if (profile.status === 'rejected' && !isSeller(profile.role)) {
       await this.dropSession();
+      if (method) this.recordAccess(profile.id, method, 'refused', 'auth/rejected');
       const why = profile.statusReason ? ` Reason: ${profile.statusReason}` : '';
       throw new AuthFailure('auth/rejected', `${MESSAGES['auth/rejected']}${why}`);
     }
@@ -321,8 +325,8 @@ export class AuthService {
       }
       biometricStore.clearLock();
       this.lockedAccount.set(null);
-      const profile = (await this.applyIdentity({ uid: result.user.uid, email: result.user.email, emailVerified: result.user.emailVerified })) as AppUser;
-      this.recordLogin(profile, result.user);
+      const profile = (await this.applyIdentity({ uid: result.user.uid, email: result.user.email, emailVerified: result.user.emailVerified }, 'provider')) as AppUser;
+      this.recordLogin(profile, result.user, 'provider');
       return profile;
     } catch (err) {
       throw toFailure(err);
@@ -373,8 +377,9 @@ export class AuthService {
     }
     biometricStore.clearLock();
     this.lockedAccount.set(null);
-    const profile = await this.applyIdentity({ uid: fb.uid, email: fb.email, emailVerified: fb.emailVerified });
+    const profile = await this.applyIdentity({ uid: fb.uid, email: fb.email, emailVerified: fb.emailVerified }, 'unlock');
     if (!profile) throw new AuthFailure('auth/session-expired', 'Your session expired. Please sign in with your password.');
+    this.recordAccess(profile.id, 'unlock', 'success', '');
     return profile;
   }
 
@@ -578,15 +583,26 @@ export class AuthService {
     biometricStore.clearLock(); // the password was right: it replaces any locked session
     this.lockedAccount.set(null);
     this.passwordAt = Date.now();
-    const profile = (await this.applyIdentity({ uid: fbUser.uid, email: fbUser.email, emailVerified: fbUser.emailVerified })) as AppUser;
-    this.recordLogin(profile, fbUser);
+    const profile = (await this.applyIdentity({ uid: fbUser.uid, email: fbUser.email, emailVerified: fbUser.emailVerified }, 'password')) as AppUser;
+    this.recordLogin(profile, fbUser, 'password');
     return profile;
   }
 
-  /** Best effort bookkeeping, never blocks the login. */
-  private recordLogin(profile: AppUser, fbUser: User): void {
-    void this.users
-      .update(profile.id, { lastLoginAt: new Date().toISOString(), emailVerified: fbUser.emailVerified })
+  /** Best effort bookkeeping, never blocks the login. AD10: also appends the sign-in to the account's access log. */
+  private recordLogin(profile: AppUser, fbUser: User, method: AccessMethod): void {
+    const at = new Date().toISOString();
+    void this.users.getById(profile.id)
+      .then((record) => this.users.update(profile.id, {
+        lastLoginAt: at, emailVerified: fbUser.emailVerified,
+        accessLog: appendAccess(record?.accessLog, { at, method, outcome: 'success', reason: '' }),
+      }))
+      .catch(() => undefined);
+  }
+
+  /** AD10: best effort; never blocks or changes the sign-in result. Only time, method, outcome and a reason code are stored. */
+  private recordAccess(userId: string, method: AccessMethod, outcome: AccessOutcome, reason: string): void {
+    void this.users.getById(userId)
+      .then((record) => record ? this.users.update(userId, { accessLog: appendAccess(record.accessLog, { at: new Date().toISOString(), method, outcome, reason }) }) : null)
       .catch(() => undefined);
   }
 

@@ -1,0 +1,16 @@
+.risk-page { max-width: 68rem; margin-inline: auto; padding: var(--space-6) var(--space-4); }
+.risk-page header { margin-block: var(--space-4); }
+.risk-page header p, dt, .result-note { color: var(--text-muted); }
+.risk-panel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border-color);
+  border-block-start: var(--space-1) solid var(--gold);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.risk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); }
+fieldset { display: grid; gap: var(--space-3); min-width: 0; border: 0; margin: 0; padding: 0; }
+dl, dd, .risk-panel p { margin: 0; }
+.notice { padding: var(--space-3); border-radius: var(--radius-control); color: var(--danger); background: var(--danger-bg); }

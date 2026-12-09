@@ -1,20 +1,20 @@
 <div class="page">
-  <p><a routerLink="/ai">← All AI tools</a></p>
+  <p><a routerLink="/ai">{{ 'ui.all-ai-tools' | t }}</a></p>
 
-  <p class="alert" role="alert" *ngIf="!feature || !form; else known">This AI tool does not exist.</p>
+  <p class="alert" role="alert" *ngIf="!feature || !form; else known">{{ 'ui.this-ai-tool-does-not-exist' | t }}</p>
 
   <ng-template #known>
     <h1>{{ feature!.title }}</h1>
     <p class="muted">{{ feature!.summary }}<ng-container *ngIf="form!.note"> {{ form!.note }}</ng-container></p>
 
-    <p class="alert" role="alert" *ngIf="!allowed">Your account type cannot use this tool.</p>
+    <p class="alert" role="alert" *ngIf="!allowed">{{ 'ui.your-account-type-cannot-use-this-tool' | t }}</p>
 
     <!-- recreated per feature so no input or file carries over -->
     <ng-container *ngFor="let current of [feature!.id]">
       <form class="panel" *ngIf="allowed" (ngSubmit)="run()" novalidate>
         <div class="fields">
           <label *ngFor="let f of form!.fields" [class.wide]="f.type === 'textarea' || f.type === 'products'" [class.check]="f.type === 'checkbox'">
-            <span>{{ f.label }}{{ f.required ? ' *' : '' }}</span>
+            <span>{{ f.label | tr }}{{ f.required ? ' *' : '' }}</span>
             <ng-container [ngSwitch]="f.type">
               <textarea *ngSwitchCase="'textarea'" rows="4" dir="auto" [name]="f.key" [(ngModel)]="model[f.key]" [placeholder]="f.hint || ''" maxlength="12000"></textarea>
               <select *ngSwitchCase="'select'" [name]="f.key" [(ngModel)]="model[f.key]">
@@ -26,27 +26,27 @@
               <input *ngSwitchCase="'time'" type="time" [name]="f.key" [(ngModel)]="model[f.key]" />
               <input *ngSwitchCase="'files'" type="file" [accept]="f.accept || ''" [multiple]="!!f.multiple" (change)="setFiles(f.key, $event)" />
               <ng-container *ngSwitchCase="'products'">
-                <span class="muted" *ngIf="products() === null">Loading the catalog…</span>
-                <span class="muted" *ngIf="products()?.length === 0">No products are available in the External API yet. <button type="button" (click)="loadProducts()">Retry</button></span>
+                <span class="muted" *ngIf="products() === null">{{ 'ui.loading-the-catalog' | t }}</span>
+                <span class="muted" *ngIf="products()?.length === 0">{{ 'ui.no-products-are-available-in-the-external' | t }} <button type="button" (click)="loadProducts()">{{ 'ui.retry' | t }}</button></span>
                 <select *ngIf="products()?.length" [multiple]="!!f.multiple" [size]="f.multiple ? 8 : 1" (change)="pick(f, $event)">
-                  <option value="" *ngIf="!f.multiple">Choose a product</option>
+                  <option value="" *ngIf="!f.multiple">{{ 'ui.choose-a-product' | t }}</option>
                   <option *ngFor="let p of products()" [value]="p.id">{{ p.name }} — {{ p.category }}</option>
                 </select>
-                <small class="muted" *ngIf="f.multiple && products()?.length">Hold Ctrl to select more than one.</small>
+                <small class="muted" *ngIf="f.multiple && products()?.length">{{ 'ui.hold-ctrl-to-select-more-than-one' | t }}</small>
               </ng-container>
               <input *ngSwitchDefault type="text" dir="auto" [name]="f.key" [(ngModel)]="model[f.key]" maxlength="500" />
             </ng-container>
           </label>
         </div>
         <div class="actions">
-          <button type="submit" class="primary" [disabled]="busy()">{{ blocks().length ? 'Regenerate' : form!.button }}</button>
-          <button type="button" *ngIf="busy()" (click)="cancel()">Cancel</button>
+          <button type="submit" class="primary" [disabled]="busy()">{{ (blocks().length ? 'Regenerate' : form!.button) | tr }}</button>
+          <button type="button" *ngIf="busy()" (click)="cancel()">{{ 'common.cancel' | t }}</button>
         </div>
       </form>
     </ng-container>
 
-    <p class="status" role="status" *ngIf="busy()">{{ status() }}</p>
-    <p class="alert" role="alert" *ngIf="error()">{{ error() }}</p>
+    <p class="status" role="status" *ngIf="busy()">{{ status() | tr }}</p>
+    <p class="alert" role="alert" *ngIf="error()">{{ error() | tr }}</p>
     <app-ai-result [blocks]="blocks()"></app-ai-result>
   </ng-template>
 </div>

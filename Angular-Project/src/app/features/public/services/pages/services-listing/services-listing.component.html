@@ -1,18 +1,18 @@
 <main class="catalog-page" lang="en">
-  <header class="page-heading"><p class="eyebrow">SmartEvent · Services</p><h1>Explore event services</h1><p>Venues, catering, and services from event providers.</p></header>
-  <section class="catalog-filters" aria-label="Filter services">
-    <label>Search by name or city<input type="search" [(ngModel)]="search" placeholder="e.g. Amman or catering" /></label>
-    <label>Service type<select [(ngModel)]="type"><option value="all">All types</option><option value="service">Services</option><option value="venue">Venues</option><option value="catering">Catering</option></select></label>
+  <header class="page-heading"><p class="eyebrow">{{ 'ui.smartevent-services' | t }}</p><h1>{{ 'ui.explore-event-services' | t }}</h1><p>{{ 'ui.venues-catering-and-services-from-event-providers' | t }}</p></header>
+  <section class="catalog-filters" [attr.aria-label]="'ui.filter-services' | t">
+    <label>{{ 'ui.search-by-name-or-city' | t }}<input type="search" [(ngModel)]="search" [placeholder]="'ui.e-g-amman-or-catering' | t" /></label>
+    <label>{{ 'ui.service-type' | t }}<select [(ngModel)]="type"><option value="all">{{ 'ui.all-types' | t }}</option><option value="service">{{ 'nav.services' | t }}</option><option value="venue">{{ 'nav.venues' | t }}</option><option value="catering">{{ 'nav.catering' | t }}</option></select></label>
   </section>
-  <section *ngIf="filtered.length; else empty" class="catalog-grid" aria-label="Service results">
+  <section *ngIf="filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.service-results' | t">
     <article class="catalog-card" *ngFor="let item of filtered">
-      <div class="catalog-cover" aria-hidden="true"><span>{{ typeLabel(item.serviceType) }}</span></div>
+      <div class="catalog-cover" aria-hidden="true"><span>{{ typeLabel(item.serviceType) | tr }}</span></div>
       <div class="catalog-card__body">
         <div class="meta"><span>{{ item.coverage.cities.join(',  ') }}</span><span *ngIf="item.rating.count">★ {{ item.rating.avg }} ({{ item.rating.count }})</span></div>
-        <h2>{{ item.name }}</h2><p>{{ item.description }}</p><strong>{{ priceLabel(item) }}</strong>
-        <a [routerLink]="['/services', item.id]">View details <span aria-hidden="true">←</span></a>
+        <h2>{{ item.name }}</h2><p>{{ item.description }}</p><strong>{{ priceLabel(item) | tr }}</strong>
+        <a [routerLink]="['/services', item.id]">{{ 'ui.view-details' | t }} <span aria-hidden="true">←</span></a>
       </div>
     </article>
   </section>
-  <ng-template #empty><section class="empty-state" role="status"><h2>No results found</h2><p>Try changing the search or service type.</p></section></ng-template>
+  <ng-template #empty><section class="empty-state" role="status"><h2>{{ 'ui.no-results-found' | t }}</h2><p>{{ 'ui.try-changing-the-search-or-service-type' | t }}</p></section></ng-template>
 </main>

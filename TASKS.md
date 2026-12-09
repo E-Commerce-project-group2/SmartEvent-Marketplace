@@ -368,3 +368,23 @@ One status per task, from what was actually run. "Not Fully Verified" means buil
 | `QA-08` | Responsive testing | Partially Implemented | Public pages checked at 375, 768 and desktop; protected pages need an authorized test account. |
 
 Totals: 20 Completed and Verified, 19 Implemented but Not Fully Verified, 4 Partially Implemented, 4 Blocked by External Dependency, 0 Not Implemented (47 tasks).
+
+## Final DFD gap closure (2026-12-09, uncommitted)
+
+Decisions 7, 10, 18, 28, 29, the delivery fee payer and the REV-10 quality score were **approved by Tariq** (not recorded as team or instructor approval; see [BUSINESS-RULES](docs/BUSINESS-RULES.md#decided)). Owner approvals for the files touched were relayed by Tariq. No task below is marked done: none was walked through in a browser with signed-in accounts.
+
+| Task / cycle | Owner of the affected files | Status | What is left |
+|---|---|---|---|
+| `RENT-11` early return (Decision 7, O32) | Yaqeen | Implemented but Not Fully Verified | Unit-tested (D7, O32); return and date change not run signed in. |
+| `BOOK-03` service payment (Decision 10, SP14) | Dana, Yaqeen (master order) | Implemented but Not Fully Verified | Unit-tested (SP14); pay flow not run signed in. |
+| `ADM-08` / `CNT-02` FAQ (Decision 18, AD51) | Sara, Nada | Blocked by External Dependency | The `faq` MockAPI collection must be created (EXTERNAL-ACTIVATION §7). |
+| `CAL-01` / `RENT-03` availability with buffers (Decision 28, ED04) | Yaqeen, Abdallah, Dana | Implemented but Not Fully Verified | Unit-tested (ED04, D28). |
+| Mixed packages (Decision 29, C14) | Abdallah, Yaqeen | Partially Implemented | Mixed checkout and package customization work; a stored combined equipment+service package is not built. |
+| Delivery fee payer (`DEL-01`, `CART-08`) | Tariq (`core/integration`) | Implemented but Not Fully Verified | No approved Delivery provider exists yet (EXTERNAL-ACTIVATION §6). |
+| `REV-10` supplier quality (O44) | Tariq (`core/integration`), Sara (admin page) | Implemented but Not Fully Verified | Shows "Insufficient data" until the `disputes` collection exists. |
+| Access log (AD10) | Tariq | Implemented but Not Fully Verified | Unit-tested; real sign-ins not run. |
+| Provider feasibility (SP33), concept exchange (SP38) | Dana | Implemented but Not Fully Verified | Unit-tested; not run signed in. |
+| Exchange rates (C46) | Starter owner (`environments/`, `shared/`) | Implemented but Not Fully Verified | Live endpoint checked; currency picker not run in a browser. |
+| ComfyUI images (C22, C23, O08, SP07) | Tariq (AI) | Completed and Verified | Live suite on this machine with SDXL. |
+| Passkey (C02, `BIO-02`) | Tariq | Blocked by External Dependency | Identity Platform + OIDC provider (EXTERNAL-ACTIVATION §4). |
+| Disputes (AD27), AI audit (AD46) | Tariq | Blocked by External Dependency | `disputes` and `aiAudit` collections. |

@@ -1,3 +1,5 @@
+import { EventAttentionComponent } from '../../../core/integration/event-attention.component';
+import { EventMoneyComponent } from '../../../core/integration/event-money.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
@@ -6,6 +8,10 @@ import { AiResultComponent } from '../../../shared/components/ai/ai-result.compo
 import { EventScheduleGeneratorComponent } from './components/event-schedule-generator/event-schedule-generator.component';
 import { EventBudgetPlannerComponent } from './components/event-budget-planner/event-budget-planner.component';
 import { EquipmentRecommendationComponent } from './components/equipment-recommendation/equipment-recommendation.component';
+import { PostEventAnalyticsComponent } from './components/post-event-analytics/post-event-analytics.component';
+import { EventSustainabilityComponent } from './pages/event-sustainability/event-sustainability.component';
+import { EventRiskPlannerComponent } from './pages/event-risk-planner/event-risk-planner.component';
+import { EventFeasibilityComponent } from './pages/event-feasibility/event-feasibility.component';
 import { EventVenueLayoutComponent } from './pages/event-venue-layout/event-venue-layout.component';
 import { EventRoomScannerComponent } from './pages/event-room-scanner/event-room-scanner.component';
 import { EventDesignerComponent } from './pages/event-designer/event-designer.component';
@@ -28,10 +34,14 @@ const routes: Routes = [
   { path: ':id/design', component: EventDesignerComponent, canActivate: [authGuard] },
   { path: ':id/room-scanner', component: EventRoomScannerComponent, canActivate: [authGuard] },
   { path: ':id/venue-layout', component: EventVenueLayoutComponent, canActivate: [authGuard] },
+  { path: ':id/feasibility', component: EventFeasibilityComponent, canActivate: [authGuard] },
+  { path: ':id/risk-planner', component: EventRiskPlannerComponent, canActivate: [authGuard] },
+  { path: ':id/sustainability', component: EventSustainabilityComponent, canActivate: [authGuard] },
   { path: ':id', component: EventDetailsComponent, canActivate: [authGuard] },
 ];
 
 @NgModule({
+  // AI-EVT-04 budget ledger and AI-EVT-10 post-event report (core/integration)
   declarations: [
     MyEventsComponent,
     CreateEventComponent,
@@ -41,11 +51,15 @@ const routes: Routes = [
     EventDesignerComponent,
     EventRoomScannerComponent,
     EventVenueLayoutComponent,
+    EventFeasibilityComponent,
+    EventRiskPlannerComponent,
+    EventSustainabilityComponent,
+    PostEventAnalyticsComponent,
     EquipmentRecommendationComponent,
     EventBudgetPlannerComponent,
     EventScheduleGeneratorComponent,
   ],
   providers: [{ provide: EVENT_LINKS_SOURCE, useClass: EventLinksService }],
-  imports: [SharedModule, AiResultComponent, ItemPickerComponent, RouterModule.forChild(routes)],
+  imports: [EventMoneyComponent, EventAttentionComponent, SharedModule, AiResultComponent, ItemPickerComponent, RouterModule.forChild(routes)],
 })
 export class EventsModule {}

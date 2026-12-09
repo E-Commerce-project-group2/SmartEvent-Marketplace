@@ -16,9 +16,22 @@ import { FORMS } from '../../../features/ai/forms';
 
 const chair = toProduct(FIXTURES['products']![0] as Record<string, unknown>);
 
-test('rental price: brief example, weekly rate, invalid input', () => {
-  assert.equal(rentalPrice({ rentPricePerDay: 2, rentPricePerWeek: 0, deliveryFee: 0, deposit: 1 }, 10, '2027-01-01', '2027-01-03').total, 60);
-  assert.equal(rentalPrice({ rentPricePerDay: 10, rentPricePerWeek: 40, deliveryFee: 0, deposit: 0 }, 1, '2027-01-01', '2027-01-08').total, 50);
+// R-01 (2026-12-09): the AI rental price now IS checkout's rentalCost. The old expectations (60 and 50) counted the end date as a
+// rented day and capped the remainder at the weekly price, which checkout never charged. Same inputs, canonical results:
+//   2027-01-01 -> 2027-01-03 = 2 nights x 2 JOD x 10 units = 40, + deposit 1 (once per rental line, as checkout) = 41
+//   2027-01-01 -> 2027-01-08 = 7 nights: weekly 40 is cheaper than 7 x 10 = 70 -> 40
+test('rental price: canonical checkout contract (nights, weekly rate, units, deposit per line), invalid input', () => {
+  assert.deepEqual(rentalPrice({ rentPricePerDay: 2, rentPricePerWeek: 0, deliveryFee: 0, deposit: 1 }, 10, '2027-01-01', '2027-01-03'),
+    { days: 2, subtotal: 40, deliveryFee: 0, deposit: 1, total: 41 });
+  assert.equal(rentalPrice({ rentPricePerDay: 10, rentPricePerWeek: 40, deliveryFee: 0, deposit: 0 }, 1, '2027-01-01', '2027-01-08').total, 40);
+  // 10 nights: one week + 3 days at the daily price = 70 (no cap on the remainder), cheaper than 100
+  assert.equal(rentalPrice({ rentPricePerDay: 10, rentPricePerWeek: 40, deliveryFee: 0, deposit: 0 }, 1, '2027-01-01', '2027-01-11').subtotal, 70);
+  // 6 nights: the weekly rate does not apply below 7 nights
+  assert.equal(rentalPrice({ rentPricePerDay: 10, rentPricePerWeek: 40, deliveryFee: 0, deposit: 0 }, 1, '2027-01-01', '2027-01-07').subtotal, 60);
+  // several units, deposit charged once for the line, delivery fee included, 3-decimal rounding
+  assert.deepEqual(rentalPrice({ rentPricePerDay: 1.333, rentPricePerWeek: 0, deliveryFee: 7.5, deposit: 50 }, 3, '2027-01-01', '2027-01-04'),
+    { days: 3, subtotal: 11.997, deliveryFee: 7.5, deposit: 50, total: 69.497 });
+  assert.throws(() => rentalPrice(chair, 1, '2027-01-01', '2027-01-01'), /after the start/); // 0 nights is not a rental
   assert.throws(() => rentalPrice(chair, -1, '2027-01-01', '2027-01-02'));
   assert.throws(() => rentalPrice({ ...chair, rentPricePerDay: -5 }, 1, '2027-01-01', '2027-01-02'));
   assert.throws(() => dayCount('2027-01-05', '2027-01-01'));
@@ -26,19 +39,58 @@ test('rental price: brief example, weekly rate, invalid input', () => {
 });
 
 test('availability: overlapping reservations and split across suppliers', () => {
-  const held = [{ productId: 'p1', quantity: 250, start: '2027-03-01', end: '2027-03-03', status: 'confirmed' }];
-  assert.equal(availableUnits(chair, held, '2027-03-03', '2027-03-05'), 50);
+  // R-02 (2026-12-09): availability is the shared rule (rentableUnits). The rental end date is the return day and is free again,
+  // as in checkout (decision 23); the old expectation of 50 for 03-03 -> 03-05 treated it as rented.
+  const held = [{ productId: 'p1', quantity: 250, start: '2027-03-01', end: '2027-03-03', status: 'approved' }]; // a real rental status (rentals never use 'confirmed')
+  assert.equal(availableUnits(chair, held, '2027-03-02', '2027-03-04'), 50); // overlaps the night of 03-02
+  assert.equal(availableUnits(chair, held, '2027-03-03', '2027-03-05'), 300); // starts on the return day
   assert.equal(availableUnits(chair, held, '2027-03-04', '2027-03-05'), 300);
+  assert.equal(availableUnits(chair, [{ ...held[0]!, productId: 'other' }], '2027-03-01', '2027-03-03'), 300); // other products ignored
   assert.equal(availableUnits({ ...chair, condition: 'damaged' }, [], '2027-03-04', '2027-03-05'), 0);
+  // Regression: the real rental statuses (pending, approved, delivered, overdue) hold units; ended ones do not.
+  for (const status of ['pending', 'approved', 'delivered', 'overdue']) {
+    assert.equal(availableUnits(chair, [{ ...held[0]!, status }], '2027-03-02', '2027-03-04'), 50, status);
+  }
+  for (const status of ['returned', 'completed', 'cancelled', 'rejected']) {
+    assert.equal(availableUnits(chair, [{ ...held[0]!, status }], '2027-03-02', '2027-03-04'), 300, status);
+  }
   const split = splitAcrossSuppliers([{ product: { ...chair, rentPricePerDay: 3 }, free: 40 }, { product: chair, free: 50 }], 100);
   assert.deepEqual([split.parts.map((p) => p.quantity), split.missing], [[50, 40], 10]);
+});
+
+test('availability: transit, inspection hold, buffer and blocked periods follow decision 28 exactly', () => {
+  const today = '2027-01-01';
+  const base = { productId: 'p1', quantity: 100, start: '2027-03-10', end: '2027-03-12', status: 'approved' };
+  // outbound delivery two days early and return pickup two days late hold the units on those days too
+  const transit = [{ ...base, deliveryDate: '2027-03-08', returnDate: '2027-03-14' }];
+  assert.equal(availableUnits(chair, transit, '2027-03-07', '2027-03-08', today), 300);
+  assert.equal(availableUnits(chair, transit, '2027-03-08', '2027-03-09', today), 200);
+  assert.equal(availableUnits(chair, transit, '2027-03-13', '2027-03-14', today), 200);
+  assert.equal(availableUnits(chair, transit, '2027-03-14', '2027-03-15', today), 300);
+  // a delivered rental past its end and not yet returned and inspected stays held through today
+  const late = [{ ...base, status: 'delivered', actualReturnDate: null }];
+  assert.equal(availableUnits(chair, late, '2027-03-15', '2027-03-16', '2027-03-15'), 200);
+  // preparation buffer of 2 days on both sides of each rental and of the request
+  const buffered = { ...chair, availability: { from: null, to: null, blocked: [], bufferDays: 2 } };
+  assert.equal(availableUnits(buffered, [base], '2027-03-13', '2027-03-14', today), 200);
+  assert.equal(availableUnits(buffered, [base], '2027-03-17', '2027-03-18', today), 300);
+  // blocked (maintenance) period and the rental window: nothing can be rented there
+  const blocked = { ...chair, availability: { from: null, to: '2027-12-31', blocked: [{ from: '2027-04-01', to: '2027-04-05', reason: 'Maintenance' }] } };
+  assert.equal(availableUnits(blocked, [], '2027-04-02', '2027-04-03', today), 0);
+  assert.equal(availableUnits(blocked, [], '2027-04-06', '2027-04-07', today), 300);
+  assert.equal(availableUnits(blocked, [], '2028-01-01', '2028-01-02', today), 0); // outside the rental window
+  // insufficient quantity: two overlapping holds of 150 leave nothing
+  assert.equal(availableUnits(chair, [base, { ...base, quantity: 200 }], '2027-03-10', '2027-03-11', today), 0);
 });
 
 test('comparison, rent or buy, budget, pricing evidence', () => {
   const rows = compareOffers([chair, { ...chair, id: 'x', rentPricePerDay: 0.5 }], 10, 2, 'rent', (p) => (p.id === 'x' ? 5 : 300));
   assert.equal(rows[0]!.product.id, 'p1'); // cheaper but short stock ranks second
   assert.equal(rows[0]!.total, 25);
-  assert.equal(rentOrBuy(chair, 10, '2027-01-01', '2027-01-01').advice, 'rent');
+  // R-01: one rental night (the old call used start = end, which checkout rejects); 10 + 5 delivery = 15 < 125 to buy
+  assert.equal(rentOrBuy(chair, 10, '2027-01-01', '2027-01-02').advice, 'rent');
+  assert.equal(rentOrBuy(chair, 10, '2027-01-01', '2027-01-02').rentTotal, 15);
+  assert.throws(() => rentOrBuy(chair, 10, '2027-01-01', '2027-01-01'));
   const lines = allocate(1000, [1, 1, 1, 0, 0, 0]);
   assert.equal(Math.round(lines.reduce((a, l) => a + l.planned, 0) * 1000), 1_000_000);
   assert.throws(() => allocate(-1, []));
@@ -116,7 +168,7 @@ test('tools read only live data, own orders only, hidden items excluded', async 
   assert.match(JSON.stringify((await run('get_order_status', {})).data), /ORD-MINE/);
   assert.doesNotMatch(JSON.stringify((await run('get_order_status', {})).data), /RNT-OTHER/);
   await assert.rejects(run('get_product_details', { product_id: 'invented' }));
-  assert.equal(tools.length, 20);
+  assert.equal(tools.length, 22);
   for (const route of Object.values(PAGES)) assert.ok(route.startsWith('/'));
 });
 
@@ -191,4 +243,10 @@ test('conversations are isolated per user', () => {
   assert.deepEqual(ai.history('assistant'), []);
   assert.equal(sessionStorage.getItem('se.ai.chat.someone-else.assistant'), null);
   assert.equal(user.id, 'u1');
+});
+
+test('prepareImage: a missing file is an input error, not a crash', async () => {
+  const { prepareImage } = await import('../utils/media');
+  const { AiError } = await import('../models/ai.models');
+  await assert.rejects(prepareImage(undefined as unknown as File), (e: unknown) => e instanceof AiError && e.code === 'input');
 });

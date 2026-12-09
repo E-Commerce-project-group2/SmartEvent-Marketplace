@@ -1,47 +1,48 @@
 <section class="page-container">
-  <app-page-header title="Rental Checkout">
+  <app-page-header [title]="'ui.rental-checkout' | t">
     <a page-actions class="btn btn-secondary" *ngIf="productId" [routerLink]="['/rentals/new', productId]"
       [queryParams]="{ startDate, endDate, quantity, eventId, method: delivery ? 'delivery' : 'pickup', demo: demo ? '1' : null }">
-      Back to rental details
+      {{ 'ui.back-to-rental-details' | t }}
     </a>
-    <a page-actions class="btn btn-secondary" *ngIf="!productId" routerLink="/products">Browse products</a>
+    <a page-actions class="btn btn-secondary" *ngIf="!productId" routerLink="/products">{{ 'ui.browse-products' | t }}</a>
   </app-page-header>
 
-  <app-loading *ngIf="loading" label="Checking price and availability..."></app-loading>
+  <app-loading *ngIf="loading" [label]="'Checking price and availability...' | tr"></app-loading>
   <div *ngIf="errorMessage" class="card card-body">
-    <p class="form-error" role="alert">{{ errorMessage }}</p>
-    <button *ngIf="retryable" type="button" class="btn btn-secondary" (click)="loadCheckout()">Try again</button>
+    <p class="form-error" role="alert">{{ errorMessage | tr }}</p>
+    <button *ngIf="retryable" type="button" class="btn btn-secondary" (click)="loadCheckout()">{{ 'common.retry' | t }}</button>
   </div>
 
   <ng-container *ngIf="cost as estimate">
-    <p *ngIf="demo" class="status-info status-block">Demo product from the project map.</p>
+    <p *ngIf="demo" class="status-info status-block">{{ 'ui.demo-product-from-the-project-map' | t }}</p>
 
     <div class="grid rental-review">
       <section class="card card-body col-6">
-        <h2>Rental summary</h2>
+        <h2>{{ 'ui.rental-summary' | t }}</h2>
         <p>{{ productName }} &times; {{ quantity }}</p>
         <p *ngIf="companyName">{{ companyName }}</p>
-        <p>{{ startDate | date:'mediumDate' }} &ndash; {{ endDate | date:'mediumDate' }} ({{ days }} days)</p>
+        <p>{{ startDate | date:'mediumDate' }} &ndash; {{ endDate | date:'mediumDate' }} ({{ days }} {{ 'ui.days' | t }}</p>
         <dl class="price-breakdown">
-          <dt>Rental cost</dt><dd>{{ estimate.subtotal | currency:'JOD':'code' }}</dd>
-          <dt>Delivery fee</dt><dd>{{ estimate.deliveryFee | currency:'JOD':'code' }}</dd>
-          <dt>Security deposit</dt><dd>{{ estimate.deposit | currency:'JOD':'code' }}</dd>
-          <dt>Total</dt><dd><strong>{{ estimate.total | currency:'JOD':'code' }}</strong></dd>
+          <dt>{{ 'ui.rental-cost' | t }}</dt><dd>{{ estimate.subtotal | money }}</dd>
+          <dt>{{ 'ui.delivery-fee' | t }}</dt><dd>{{ estimate.deliveryFee | money }}</dd>
+          <dt>{{ 'ui.security-deposit' | t }}</dt><dd>{{ estimate.deposit | money }}</dd>
+          <dt>{{ 'ui.total' | t }}</dt><dd><strong>{{ estimate.total | money }}</strong></dd>
         </dl>
+        <p *ngIf="earlyReturnPolicyText" class="text-muted">{{ earlyReturnPolicyText | tr }}</p>
       </section>
 
       <section class="card card-body col-6">
-        <h2>Customer details</h2>
+        <h2>{{ 'ui.customer-details' | t }}</h2>
         <p>{{ customerName }}</p>
         <p>{{ customerEmail }}</p>
         <p *ngIf="customerPhone">{{ customerPhone }}</p>
 
-        <h3>{{ delivery ? 'Delivery address' : 'Pickup' }}</h3>
+        <h3>{{ (delivery ? 'Delivery address' : 'Pickup') | tr }}</h3>
         <ng-container *ngIf="delivery">
           <label *ngIf="addresses.length" class="form-group form-label">
-            Saved address
+            {{ 'ui.saved-address' | t }}
             <select class="form-select" [(ngModel)]="addressId">
-              <option *ngFor="let address of addresses" [value]="address.id">{{ address.label }}</option>
+              <option *ngFor="let address of addresses" [value]="address.id">{{ address.label | tr }}</option>
             </select>
           </label>
           <address *ngIf="selectedAddress as address">
@@ -50,15 +51,15 @@
             {{ address.city }}, {{ address.country }}<br>
             {{ address.phone }}
           </address>
-          <p *ngIf="!addresses.length" class="status-pending status-block">Add a delivery address to continue.</p>
-          <a class="btn btn-link" routerLink="/account/addresses">Manage addresses</a>
+          <p *ngIf="!addresses.length" class="status-pending status-block">{{ 'ui.add-a-delivery-address-to-continue' | t }}</p>
+          <a class="btn btn-link" routerLink="/account/addresses">{{ 'ui.manage-addresses' | t }}</a>
         </ng-container>
-        <p *ngIf="!delivery">Pick up the equipment from the rental company.</p>
+        <p *ngIf="!delivery">{{ 'ui.pick-up-the-equipment-from-the-rental' | t }}</p>
       </section>
     </div>
 
     <div class="card card-body">
-      <p *ngIf="eventId" class="text-muted">Linked to event #{{ eventId }}</p>
+      <p *ngIf="eventId" class="text-muted">{{ 'ui.linked-to-event' | t }}{{ eventId }}</p>
       <ng-container *ngComponentOutlet="eventSelector; inputs: { selectedEventId: eventId, onSelection: setEvent }"></ng-container>
     </div>
 
@@ -66,7 +67,7 @@
       <a class="btn btn-primary" routerLink="/cart/payment" [queryParams]="{
         productId, startDate, endDate, quantity, addressId, checkoutId, eventId,
         method: delivery ? 'delivery' : 'pickup', demo: demo ? '1' : null, amount: estimate.total
-      }">Continue to mock payment</a>
+      }">{{ 'ui.continue-to-mock-payment' | t }}</a>
     </div>
   </ng-container>
 </section>

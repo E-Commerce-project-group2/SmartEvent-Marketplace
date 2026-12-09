@@ -257,7 +257,9 @@ const documents: FeatureForm = {
     if (v.text('pasted').trim()) docs.push({ name: 'Pasted text', body: v.text('pasted'), transcribed: false });
     if (!docs.length) throw new Error('Add a file or paste the text.');
 
-    const entry = obj({ value: str(), quote: str() }); // both required, or the model skips the quote
+    // A term the document does not state comes back with "" in value or quote (live Qwen runs, 2026-12-09), so neither is required
+    // as non-empty. Honesty is kept by `cell`: a quote is shown only when it is found in the document, otherwise it says so.
+    const entry = obj({ value: str(), quote: str() }, []);
     const results: { name: string; data: Extract; body: string; transcribed: boolean }[] = [];
     for (const doc of docs.slice(0, 3)) {
       io.status(`Extracting terms from ${doc.name}…`);
@@ -272,8 +274,11 @@ const documents: FeatureForm = {
     }
     const cell = (r: (typeof results)[number], f: (typeof FIELDS)[number]) => {
       const found = r.data[f];
-      if (!found?.value || /^none\.?$/i.test(found.value.trim())) return 'not stated';
-      const verified = !!found.quote && squash(r.body).includes(squash(found.quote));
+      const none = (t?: string) => !t?.trim() || /^none\.?$/i.test(t.trim());
+      if (!found || (none(found.value) && none(found.quote))) return 'not stated';
+      const verified = !none(found.quote) && squash(r.body).includes(squash(found.quote));
+      // without a value, only a quote that really is in the document is shown
+      if (none(found.value)) return verified ? `“${found.quote}”` : 'not stated';
       return `${found.value}\n${verified ? `“${found.quote}”` : '(quote NOT found in the document, check yourself)'}`;
     };
     const notes = await io.ai.structured<{ notes: string[] }>({

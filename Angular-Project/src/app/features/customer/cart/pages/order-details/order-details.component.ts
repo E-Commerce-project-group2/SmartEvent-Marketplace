@@ -17,6 +17,9 @@ export class OrderDetailsComponent implements OnInit {
   company: CompanyRecord | null = null;
   loading = false;
   errorMessage = '';
+  cancelReason = '';
+  cancelling = false;
+  cancelError = '';
 
   constructor(
     private route: ActivatedRoute,
@@ -46,6 +49,20 @@ export class OrderDetailsComponent implements OnInit {
       this.errorMessage = 'Could not load this order. Please try again.';
     } finally {
       this.loading = false;
+    }
+  }
+
+  async cancel(): Promise<void> {
+    const customerId = this.auth.user()?.id;
+    if (!this.order || !customerId || this.cancelling) return;
+    this.cancelling = true;
+    this.cancelError = '';
+    try {
+      this.order = await this.orderService.cancelByCustomer(this.order.id, customerId, this.cancelReason);
+    } catch (e) {
+      this.cancelError = e instanceof Error ? e.message : 'The order could not be cancelled. Please try again.';
+    } finally {
+      this.cancelling = false;
     }
   }
 }

@@ -10,6 +10,15 @@ export const environment = {
   passkeyProviderId: '',
   // MockAPI project 1 (users, companies). Public URL, no secrets.
   mockApi: { baseUrl: 'https://6b150c83aa93651fbc361e95.mockapi.io' },
+  // Currency conversion for display (requirement #31). Empty = JOD only. Set it ONLY to an approved source that returns
+  // { base: 'JOD', asOf, source, rates: { USD: 1.41, ... } } (1 JOD = rate units); a table that does not match is ignored.
+  exchangeRates: { url: 'https://open.er-api.com/v6/latest/JOD', maxAgeHours: 48 }, // C46: approved by Tariq 2026-12-09; display only, JOD is charged
+  // shared AI audit resource (docs/EXTERNAL-ACTIVATION.md); empty = local telemetry only
+  aiAuditUrl: '',
+  // Disputes resource (a MockAPI collection created by the team). Empty = the disputes pages say they are not set up yet.
+  disputesUrl: '',
+  // Decision 18 FAQ resource (a MockAPI collection created by the team, docs/EXTERNAL-ACTIVATION.md). Empty = built-in public FAQ only.
+  faqUrl: '',
   ai: { ollamaBase: '/ollama', comfyBase: '/comfy' },
   firebase: {
     apiKey: 'AIzaSyCvFHESj_AUB8JmGayOZeSsN86Cd1PrDBA',

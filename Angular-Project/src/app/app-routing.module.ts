@@ -1,7 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
-import { roleGuard } from './core/auth/auth.guards';
+import { authGuard, roleGuard } from './core/auth/auth.guards';
 import { PublicLayoutComponent } from './layouts/public-layout/public-layout.component';
 import { DashboardLayoutComponent } from './layouts/dashboard-layout/dashboard-layout.component';
 import { environment } from '../environments/environment';
@@ -38,6 +38,7 @@ const routes: Routes = [
       { path: 'cart', loadChildren: () => import('./features/customer/cart/cart.module').then((m) => m.CartModule) },
       { path: 'account', loadChildren: () => import('./features/customer/account/account.module').then((m) => m.AccountModule) },
       { path: 'ai', loadChildren: () => import('./features/ai/ai.module').then((m) => m.AiModule) },
+      { path: 'delivery-changes/:id', canActivate: [authGuard], loadComponent: () => import('./core/integration/delivery-change.component').then((m) => m.DeliveryChangeComponent) },
       { path: '', loadChildren: () => import('./features/public/home/home.module').then((m) => m.HomeModule) },
     ],
   },

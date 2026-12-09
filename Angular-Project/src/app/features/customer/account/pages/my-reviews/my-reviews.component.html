@@ -1,37 +1,37 @@
 <section class="shell"><div class="wrap">
   <span class="eyebrow">Ensemble</span>
-  <h1>My reviews</h1>
-  <p class="intro">View and manage the feedback you’ve shared.</p>
-  @if (loading) { <p role="status">Loading reviews…</p> }
-  @if (error) { <p role="alert" class="error">{{ error }}</p> }
+  <h1>{{ 'ui.my-reviews-2' | t }}</h1>
+  <p class="intro">{{ 'ui.view-and-manage-the-feedback-you-ve' | t }}</p>
+  @if (loading) { <p role="status">{{ 'ui.loading-reviews' | t }}</p> }
+  @if (error) { <p role="alert" class="error">{{ error | tr }}</p> }
   @if (!loading && !records.length) {
-    @if (error) { <button type="button" (click)="load()">Try again</button> }
-    @else { <div class="panel empty"><h2>No reviews yet</h2><p>Your reviews will appear here after you share one.</p></div> }
+    @if (error) { <button type="button" (click)="load()">{{ 'common.retry' | t }}</button> }
+    @else { <div class="panel empty"><h2>{{ 'ui.no-reviews-yet' | t }}</h2><p>{{ 'ui.your-reviews-will-appear-here-after-you' | t }}</p></div> }
   }
   @for (review of records; track review.id) {
     <article class="panel">
       @if (editing; as draft) {
         @if (draft.id === review.id) {
           <form #form="ngForm" class="form" (ngSubmit)="save()">
-            <label>Rating<select [(ngModel)]="draft.rating" name="rating" required>
+            <label>{{ 'ui.rating' | t }}<select [(ngModel)]="draft.rating" name="rating" required>
               @for (rating of [1,2,3,4,5]; track rating) { <option [ngValue]="rating">{{ rating }} / 5</option> }
             </select></label>
-            <label>Title<input [(ngModel)]="draft.title" name="title" required maxlength="100"></label>
-            <label>Review<textarea [(ngModel)]="draft.body" name="body" required maxlength="2000" rows="4"></textarea></label>
-            <div class="actions"><button [disabled]="busy || form.invalid" type="submit">Save review</button><button [disabled]="busy" class="secondary" type="button" (click)="editing = null">Cancel</button></div>
+            <label>{{ 'ui.title-2' | t }}<input [(ngModel)]="draft.title" name="title" required maxlength="100"></label>
+            <label>{{ 'ui.review' | t }}<textarea [(ngModel)]="draft.body" name="body" required maxlength="2000" rows="4"></textarea></label>
+            <div class="actions"><button [disabled]="busy || form.invalid" type="submit">{{ 'ui.save-review' | t }}</button><button [disabled]="busy" class="secondary" type="button" (click)="editing = null">{{ 'common.cancel' | t }}</button></div>
           </form>
         }
       }
       @if (editing?.id !== review.id) {
         <div class="row"><h2>{{ review.title }}</h2><span class="badge">{{ review.rating }} / 5</span></div>
-        <p class="muted">{{ review.targetType | titlecase }} #{{ review.targetId }} · {{ review.createdAt | date:'mediumDate' }} @if (review.verified) { · Verified } @if (review.status === 'hidden') { · Hidden }</p>
+        <p class="muted">{{ review.targetType | titlecase }} #{{ review.targetId }} · {{ review.createdAt | date:'mediumDate' }} @if (review.verified) { {{ 'ui.verified' | t }} } @if (review.status === 'hidden') { {{ 'ui.hidden-2' | t }} }</p>
         <p>{{ review.body }}</p>
-        @if (review.reply; as reply) { <p class="notice"><strong>Company reply</strong> · {{ reply.body }}</p> }
+        @if (review.reply; as reply) { <p class="notice"><strong>{{ 'ui.company-reply' | t }}</strong> · {{ reply.body }}</p> }
         @if (confirmingId === review.id) {
-          <p>Delete this review?</p>
-          <div class="actions"><button type="button" [disabled]="busy" (click)="remove(review)">Delete review</button><button class="secondary" type="button" [disabled]="busy" (click)="confirmingId = null">Cancel</button></div>
+          <p>{{ 'ui.delete-this-review' | t }}</p>
+          <div class="actions"><button type="button" [disabled]="busy" (click)="remove(review)">{{ 'ui.delete-review' | t }}</button><button class="secondary" type="button" [disabled]="busy" (click)="confirmingId = null">{{ 'common.cancel' | t }}</button></div>
         } @else {
-          <div class="actions"><button type="button" class="secondary" [disabled]="busy" (click)="edit(review)">Edit</button><button type="button" class="secondary" [disabled]="busy" (click)="editing = null; confirmingId = review.id">Delete</button></div>
+          <div class="actions"><button type="button" class="secondary" [disabled]="busy" (click)="edit(review)">{{ 'reg.edit' | t }}</button><button type="button" class="secondary" [disabled]="busy" (click)="editing = null; confirmingId = review.id">{{ 'ui.delete' | t }}</button></div>
         }
       }
     </article>

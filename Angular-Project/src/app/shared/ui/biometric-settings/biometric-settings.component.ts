@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { AuthFailure, AuthService } from '../../../core/auth/auth.service';
@@ -25,7 +26,7 @@ interface Card {
 @Component({
   selector: 'app-biometric-settings',
   standalone: true,
-  imports: [CommonModule, BiometricVisualComponent, FaceCaptureComponent],
+  imports: [TranslatePipe, TranslateTextPipe, CommonModule, BiometricVisualComponent, FaceCaptureComponent],
   templateUrl: './biometric-settings.component.html',
   styleUrls: ['./biometric-settings.component.css'],
 })

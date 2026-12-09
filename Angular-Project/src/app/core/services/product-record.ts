@@ -41,6 +41,8 @@ export interface ProductDraft {
   availFrom: string;
   availTo: string;
   blocked: { from: string; to: string; reason: string }[];
+  /** Decision 28: preparation days before each outbound trip and after each return. */
+  bufferDays: number | null;
   /** INV-05: code prefix (empty = no unit codes) and how many units get a code. */
   trackingPrefix: string;
   trackingCount: number | null;
@@ -60,7 +62,7 @@ export function emptyDraft(): ProductDraft {
     condition: 'new', conditionNote: '', salePrice: null, dailyPrice: null, weeklyPrice: null, minDays: 1, maxDays: 30,
     deposit: 0, deliveryFee: 0, rentalTerms: '', stockForSale: 0, stockForRent: 0, images: [], brand: '', material: '',
     color: '', width: 0, depth: 0, height: 0, weightKg: null, city: '', tags: '',
-    availFrom: '', availTo: '', blocked: [], trackingPrefix: '', trackingCount: null,
+    availFrom: '', availTo: '', blocked: [], bufferDays: null, trackingPrefix: '', trackingCount: null,
   };
 }
 
@@ -77,6 +79,7 @@ export function toDraft(p: Product): ProductDraft {
     city: p.location.city, tags: p.tags.join(', '),
     availFrom: readPeriods(p.availability)?.from ?? '', availTo: readPeriods(p.availability)?.to ?? '',
     blocked: (readPeriods(p.availability)?.blocked ?? []).map((b) => ({ ...b })),
+    bufferDays: readPeriods(p.availability)?.bufferDays ?? null,
     trackingPrefix: p.tracking?.prefix ?? '', trackingCount: p.tracking?.count ?? null,
   };
 }
@@ -135,7 +138,8 @@ export function validateDraft(d: ProductDraft): Record<string, string> {
 export function periodsOf(d: ProductDraft) {
   const from = d.availFrom.trim() || null;
   const to = d.availTo.trim() || null;
-  return from || to || d.blocked.length ? { from, to, blocked: d.blocked.map((b) => ({ ...b })) } : null;
+  const bufferDays = d.bufferDays === null || d.bufferDays === undefined || (d.bufferDays as unknown) === '' ? 0 : Number(d.bufferDays);
+  return from || to || d.blocked.length || bufferDays ? { from, to, blocked: d.blocked.map((b) => ({ ...b })), ...(bufferDays ? { bufferDays } : {}) } : null;
 }
 
 /** The unit-code range the form describes; null when no prefix or no count is entered. */

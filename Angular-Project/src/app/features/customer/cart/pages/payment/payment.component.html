@@ -1,50 +1,50 @@
 <section class="page-container payment">
-  <app-page-header title="Test Payment"></app-page-header>
+  <app-page-header [title]="'ui.test-payment' | t"></app-page-header>
 
-  <app-empty-state *ngIf="!params['productId'] && !cartDraft" title="Checkout required"
-    message="Start from checkout to make a test payment."></app-empty-state>
+  <app-empty-state *ngIf="!params['productId'] && !cartDraft" [title]="'ui.checkout-required' | t"
+    [message]="'Start from checkout to make a test payment.' | tr"></app-empty-state>
 
   <ng-container *ngIf="cartPaid">
-    <p class="status-confirmed status-block" role="status">Test payment complete. Your requests were submitted.</p>
+    <p class="status-confirmed status-block" role="status">{{ 'ui.test-payment-complete-your-requests-were-submitted' | t }}</p>
     <div class="form-actions">
-      <a class="btn btn-primary" routerLink="/cart/orders">My Orders</a>
-      <a class="btn btn-secondary" routerLink="/rentals">My Rentals</a>
+      <a class="btn btn-primary" routerLink="/cart/orders">{{ 'ui.my-orders' | t }}</a>
+      <a class="btn btn-secondary" routerLink="/rentals">{{ 'ui.my-rentals' | t }}</a>
     </div>
   </ng-container>
 
   <ng-container *ngIf="!cartPaid && (params['productId'] || cartDraft)">
-    <p class="status-info status-block">Use demo details only. No money will be charged.</p>
+    <p class="status-info status-block">{{ 'ui.use-demo-details-only-no-money-will' | t }}</p>
 
     <form class="card card-body" (ngSubmit)="pay()" autocomplete="off" novalidate>
-      <p class="payment-total"><span>Total</span><strong>{{ amount | currency:'JOD':'code' }}</strong></p>
+      <p class="payment-total"><span>{{ 'ui.total' | t }}</span><strong>{{ amount | money }}</strong></p>
 
       <fieldset class="payment-fields" *ngIf="!cartDraft?.paymentMethod" [disabled]="busy">
         <label class="form-group form-label">
-          Payment method
+          {{ 'ui.payment-method' | t }}
           <select class="form-select" name="method" [(ngModel)]="method" (ngModelChange)="message = ''">
-            <option value="card">Test card</option>
-            <option value="wallet">Test wallet</option>
+            <option value="card">{{ 'ui.test-card' | t }}</option>
+            <option value="wallet">{{ 'ui.test-wallet' | t }}</option>
           </select>
         </label>
 
         <ng-container *ngIf="method === 'card'">
-          <p id="test-card-hint" class="text-muted">Try Demo Customer, 4242 4242 4242 4242, a future expiry like 12/34, and CVC 123.</p>
+          <p id="test-card-hint" class="text-muted">{{ 'ui.try-demo-customer-4242-4242-4242-4242' | t }}</p>
 
-          <label class="form-group form-label">Name on card
+          <label class="form-group form-label">{{ 'ui.name-on-card' | t }}
             <input class="form-control" name="holderName" [(ngModel)]="holderName" maxlength="80">
           </label>
 
-          <label class="form-group form-label">Card number
+          <label class="form-group form-label">{{ 'ui.card-number' | t }}
             <input class="form-control" name="cardNumber" [(ngModel)]="cardNumber"
               inputmode="numeric" maxlength="19" aria-describedby="test-card-hint">
           </label>
 
           <div class="card-fields">
-            <label class="form-group form-label">Expiry date
+            <label class="form-group form-label">{{ 'ui.expiry-date' | t }}
               <input class="form-control" name="expiry" [(ngModel)]="expiry"
-                inputmode="numeric" placeholder="MM/YY" maxlength="5">
+                inputmode="numeric" [placeholder]="'ui.mm-yy' | t" maxlength="5">
             </label>
-            <label class="form-group form-label">CVC
+            <label class="form-group form-label">{{ 'ui.cvc' | t }}
               <input class="form-control" name="cvc" [(ngModel)]="cvc" type="password"
                 inputmode="numeric" maxlength="3">
             </label>
@@ -53,17 +53,17 @@
 
         <label class="form-check">
           <input type="checkbox" name="simulateFailure" [(ngModel)]="simulateFailure">
-          Simulate a declined payment
+          {{ 'ui.simulate-a-declined-payment' | t }}
         </label>
       </fieldset>
 
-      <p *ngIf="message" class="form-error" role="alert">{{ message }}</p>
+      <p *ngIf="message" class="form-error" role="alert">{{ message | tr }}</p>
       <button class="btn btn-primary btn-block payment-submit" type="submit" [disabled]="busy">
-        {{ busy ? 'Processing...' : cartDraft?.paymentMethod ? 'Finish checkout' : 'Pay ' + (amount | currency:'JOD':'code') }}
+        {{ busy ? ('Processing...' | tr) : cartDraft?.paymentMethod ? ('Finish checkout' | tr) : ('Pay ' | tr) + (amount | money) }}
       </button>
     </form>
 
-    <p *ngIf="params['productId']"><a class="btn btn-link" routerLink="/rentals/checkout" [queryParams]="params">Back to Rental Checkout</a></p>
-    <p *ngIf="cartDraft && !cartDraft.paymentMethod"><a class="btn btn-link" routerLink="/cart/checkout" [queryParams]="{ cartCheckout: params['cartCheckout'] }">Back to Checkout</a></p>
+    <p *ngIf="params['productId']"><a class="btn btn-link" routerLink="/rentals/checkout" [queryParams]="params">{{ 'ui.back-to-rental-checkout' | t }}</a></p>
+    <p *ngIf="cartDraft && !cartDraft.paymentMethod"><a class="btn btn-link" routerLink="/cart/checkout" [queryParams]="{ cartCheckout: params['cartCheckout'] }">{{ 'ui.back-to-checkout' | t }}</a></p>
   </ng-container>
 </section>

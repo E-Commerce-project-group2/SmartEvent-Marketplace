@@ -1,53 +1,53 @@
 <ng-container *ngIf="signedIn">
   <details *ngIf="compact; else full" class="bell">
-    <summary [attr.aria-label]="'Notifications, ' + count + ' unread'">
+    <summary [attr.aria-label]="('Notifications, ' | tr) + count + ' unread'">
       <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 21h4" />
       </svg>
-      <span>Notifications</span><span *ngIf="count" class="count">{{ count }}</span>
+      <span>{{ 'notification.title' | t }}</span><span *ngIf="count" class="count">{{ count }}</span>
     </summary>
     <div class="panel">
       <ng-container *ngTemplateOutlet="feed"></ng-container>
       <div class="actions panel-footer">
-        <a *ngIf="isAdmin" routerLink="/dashboard/admin/notifications">Open Notifications Center</a>
-        <button *ngIf="!isAdmin" class="btn btn-secondary" (click)="showAll = !showAll">{{ showAll ? 'Show recent' : 'Show all' }}</button>
+        <a *ngIf="isAdmin" routerLink="/dashboard/admin/notifications">{{ 'ui.open-notifications-center' | t }}</a>
+        <button *ngIf="!isAdmin" class="btn btn-secondary" (click)="showAll = !showAll">{{ (showAll ? 'ui.show-recent' : 'ui.show-all') | t }}</button>
       </div>
     </div>
   </details>
   <ng-template #full>
-    <h1>Notifications Center</h1>
+    <h1>{{ 'dash.notifications' | t }}</h1>
     <ng-container *ngTemplateOutlet="feed"></ng-container>
   </ng-template>
 </ng-container>
 
 <ng-template #feed>
   <div class="actions filters">
-    <label>Show <select [(ngModel)]="filter">
-      <option value="all">All</option>
-      <option value="unread">Unread</option>
-      <option value="read">Read</option>
+    <label>{{ 'ui.show' | t }} <select [(ngModel)]="filter">
+      <option value="all">{{ 'ui.all' | t }}</option>
+      <option value="unread">{{ 'ui.unread' | t }}</option>
+      <option value="read">{{ 'ui.read' | t }}</option>
     </select></label>
-    <label>Notification type <select [(ngModel)]="type">
-      <option value="">All types</option>
-      <option *ngFor="let option of types" [value]="option">{{ option.split('_').join(' ') }}</option>
+    <label>{{ 'ui.notification-type' | t }} <select [(ngModel)]="type">
+      <option value="">{{ 'ui.all-types' | t }}</option>
+      <option *ngFor="let option of types" [value]="option">{{ option | tr }}</option>
     </select></label>
-    <button type="button" class="btn btn-secondary" [disabled]="loading || !!marking" (click)="load()">Refresh</button>
+    <button type="button" class="btn btn-secondary" [disabled]="loading || !!marking" (click)="load()">{{ 'dash.refresh' | t }}</button>
   </div>
-  <p class="notice" *ngIf="loading && !currentRows.length" role="status">Loading notifications…</p>
-  <p *ngIf="error" class="notice error" role="alert">{{ error }}</p>
-  <p *ngIf="reminderError" class="notice error" role="status">{{ reminderError }}</p>
-  <p class="notice" *ngIf="!loading && !error && !visible.length">No notifications to show.</p>
+  <p class="notice" *ngIf="loading && !currentRows.length" role="status">{{ 'ui.loading-notifications' | t }}</p>
+  <p *ngIf="error" class="notice error" role="alert">{{ error | tr }}</p>
+  <p *ngIf="reminderError" class="notice error" role="status">{{ reminderError | tr }}</p>
+  <p class="notice" *ngIf="!loading && !error && !visible.length">{{ 'ui.no-notifications-to-show' | t }}</p>
   <ul *ngIf="visible.length">
     <li *ngFor="let row of visible" [class.unread]="!row.isRead">
       <div class="notification-heading">
-        <strong>{{ row.title }}</strong>
+        <strong>{{ row.title | tr }}</strong>
         <time [attr.datetime]="row.createdAt">{{ row.createdAt | date:'short' }}</time>
       </div>
-      <p>{{ row.message }}</p>
+      <p>{{ row.message | tr }}</p>
       <div class="actions">
-        <a *ngIf="linkFor(row) as link" [routerLink]="link">Open</a>
+        <a *ngIf="linkFor(row) as link" [routerLink]="link">{{ 'ui.open' | t }}</a>
         <button *ngIf="!row.isRead" type="button" class="btn btn-secondary" [disabled]="loading || !!marking" (click)="markRead(row)">
-          Mark read
+          {{ 'ui.mark-read' | t }}
         </button>
       </div>
     </li>

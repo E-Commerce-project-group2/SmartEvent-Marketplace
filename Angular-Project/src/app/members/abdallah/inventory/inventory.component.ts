@@ -18,6 +18,8 @@ import { describeAdjustment, MAX_REASON, newRequestId, reasonError } from '../..
 import type { StockAdjustment } from '../../../core/models/product.model';
 import { qrPath, qrSvg } from '../../../core/services/qr-code';
 import { labelsHtml, lookupUnit, qrText, unitCodes } from '../../../core/services/unit-codes';
+import { unitHistory } from '../../../core/integration/unit-history';
+import type { UnitMovement } from '../../../core/integration/unit-history';
 import type { LookupResult } from '../../../core/services/unit-codes';
 import { ToastService } from '../../../shared/components/toast/toast.service';
 
@@ -248,7 +250,12 @@ export class InventoryComponent implements OnInit, OnDestroy {
 
   findCode(): void {
     this.lookup = this.lookupText.trim() ? lookupUnit(this.lookupText, this.companyId, this.products, this.rentals) : null;
+    const r = this.lookup;
+    this.unitMoves = r?.kind === 'unit' ? unitHistory(r.code, r.productId, this.rentals as never) : [];
   }
+
+  /** INV-05: rentals that recorded this unit, oldest first (only rentals that stored unit codes). */
+  unitMoves: UnitMovement[] = [];
 
   lookupMessage(): string {
     const r = this.lookup;

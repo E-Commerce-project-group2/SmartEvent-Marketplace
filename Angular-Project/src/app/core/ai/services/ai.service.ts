@@ -1,3 +1,4 @@
+import { SupplierQualityService } from '../../integration/supplier-quality.service';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, effect, inject } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -5,6 +6,8 @@ import { AuthService } from '../../auth/auth.service';
 import { AuthorizationService } from '../../auth/authorization.service';
 import { AiAgentService } from './ai-agent.service';
 import type { StructuredRequest } from './ai-agent.service';
+import { AiCartService } from '../../integration/ai-cart-proposal';
+import { AiWorkspaceService } from '../../integration/ai-workspace.service';
 import { AiCatalogService } from './ai-catalog.service';
 import { AiGatewayService } from './ai-gateway.service';
 import { AiImageGenerationService } from './ai-image-generation.service';
@@ -57,8 +60,13 @@ export class AiService {
   readonly rag = inject(AiRagService);
   readonly catalog = inject(AiCatalogService);
 
+  private readonly cartAccess = inject(AiCartService);
+  private readonly workspace = inject(AiWorkspaceService);
   private readonly tools = buildTools({
     catalog: this.catalog,
+    cart: this.cartAccess,
+    workspace: this.workspace,
+    quality: inject(SupplierQualityService),
     image: async (description, _userId, signal) => (await this.picture(description, { signal })).url,
   });
 

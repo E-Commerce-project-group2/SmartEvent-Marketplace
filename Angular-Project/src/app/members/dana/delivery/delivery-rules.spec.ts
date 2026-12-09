@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { listProviderDeliveries, listShipmentsForOrder, listShipmentsForRental, prepareDeliveryProgressUpdate } from './delivery-rules';
+import { listProviderDeliveries, normalizeDeliveryShipment, listShipmentsForOrder, listShipmentsForRental, prepareDeliveryProgressUpdate } from './delivery-rules';
 
 const shipment = (overrides: Record<string, unknown> = {}) => ({
-  id: '1', shipmentNumber: 'SHP-1', orderId: 100, rentalId: null, legType: 'delivery',
+  recordType: 'shipment', id: '1', shipmentNumber: 'SHP-1', orderId: 100, rentalId: null, legType: 'delivery',
   supplierCompanyId: 10, deliveryProviderCompanyId: 20, deliveryServiceId: 30, contractId: 900,
   customerId: 300, status: 'pending', pickup: { name: 'Supplier', phone: '0790', address: 'A', city: 'Amman' },
   dropoff: { name: 'Customer', phone: '0791', address: 'B', city: 'Zarqa' }, vehicle: null, driver: null,
@@ -70,4 +70,12 @@ test('rejects skipped and repeated transitions and records failed trips as excep
   const failed = prepareDeliveryProgressUpdate(shipment({ status: 'assigned' }), { status: 'failed', note: 'Customer unavailable' }, '2026-12-09T11:00:00Z');
   assert.equal(failed?.exception?.reason, 'Customer unavailable');
   assert.equal(failed?.exception?.resolved, false);
+});
+
+test('legacy rows without recordType, contracts, and rows with both ids but no sourceType are not shipments', () => {
+  assert.equal(normalizeDeliveryShipment(shipment({ recordType: undefined })), null, 'legacy row');
+  assert.equal(normalizeDeliveryShipment(shipment({ recordType: 'contract' })), null, 'contract');
+  assert.equal(normalizeDeliveryShipment(shipment({ orderId: 8, rentalId: 11 })), null, 'both ids, no sourceType');
+  assert.equal(normalizeDeliveryShipment(shipment({ orderId: null, rentalId: null })), null, 'no transaction');
+  assert.ok(normalizeDeliveryShipment(shipment({ orderId: 8, rentalId: 11, sourceType: 'order' })), 'explicit sourceType is accepted');
 });

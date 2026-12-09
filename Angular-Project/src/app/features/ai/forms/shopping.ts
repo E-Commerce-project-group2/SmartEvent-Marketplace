@@ -1,7 +1,7 @@
 // 03 recommendation, 04 comparison, 07 rental advisor, 08 availability, 12 package, 19 pricing.
 import { EVENT_TYPES, PRODUCT_CATEGORIES } from '../../../core/ai/models/domain.models';
 import type { Product } from '../../../core/ai/models/domain.models';
-import { availableUnits, compareOffers, dayCount, median, money, priceEvidence, rentalPrice, rentOrBuy, splitAcrossSuppliers } from '../../../core/ai/utils/maths';
+import { availableUnits, compareOffers, rentalNights, median, money, priceEvidence, rentalPrice, rentOrBuy, splitAcrossSuppliers } from '../../../core/ai/utils/maths';
 import { arr, int, obj, oneOf, str } from '../../../core/ai/validators/schema';
 import { cards, list, NO_CATALOG, table, text } from './kit';
 import type { FeatureForm, Io, Values } from './kit';
@@ -66,7 +66,7 @@ const comparison: FeatureForm = {
     const { picked } = await chosen(v, io, 2);
     const mode = v.text('mode') as 'rent' | 'buy';
     const dated = mode === 'rent' && v.text('start') && v.text('end');
-    const days = dated ? dayCount(v.text('start'), v.text('end')) : 1;
+    const days = dated ? rentalNights(v.text('start'), v.text('end')) : 1;
     const reservations = dated ? await io.ai.catalog.reservations() : [];
     const rows = compareOffers(picked, v.num('quantity'), days, mode, (p) =>
       mode === 'buy' ? p.quantity : dated ? availableUnits(p, reservations, v.text('start'), v.text('end')) : p.rentQuantity,
@@ -117,7 +117,7 @@ const availability: FeatureForm = {
     const need = v.num('quantity');
     const reservations = await io.ai.catalog.reservations();
     const free = (o: Product) => (o.offerType === 'sale' ? 0 : availableUnits(o, reservations, v.text('start'), v.text('end')));
-    const days = dayCount(v.text('start'), v.text('end'));
+    const days = rentalNights(v.text('start'), v.text('end'));
     const mine = free(p);
     if (mine >= need) {
       return [list('Available', [`${p.name}: ${mine} free for ${days} day(s). Rental cost ${rentalPrice(p, need, v.text('start'), v.text('end')).total} JOD.`], 'ok')];

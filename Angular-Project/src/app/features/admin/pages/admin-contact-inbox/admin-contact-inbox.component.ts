@@ -3,6 +3,8 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import type { ContactMessage } from '../../../../core/models/contact-message.model';
 import { ContactService } from '../../../../core/services/contact.service';
 import { AdminRecords } from '../../admin-records';
+import { triage } from '../../../../core/integration/support-triage';
+import type { TriagePriority, TriageTopic } from '../../../../core/integration/support-triage';
 
 @Component({
   selector: 'app-admin-contact-inbox',
@@ -15,6 +17,8 @@ export class AdminContactInboxComponent {
   private readonly auth = inject(AuthService);
   readonly records = new AdminRecords<ContactMessage>();
   filter = 'unhandled';
+  topic: TriageTopic | 'all' = 'all';
+  readonly topics: TriageTopic[] = ['payment', 'order', 'delivery', 'account', 'complaint', 'other'];
 
   ngOnInit(): void { void this.load(); }
 
@@ -22,9 +26,16 @@ export class AdminContactInboxComponent {
     return this.records.load(() => this.contact.list());
   }
 
+  /** Suggested topic and priority (DFD AD45): keyword rules only, the admin decides. */
+  triageOf(row: ContactMessage): { topic: TriageTopic; priority: TriagePriority } {
+    return triage(row.subject, row.message);
+  }
+
   get visible(): ContactMessage[] {
-    return this.records.rows.filter((row) => this.filter === 'all' ||
-      Boolean(row.handledByUserId) === (this.filter === 'handled'));
+    return this.records.rows
+      .filter((row) => this.filter === 'all' || Boolean(row.handledByUserId) === (this.filter === 'handled'))
+      .filter((row) => this.topic === 'all' || this.triageOf(row).topic === this.topic)
+      .sort((a, b) => Number(this.triageOf(b).priority === 'high') - Number(this.triageOf(a).priority === 'high'));
   }
 
   markHandled(row: ContactMessage): void {

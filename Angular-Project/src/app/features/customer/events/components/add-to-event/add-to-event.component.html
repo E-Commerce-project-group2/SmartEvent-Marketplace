@@ -1,18 +1,18 @@
 @if (loading) {
-  <p class="state" role="status">Loading your events…</p>
+  <p class="state" role="status">{{ 'ui.loading-your-events' | t }}</p>
 } @else if (errorMessage) {
-  <p class="state error" role="alert">{{ errorMessage }}</p>
-  <button class="retry" type="button" [disabled]="disabled" (click)="loadEvents()">Try again</button>
+  <p class="state error" role="alert">{{ errorMessage | tr }}</p>
+  <button class="retry" type="button" [disabled]="disabled" (click)="loadEvents()">{{ 'common.retry' | t }}</button>
 } @else if (isCustomer && events.length) {
   <label>
-    Add to event (optional)
+    {{ 'ui.add-to-event-optional' | t }}
     <select [ngModel]="eventId" (ngModelChange)="selectEvent($event)" [ngModelOptions]="{ standalone: true }" [disabled]="disabled">
-      <option [ngValue]="null">No event</option>
+      <option [ngValue]="null">{{ 'ui.no-event' | t }}</option>
       @for (event of events; track event.id) {
         <option [ngValue]="event.id">{{ event.name }} · {{ event.date | date:'mediumDate' }}</option>
       }
     </select>
   </label>
 } @else if (isCustomer) {
-  <p class="state">You haven't created any events yet.</p>
+  <p class="state">{{ 'ui.you-haven-t-created-any-events-yet' | t }}</p>
 }

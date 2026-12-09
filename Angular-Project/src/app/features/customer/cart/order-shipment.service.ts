@@ -20,6 +20,18 @@ export class OrderShipmentService {
 
   constructor(private http: HttpClient, private auth: AuthService) {}
 
+  /** REV-09: raw shipment rows of one Delivery provider (validated by the caller with Dana's rules). 404 = none; other errors are thrown. */
+  async forDeliveryProvider(providerCompanyId: string): Promise<unknown[]> {
+    if (!providerCompanyId.trim() || !this.auth.user()) return [];
+    try {
+      const rows = await firstValueFrom(this.http.get<unknown[]>(this.url, { params: { recordType: 'shipment', deliveryProviderCompanyId: providerCompanyId } }));
+      return Array.isArray(rows) ? rows : [];
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return [];
+      throw error;
+    }
+  }
+
   async getLinked(source: 'order' | 'rental', id: string, companyId: string): Promise<LinkedShipment[]> {
     const actor = this.auth.user();
     if (!id || !companyId || actor?.role !== 'company' || actor.companyId !== companyId) return [];

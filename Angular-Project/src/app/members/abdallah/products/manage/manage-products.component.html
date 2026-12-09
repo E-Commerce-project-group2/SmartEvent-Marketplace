@@ -1,46 +1,46 @@
 <div class="page-container">
-  <app-page-header title="Manage products" description="Add the equipment you sell or rent, set prices and stock, and keep your listings up to date.">
-    <button page-actions type="button" class="btn btn-primary" *ngIf="view === 'products'" (click)="openAdd()" [disabled]="loading || !!error || !companyId || !approved">Add product</button>
-    <button page-actions type="button" class="btn btn-primary" *ngIf="view === 'packages'" (click)="packages.openAdd()" [disabled]="loading || !!error || !companyId || !approved">Add package</button>
+  <app-page-header [title]="'ui.manage-products' | t" [description]="'Add the equipment you sell or rent, set prices and stock, and keep your listings up to date.' | tr">
+    <button page-actions type="button" class="btn btn-primary" *ngIf="view === 'products'" (click)="openAdd()" [disabled]="loading || !!error || !companyId || !approved">{{ 'ui.add-product' | t }}</button>
+    <button page-actions type="button" class="btn btn-primary" *ngIf="view === 'packages'" (click)="packages.openAdd()" [disabled]="loading || !!error || !companyId || !approved">{{ 'ui.add-package' | t }}</button>
   </app-page-header>
 
-  <div class="view-tabs" role="tablist" aria-label="What to manage" *ngIf="!loading && !error && companyId">
-    <button type="button" role="tab" class="btn" [class.btn-primary]="view === 'products'" [class.btn-secondary]="view !== 'products'" [attr.aria-selected]="view === 'products'" (click)="view = 'products'">Products ({{ products.length }})</button>
-    <button type="button" role="tab" class="btn" [class.btn-primary]="view === 'packages'" [class.btn-secondary]="view !== 'packages'" [attr.aria-selected]="view === 'packages'" (click)="view = 'packages'">Packages ({{ packages.list.length }})</button>
+  <div class="view-tabs" role="tablist" [attr.aria-label]="'ui.what-to-manage' | t" *ngIf="!loading && !error && companyId">
+    <button type="button" role="tab" class="btn" [class.btn-primary]="view === 'products'" [class.btn-secondary]="view !== 'products'" [attr.aria-selected]="view === 'products'" (click)="view = 'products'">{{ 'ui.products-2' | t }}{{ products.length }})</button>
+    <button type="button" role="tab" class="btn" [class.btn-primary]="view === 'packages'" [class.btn-secondary]="view !== 'packages'" [attr.aria-selected]="view === 'packages'" (click)="view = 'packages'">{{ 'ui.packages-2' | t }}{{ packages.list.length }})</button>
   </div>
 
-  <app-loading *ngIf="loading" label="Loading your products…"></app-loading>
+  <app-loading *ngIf="loading" [label]="'Loading your products\u2026' | tr"></app-loading>
 
   <div class="card card-body" *ngIf="!loading && error">
-    <p class="form-error" role="alert">{{ error }}</p>
-    <div><button type="button" class="btn btn-secondary" (click)="load()">Try again</button></div>
+    <p class="form-error" role="alert">{{ error | tr }}</p>
+    <div><button type="button" class="btn btn-secondary" (click)="load()">{{ 'common.retry' | t }}</button></div>
   </div>
 
-  <app-empty-state *ngIf="!loading && !error && !companyId" title="No company linked to your account" message="Ask the administrator to link your account to a company before you add products."></app-empty-state>
+  <app-empty-state *ngIf="!loading && !error && !companyId" [title]="'ui.no-company-linked-to-your-account' | t" [message]="'Ask the administrator to link your account to a company before you add products.' | tr"></app-empty-state>
 
   <p class="status-pending status-block" *ngIf="!loading && !error && companyId && !approved" role="status">
-    Your company is not approved yet, so you cannot add products. Current status: {{ company?.status || 'unknown' }}.
+    {{ 'ui.your-company-is-not-approved-yet-so' | t }} {{ company?.status || 'unknown' }}.
   </p>
 
   <ng-container *ngIf="!loading && !error && companyId && view === 'packages'">
-    <p class="text-muted">A package bundles several of your products into one offer. Customers add its products to the cart together; the price and availability are always worked out from the products, so they cannot get out of date.</p>
-    <p class="form-error" *ngIf="packages.error && !packages.open" role="alert">{{ packages.error }}</p>
-    <app-empty-state *ngIf="!packages.list.length" title="You have no packages yet" message="Bundle two or more of your published products, for example tables and chairs for a banquet.">
-      <button type="button" class="btn btn-primary" (click)="packages.openAdd()" [disabled]="!approved">Add package</button>
+    <p class="text-muted">{{ 'ui.a-package-bundles-several-of-your-products' | t }}</p>
+    <p class="form-error" *ngIf="packages.error && !packages.open" role="alert">{{ packages.error | tr }}</p>
+    <app-empty-state *ngIf="!packages.list.length" [title]="'ui.you-have-no-packages-yet' | t" [message]="'Bundle two or more of your published products, for example tables and chairs for a banquet.' | tr">
+      <button type="button" class="btn btn-primary" (click)="packages.openAdd()" [disabled]="!approved">{{ 'ui.add-package' | t }}</button>
     </app-empty-state>
     <div class="table-container" *ngIf="packages.list.length">
       <table class="data-table">
-        <thead><tr><th>Package</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead>
+        <thead><tr><th>{{ 'ui.package-3' | t }}</th><th>{{ 'nav.products' | t }}</th><th>{{ 'ui.status' | t }}</th><th>{{ 'ui.actions' | t }}</th></tr></thead>
         <tbody>
           <tr *ngFor="let pk of packages.list">
             <td><a [routerLink]="['/products', pk.id]">{{ pk.name }}</a>
-              <span class="badge badge-warning cargo-flag" *ngIf="packages.problem(pk)" [attr.title]="packages.problem(pk)">Unavailable</span></td>
-            <td class="wrap" data-label="Products">{{ pk.package?.items?.length || 0 }} products, {{ unitsIn(pk) }} units</td>
+              <span class="badge badge-warning cargo-flag" *ngIf="packages.problem(pk)" [attr.title]="packages.problem(pk)">{{ 'ui.unavailable' | t }}</span></td>
+            <td class="wrap" data-label="Products">{{ pk.package?.items?.length || 0 }} {{ 'ui.products-3' | t }} {{ unitsIn(pk) }} {{ 'ui.units-2' | t }}</td>
             <td data-label="Status"><span [ngClass]="statusClass(pk)">{{ pk.status | titlecase }}</span></td>
             <td data-label="Actions">
-              <button type="button" class="btn btn-link" (click)="packages.openEdit(pk)" [attr.aria-label]="'Edit ' + pk.name">Edit</button>
-              <button type="button" class="btn btn-link" *ngIf="pk.status === 'published' || pk.status === 'draft'" [disabled]="packages.busy" (click)="packages.toggle(pk)" [attr.aria-label]="(pk.status === 'published' ? 'Unpublish ' : 'Publish ') + pk.name">{{ pk.status === 'published' ? 'Unpublish' : 'Publish' }}</button>
-              <button type="button" class="btn btn-link danger" [disabled]="packages.busy" (click)="packages.removing = pk" [attr.aria-label]="'Delete ' + pk.name">Delete</button>
+              <button type="button" class="btn btn-link" (click)="packages.openEdit(pk)" [attr.aria-label]="('Edit ' | tr) + pk.name">{{ 'reg.edit' | t }}</button>
+              <button type="button" class="btn btn-link" *ngIf="pk.status === 'published' || pk.status === 'draft'" [disabled]="packages.busy" (click)="packages.toggle(pk)" [attr.aria-label]="(pk.status === 'published' ? ('Unpublish ' | tr) : ('Publish ' | tr)) + pk.name">{{ (pk.status === 'published' ? 'Unpublish' : 'Publish') | tr }}</button>
+              <button type="button" class="btn btn-link danger" [disabled]="packages.busy" (click)="packages.removing = pk" [attr.aria-label]="('Delete ' | tr) + pk.name">{{ 'ui.delete' | t }}</button>
             </td>
           </tr>
         </tbody>
@@ -49,51 +49,51 @@
   </ng-container>
 
   <ng-container *ngIf="!loading && !error && companyId && view === 'products'">
-    <div class="filter-bar" role="search" aria-label="Filter your products">
-      <input class="form-control" type="search" [(ngModel)]="query" placeholder="Search by name" aria-label="Search your products" />
-      <select class="form-select" [(ngModel)]="statusFilter" aria-label="Status">
-        <option value="">All except archived</option>
-        <option value="published">Published</option>
-        <option value="draft">Draft</option>
-        <option value="suspended">Suspended</option>
-        <option value="pending">Pending</option>
-        <option value="archived">Archived ({{ archivedCount }})</option>
+    <div class="filter-bar" role="search" [attr.aria-label]="'ui.filter-your-products' | t">
+      <input class="form-control" type="search" [(ngModel)]="query" [placeholder]="'ui.search-by-name' | t" [attr.aria-label]="'ui.search-your-products' | t" />
+      <select class="form-select" [(ngModel)]="statusFilter" [attr.aria-label]="'ui.status' | t">
+        <option value="">{{ 'ui.all-except-archived' | t }}</option>
+        <option value="published">{{ 'ui.published' | t }}</option>
+        <option value="draft">{{ 'ui.draft' | t }}</option>
+        <option value="suspended">{{ 'ui.suspended' | t }}</option>
+        <option value="pending">{{ 'ui.pending' | t }}</option>
+        <option value="archived">{{ 'ui.archived-3' | t }}{{ archivedCount }})</option>
       </select>
     </div>
 
-    <app-empty-state *ngIf="!products.length" title="You have no products yet" message="Add your first product to show it in the catalog.">
-      <button type="button" class="btn btn-primary" (click)="openAdd()" [disabled]="!approved">Add product</button>
+    <app-empty-state *ngIf="!products.length" [title]="'ui.you-have-no-products-yet' | t" [message]="'Add your first product to show it in the catalog.' | tr">
+      <button type="button" class="btn btn-primary" (click)="openAdd()" [disabled]="!approved">{{ 'ui.add-product' | t }}</button>
     </app-empty-state>
-    <app-empty-state *ngIf="products.length && !visible.length" title="No products match" message="Try a different search or status."></app-empty-state>
+    <app-empty-state *ngIf="products.length && !visible.length" [title]="'ui.no-products-match' | t" [message]="'Try a different search or status.' | tr"></app-empty-state>
 
     <div class="table-container" *ngIf="visible.length">
       <table class="data-table">
         <thead>
-          <tr><th>Product</th><th>Category</th><th>Offer</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr>
+          <tr><th>{{ 'dash.product' | t }}</th><th>{{ 'reg.category' | t }}</th><th>{{ 'ui.offer' | t }}</th><th>{{ 'ui.price' | t }}</th><th>{{ 'ui.stock' | t }}</th><th>{{ 'ui.status' | t }}</th><th>{{ 'ui.actions' | t }}</th></tr>
         </thead>
         <tbody>
           <tr *ngFor="let p of visible">
             <td><a [routerLink]="['/products', p.id]">{{ p.name }}</a>
-              <span class="badge badge-warning cargo-flag" *ngIf="p.status !== 'archived' && cargoIncomplete(p)" title="The weight or a size of one unit is missing, so delivery is assessed manually. Edit the product to add it.">No cargo info</span></td>
+              <span class="badge badge-warning cargo-flag" *ngIf="p.status !== 'archived' && cargoIncomplete(p)" [title]="'ui.the-weight-or-a-size-of-one' | t">{{ 'ui.no-cargo-info' | t }}</span></td>
             <td class="wrap" data-label="Category">{{ categoryName(p.categoryId) }}</td>
-            <td data-label="Offer"><span class="badge">{{ offerLabel(p) }}</span></td>
+            <td data-label="Offer"><span class="badge">{{ offerLabel(p) | tr }}</span></td>
             <td class="wrap" data-label="Price">
-              <span *ngIf="p.sale">{{ p.sale.price | currency: 'JOD' }}</span>
+              <span *ngIf="p.sale">{{ p.sale.price | money }}</span>
               <span *ngIf="p.sale && p.rental"> · </span>
-              <span *ngIf="p.rental">{{ p.rental.dailyPrice | currency: 'JOD' }} / day</span>
+              <span *ngIf="p.rental">{{ p.rental.dailyPrice | money }} {{ 'ui.day' | t }}</span>
             </td>
             <td class="wrap" data-label="Stock">
-              <span *ngIf="p.sale">Sale {{ p.stock.forSale }}</span>
+              <span *ngIf="p.sale">{{ 'ui.sale' | t }} {{ p.stock.forSale }}</span>
               <span *ngIf="p.sale && p.rental"> · </span>
-              <span *ngIf="p.rental">Rent {{ p.stock.forRent }}</span>
+              <span *ngIf="p.rental">{{ 'ui.rent' | t }} {{ p.stock.forRent }}</span>
               <span class="badge badge-warning low" *ngIf="isLow(p)">{{ p.stock.forSale + p.stock.forRent === 0 ? "Out" : "Low" }}</span>
             </td>
             <td data-label="Status"><span [ngClass]="statusClass(p)">{{ p.status | titlecase }}</span></td>
             <td data-label="Actions">
-              <button type="button" class="btn btn-link" *ngIf="p.status !== 'archived'" (click)="openEdit(p)" [attr.aria-label]="'Edit ' + p.name">Edit</button>
-              <button type="button" class="btn btn-link" *ngIf="p.status === 'archived'" [disabled]="checking" (click)="askRestore(p)" [attr.aria-label]="'Restore ' + p.name">Restore</button>
-              <button type="button" class="btn btn-link" *ngIf="p.status === 'published' || p.status === 'draft' || p.status === 'pending'" [disabled]="checking" (click)="askArchive(p)" [attr.aria-label]="'Archive ' + p.name">Archive</button>
-              <button type="button" class="btn btn-link danger" *ngIf="p.status === 'draft'" [disabled]="checking" (click)="askDelete(p)" [attr.aria-label]="'Delete draft ' + p.name">Delete</button>
+              <button type="button" class="btn btn-link" *ngIf="p.status !== 'archived'" (click)="openEdit(p)" [attr.aria-label]="('Edit ' | tr) + p.name">{{ 'reg.edit' | t }}</button>
+              <button type="button" class="btn btn-link" *ngIf="p.status === 'archived'" [disabled]="checking" (click)="askRestore(p)" [attr.aria-label]="('Restore ' | tr) + p.name">{{ 'ui.restore' | t }}</button>
+              <button type="button" class="btn btn-link" *ngIf="p.status === 'published' || p.status === 'draft' || p.status === 'pending'" [disabled]="checking" (click)="askArchive(p)" [attr.aria-label]="('Archive ' | tr) + p.name">{{ 'ui.archive' | t }}</button>
+              <button type="button" class="btn btn-link danger" *ngIf="p.status === 'draft'" [disabled]="checking" (click)="askDelete(p)" [attr.aria-label]="('Delete draft ' | tr) + p.name">{{ 'ui.delete' | t }}</button>
             </td>
           </tr>
         </tbody>
@@ -102,178 +102,182 @@
   </ng-container>
 </div>
 
-<app-modal [open]="formOpen" [title]="editing ? 'Edit product' : 'Add product'" size="lg" [closeOnBackdrop]="false" (closed)="closeForm()">
+<app-modal [open]="formOpen" [title]="(editing ? 'Edit product' : 'Add product') | tr" size="lg" [closeOnBackdrop]="false" (closed)="closeForm()">
   <form id="product-form" class="product-form" (ngSubmit)="save()" (input)="revalidate()" (change)="revalidate()" novalidate>
     <p class="status-error status-block" *ngIf="editing?.status === 'suspended'" role="status">{{ visibilityNote }}</p>
     <p class="status-pending status-block" *ngIf="editing?.status === 'pending'" role="status">{{ visibilityNote }}</p>
 
     <fieldset class="form-section">
-      <legend>Basics</legend>
+      <legend>{{ 'ui.basics' | t }}</legend>
       <div class="ai-block">
-        <h3 class="ai-title">AI assistant</h3>
-        <p class="text-caption text-muted">Suggests the name, description, category and tags in English and Arabic from a photo or a few facts. You review every suggestion. Optional.</p>
-        <label class="form-group form-label" for="ai-photo">Photo (optional, stays on your computer)
+        <h3 class="ai-title">{{ 'ui.ai-assistant' | t }}</h3>
+        <p class="text-caption text-muted">{{ 'ui.suggests-the-name-description-category-and-tags' | t }}</p>
+        <label class="form-group form-label" for="ai-photo">{{ 'ui.photo-optional-stays-on-your-computer' | t }}
           <input id="ai-photo" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onSellerPhoto($event)" />
         </label>
-        <label class="form-group form-label" for="ai-notes">Facts you know (optional)
-          <textarea id="ai-notes" name="aiNotes" class="form-control" rows="2" maxlength="1000" placeholder="Brand, size, material, how many…" [(ngModel)]="sellerNotes"></textarea>
+        <label class="form-group form-label" for="ai-notes">{{ 'ui.facts-you-know-optional' | t }}
+          <textarea id="ai-notes" name="aiNotes" class="form-control" rows="2" maxlength="1000" [placeholder]="'ui.brand-size-material-how-many' | t" [(ngModel)]="sellerNotes"></textarea>
         </label>
         <div class="ai-row">
-          <button type="button" class="btn btn-secondary" (click)="getListingSuggestions()" [disabled]="sellerPanel.busy">Suggest with AI</button>
+          <button type="button" class="btn btn-secondary" (click)="getListingSuggestions()" [disabled]="sellerPanel.busy">{{ 'ui.suggest-with-ai' | t }}</button>
         </div>
-        <p class="text-caption" *ngIf="sellerPanel.unavailable" role="status">{{ sellerPanel.unavailable }} You can still fill in the form yourself.</p>
+        <p class="text-caption" *ngIf="sellerPanel.unavailable" role="status">{{ sellerPanel.unavailable | tr }} {{ 'ui.you-can-still-fill-in-the-form' | t }}</p>
         <ng-container *ngIf="sellerPanel.busy || sellerPanel.error || sellerPanel.items.length || sellerPanel.facts.length">
           <ng-container *ngTemplateOutlet="aiReview; context: { panel: sellerPanel }"></ng-container>
         </ng-container>
       </div>
-      <label class="form-group form-label" for="pf-name">Name
+      <label class="form-group form-label" for="pf-name">{{ 'reg.name' | t }}
         <input id="pf-name" name="name" class="form-control" [(ngModel)]="draft.name" maxlength="80" />
       </label>
       <p class="form-error" *ngIf="errors['name']" role="alert">{{ errors['name'] }}</p>
-      <label class="form-group form-label" for="pf-name-ar">Arabic name (optional)
+      <label class="form-group form-label" for="pf-name-ar">{{ 'ui.arabic-name-optional' | t }}
         <input id="pf-name-ar" name="nameAr" class="form-control" dir="rtl" [(ngModel)]="draft.nameAr" maxlength="80" />
       </label>
-      <label class="form-group form-label" for="pf-desc">Description
+      <label class="form-group form-label" for="pf-desc">{{ 'reg.description' | t }}
         <textarea id="pf-desc" name="description" class="form-control" rows="3" [(ngModel)]="draft.description"></textarea>
       </label>
       <p class="form-error" *ngIf="errors['description']" role="alert">{{ errors['description'] }}</p>
-      <label class="form-group form-label" for="pf-desc-ar">Arabic description (optional)
+      <label class="form-group form-label" for="pf-desc-ar">{{ 'ui.arabic-description-optional' | t }}
         <textarea id="pf-desc-ar" name="descriptionAr" class="form-control" dir="rtl" rows="2" [(ngModel)]="draft.descriptionAr"></textarea>
       </label>
       <div class="two-cols">
-        <label class="form-group form-label" for="pf-category">Category
+        <label class="form-group form-label" for="pf-category">{{ 'reg.category' | t }}
           <select id="pf-category" name="categoryId" class="form-select" [(ngModel)]="draft.categoryId">
-            <option value="">Choose a category</option>
-            <option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</option>
+            <option value="">{{ 'ui.choose-a-category' | t }}</option>
+            <option *ngFor="let c of categories" [value]="c.id">{{ c | localName }}</option>
           </select>
         </label>
-        <label class="form-group form-label" for="pf-condition">Condition
+        <label class="form-group form-label" for="pf-condition">{{ 'ui.condition' | t }}
           <select id="pf-condition" name="condition" class="form-select" [(ngModel)]="draft.condition">
-            <option *ngFor="let c of conditions" [value]="c.value">{{ c.label }}</option>
+            <option *ngFor="let c of conditions" [value]="c.value">{{ c.label | tr }}</option>
           </select>
         </label>
       </div>
       <p class="form-error" *ngIf="errors['categoryId']" role="alert">{{ errors['categoryId'] }}</p>
       <div class="two-cols">
-        <label class="form-group form-label" for="pf-city">City
+        <label class="form-group form-label" for="pf-city">{{ 'reg.city' | t }}
           <input id="pf-city" name="city" class="form-control" [(ngModel)]="draft.city" />
         </label>
-        <label class="form-group form-label" for="pf-status">Visibility
+        <label class="form-group form-label" for="pf-status">{{ 'ui.visibility' | t }}
           <select id="pf-status" name="status" class="form-select" [(ngModel)]="draft.status" [disabled]="!!visibilityNote">
-            <option value="published">Published (visible in the catalog)</option>
-            <option value="draft">Draft (hidden)</option>
+            <option value="published">{{ 'ui.published-visible-in-the-catalog' | t }}</option>
+            <option value="draft">{{ 'ui.draft-hidden' | t }}</option>
           </select>
         </label>
       </div>
-      <label class="form-group form-label" for="pf-tags">Tags (separated by commas, optional)
+      <label class="form-group form-label" for="pf-tags">{{ 'ui.tags-separated-by-commas-optional' | t }}
         <input id="pf-tags" name="tags" class="form-control" [(ngModel)]="draft.tags" />
       </label>
     </fieldset>
 
     <fieldset class="form-section">
-      <legend>Offer and pricing</legend>
-      <label class="form-group form-label" for="pf-offer">Offer type
+      <legend>{{ 'ui.offer-and-pricing' | t }}</legend>
+      <label class="form-group form-label" for="pf-offer">{{ 'ui.offer-type' | t }}
         <select id="pf-offer" name="offerType" class="form-select" [(ngModel)]="draft.offerType">
-          <option value="sale">For sale</option>
-          <option value="rent">For rent</option>
-          <option value="both">Sale and rental</option>
+          <option value="sale">{{ 'ui.for-sale' | t }}</option>
+          <option value="rent">{{ 'ui.for-rent' | t }}</option>
+          <option value="both">{{ 'ui.sale-and-rental' | t }}</option>
         </select>
       </label>
       <div class="ai-row">
-        <button type="button" class="btn btn-secondary" (click)="getPriceAdvice()" [disabled]="pricePanel.busy">Price advice</button>
-        <span class="text-caption text-muted">Compares similar listings. A suggestion, not a rule.</span>
+        <button type="button" class="btn btn-secondary" (click)="getPriceAdvice()" [disabled]="pricePanel.busy">{{ 'ui.price-advice' | t }}</button>
+        <span class="text-caption text-muted">{{ 'ui.compares-similar-listings-a-suggestion-not-a' | t }}</span>
       </div>
       <ng-container *ngIf="pricePanel.busy || pricePanel.error || pricePanel.items.length || pricePanel.facts.length || pricePanel.rows.length">
         <ng-container *ngTemplateOutlet="aiReview; context: { panel: pricePanel }"></ng-container>
       </ng-container>
       <div *ngIf="draft.offerType !== 'rent'">
-        <label class="form-group form-label" for="pf-sale">Sale price (JOD)
+        <label class="form-group form-label" for="pf-sale">{{ 'ui.sale-price-jod' | t }}
           <input id="pf-sale" name="salePrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.salePrice" />
         </label>
         <p class="form-error" *ngIf="errors['salePrice']" role="alert">{{ errors['salePrice'] }}</p>
       </div>
       <div *ngIf="draft.offerType !== 'sale'">
         <div class="two-cols">
-          <label class="form-group form-label" for="pf-daily">Daily rental price (JOD)
+          <label class="form-group form-label" for="pf-daily">{{ 'ui.daily-rental-price-jod' | t }}
             <input id="pf-daily" name="dailyPrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.dailyPrice" />
           </label>
-          <label class="form-group form-label" for="pf-weekly">Weekly rental price (JOD, optional)
+          <label class="form-group form-label" for="pf-weekly">{{ 'ui.weekly-rental-price-jod-optional' | t }}
             <input id="pf-weekly" name="weeklyPrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.weeklyPrice" />
           </label>
         </div>
         <p class="form-error" *ngIf="errors['dailyPrice']" role="alert">{{ errors['dailyPrice'] }}</p>
         <p class="form-error" *ngIf="errors['weeklyPrice']" role="alert">{{ errors['weeklyPrice'] }}</p>
         <div class="two-cols">
-          <label class="form-group form-label" for="pf-min">Minimum days
+          <label class="form-group form-label" for="pf-min">{{ 'ui.minimum-days' | t }}
             <input id="pf-min" name="minDays" class="form-control" type="number" min="1" [(ngModel)]="draft.minDays" />
           </label>
-          <label class="form-group form-label" for="pf-max">Maximum days
+          <label class="form-group form-label" for="pf-max">{{ 'ui.maximum-days' | t }}
             <input id="pf-max" name="maxDays" class="form-control" type="number" min="1" [(ngModel)]="draft.maxDays" />
           </label>
         </div>
         <p class="form-error" *ngIf="errors['minDays']" role="alert">{{ errors['minDays'] }}</p>
         <p class="form-error" *ngIf="errors['maxDays']" role="alert">{{ errors['maxDays'] }}</p>
         <div class="two-cols">
-          <label class="form-group form-label" for="pf-deposit">Deposit (JOD)
+          <label class="form-group form-label" for="pf-deposit">{{ 'ui.deposit-jod' | t }}
             <input id="pf-deposit" name="deposit" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.deposit" />
           </label>
-          <label class="form-group form-label" for="pf-delivery">Delivery fee (JOD)
+          <label class="form-group form-label" for="pf-delivery">{{ 'ui.delivery-fee-jod' | t }}
             <input id="pf-delivery" name="deliveryFee" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.deliveryFee" />
           </label>
         </div>
         <p class="form-error" *ngIf="errors['deposit']" role="alert">{{ errors['deposit'] }}</p>
         <p class="form-error" *ngIf="errors['deliveryFee']" role="alert">{{ errors['deliveryFee'] }}</p>
-        <label class="form-group form-label" for="pf-terms">Rental terms (one per line, optional)
+        <label class="form-group form-label" for="pf-terms">{{ 'ui.rental-terms-one-per-line-optional' | t }}
           <textarea id="pf-terms" name="rentalTerms" class="form-control" rows="2" [(ngModel)]="draft.rentalTerms"></textarea>
         </label>
       </div>
     </fieldset>
 
     <fieldset class="form-section">
-      <legend>Stock</legend>
+      <legend>{{ 'ui.stock' | t }}</legend>
       <div class="two-cols">
-        <label class="form-group form-label" for="pf-stock-sale" *ngIf="draft.offerType !== 'rent'">Units for sale
+        <label class="form-group form-label" for="pf-stock-sale" *ngIf="draft.offerType !== 'rent'">{{ 'ui.units-for-sale' | t }}
           <input id="pf-stock-sale" name="stockForSale" class="form-control" type="number" min="0" [(ngModel)]="draft.stockForSale" [disabled]="stockLocked('sale')" />
         </label>
-        <label class="form-group form-label" for="pf-stock-rent" *ngIf="draft.offerType !== 'sale'">Units for rent
+        <label class="form-group form-label" for="pf-stock-rent" *ngIf="draft.offerType !== 'sale'">{{ 'ui.units-for-rent' | t }}
           <input id="pf-stock-rent" name="stockForRent" class="form-control" type="number" min="0" [(ngModel)]="draft.stockForRent" [disabled]="stockLocked('rent')" />
         </label>
       </div>
       <p class="form-error" *ngIf="errors['stockForSale']" role="alert">{{ errors['stockForSale'] }}</p>
       <p class="form-error" *ngIf="errors['stockForRent']" role="alert">{{ errors['stockForRent'] }}</p>
-      <p class="form-hint" *ngIf="editing">To change a stock number that is already set, use <a routerLink="/dashboard/company/inventory">Inventory</a>: it asks why and keeps a history of every change.</p>
-      <p class="form-hint">A product with no units shows as "Out of stock" in the catalog.</p>
+      <p class="form-hint" *ngIf="editing">{{ 'ui.to-change-a-stock-number-that-is' | t }} <a routerLink="/dashboard/company/inventory">{{ 'ui.inventory' | t }}</a>{{ 'ui.it-asks-why-and-keeps-a-history' | t }}</p>
+      <p class="form-hint">{{ 'ui.a-product-with-no-units-shows-as' | t }}</p>
     </fieldset>
 
     <fieldset class="form-section" *ngIf="draft.offerType !== 'sale'">
-      <legend>Availability periods (optional)</legend>
-      <p class="form-hint">Leave the dates empty to rent on any day. Customers cannot rent outside these days or during a blocked period.</p>
+      <legend>{{ 'ui.availability-periods-optional' | t }}</legend>
+      <p class="form-hint">{{ 'ui.leave-the-dates-empty-to-rent-on' | t }}</p>
       <div class="two-cols">
-        <label class="form-group form-label" for="pf-av-from">Rent from
+        <label class="form-group form-label" for="pf-av-from">{{ 'ui.rent-from' | t }}
           <input id="pf-av-from" name="availFrom" class="form-control" type="date" [(ngModel)]="draft.availFrom" />
         </label>
-        <label class="form-group form-label" for="pf-av-to">Rent until
+        <label class="form-group form-label" for="pf-av-to">{{ 'ui.rent-until' | t }}
           <input id="pf-av-to" name="availTo" class="form-control" type="date" [min]="draft.availFrom" [(ngModel)]="draft.availTo" />
         </label>
       </div>
       <div class="blocked-row" *ngFor="let b of draft.blocked; let i = index">
-        <label class="form-label" [attr.for]="'pf-bl-from-' + i">Blocked from<input [id]="'pf-bl-from-' + i" [name]="'blFrom' + i" class="form-control" type="date" [(ngModel)]="b.from" /></label>
-        <label class="form-label" [attr.for]="'pf-bl-to-' + i">until<input [id]="'pf-bl-to-' + i" [name]="'blTo' + i" class="form-control" type="date" [min]="b.from" [(ngModel)]="b.to" /></label>
-        <label class="form-label" [attr.for]="'pf-bl-why-' + i">Reason (optional)<input [id]="'pf-bl-why-' + i" [name]="'blWhy' + i" class="form-control" maxlength="80" [(ngModel)]="b.reason" /></label>
-        <button type="button" class="btn btn-link" (click)="removeBlocked(i)" [attr.aria-label]="'Remove blocked period ' + (i + 1)">Remove</button>
+        <label class="form-label" [attr.for]="'pf-bl-from-' + i">{{ 'ui.blocked-from' | t }}<input [id]="'pf-bl-from-' + i" [name]="'blFrom' + i" class="form-control" type="date" [(ngModel)]="b.from" /></label>
+        <label class="form-label" [attr.for]="'pf-bl-to-' + i">{{ 'ui.until-2' | t }}<input [id]="'pf-bl-to-' + i" [name]="'blTo' + i" class="form-control" type="date" [min]="b.from" [(ngModel)]="b.to" /></label>
+        <label class="form-label" [attr.for]="'pf-bl-why-' + i">{{ 'ui.reason-optional' | t }}<input [id]="'pf-bl-why-' + i" [name]="'blWhy' + i" class="form-control" maxlength="80" [(ngModel)]="b.reason" /></label>
+        <button type="button" class="btn btn-link" (click)="removeBlocked(i)" [attr.aria-label]="('Remove blocked period ' | tr) + (i + 1)">{{ 'ui.remove' | t }}</button>
       </div>
-      <button type="button" class="btn btn-secondary" (click)="addBlocked()" [disabled]="draft.blocked.length >= 10">Block some days</button>
+      <button type="button" class="btn btn-secondary" (click)="addBlocked()" [disabled]="draft.blocked.length >= 10">{{ 'ui.block-some-days' | t }}</button>
+      <label class="form-group form-label" for="pf-buffer">{{ 'ui.prep-buffer-days' | t }}
+        <input id="pf-buffer" name="bufferDays" class="form-control" type="number" min="0" max="30" step="1" [(ngModel)]="draft.bufferDays" />
+        <span class="form-hint">{{ 'ui.prep-buffer-hint' | t }}</span>
+      </label>
       <p class="form-error" *ngIf="errors['availability']" role="alert">{{ errors['availability'] }}</p>
     </fieldset>
 
     <fieldset class="form-section">
-      <legend>Unit codes and QR labels (optional)</legend>
-      <p class="form-hint">Give your units codes such as CH-0001, so each one can be labelled and recognised when it is handed over or returned. Only the range is stored.</p>
+      <legend>{{ 'ui.unit-codes-and-qr-labels-optional' | t }}</legend>
+      <p class="form-hint">{{ 'ui.give-your-units-codes-such-as-ch' | t }}</p>
       <div class="two-cols">
-        <label class="form-group form-label" for="pf-track-prefix">Code prefix
-          <input id="pf-track-prefix" name="trackingPrefix" class="form-control" maxlength="6" placeholder="CH" [(ngModel)]="draft.trackingPrefix" />
+        <label class="form-group form-label" for="pf-track-prefix">{{ 'ui.code-prefix' | t }}
+          <input id="pf-track-prefix" name="trackingPrefix" class="form-control" maxlength="6" [placeholder]="'ui.ch' | t" [(ngModel)]="draft.trackingPrefix" />
         </label>
-        <label class="form-group form-label" for="pf-track-count">Units to label
+        <label class="form-group form-label" for="pf-track-count">{{ 'ui.units-to-label' | t }}
           <input id="pf-track-count" name="trackingCount" class="form-control" type="number" min="1" [(ngModel)]="draft.trackingCount" />
         </label>
       </div>
@@ -281,101 +285,101 @@
     </fieldset>
 
     <fieldset class="form-section">
-      <legend>Photos</legend>
-      <p class="form-hint">Paste the link of each photo (https://…). The first photo is the main one. Up to {{ maxImages }} photos.</p>
+      <legend>{{ 'ui.photos' | t }}</legend>
+      <p class="form-hint">{{ 'ui.paste-the-link-of-each-photo-https' | t }} {{ maxImages }} {{ 'ui.photos-2' | t }}</p>
       <div class="photo-row" *ngFor="let image of draft.images; let i = index">
         <img class="photo-preview" *ngIf="image.url" [src]="image.url" alt="" loading="lazy" />
         <span class="photo-preview empty" *ngIf="!image.url" aria-hidden="true"></span>
-        <input class="form-control" [name]="'imageUrl' + i" [(ngModel)]="image.url" placeholder="https://…" [attr.aria-label]="'Photo ' + (i + 1) + ' link'" />
-        <input class="form-control" [name]="'imageAlt' + i" [(ngModel)]="image.alt" placeholder="Short description" [attr.aria-label]="'Photo ' + (i + 1) + ' description'" />
-        <button type="button" class="btn btn-secondary" (click)="removeImage(i)" [attr.aria-label]="'Remove photo ' + (i + 1)">Remove</button>
+        <input class="form-control" [name]="'imageUrl' + i" [(ngModel)]="image.url" [placeholder]="'ui.https' | t" [attr.aria-label]="('Photo ' | tr) + (i + 1) + ' link'" />
+        <input class="form-control" [name]="'imageAlt' + i" [(ngModel)]="image.alt" [placeholder]="'ui.short-description' | t" [attr.aria-label]="('Photo ' | tr) + (i + 1) + ' description'" />
+        <button type="button" class="btn btn-secondary" (click)="removeImage(i)" [attr.aria-label]="('Remove photo ' | tr) + (i + 1)">{{ 'ui.remove' | t }}</button>
       </div>
       <p class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] }}</p>
-      <div><button type="button" class="btn btn-secondary" (click)="addImage()" [disabled]="draft.images.length >= maxImages">Add photo</button></div>
+      <div><button type="button" class="btn btn-secondary" (click)="addImage()" [disabled]="draft.images.length >= maxImages">{{ 'ui.add-photo' | t }}</button></div>
           <div class="ai-block">
-        <h3 class="ai-title">Enhance a photo with AI</h3>
-        <p class="text-caption text-muted">Makes a photo brighter, larger and sharper. It does not change the product, so damage stays visible. The result is a file you download, upload to your own image host and paste as a photo link. Your photos are never replaced automatically. Optional.</p>
-        <label class="form-group form-label" for="ai-enhance-file">Photo from your computer
+        <h3 class="ai-title">{{ 'ui.enhance-a-photo-with-ai' | t }}</h3>
+        <p class="text-caption text-muted">{{ 'ui.makes-a-photo-brighter-larger-and-sharper' | t }}</p>
+        <label class="form-group form-label" for="ai-enhance-file">{{ 'ui.photo-from-your-computer' | t }}
           <input id="ai-enhance-file" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onEnhanceFile($event)" />
         </label>
-        <label class="form-group form-label" for="ai-enhance-light">Lighting
+        <label class="form-group form-label" for="ai-enhance-light">{{ 'ui.lighting' | t }}
           <select id="ai-enhance-light" name="aiLight" class="form-select" [(ngModel)]="enhancer.light">
             <option *ngFor="let choice of lightingChoices" [value]="choice">{{ choice | titlecase }}</option>
           </select>
         </label>
         <div class="ai-row">
-          <button type="button" class="btn btn-secondary" (click)="enhancePhoto()" [disabled]="enhancer.busy">Enhance photo</button>
+          <button type="button" class="btn btn-secondary" (click)="enhancePhoto()" [disabled]="enhancer.busy">{{ 'ui.enhance-photo' | t }}</button>
         </div>
-        <p class="text-caption" *ngIf="enhancer.busy" role="status">{{ enhancer.status || 'Working…' }}</p>
-        <p class="form-error" *ngIf="enhancer.error" role="alert">{{ enhancer.error }}</p>
-        <div class="ai-panel" *ngIf="enhancer.result as result" role="group" aria-label="Enhanced photo">
-          <p class="text-caption text-muted">AI suggestion. Compare the two photos before you use the new one.</p>
+        <p class="text-caption" *ngIf="enhancer.busy" role="status">{{ (enhancer.status || 'Working…') | tr }}</p>
+        <p class="form-error" *ngIf="enhancer.error" role="alert">{{ enhancer.error | tr }}</p>
+        <div class="ai-panel" *ngIf="enhancer.result as result" role="group" [attr.aria-label]="'ui.enhanced-photo' | t">
+          <p class="text-caption text-muted">{{ 'ui.ai-suggestion-compare-the-two-photos-before' | t }}</p>
           <div class="ai-compare">
-            <figure><img [src]="result.originalUrl" alt="Your photo before enhancing" /><figcaption class="text-caption">Before</figcaption></figure>
-            <figure><img [src]="result.enhancedUrl" alt="Your photo after enhancing" /><figcaption class="text-caption">After</figcaption></figure>
+            <figure><img [src]="result.originalUrl" [alt]="'ui.your-photo-before-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.before' | t }}</figcaption></figure>
+            <figure><img [src]="result.enhancedUrl" [alt]="'ui.your-photo-after-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.after' | t }}</figcaption></figure>
           </div>
           <p class="text-caption" role="status">{{ result.note }}</p>
-          <a class="btn btn-secondary" [href]="result.enhancedUrl" [attr.download]="result.filename">Download enhanced photo</a>
+          <a class="btn btn-secondary" [href]="result.enhancedUrl" [attr.download]="result.filename">{{ 'ui.download-enhanced-photo' | t }}</a>
         </div>
       </div>
     </fieldset>
 
     <fieldset class="form-section">
-      <legend>Specifications and delivery size</legend>
+      <legend>{{ 'ui.specifications-and-delivery-size' | t }}</legend>
       <div class="two-cols">
-        <label class="form-group form-label" for="pf-brand">Brand
+        <label class="form-group form-label" for="pf-brand">{{ 'ui.brand' | t }}
           <input id="pf-brand" name="brand" class="form-control" [(ngModel)]="draft.brand" />
         </label>
-        <label class="form-group form-label" for="pf-material">Material
+        <label class="form-group form-label" for="pf-material">{{ 'ui.material' | t }}
           <input id="pf-material" name="material" class="form-control" [(ngModel)]="draft.material" />
         </label>
       </div>
-      <label class="form-group form-label" for="pf-color">Color
+      <label class="form-group form-label" for="pf-color">{{ 'ui.color' | t }}
         <input id="pf-color" name="color" class="form-control" [(ngModel)]="draft.color" />
       </label>
       <div class="three-cols">
-        <label class="form-group form-label" for="pf-width">Width (cm)
+        <label class="form-group form-label" for="pf-width">{{ 'ui.width-cm' | t }}
           <input id="pf-width" name="width" class="form-control" type="number" min="0" [(ngModel)]="draft.width" />
         </label>
-        <label class="form-group form-label" for="pf-depth">Length (cm)
+        <label class="form-group form-label" for="pf-depth">{{ 'ui.length-cm' | t }}
           <input id="pf-depth" name="depth" class="form-control" type="number" min="0" [(ngModel)]="draft.depth" />
         </label>
-        <label class="form-group form-label" for="pf-height">Height (cm)
+        <label class="form-group form-label" for="pf-height">{{ 'ui.height-cm' | t }}
           <input id="pf-height" name="height" class="form-control" type="number" min="0" [(ngModel)]="draft.height" />
         </label>
       </div>
       <p class="form-error" *ngIf="errors['size']" role="alert">{{ errors['size'] }}</p>
-      <label class="form-group form-label" for="pf-weight">Weight of one unit (kg)
+      <label class="form-group form-label" for="pf-weight">{{ 'ui.weight-of-one-unit-kg' | t }}
         <input id="pf-weight" name="weightKg" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.weightKg" />
       </label>
       <p class="form-error" *ngIf="errors['weight']" role="alert">{{ errors['weight'] }}</p>
       <p class="text-caption text-muted" *ngIf="cargoNote">{{ cargoNote }}</p>
-      <label class="form-group form-label" for="pf-note">Condition note (optional)
+      <label class="form-group form-label" for="pf-note">{{ 'ui.condition-note-optional' | t }}
         <input id="pf-note" name="conditionNote" class="form-control" [(ngModel)]="draft.conditionNote" />
       </label>
       <div class="ai-block">
-        <h3 class="ai-title">Check condition with AI</h3>
-        <p class="text-caption text-muted">Looks for visible damage in up to 4 photos. It is not a safety inspection. You confirm every finding. Optional.</p>
-        <label class="form-group form-label" for="ai-cond-photos">Photos of the item (up to 4, stay on your computer)
+        <h3 class="ai-title">{{ 'ui.check-condition-with-ai' | t }}</h3>
+        <p class="text-caption text-muted">{{ 'ui.looks-for-visible-damage-in-up-to' | t }}</p>
+        <label class="form-group form-label" for="ai-cond-photos">{{ 'ui.photos-of-the-item-up-to-4' | t }}
           <input id="ai-cond-photos" type="file" class="form-control" multiple accept="image/jpeg,image/png,image/webp" (change)="onConditionPhotos($event)" />
         </label>
         <div class="ai-row">
-          <button type="button" class="btn btn-secondary" (click)="runConditionCheck()" [disabled]="conditionPanel.busy">Check condition</button>
+          <button type="button" class="btn btn-secondary" (click)="runConditionCheck()" [disabled]="conditionPanel.busy">{{ 'ui.check-condition' | t }}</button>
         </div>
-        <p class="text-caption" *ngIf="conditionPanel.unavailable" role="status">{{ conditionPanel.unavailable }} You can still choose the condition yourself.</p>
-        <div class="ai-panel" *ngIf="conditionReview" role="group" aria-label="AI findings">
-          <p class="text-caption"><strong>AI impression:</strong> {{ conditionReview.overall }}.</p>
-          <p class="text-caption text-muted" *ngIf="conditionReview.findings.length">Tick the findings that are real defects. Only those go into the note.</p>
-          <p class="text-caption text-muted" *ngIf="!conditionReview.findings.length">AI found no visible damage in these photos.</p>
+        <p class="text-caption" *ngIf="conditionPanel.unavailable" role="status">{{ conditionPanel.unavailable | tr }} {{ 'ui.you-can-still-choose-the-condition-yourself' | t }}</p>
+        <div class="ai-panel" *ngIf="conditionReview" role="group" [attr.aria-label]="'ui.ai-findings' | t">
+          <p class="text-caption"><strong>{{ 'ui.ai-impression' | t }}</strong> {{ conditionReview.overall }}.</p>
+          <p class="text-caption text-muted" *ngIf="conditionReview.findings.length">{{ 'ui.tick-the-findings-that-are-real-defects' | t }}</p>
+          <p class="text-caption text-muted" *ngIf="!conditionReview.findings.length">{{ 'ui.ai-found-no-visible-damage-in-these' | t }}</p>
           <ul class="ai-list" *ngIf="conditionReview.findings.length">
             <li *ngFor="let finding of conditionReview.findings; let i = index">
               <label class="form-check"><input type="checkbox" [checked]="confirmedFindings.has(i)" (change)="toggleFinding(i)" /> <strong>{{ finding.issue }}</strong> ({{ finding.where }})</label>
-              <p class="text-caption text-muted">Seen: {{ finding.evidence }} · Severity: {{ finding.severity }}</p>
+              <p class="text-caption text-muted">{{ 'ui.seen' | t }} {{ finding.evidence }} {{ 'ui.severity-2' | t }} {{ finding.severity }}</p>
             </li>
           </ul>
-          <p class="text-caption text-muted" *ngIf="conditionReview.cannotJudge.length">Cannot be judged from these photos: {{ conditionReview.cannotJudge.join('; ') }}.</p>
+          <p class="text-caption text-muted" *ngIf="conditionReview.cannotJudge.length">{{ 'ui.cannot-be-judged-from-these-photos' | t }} {{ conditionReview.cannotJudge.join('; ') }}.</p>
           <div class="ai-row" *ngIf="conditionReview.findings.length && !conditionReviewed">
-            <button type="button" class="btn btn-secondary" (click)="confirmFindings()">I have checked the findings: suggest a condition</button>
+            <button type="button" class="btn btn-secondary" (click)="confirmFindings()">{{ 'ui.i-have-checked-the-findings-suggest-a' | t }}</button>
           </div>
         </div>
         <ng-container *ngIf="conditionPanel.busy || conditionPanel.error || conditionPanel.items.length || conditionPanel.facts.length">
@@ -384,37 +388,37 @@
       </div>
     </fieldset>
 
-    <p class="form-error" *ngIf="saveError" role="alert">{{ saveError }}</p>
-    <div class="ai-row" *ngIf="staleLatest"><button type="button" class="btn btn-secondary" (click)="loadLatest()">Load the latest version</button></div>
+    <p class="form-error" *ngIf="saveError" role="alert">{{ saveError | tr }}</p>
+    <div class="ai-row" *ngIf="staleLatest"><button type="button" class="btn btn-secondary" (click)="loadLatest()">{{ 'ui.load-the-latest-version' | t }}</button></div>
   </form>
 
   <ng-container modal-footer>
-    <button type="button" class="btn btn-secondary" (click)="closeForm()" [disabled]="saving">Cancel</button>
-    <button type="submit" form="product-form" class="btn btn-primary" [disabled]="saving">{{ saving ? 'Saving…' : 'Save product' }}</button>
+    <button type="button" class="btn btn-secondary" (click)="closeForm()" [disabled]="saving">{{ 'common.cancel' | t }}</button>
+    <button type="submit" form="product-form" class="btn btn-primary" [disabled]="saving">{{ (saving ? 'Saving…' : 'Save product') | tr }}</button>
   </ng-container>
 </app-modal>
 
-<app-confirm-dialog [open]="!!archiving" title="Archive product?" [message]="archiving?.message || ''"
-  confirmText="Archive" [danger]="true" (confirmed)="confirmArchive()" (cancelled)="archiving = null"></app-confirm-dialog>
+<app-confirm-dialog [open]="!!archiving" [title]="'ui.archive-product' | t" [message]="archiving?.message || ''"
+  [confirmText]="'Archive' | tr" [danger]="true" (confirmed)="confirmArchive()" (cancelled)="archiving = null"></app-confirm-dialog>
 
-<app-confirm-dialog [open]="!!restoring" title="Restore product?" [message]="'“' + (restoring?.name || '') + '” comes back as a draft. It stays hidden from customers until you publish it. Your stock and history are unchanged.'"
-  confirmText="Restore as draft" (confirmed)="confirmRestore()" (cancelled)="restoring = null"></app-confirm-dialog>
+<app-confirm-dialog [open]="!!restoring" [title]="'ui.restore-product' | t" [message]="'“' + (restoring?.name || '') + '” comes back as a draft. It stays hidden from customers until you publish it. Your stock and history are unchanged.'"
+  [confirmText]="'Restore as draft' | tr" (confirmed)="confirmRestore()" (cancelled)="restoring = null"></app-confirm-dialog>
 
-<app-confirm-dialog [open]="!!deleting" title="Delete draft?" [message]="'“' + (deleting?.name || '') + '” has no orders, rentals, reviews or comments, so it will be deleted for good. This cannot be undone.'"
-  confirmText="Delete" [danger]="true" (confirmed)="confirmDelete()" (cancelled)="deleting = null"></app-confirm-dialog>
+<app-confirm-dialog [open]="!!deleting" [title]="'ui.delete-draft' | t" [message]="'“' + (deleting?.name || '') + '” has no orders, rentals, reviews or comments, so it will be deleted for good. This cannot be undone.'"
+  [confirmText]="'Delete' | tr" [danger]="true" (confirmed)="confirmDelete()" (cancelled)="deleting = null"></app-confirm-dialog>
 
 <!-- One review list for every AI panel: suggestions are shown, and only the Use button changes the form (nothing is saved until Save product). -->
 <ng-template #aiReview let-panel="panel">
-  <div class="ai-panel" role="group" aria-label="AI suggestions">
-    <p class="text-caption text-muted">AI suggestion. Check it before you use it. Nothing is saved until you save the product.</p>
-    <p class="text-caption" *ngIf="panel.busy" role="status">{{ panel.status || 'Working…' }}</p>
-    <p class="form-error" *ngIf="panel.error" role="alert">{{ panel.error }}</p>
-    <p class="text-caption" *ngIf="panel.notice" role="status">{{ panel.notice }}</p>
+  <div class="ai-panel" role="group" [attr.aria-label]="'ui.ai-suggestions' | t">
+    <p class="text-caption text-muted">{{ 'ui.ai-suggestion-check-it-before-you-use' | t }}</p>
+    <p class="text-caption" *ngIf="panel.busy" role="status">{{ (panel.status || 'Working…') | tr }}</p>
+    <p class="form-error" *ngIf="panel.error" role="alert">{{ panel.error | tr }}</p>
+    <p class="text-caption" *ngIf="panel.notice" role="status">{{ panel.notice | tr }}</p>
     <ul class="ai-facts text-caption text-muted" *ngIf="panel.facts.length">
       <li *ngFor="let fact of panel.facts">{{ fact }}</li>
     </ul>
     <div *ngIf="panel.rows.length">
-      <p class="text-caption"><strong>Compared with these listings:</strong></p>
+      <p class="text-caption"><strong>{{ 'ui.compared-with-these-listings' | t }}</strong></p>
       <ul class="ai-facts text-caption text-muted">
         <li *ngFor="let row of panel.rows">{{ row }}</li>
       </ul>
@@ -422,77 +426,77 @@
     <ul class="ai-list" *ngIf="panel.items.length">
       <li *ngFor="let s of panel.items">
         <div class="ai-item-head">
-          <strong>{{ s.label }}</strong>
-          <span class="text-caption text-muted" *ngIf="s.current">Now: {{ s.current }}</span>
+          <strong>{{ s.label | tr }}</strong>
+          <span class="text-caption text-muted" *ngIf="s.current">{{ 'ui.now' | t }} {{ s.current }}</span>
         </div>
         <p class="ai-value" dir="auto">{{ s.display }}</p>
         <p class="text-caption text-muted">{{ s.why }}</p>
-        <button type="button" class="btn btn-secondary" [disabled]="panel.applied.has(s.id)" (click)="useSuggestion(panel, s)" [attr.aria-label]="'Use the suggested ' + s.label">{{ panel.applied.has(s.id) ? 'Used' : 'Use' }}</button>
+        <button type="button" class="btn btn-secondary" [disabled]="panel.applied.has(s.id)" (click)="useSuggestion(panel, s)" [attr.aria-label]="('Use the suggested ' | tr) + s.label">{{ (panel.applied.has(s.id) ? 'Used' : 'Use') | tr }}</button>
         <p class="form-error" *ngIf="panel.refused.get(s.id)" role="alert">{{ panel.refused.get(s.id) }}</p>
       </li>
     </ul>
   </div>
 </ng-template>
 
-<app-modal [open]="packages.open" [title]="packages.editing ? 'Edit package' : 'Add package'" size="lg" [closeOnBackdrop]="false" (closed)="packages.close()">
+<app-modal [open]="packages.open" [title]="(packages.editing ? 'Edit package' : 'Add package') | tr" size="lg" [closeOnBackdrop]="false" (closed)="packages.close()">
   <form id="package-form" class="product-form" (ngSubmit)="packages.save()" (input)="packages.revalidate()" (change)="packages.revalidate()" novalidate>
     <fieldset class="form-section">
-      <legend>Package</legend>
-      <label class="form-group form-label" for="pk-name">Name
+      <legend>{{ 'ui.package-3' | t }}</legend>
+      <label class="form-group form-label" for="pk-name">{{ 'reg.name' | t }}
         <input id="pk-name" name="pkName" class="form-control" maxlength="80" [(ngModel)]="packages.draft.name" />
       </label>
       <p class="form-error" *ngIf="packages.errors['name']" role="alert">{{ packages.errors['name'] }}</p>
-      <label class="form-group form-label" for="pk-name-ar">Arabic name (optional)
+      <label class="form-group form-label" for="pk-name-ar">{{ 'ui.arabic-name-optional' | t }}
         <input id="pk-name-ar" name="pkNameAr" class="form-control" dir="rtl" maxlength="80" [(ngModel)]="packages.draft.nameAr" />
       </label>
-      <label class="form-group form-label" for="pk-desc">Description
+      <label class="form-group form-label" for="pk-desc">{{ 'reg.description' | t }}
         <textarea id="pk-desc" name="pkDesc" class="form-control" rows="3" [(ngModel)]="packages.draft.description"></textarea>
       </label>
       <p class="form-error" *ngIf="packages.errors['description']" role="alert">{{ packages.errors['description'] }}</p>
-      <label class="form-group form-label" for="pk-photo">Photo link (optional)
-        <input id="pk-photo" name="pkPhoto" class="form-control" type="url" placeholder="https://" [(ngModel)]="packages.draft.photoUrl" />
+      <label class="form-group form-label" for="pk-photo">{{ 'ui.photo-link-optional' | t }}
+        <input id="pk-photo" name="pkPhoto" class="form-control" type="url" [placeholder]="'ui.https-3' | t" [(ngModel)]="packages.draft.photoUrl" />
       </label>
       <p class="form-error" *ngIf="packages.errors['photo']" role="alert">{{ packages.errors['photo'] }}</p>
-      <label class="form-group form-label" for="pk-status">Visibility
+      <label class="form-group form-label" for="pk-status">{{ 'ui.visibility' | t }}
         <select id="pk-status" name="pkStatus" class="form-select" [(ngModel)]="packages.draft.status" [disabled]="!!packages.editing && packages.editing.status !== 'published' && packages.editing.status !== 'draft'">
-          <option value="published">Published: customers can see it</option>
-          <option value="draft">Draft: only you can see it</option>
+          <option value="published">{{ 'ui.published-customers-can-see-it' | t }}</option>
+          <option value="draft">{{ 'ui.draft-only-you-can-see-it' | t }}</option>
         </select>
       </label>
     </fieldset>
 
     <fieldset class="form-section">
-      <legend>Products in the package</legend>
-      <p class="form-hint">Choose at least two of your published products and how many of each. There is no package discount: each product is charged at its own price.</p>
+      <legend>{{ 'ui.products-in-the-package' | t }}</legend>
+      <p class="form-hint">{{ 'ui.choose-at-least-two-of-your-published' | t }}</p>
       <div class="package-line" *ngFor="let line of packages.draft.items; let i = index">
-        <label class="form-label" [attr.for]="'pk-prod-' + i">Product
+        <label class="form-label" [attr.for]="'pk-prod-' + i">{{ 'dash.product' | t }}
           <select [id]="'pk-prod-' + i" [name]="'pkProd' + i" class="form-select" [(ngModel)]="line.productId">
-            <option value="">Choose a product</option>
-            <option *ngFor="let choice of packages.choices" [value]="choice.id">{{ choice.name }} ({{ offerLabel(choice) }})</option>
+            <option value="">{{ 'ui.choose-a-product' | t }}</option>
+            <option *ngFor="let choice of packages.choices" [value]="choice.id">{{ choice.name }} ({{ offerLabel(choice) | tr }})</option>
           </select>
         </label>
-        <label class="form-label" [attr.for]="'pk-qty-' + i">Quantity
+        <label class="form-label" [attr.for]="'pk-qty-' + i">{{ 'ui.quantity' | t }}
           <input [id]="'pk-qty-' + i" [name]="'pkQty' + i" class="form-control" type="number" min="1" step="1" [(ngModel)]="line.quantity" />
         </label>
-        <button type="button" class="btn btn-link" (click)="packages.removeLine(i)" [attr.aria-label]="'Remove line ' + (i + 1)">Remove</button>
+        <button type="button" class="btn btn-link" (click)="packages.removeLine(i)" [attr.aria-label]="('Remove line ' | tr) + (i + 1)">{{ 'ui.remove' | t }}</button>
       </div>
-      <button type="button" class="btn btn-secondary" (click)="packages.addLine()" [disabled]="packages.draft.items.length >= 20">Add a product</button>
+      <button type="button" class="btn btn-secondary" (click)="packages.addLine()" [disabled]="packages.draft.items.length >= 20">{{ 'ui.add-a-product' | t }}</button>
       <p class="form-error" *ngIf="packages.errors['items']" role="alert">{{ packages.errors['items'] }}</p>
-      <div class="package-preview" *ngIf="packages.preview as view" role="status" aria-label="Package preview">
-        <p *ngIf="view.salePrice !== null"><strong>Sale price:</strong> {{ view.salePrice | currency:'JOD' }} · {{ view.saleAvailable }} {{ view.saleAvailable === 1 ? 'package' : 'packages' }} in sale stock</p>
-        <p *ngIf="view.dailyPrice !== null"><strong>Rental:</strong> {{ view.dailyPrice | currency:'JOD' }} per day (without delivery and deposit) · {{ view.rentAvailable }} {{ view.rentAvailable === 1 ? 'package' : 'packages' }} in rental stock</p>
-        <p *ngIf="view.salePrice === null && view.dailyPrice === null" class="text-muted">These products are not all for sale, and not all for rent, so customers could not buy or rent the package. Choose products with the same offer.</p>
-        <p class="text-caption text-muted" *ngIf="view.weightKg !== null">Delivery weight of one package: {{ view.weightKg }} kg.</p>
-        <p class="text-caption text-muted" *ngIf="view.manualDelivery">Some products have no weight or size, so delivery of this package is assessed manually.</p>
+      <div class="package-preview" *ngIf="packages.preview as view" role="status" [attr.aria-label]="'ui.package-preview' | t">
+        <p *ngIf="view.salePrice !== null"><strong>{{ 'ui.sale-price-2' | t }}</strong> {{ view.salePrice | money }} · {{ view.saleAvailable }} {{ view.saleAvailable === 1 ? 'package' : 'packages' }} {{ 'ui.in-sale-stock' | t }}</p>
+        <p *ngIf="view.dailyPrice !== null"><strong>{{ 'ui.rental-4' | t }}</strong> {{ view.dailyPrice | money }} {{ 'ui.per-day-without-delivery-and-deposit' | t }} {{ view.rentAvailable }} {{ view.rentAvailable === 1 ? 'package' : 'packages' }} {{ 'ui.in-rental-stock' | t }}</p>
+        <p *ngIf="view.salePrice === null && view.dailyPrice === null" class="text-muted">{{ 'ui.these-products-are-not-all-for-sale' | t }}</p>
+        <p class="text-caption text-muted" *ngIf="view.weightKg !== null">{{ 'ui.delivery-weight-of-one-package' | t }} {{ view.weightKg }} {{ 'ui.kg' | t }}</p>
+        <p class="text-caption text-muted" *ngIf="view.manualDelivery">{{ 'ui.some-products-have-no-weight-or-size' | t }}</p>
       </div>
     </fieldset>
-    <p class="form-error" *ngIf="packages.error" role="alert">{{ packages.error }}</p>
+    <p class="form-error" *ngIf="packages.error" role="alert">{{ packages.error | tr }}</p>
   </form>
   <ng-container modal-footer>
-    <button type="button" class="btn btn-secondary" (click)="packages.close()" [disabled]="packages.saving">Cancel</button>
-    <button type="submit" form="package-form" class="btn btn-primary" [disabled]="packages.saving">{{ packages.saving ? 'Saving…' : 'Save package' }}</button>
+    <button type="button" class="btn btn-secondary" (click)="packages.close()" [disabled]="packages.saving">{{ 'common.cancel' | t }}</button>
+    <button type="submit" form="package-form" class="btn btn-primary" [disabled]="packages.saving">{{ (packages.saving ? 'Saving…' : 'Save package') | tr }}</button>
   </ng-container>
 </app-modal>
 
-<app-confirm-dialog [open]="!!packages.removing" title="Delete package?" [message]="'“' + (packages.removing?.name || '') + '” will be deleted for good. Its products are not affected. This cannot be undone.'"
-  confirmText="Delete" [danger]="true" (confirmed)="packages.confirmRemove()" (cancelled)="packages.removing = null"></app-confirm-dialog>
+<app-confirm-dialog [open]="!!packages.removing" [title]="'ui.delete-package' | t" [message]="'“' + (packages.removing?.name || '') + '” will be deleted for good. Its products are not affected. This cannot be undone.'"
+  [confirmText]="'Delete' | tr" [danger]="true" (confirmed)="packages.confirmRemove()" (cancelled)="packages.removing = null"></app-confirm-dialog>

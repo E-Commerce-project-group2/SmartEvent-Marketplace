@@ -1,3 +1,4 @@
+import { bufferOfProduct } from '../../../core/integration/equipment-calendar';
 import type { CartLine } from '../../../core/models/cart.model';
 import type { Product } from '../../../core/models/product.model';
 import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../../../features/customer/rentals/rental-estimate';
@@ -13,6 +14,7 @@ export interface RentalReservation {
   quantity: number;
   status: string;
   period: { startDate: string; endDate: string };
+  createdAt?: string | null;
 }
 
 export const buyLineId = (productId: string): string => `buy-${productId}`;
@@ -72,11 +74,11 @@ export function checkRent(product: Product, request: RentRequest, reservations: 
     return fail('This rental is already in your cart. Change its quantity in the cart.', days);
   }
   const cartReservations: RentalReservation[] = inCart.map((line) => ({ quantity: line.quantity, status: 'pending', period: line.rental! }));
-  const available = availableQuantity(product.stock.forRent, [...reservations, ...cartReservations], startDate, endDate);
+  const available = availableQuantity(product.stock.forRent, [...reservations, ...cartReservations], startDate, endDate, bufferOfProduct(product));
 
   if (!Number.isInteger(quantity) || quantity < 1) return fail('Enter a whole number of 1 or more.', days, available);
   if (quantity > available) {
-    const cartUnits = availableQuantity(product.stock.forRent, [...reservations], startDate, endDate) - available;
+    const cartUnits = availableQuantity(product.stock.forRent, [...reservations], startDate, endDate, bufferOfProduct(product)) - available;
     if (available === 0) return fail('No units are available for these dates.', days, 0);
     return fail(cartUnits > 0
       ? `Your cart already holds ${cartUnits} for these dates. Only ${available} more can be rented.`
@@ -94,5 +96,5 @@ export function rentableOnDate(product: Product, date: string, reservations: rea
   if (!product.rental || !date || !Number.isFinite(Date.parse(date))) return false;
   if (!periodAllowsDate(product.availability, date)) return false;
   const next = new Date(Date.parse(date) + 86_400_000).toISOString().slice(0, 10);
-  return availableQuantity(product.stock.forRent, [...reservations], date, next) > 0;
+  return availableQuantity(product.stock.forRent, [...reservations], date, next, bufferOfProduct(product)) > 0;
 }

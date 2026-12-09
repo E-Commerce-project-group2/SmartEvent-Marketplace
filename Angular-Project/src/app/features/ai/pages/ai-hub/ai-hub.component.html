@@ -1,12 +1,12 @@
 <div class="page">
-  <h1>AI tools</h1>
-  <p class="muted">The models run on this computer. Answers can be wrong: check important details.</p>
+  <h1>{{ 'ui.ai-tools' | t }}</h1>
+  <p class="muted">{{ 'ui.the-models-run-on-this-computer-answers' | t }}</p>
 
   <section class="panel actions" aria-live="polite">
-    <span *ngIf="checking()">Checking the AI services…</span>
+    <span *ngIf="checking()">{{ 'ui.checking-the-ai-services' | t }}</span>
     <ng-container *ngIf="!checking()">
       <span class="chip" *ngFor="let s of services()" [class.off]="!s.ok">{{ s.ok ? '●' : '○' }} {{ s.name }}{{ s.ok ? '' : ' — not available' }}</span>
-      <button type="button" (click)="check()">Check again</button>
+      <button type="button" (click)="check()">{{ 'ui.check-again' | t }}</button>
     </ng-container>
   </section>
 

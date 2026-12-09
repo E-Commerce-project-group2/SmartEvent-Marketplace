@@ -1,3 +1,6 @@
+import { periodError } from '../../../core/services/availability-periods';
+import { termsSnapshot } from '../../../core/integration/rental-lifecycle';
+import { bufferOfProduct } from '../../../core/integration/equipment-calendar';
 import { Injectable } from '@angular/core';
 import type { CartLine } from '../../../core/models/cart.model';
 import type { Product } from '../../../core/models/product.model';
@@ -11,6 +14,8 @@ import { MasterOrderService } from './master-order.service';
 import { OrderService } from './order.service';
 import { EventService } from '../events/services/event.service';
 import { verifyCheckoutEvents } from './checkout-events';
+import { ServiceCartService } from '../../../core/integration/service-cart.service';
+import type { ServiceRequestResult } from '../../../core/integration/service-cart.service';
 
 interface CheckoutLine {
   item: CartLine;
@@ -33,6 +38,8 @@ interface CheckoutDraft {
   total: number;
   paymentMethod?: string;
   paidAt?: string;
+  /** Results of the service requests sent with this checkout. They are requests: decision 10 has them paid later, after the provider accepts (My Bookings). */
+  serviceRequests?: ServiceRequestResult[];
 }
 
 const money = (value: number): number => Math.round(value * 1000) / 1000;
@@ -48,6 +55,7 @@ export class CartCheckoutService {
     private rentals: RentalService,
     private events: EventService,
     private masterOrders: MasterOrderService,
+    private serviceCart: ServiceCartService,
   ) {}
 
   async quote(customerId: string, checkoutId?: string) {
@@ -82,12 +90,15 @@ export class CartCheckoutService {
       if (!dates || !terms) throw new Error(`Review the rental dates for ${product.name}.`);
       const error = rentalDateError(terms, dates.startDate, dates.endDate);
       if (error) throw new Error(`${product.name}: ${error}`);
+      // Decision 28: the company's rentable window and maintenance (blocked) periods, as in AvailabilityService and company approval.
+      const periodProblem = periodError(product.availability, dates.startDate, dates.endDate);
+      if (periodProblem) throw new Error(`${product.name}: ${periodProblem}`);
       const otherLines = items.filter(line => line.mode === 'rent' && line.productId === item.productId &&
         line.lineId !== item.lineId && line.rental).map(line => ({
         quantity: line.quantity, status: 'pending', period: line.rental!,
       }));
       const available = availableQuantity(product.stock.forRent,
-        [...(reservations.get(item.productId) ?? []), ...otherLines], dates.startDate, dates.endDate);
+        [...(reservations.get(item.productId) ?? []), ...otherLines], dates.startDate, dates.endDate, bufferOfProduct(product));
       if (available < item.quantity) throw new Error(`Not enough rental stock for ${product.name} on those dates.`);
       const days = rentalDays(dates.startDate, dates.endDate);
       lines.push({ item, product, unitPrice: terms.dailyPrice, days, ...rentalCost(terms, days, item.quantity, true) });
@@ -199,7 +210,8 @@ export class CartCheckoutService {
           productSnapshot: { name: product.name, imageUrl: product.images[0]?.url ?? '' }, quantity: item.quantity,
           period: { ...period, days },
           pricing: { unitPricePerDay: unitPrice, subtotal, deliveryFee, deposit, total, extraFees: [],
-            depositStatus: deposit > 0 ? 'held' : null, lateFeePerDay: product.rental?.lateFeePerDay, currency: 'JOD' },
+            depositStatus: deposit > 0 ? 'held' : null, lateFeePerDay: product.rental?.lateFeePerDay, currency: 'JOD',
+            terms: product.rental ? termsSnapshot(product.rental, paidAt) : null },
           delivery: { method: 'delivery', address, deliveryDate: period.startDate,
             returnDate: period.endDate, actualReturnDate: null },
           status: 'pending', statusHistory: [{ status: 'pending', at: paidAt, byUserId: customerId, note: '' }],
@@ -225,6 +237,13 @@ export class CartCheckoutService {
     }
 
     const cart = await this.carts.get(customerId);
+    // Mixed checkout: the service lines of the same cart are sent as booking requests carrying this checkoutId. They are not paid here:
+    // Decision 10 — each request is paid after the provider accepts it (My Bookings) and is added to this checkout's master order.
+    // Each line is revalidated, a duplicate is never sent twice, and a failed line stays in the cart for a retry.
+    if (draft.paidAt && this.carts.serviceLines(cart).length) {
+      draft.serviceRequests = await this.serviceCart.requestAll(id);
+      this.save(draft);
+    }
     for (const item of cart?.items ?? []) {
       if (draft.lines.some(line => JSON.stringify(line.item) === JSON.stringify(item))) {
         await this.carts.remove(customerId, item.lineId);

@@ -22,7 +22,7 @@ const FOCUSABLE =
  * The one modal used everywhere (add, edit, delete, details, confirm).
  * It only handles presentation and keyboard behavior. The page that uses it owns the form and the save logic.
  *
- * <app-modal [open]="isOpen" title="Add product" size="md" (closed)="isOpen = false">
+ * <app-modal [open]="isOpen" [title]="'Add product' | tr" size="md" (closed)="isOpen = false">
  *   ...your content...
  *   <ng-container modal-footer> ...your buttons... </ng-container>
  * </app-modal>

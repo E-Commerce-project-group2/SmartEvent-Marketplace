@@ -1,16 +1,25 @@
 <div class="overview-heading">
-  <h1>Admin dashboard</h1>
-  <button type="button" class="btn btn-gold" (click)="load()" [disabled]="loading">Refresh</button>
+  <h1>{{ 'dash.admin' | t }}</h1>
+  <button type="button" class="btn btn-gold" (click)="load()" [disabled]="loading">{{ 'dash.refresh' | t }}</button>
 </div>
-<nav class="quick-links" aria-label="Admin shortcuts">
-  <a routerLink="contact">Contact messages <span aria-hidden="true">↗</span></a>
-  <a routerLink="notifications">Notifications Center <span aria-hidden="true">↗</span></a>
-  <a routerLink="reports">Reports and analytics <span aria-hidden="true">↗</span></a>
-  <a routerLink="content">Public page text <span aria-hidden="true">↗</span></a>
-  <a routerLink="ai-status">AI status <span aria-hidden="true">↗</span></a>
-  <a routerLink="reviews">Review moderation <span aria-hidden="true">↗</span></a>
-  <a routerLink="provider-categories">Provider categories <span aria-hidden="true">↗</span></a>
+<nav class="quick-links" [attr.aria-label]="'ui.admin-shortcuts' | t">
+  <a routerLink="contact">{{ 'dash.contactMessages' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="notifications">{{ 'dash.notifications' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="reports">{{ 'dash.reports' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="content">{{ 'dash.publicText' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="ai-status">{{ 'dash.aiStatus' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="ai-audit">{{ 'dash.aiLog' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="disputes">{{ 'dash.disputes' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="master-orders">{{ 'dash.masterOrders' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="delivery">{{ 'ui.ad-title' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="ai-knowledge">{{ 'ui.ak-title' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="risks">{{ 'ui.risk-title' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="money-review">{{ 'ui.money-title' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="rfqs">{{ 'ui.rfq-admin-title' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="reviews">{{ 'dash.reviewModeration' | t }} <span aria-hidden="true">↗</span></a>
+  <a routerLink="provider-categories">{{ 'dash.providerCategories' | t }} <span aria-hidden="true">↗</span></a>
 </nav>
-<p *ngIf="loading" class="notice" role="status">Loading dashboard…</p>
+<p *ngIf="loading" class="notice" role="status">{{ 'dash.loading' | t }}</p>
+<p *ngIf="!loading && error" class="notice" role="alert">{{ error | tr }}</p>
 <app-report-summary *ngIf="report as data" [report]="data"></app-report-summary>
 <app-admin-ai-review *ngIf="!loading && report as data" review="dashboard" [report]="data" [asOf]="asOf"></app-admin-ai-review>

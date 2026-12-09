@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 import { Component, Input, OnChanges, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -7,7 +8,7 @@ import type { CommentTarget, ThreadComment } from '../team-integrations';
 @Component({
   selector: 'ensemble-comment-thread',
   standalone: true,
-  imports: [FormsModule],
+  imports: [TranslatePipe, TranslateTextPipe, FormsModule],
   templateUrl: './comment-thread.component.html',
   styleUrls: ['../ensemble-page.css'],
 })

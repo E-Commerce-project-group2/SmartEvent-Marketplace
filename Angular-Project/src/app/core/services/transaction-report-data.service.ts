@@ -7,6 +7,7 @@ import { AuthService } from '../auth/auth.service';
 import { CompanyService } from '../data/company.service';
 import { UserService } from '../data/user.service';
 import type { ReportRental, ReportSale } from './report.service';
+import { paidRevenue } from '../integration/paid-revenue';
 
 @Injectable({ providedIn: 'root' })
 export class TransactionReportDataService {
@@ -57,18 +58,7 @@ export class TransactionReportDataService {
 }
 
 // These optional fields are present in the live payments; older records and the owner types may omit them.
-type PaymentSnapshot = NonNullable<OrderRecord['payment']> & { paidAt?: string; refunds?: { amount: number }[] };
-
-function paidRevenue(payment: PaymentSnapshot | null | undefined, deposit = 0): number {
-  if (!payment || payment.currency !== 'JOD' || !['paid', 'partially_refunded'].includes(payment.status) ||
-      !Number.isFinite(payment.amount)) return 0;
-  const amount = Math.round(payment.amount * 1000);
-  const excludedDeposit = Math.round(Math.max(0, deposit) * 1000);
-  const refunds = (payment.refunds ?? []).reduce((total, refund) =>
-    Number.isFinite(refund.amount) && refund.amount > 0 ? total + Math.round(refund.amount * 1000) : total, 0);
-  // A released deposit can also appear as a refund. Cap revenue at both net cash and the deposit-free amount.
-  return Math.max(0, amount - Math.max(excludedDeposit, refunds)) / 1000;
-}
+type PaymentSnapshot = NonNullable<OrderRecord['payment']> & { paidAt?: string; refunds?: { amount: number; reason?: string }[] };
 
 function toSale(order: OrderRecord): ReportSale {
   const payment: PaymentSnapshot | null | undefined = order.payment;

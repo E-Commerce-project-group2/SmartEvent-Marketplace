@@ -8,6 +8,8 @@ import { ProductCardComponent } from './components/product-card/product-card.com
 import { LoadingComponent } from './components/loading/loading.component';
 import { EmptyStateComponent } from './components/empty-state/empty-state.component';
 import { ToastComponent } from './components/toast/toast.component';
+import { LanguageSwitcherComponent } from './components/language-switcher/language-switcher.component';
+import { MoneyPipe, TranslatePipe, TranslateTextPipe, LocalNamePipe } from '../core/i18n/i18n.pipes';
 import { PageHeaderComponent } from './components/page-header/page-header.component';
 
 // Import this in every feature module. Everything below is available in all templates of that module.
@@ -20,11 +22,12 @@ const COMPONENTS = [
   EmptyStateComponent,
   ToastComponent,
   PageHeaderComponent,
+  LanguageSwitcherComponent,
 ];
 
 @NgModule({
   declarations: COMPONENTS,
-  imports: MODULES,
-  exports: [...MODULES, ...COMPONENTS],
+  imports: [...MODULES, TranslatePipe, TranslateTextPipe, LocalNamePipe, MoneyPipe],
+  exports: [...MODULES, ...COMPONENTS, TranslatePipe, TranslateTextPipe, LocalNamePipe, MoneyPipe],
 })
 export class SharedModule {}

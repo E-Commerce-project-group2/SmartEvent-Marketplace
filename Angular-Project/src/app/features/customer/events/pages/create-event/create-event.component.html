@@ -1,90 +1,90 @@
 <section class="create-event">
   <div class="event-content">
-    <a class="back-link" routerLink="/events">Back to My Events</a>
-    <h1>{{ sourceId ? 'Duplicate Event' : 'Create Event' }}</h1>
+    <a class="back-link" routerLink="/events">{{ 'ui.back-to-my-events' | t }}</a>
+    <h1>{{ (sourceId ? 'Duplicate Event' : 'Create Event') | tr }}</h1>
 
     @if (sourceLoading) {
-      <p role="status">Loading event to duplicate…</p>
+      <p role="status">{{ 'ui.loading-event-to-duplicate' | t }}</p>
     } @else if (sourceId && !sourceEvent && auth.user()?.role === 'customer') {
-      <p class="form-message error" role="alert">{{ errorMessage }}</p>
+      <p class="form-message error" role="alert">{{ errorMessage | tr }}</p>
       @if (sourceLoadFailed) {
-        <button class="btn btn-secondary" type="button" (click)="loadSource()">Try again</button>
+        <button class="btn btn-secondary" type="button" (click)="loadSource()">{{ 'common.retry' | t }}</button>
       }
     } @else if (auth.user()?.role === 'customer') {
       <form class="event-form" #form="ngForm" (ngSubmit)="saveEvent(form)" novalidate>
         <fieldset [disabled]="saving">
-          <legend>Event details</legend>
+          <legend>{{ 'ui.event-details' | t }}</legend>
 
           <div class="form-grid">
             <label for="event-name">
-              Event name
+              {{ 'ui.event-name' | t }}
               <input id="event-name" name="name" [(ngModel)]="eventForm.name" required />
             </label>
             <label for="event-type">
-              Event type
+              {{ 'ui.event-type' | t }}
               <select id="event-type" name="type" [(ngModel)]="eventForm.type" required>
-                <option value="" disabled>Select an event type</option>
+                <option value="" disabled>{{ 'ui.select-an-event-type' | t }}</option>
                 @for (type of eventTypes; track type) {
                   <option [value]="type">{{ type }}</option>
                 }
               </select>
             </label>
             <label for="event-date">
-              Date
+              {{ 'ui.date' | t }}
               <input id="event-date" name="date" type="date" [(ngModel)]="eventForm.date" [min]="today" required />
             </label>
             <label for="event-attendees">
-              Number of attendees
+              {{ 'ui.number-of-attendees' | t }}
               <input id="event-attendees" name="attendees" type="number" [(ngModel)]="eventForm.attendees" min="1" step="1" required />
             </label>
             <label for="event-start">
-              Start time
+              {{ 'ui.start-time' | t }}
               <input id="event-start" name="startTime" type="time" [(ngModel)]="eventForm.startTime" required />
             </label>
             <label for="event-end">
-              End time
+              {{ 'ui.end-time' | t }}
               <input id="event-end" name="endTime" type="time" [(ngModel)]="eventForm.endTime" required />
             </label>
             <label for="event-address">
-              Event location
+              {{ 'ui.event-location' | t }}
               <input id="event-address" name="address" [(ngModel)]="eventForm.address" required />
             </label>
             <label for="event-budget">
-              Budget (JOD)
+              {{ 'ui.budget-jod' | t }}
               <input id="event-budget" name="budget" type="number" [(ngModel)]="eventForm.budget" min="0" step="0.01" required />
             </label>
             <label for="event-description" class="full-width">
-              Description
+              {{ 'reg.description' | t }}
               <textarea id="event-description" name="description" [(ngModel)]="eventForm.description" rows="4" required></textarea>
             </label>
             <label for="event-photo" class="full-width">
-              Venue photo URL (optional)
+              {{ 'ui.venue-photo-url-optional' | t }}
               <input id="event-photo" name="photoUrl" type="url" [(ngModel)]="eventForm.photoUrl" pattern="https?://[^\s]+" />
             </label>
           </div>
 
           @if (sourceEvent; as source) {
-            <p>Copying {{ source.requirements.length }} requirements from {{ source.name }}. Choose a date for the new event.</p>
+            <p>{{ 'ui.copying' | t }} {{ source.requirements.length }} {{ 'ui.requirements-from' | t }} {{ source.name }}{{ 'ui.choose-a-date-for-the-new-event' | t }}</p>
             @if (source.schedule.length) {
               <label class="checkbox-row">
                 <input type="checkbox" name="copySchedule" [(ngModel)]="copySchedule" />
-                Copy schedule ({{ source.schedule.length }} items)
+                {{ 'ui.copy-schedule' | t }}{{ source.schedule.length }} {{ 'ui.items' | t }}
               </label>
             }
           }
         </fieldset>
 
         @if (errorMessage) {
-          <p class="form-message error" role="alert">{{ errorMessage }}</p>
+          <p class="form-message error" role="alert">{{ errorMessage | tr }}</p>
         }
         @if (successMessage) {
-          <p class="form-message success" role="status">{{ successMessage }}</p>
+          <p class="form-message success" role="status">{{ successMessage | tr }}</p>
         }
 
-        <button type="submit" [disabled]="saving">{{ saving ? 'Saving…' : sourceId ? 'Create event copy' : 'Create event' }}</button>
+        <button type="submit" [disabled]="saving">{{ (saving ? 'Saving…' : sourceId ? 'Create event copy' : 'Create event') | tr }}</button>
       </form>
     } @else {
-      <p class="form-message error" role="alert">A customer account is required to create an event.</p>
+      <p class="form-message error" role="alert">{{ 'ui.a-customer-account-is-required-to-create' | t }}</p>
     }
   </div>
 </section>

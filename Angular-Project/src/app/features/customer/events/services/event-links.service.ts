@@ -4,6 +4,8 @@ import { CompanyService } from '../../../../core/data/company.service';
 import { BookingService } from '../../../../core/services/booking.service';
 import { OrderService } from '../../cart/order.service';
 import { RentalService } from '../../rentals/rental.service';
+import { paidAmount } from '../../../../core/integration/event-budget-ledger';
+import type { PaymentLike } from '../../../../core/integration/event-budget-ledger';
 import { isValidEventDate } from '../event.helpers';
 import type { EventLinks, EventLinksSource } from './event-links';
 
@@ -79,17 +81,8 @@ export class EventLinksService implements EventLinksSource {
     return isValidEventDate(day) ? day + 'T00:00:00Z' : undefined;
   }
 
-  private paidAmount(payment: {
-    status: string;
-    currency: string;
-    amount: number;
-    refunds?: { amount: number }[];
-  } | null | undefined): number | undefined {
-    if (!payment) return undefined;
-    if (payment.status === 'refunded') return 0;
-    if (!['paid', 'partially_refunded'].includes(payment.status)) return 0;
-    if (payment.currency !== 'JOD' || !Number.isFinite(payment.amount)) return undefined;
-    const refunded = (payment.refunds ?? []).reduce((total, refund) => total + refund.amount, 0);
-    return Math.max(0, payment.amount - refunded);
+  private paidAmount(payment: PaymentLike | null | undefined): number | undefined {
+    return paidAmount(payment);
   }
+
 }

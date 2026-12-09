@@ -1,4 +1,6 @@
 import { Injectable, inject } from '@angular/core';
+import { AiAuditService } from './ai-audit.service';
+import type { AiAuditReason, AiAuditResult } from './ai-audit.service';
 import { AiGatewayService } from './ai-gateway.service';
 import { AiSecurityService } from './ai-security.service';
 import { AI_CONFIG } from '../config/ai.config';
@@ -46,6 +48,7 @@ const clean = (value: unknown, neutralize: (s: string) => string): unknown => {
 export class AiAgentService {
   private readonly gateway = inject(AiGatewayService);
   private readonly security = inject(AiSecurityService);
+  private readonly audit = inject(AiAuditService);
 
   /** The model must return JSON matching the schema; it gets one chance to repair it. */
   async structured<T>(request: StructuredRequest): Promise<T> {
@@ -76,6 +79,9 @@ export class AiAgentService {
     let imageUrl = '';
     let navigate = '';
 
+    // writes already done in this run (name + exact arguments): the model repeating one in a later step never runs it twice
+    const doneWrites = new Set<string>();
+    const requestId = globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     for (let round = 0; round <= AI_CONFIG.limits.maxToolRounds; round++) {
       const last = round === AI_CONFIG.limits.maxToolRounds;
       const reply = await this.gateway.chat({ model: 'agent', messages, tools: last ? undefined : specs, onToken: run.onToken, signal: run.signal });
@@ -105,8 +111,9 @@ export class AiAgentService {
       for (const call of calls.slice(0, 4)) {
         const { name } = call.function;
         const raw: unknown = call.function.arguments ?? {};
-        // some models send the arguments as a JSON string
-        const args = (typeof raw === 'string' ? parseJson(raw) : raw) as Record<string, unknown> | undefined;
+        // some models send the arguments as a JSON string. The parsed copy is frozen: what the user confirms is exactly what runs.
+        const parsed = (typeof raw === 'string' ? parseJson(raw) : raw) as Record<string, unknown> | undefined;
+        const args = parsed && typeof parsed === 'object' ? deepFreeze(structuredClone(parsed)) : parsed;
         const signature = `${name}:${JSON.stringify(args)}`;
         const answer = (data: unknown) => {
           const text = JSON.stringify(clean(data, (s) => this.security.neutralize(s)));
@@ -118,53 +125,80 @@ export class AiAgentService {
           continue;
         }
         seen.add(signature);
+        const note = (result: AiAuditResult, reason: AiAuditReason, durationMs?: number) => this.audit.record({ role: run.ctx.role, tool: name, result, reason, durationMs, requestId });
         const tool = allowed.find((t) => t.name === name);
         if (!tool) {
+          note('denied', 'unknown-or-not-permitted');
           answer({ error: 'Unknown tool or not allowed for this account.' });
           continue;
         }
         if (tool.unavailable) {
+          note('denied', 'unavailable');
           answer({ available: false, reason: tool.unavailable });
           continue;
         }
         if (!args || typeof args !== 'object' || Array.isArray(args)) {
+          note('denied', 'invalid-arguments');
           answer({ error: 'The arguments are not a valid object. Ask the user for the missing details.' });
           continue;
         }
         const errors = validate(args, tool.parameters, '$', true);
         if (errors.length) {
+          note('denied', 'invalid-arguments');
           answer({ error: 'Missing or invalid arguments. Ask the user for them.', details: errors });
           continue;
         }
         const broken = tool.check?.(args, run.ctx);
         if (broken) {
+          note('denied', 'business-rule');
           answer({ error: `Not allowed by the platform rules: ${broken}` });
           continue;
         }
         const sensitive = tool.needsConfirm || !!tool.write;
-        if (sensitive && !(await this.stillAllowed(tool, run))) throw new AiError('input', 'Your account can no longer use the assistant. Sign in again.');
+        if (tool.write && doneWrites.has(signature)) {
+          note('denied', 'duplicate-write');
+          answer({ error: 'This exact action was already done in this conversation turn. It was not repeated.' });
+          continue;
+        }
+        if (sensitive && !(await this.stillAllowed(tool, run))) {
+          note('denied', 'account-changed');
+          throw new AiError('input', 'Your account can no longer use the assistant. Sign in again.');
+        }
         if (sensitive && !(await run.confirm(name, args))) {
+          note('cancelled', 'not-confirmed');
           answer({ cancelled: true, reason: 'The user did not confirm. Do not retry.' });
           continue;
         }
         // each tool call is authorized again on its own, right before it runs: the account may have been suspended while the model was thinking
-        if (!(await this.stillAllowed(tool, run, sensitive))) throw new AiError('input', 'Your account can no longer use the assistant. Sign in again.');
+        if (!(await this.stillAllowed(tool, run, sensitive))) {
+          note('denied', 'account-changed');
+          throw new AiError('input', 'Your account can no longer use the assistant. Sign in again.');
+        }
+        if (run.signal?.aborted) throw new AiError('cancelled', 'Stopped.');
+        const startedAt = Date.now();
         try {
           const result = await tool.execute(args, run.ctx, run.signal);
+          if (tool.write && result.confirmed === true) doneWrites.add(signature);
           if (tool.write && result.confirmed !== true) {
+            note('failed', 'unconfirmed-write', Date.now() - startedAt);
             // never report an action as done unless the application service confirmed it
             failedTools.push(name);
             failedWrites.push(name);
             answer({ done: false, reason: 'The platform did not confirm this action, so it was NOT done. Tell the user it did not happen.' });
             continue;
           }
+          note('allowed', 'ok', Date.now() - startedAt);
           toolsUsed.push(name);
           cards.push(...(result.cards ?? []));
           imageUrl = result.imageUrl ?? imageUrl;
           navigate = result.navigate ?? navigate;
           answer(tool.write ? { done: true, result: result.data } : result.data);
         } catch (e) {
-          if (e instanceof AiError && e.code === 'cancelled') throw e;
+          if (e instanceof AiError && e.code === 'cancelled') {
+            note('cancelled', 'tool-error', Date.now() - startedAt);
+            throw e;
+          }
+          note('failed', 'tool-error', Date.now() - startedAt);
           failedTools.push(name);
           if (tool.write) failedWrites.push(name);
           answer({ error: e instanceof Error ? e.message : 'The tool failed.' });
@@ -180,4 +214,13 @@ export class AiAgentService {
     if (!run.revalidate) return !(sensitive || tool.write);
     return run.revalidate();
   }
+}
+
+/** Freezes an argument object and everything inside it, so nothing can change it between confirmation and execution. */
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object') {
+    for (const inner of Object.values(value as Record<string, unknown>)) deepFreeze(inner);
+    Object.freeze(value);
+  }
+  return value;
 }

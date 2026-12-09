@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 import { Component, Input, OnChanges, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +10,7 @@ import type { ReviewTarget } from '../team-integrations';
 @Component({
   selector: 'ensemble-review-panel',
   standalone: true,
-  imports: [DatePipe, FormsModule],
+  imports: [TranslatePipe, TranslateTextPipe, DatePipe, FormsModule],
   templateUrl: './review-panel.component.html',
   styleUrls: ['../ensemble-page.css'],
 })

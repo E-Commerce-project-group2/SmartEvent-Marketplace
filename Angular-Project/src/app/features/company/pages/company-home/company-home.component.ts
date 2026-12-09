@@ -9,5 +9,5 @@ import { SellerDashboardComponent } from '../../../../members/sara/reports/selle
 })
 export class CompanyHomeComponent {
   readonly dashboard = SellerDashboardComponent;
-  readonly dashboardInputs = { title: 'Company dashboard' };
+  readonly dashboardInputs = { title: 'dash.company' };
 }

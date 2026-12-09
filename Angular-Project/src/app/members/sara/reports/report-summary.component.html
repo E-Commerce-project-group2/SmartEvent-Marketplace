@@ -1,19 +1,19 @@
 <dl class="metrics">
   <div class="metric" *ngFor="let item of report.metrics" [class.metric-unavailable]="item.value === null">
-    <dt>{{ item.label }}</dt>
-    <dd>{{ item.value === null ? 'Unavailable' : (item.currency ? (item.value | currency:item.currency) : (item.value | number)) }}</dd>
+    <dt>{{ item.label | tr }}</dt>
+    <dd>{{ item.value === null ? ('Unavailable' | tr) : (item.currency ? (item.value | currency:item.currency) : (item.value | number)) }}</dd>
   </div>
 </dl>
 <div class="report-tables">
   <div class="table-container">
     <table class="data-table">
-      <caption>Breakdown</caption>
-      <thead><tr><th scope="col">Metric</th><th scope="col">Count</th></tr></thead>
+      <caption>{{ 'dash.breakdown' | t }}</caption>
+      <thead><tr><th scope="col">{{ 'dash.metric' | t }}</th><th scope="col">{{ 'dash.count' | t }}</th></tr></thead>
       <tbody>
         <tr *ngFor="let item of report.breakdown">
-          <th scope="row">{{ item.label }}</th>
+          <th scope="row">{{ item.label | tr }}</th>
           <td>
-            <span>{{ item.value === null ? 'Unavailable' : (item.value | number) }}</span>
+            <span>{{ item.value === null ? ('Unavailable' | tr) : (item.value | number) }}</span>
             <meter *ngIf="item.value !== null" [attr.aria-label]="item.label" min="0" [max]="maximum" [value]="item.value"></meter>
           </td>
         </tr>
@@ -23,33 +23,33 @@
   <div class="table-container" *ngIf="report.topProducts as products; else missingRequests">
     <table class="data-table" *ngIf="products.length; else noRequests">
       <caption>{{ report.topProductsTitle }}</caption>
-      <thead><tr><th scope="col">Product</th><th scope="col">Units requested</th></tr></thead>
+      <thead><tr><th scope="col">{{ 'dash.product' | t }}</th><th scope="col">{{ 'dash.unitsRequested' | t }}</th></tr></thead>
       <tbody><tr *ngFor="let item of products">
-        <th scope="row">{{ item.label }}</th><td>{{ item.quantity | number }}</td>
+        <th scope="row">{{ item.label | tr }}</th><td>{{ item.quantity | number }}</td>
       </tr></tbody>
     </table>
     <ng-template #noRequests>
-      <h2>{{ report.topProductsTitle }}</h2><p>No product requests to rank.</p>
+      <h2>{{ report.topProductsTitle }}</h2><p>{{ 'dash.noRank' | t }}</p>
     </ng-template>
   </div>
   <ng-template #missingRequests>
     <div class="table-container">
-      <h2>{{ report.topProductsTitle }}</h2><p>Product identifiers or requested quantities are unavailable.</p>
+      <h2>{{ report.topProductsTitle }}</h2><p>{{ 'dash.noIds' | t }}</p>
     </div>
   </ng-template>
   <div class="table-container revenue" *ngIf="report.revenueByMonth.length">
     <table class="data-table">
-      <caption>Revenue by month</caption>
-      <thead><tr><th scope="col">Month</th><th scope="col">Sales</th><th scope="col">Rentals</th></tr></thead>
+      <caption>{{ 'dash.revenueMonth' | t }}</caption>
+      <thead><tr><th scope="col">{{ 'dash.month' | t }}</th><th scope="col">{{ 'dash.sales' | t }}</th><th scope="col">{{ 'dash.rentals' | t }}</th></tr></thead>
       <tbody><tr *ngFor="let month of report.revenueByMonth">
         <th scope="row">{{ month.month }}</th>
-        <td>{{ month.sales === null ? 'Unavailable' : (month.sales | currency:'JOD') }}</td>
-        <td>{{ month.rentals === null ? 'Unavailable' : (month.rentals | currency:'JOD') }}</td>
+        <td>{{ month.sales === null ? ('Unavailable' | tr) : (month.sales | money) }}</td>
+        <td>{{ month.rentals === null ? ('Unavailable' | tr) : (month.rentals | money) }}</td>
       </tr></tbody>
     </table>
   </div>
 </div>
 <details *ngIf="report.unavailable.length">
-  <summary>Metrics awaiting data sources</summary>
+  <summary>{{ 'dash.awaiting' | t }}</summary>
   <ul><li *ngFor="let item of report.unavailable">{{ item }}</li></ul>
 </details>

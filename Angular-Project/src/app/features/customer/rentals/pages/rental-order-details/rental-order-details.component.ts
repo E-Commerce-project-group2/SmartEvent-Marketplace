@@ -1,3 +1,6 @@
+import { earlyReturnText } from '../../../../../core/integration/rental-lifecycle';
+import { bufferOfProduct } from '../../../../../core/integration/equipment-calendar';
+import { agreementText, buildSignature, signatureMatches, signatureProblem } from '../../../../../core/integration/e-signature/rental-agreement';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
@@ -26,6 +29,13 @@ export class RentalOrderDetailsComponent implements OnInit {
   checkingExtension = false;
   extensionMessage = '';
   extensionPrice: number | null = null;
+  agreementOpen = false;
+  agreementTextShown = '';
+  signName = '';
+  signConsent = false;
+  signing = false;
+  signError = '';
+  signatureValid: boolean | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -36,6 +46,93 @@ export class RentalOrderDetailsComponent implements OnInit {
 
   ngOnInit(): void {
     void this.loadDetails();
+  }
+
+  /** Builds the exact text to sign; when already signed, checks the stored digest against it. */
+  async openAgreement(): Promise<void> {
+    const rental = this.rental;
+    if (!rental) return;
+    this.agreementTextShown = agreementText(rental, this.company?.name ?? 'the supplier');
+    this.agreementOpen = true;
+    this.signatureValid = rental.agreement ? await signatureMatches(rental.agreement, this.agreementTextShown) : null;
+  }
+
+  async signAgreement(): Promise<void> {
+    const rental = this.rental;
+    const user = this.auth.user();
+    if (!rental || !user || this.signing) return;
+    this.signError = signatureProblem(this.signName, user.name ?? '', this.signConsent, rental.agreement, rental.status);
+    if (this.signError) return;
+    this.signing = true;
+    try {
+      const signature = await buildSignature(this.agreementTextShown, this.signName, user.id, new Date().toISOString());
+      this.rental = await this.rentalService.signAgreement(rental.id, user.id, signature);
+      this.signatureValid = true;
+    } catch (e) {
+      this.signError = e instanceof Error ? e.message : 'The agreement could not be signed.';
+    } finally {
+      this.signing = false;
+    }
+  }
+
+  // ---- O32: change the dates of the rental (customer confirms the exact difference) ----
+  changeStart = '';
+  changeEnd = '';
+  changeBusy = false;
+  changeError = '';
+  changeDone = '';
+  changeQuote: { difference: number; newSubtotal: number } | null = null;
+
+  get canChangeDates(): boolean {
+    const r = this.rental;
+    return !!r && ['pending', 'approved', 'delivered'].includes(r.status) && !r.delivery.actualReturnDate;
+  }
+
+  get earlyReturnPolicyText(): string {
+    return earlyReturnText(this.rental?.pricing?.terms?.earlyReturnPolicy);
+  }
+
+  openDateChange(): void {
+    if (!this.rental) return;
+    this.changeStart = this.rental.period.startDate;
+    this.changeEnd = this.rental.period.endDate;
+    this.changeQuote = null;
+    this.changeError = '';
+  }
+
+  async quoteDateChange(): Promise<void> {
+    const r = this.rental;
+    const customerId = this.auth.user()?.id;
+    if (!r || !customerId || this.changeBusy) return;
+    this.changeBusy = true;
+    this.changeQuote = null;
+    this.changeError = '';
+    this.changeDone = '';
+    try {
+      const { check } = await this.rentalService.previewDateChange(r.id, customerId, this.changeStart, this.changeEnd);
+      if (check.problem) this.changeError = check.problem;
+      else this.changeQuote = { difference: check.difference, newSubtotal: check.newSubtotal };
+    } catch (e) {
+      this.changeError = e instanceof Error ? e.message : 'Could not check the new dates. Please try again.';
+    } finally {
+      this.changeBusy = false;
+    }
+  }
+
+  async confirmDateChange(): Promise<void> {
+    const r = this.rental;
+    const customerId = this.auth.user()?.id;
+    if (!r || !customerId || !this.changeQuote || this.changeBusy) return;
+    this.changeBusy = true;
+    try {
+      this.rental = await this.rentalService.changeDatesByCustomer(r.id, customerId, this.changeStart, this.changeEnd, this.changeQuote.difference);
+      this.changeQuote = null;
+      this.changeDone = 'The rental dates were changed.';
+    } catch (e) {
+      this.changeError = e instanceof Error ? e.message : 'The dates could not be changed. Please try again.';
+    } finally {
+      this.changeBusy = false;
+    }
   }
 
   get cancellationAvailable(): boolean {
@@ -83,7 +180,7 @@ export class RentalOrderDetailsComponent implements OnInit {
 
       const reservations = await this.rentalService.getByProduct(rental.productId);
       if (this.rental !== rental || !this.canPreviewExtension) return;
-      const quantity = availableQuantity(product.stock.forRent, reservations, rental.period.endDate, end);
+      const quantity = availableQuantity(product.stock.forRent, reservations.filter((r) => !rental.id || r.id !== rental.id), rental.period.endDate, end, bufferOfProduct(product));
       if (quantity < rental.quantity) {
         this.extensionMessage = 'The full rental quantity is unavailable for those dates.';
         return;

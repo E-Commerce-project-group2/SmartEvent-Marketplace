@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Injector } from '@angular/core';
 import { harness } from './harness.spec';
+import { AiAuditService } from '../services/ai-audit.service';
 import { AiAgentService } from '../services/ai-agent.service';
 import type { AgentRun } from '../services/ai-agent.service';
 import { AiGatewayService } from '../services/ai-gateway.service';
@@ -68,6 +69,7 @@ function agent(replies: ChatMessage[]) {
       { provide: AiGatewayService, useValue: { chat: async () => queue.shift() ?? { role: 'assistant', content: 'done' } } },
       { provide: AiSecurityService, useClass: AiSecurityService, deps: [] },
       { provide: AiAgentService, useClass: AiAgentService, deps: [] },
+      { provide: AiAuditService, useValue: { record: () => undefined } },
     ],
   });
   return injector.get(AiAgentService);

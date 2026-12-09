@@ -1,3 +1,4 @@
+import { NotificationCenterComponent } from '../../members/sara/notifications/notification-center.component';
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
@@ -23,6 +24,9 @@ export class NavbarComponent {
   readonly ready = this.auth.ready;
   readonly profile = this.auth.user;
   private readonly bio = inject(BiometricService);
+  /** Same compact bell as the dashboards (one NotificationCenterComponent, one NotificationService). */
+  readonly notificationBell = NotificationCenterComponent;
+  readonly notificationBellInputs = { compact: true };
   readonly menuOpen = signal(false);
   /** Mobile and tablet: the links collapse behind a menu button. */
   readonly mobileOpen = signal(false);
@@ -50,6 +54,8 @@ export class NavbarComponent {
           { label: 'My Profile', url: '/account' },
           { label: 'My Addresses', url: '/account/addresses' },
           { label: 'My Reviews', url: '/account/reviews' },
+          { label: 'My Disputes', url: '/account/disputes' },
+          { label: 'My Deposits', url: '/account/deposits' },
           { label: 'My Orders', url: '/cart/orders' },
           { label: 'My Bookings', url: '/services/my-bookings' },
         ];

@@ -9,7 +9,7 @@ import { build } from 'esbuild';
 const here = 'src/app/core/ai/tests';
 const out = 'node_modules/.cache/ai-tests';
 const mode = process.argv[2] ?? 'unit';
-const files = mode === 'live' ? ['unit', 'authorization', 'core', 'live'] : ['unit', 'authorization', 'core'];
+const files = mode === 'live' ? ['unit', 'authorization', 'core', 'catalog', 'live'] : ['unit', 'authorization', 'core', 'catalog'];
 
 await rm(out, { recursive: true, force: true });
 await build({

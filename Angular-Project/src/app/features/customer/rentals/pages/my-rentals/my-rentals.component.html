@@ -1,27 +1,27 @@
 <section class="page-container">
-  <app-page-header title="My Rentals"></app-page-header>
-  <app-loading *ngIf="loading" label="Loading rentals..."></app-loading>
+  <app-page-header [title]="'ui.my-rentals' | t"></app-page-header>
+  <app-loading *ngIf="loading" [label]="'Loading rentals...' | tr"></app-loading>
 
   <div *ngIf="errorMessage" class="card card-body">
-    <p class="form-error" role="alert">{{ errorMessage }}</p>
-    <button type="button" class="btn btn-secondary" (click)="loadRentals()">Try again</button>
+    <p class="form-error" role="alert">{{ errorMessage | tr }}</p>
+    <button type="button" class="btn btn-secondary" (click)="loadRentals()">{{ 'common.retry' | t }}</button>
   </div>
 
   <ng-container *ngIf="!loading && !errorMessage">
-    <app-empty-state *ngIf="!rentals.length" title="No rentals yet"
-      message="Your current and past rentals will appear here."></app-empty-state>
+    <app-empty-state *ngIf="!rentals.length" [title]="'ui.no-rentals-yet' | t"
+      [message]="'Your current and past rentals will appear here.' | tr"></app-empty-state>
 
-    <div *ngIf="rentals.length" class="table-container" role="region" aria-label="Your rentals" tabindex="0">
+    <div *ngIf="rentals.length" class="table-container" role="region" [attr.aria-label]="'ui.your-rentals' | t" tabindex="0">
       <table class="data-table">
         <thead>
           <tr>
-            <th scope="col">Rental number</th>
-            <th scope="col">Equipment</th>
-            <th scope="col">Rental period</th>
-            <th scope="col">Pickup or delivery</th>
-            <th scope="col">Return</th>
-            <th scope="col">Order status</th>
-            <th scope="col">Actions</th>
+            <th scope="col">{{ 'ui.rental-number' | t }}</th>
+            <th scope="col">{{ 'home.equipment' | t }}</th>
+            <th scope="col">{{ 'ui.rental-period' | t }}</th>
+            <th scope="col">{{ 'ui.pickup-or-delivery' | t }}</th>
+            <th scope="col">{{ 'ui.return' | t }}</th>
+            <th scope="col">{{ 'ui.order-status' | t }}</th>
+            <th scope="col">{{ 'ui.actions' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -30,22 +30,22 @@
             <td>{{ rental.productSnapshot.name }} &times; {{ rental.quantity }}</td>
             <td>{{ rental.period.startDate | date:'mediumDate' }} &ndash; {{ rental.period.endDate | date:'mediumDate' }}</td>
             <td>
-              <div>{{ rental.delivery.method === 'pickup' ? 'Pickup' : 'Delivery' }}</div>
-              <div class="text-muted">{{ (rental.delivery.deliveryDate | date:'mediumDate') || 'Not scheduled' }}</div>
+              <div>{{ (rental.delivery.method === 'pickup' ? 'Pickup' : 'Delivery') | tr }}</div>
+              <div class="text-muted">{{ (rental.delivery.deliveryDate | date:'mediumDate') || ('Not scheduled' | tr) }}</div>
             </td>
             <td>
               <span class="badge">{{ getReturnStatus(rental) }}</span>
-              <div class="text-muted">Due {{ (rental.delivery.returnDate | date:'mediumDate') || 'date not scheduled' }}</div>
+              <div class="text-muted">{{ 'ui.due-2' | t }} {{ (rental.delivery.returnDate | date:'mediumDate') || 'date not scheduled' }}</div>
               <div *ngIf="rental.delivery.actualReturnDate as actualDate" class="text-muted">
-                Returned {{ actualDate | date:'mediumDate' }}
+                {{ 'ui.returned' | t }} {{ actualDate | date:'mediumDate' }}
               </div>
             </td>
             <td><span class="badge">{{ rental.status | titlecase }}</span></td>
             <td>
               <a class="btn btn-link" [routerLink]="['/rentals/order', rental.id]"
-                [attr.aria-label]="'View details for ' + rental.rentalNumber">View details</a>
+                [attr.aria-label]="('View details for ' | tr) + rental.rentalNumber">{{ 'ui.view-details' | t }}</a>
               <button *ngIf="rental.statusHistory.length" class="btn btn-link" type="button" (click)="historyRental = rental"
-                [attr.aria-label]="'Show status history for ' + rental.rentalNumber">Status history</button>
+                [attr.aria-label]="('Show status history for ' | tr) + rental.rentalNumber">{{ 'ui.status-history' | t }}</button>
             </td>
           </tr>
         </tbody>
@@ -54,7 +54,7 @@
   </ng-container>
 </section>
 
-<app-modal [open]="!!historyRental" title="Status history" (closed)="historyRental = null">
+<app-modal [open]="!!historyRental" [title]="'ui.status-history' | t" (closed)="historyRental = null">
   <ng-container *ngIf="historyRental as rental">
     <p><strong>{{ rental.rentalNumber }}</strong></p>
     <ol>
@@ -65,6 +65,6 @@
     </ol>
   </ng-container>
   <ng-container modal-footer>
-    <button type="button" class="btn btn-secondary" (click)="historyRental = null">Close</button>
+    <button type="button" class="btn btn-secondary" (click)="historyRental = null">{{ 'ui.close' | t }}</button>
   </ng-container>
 </app-modal>

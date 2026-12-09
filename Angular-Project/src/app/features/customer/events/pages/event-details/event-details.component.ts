@@ -87,6 +87,11 @@ export class EventDetailsComponent implements OnInit {
     return user?.id === userId ? user.name || 'You' : 'User ' + userId;
   }
 
+  /** In-page section links: Router navigation keeps the app loaded (no full reload) and the section is scrolled into view. */
+  scrollToSection(id: string): void {
+    setTimeout(() => globalThis.document?.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
   ngOnInit(): void {
     this.loadEvent();
   }

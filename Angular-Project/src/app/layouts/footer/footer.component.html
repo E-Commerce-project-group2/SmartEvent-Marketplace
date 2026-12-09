@@ -1,9 +1,9 @@
 <footer class="footer">
   <div class="footer-inner">
     <span class="footer-brand">Ensemble</span>
-    <nav class="footer-links" aria-label="Footer">
-      <a routerLink="/about">About</a>
-      <a routerLink="/contact">Contact</a>
+    <nav class="footer-links" [attr.aria-label]="'ui.footer' | t">
+      <a routerLink="/about">{{ 'footer.about' | t }}</a>
+      <a routerLink="/contact">{{ 'footer.contact' | t }}</a>
     </nav>
   </div>
 </footer>

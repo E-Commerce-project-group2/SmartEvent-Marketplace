@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -7,7 +8,7 @@ import type { Block } from '../../../features/ai/forms/kit';
 @Component({
   selector: 'app-ai-result',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [TranslatePipe, TranslateTextPipe, CommonModule, FormsModule],
   template: `
     <section class="block" *ngFor="let b of blocks" [class.warn]="b.kind === 'list' && b.tone === 'warn'" [class.ok]="b.kind === 'list' && b.tone === 'ok'">
       <h3 dir="auto">{{ b.title }}</h3>
@@ -30,10 +31,10 @@ import type { Block } from '../../../features/ai/forms/kit';
         <div *ngSwitchCase="'images'" class="images">
           <figure *ngFor="let i of $any(b).items">
             <img [src]="i.url" [alt]="i.label" />
-            <figcaption>{{ i.label }} · <a [href]="i.url" [download]="'smartevent-ai.png'">Download</a></figcaption>
+            <figcaption>{{ i.label | tr }} · <a [href]="i.url" [download]="'smartevent-ai.png'">{{ 'ui.download' | t }}</a></figcaption>
           </figure>
         </div>
-        <svg *ngSwitchCase="'layout'" [attr.viewBox]="'-0.2 -0.2 ' + ($any(b).width + 0.4) + ' ' + ($any(b).length + 0.4)" role="img" aria-label="Seating layout sketch">
+        <svg *ngSwitchCase="'layout'" [attr.viewBox]="'-0.2 -0.2 ' + ($any(b).width + 0.4) + ' ' + ($any(b).length + 0.4)" role="img" [attr.aria-label]="'ui.seating-layout-sketch' | t">
           <rect x="0" y="0" [attr.width]="$any(b).width" [attr.height]="$any(b).length" class="room" />
           <ng-container *ngFor="let s of $any(b).shapes">
             <ellipse *ngIf="s.round" [attr.cx]="s.x + s.w / 2" [attr.cy]="s.y + s.h / 2" [attr.rx]="s.w / 2" [attr.ry]="s.h / 2" [attr.class]="s.type" />
@@ -42,8 +43,8 @@ import type { Block } from '../../../features/ai/forms/kit';
         </svg>
         <div *ngSwitchCase="'draft'">
           <textarea [(ngModel)]="$any(b).text" rows="9" dir="auto" [attr.aria-label]="b.title"></textarea>
-          <button type="button" (click)="copy($any(b).text)">{{ copied ? 'Copied' : 'Copy' }}</button>
-          <button type="button" (click)="download($any(b).text)">Download</button>
+          <button type="button" (click)="copy($any(b).text)">{{ (copied ? 'Copied' : 'Copy') | tr }}</button>
+          <button type="button" (click)="download($any(b).text)">{{ 'ui.download' | t }}</button>
         </div>
       </ng-container>
     </section>

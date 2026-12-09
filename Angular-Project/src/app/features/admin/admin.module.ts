@@ -1,3 +1,9 @@
+import { AdminRisksComponent } from '../../core/integration/admin-risks.component';
+import { AdminMoneyReviewComponent } from '../../core/integration/admin-money-review.component';
+import { AdminAiKnowledgeComponent } from '../../core/integration/admin-ai-knowledge.component';
+import { AdminAccessLogComponent } from '../../core/integration/admin-access-log.component';
+import { AdminDeliveryComponent } from '../../core/integration/admin-delivery.component';
+import { AdminRfqComponent } from '../../core/integration/admin-rfq.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
@@ -17,6 +23,9 @@ import { ReportSummaryComponent } from '../../members/sara/reports/report-summar
 import { AdminOperationsComponent } from './admin-operations.component';
 import { AdminContentComponent } from './pages/admin-content/admin-content.component';
 import { AdminAiReviewComponent } from './admin-ai-review.component';
+import { AdminMasterOrdersComponent } from './admin-master-orders.component';
+import { AdminDisputesComponent } from './admin-disputes.component';
+import { AdminAiAuditComponent } from './admin-ai-audit.component';
 import { AdminAiStatusComponent } from './admin-ai-status.component';
 import { AdminInventoryReviewComponent } from './admin-inventory-review.component';
 import { AdminReviewModerationComponent } from './admin-review-moderation.component';
@@ -39,6 +48,15 @@ const routes: Routes = [
   { path: 'notifications', component: NotificationCenterComponent },
   { path: 'content', component: AdminContentComponent },
   { path: 'ai-status', component: AdminAiStatusComponent },
+  { path: 'ai-audit', component: AdminAiAuditComponent },
+  { path: 'disputes', component: AdminDisputesComponent },
+  { path: 'master-orders', component: AdminMasterOrdersComponent },
+  { path: 'rfqs', component: AdminRfqComponent },
+  { path: 'delivery', component: AdminDeliveryComponent },
+  { path: 'risks', component: AdminRisksComponent },
+  { path: 'money-review', component: AdminMoneyReviewComponent },
+  { path: 'ai-knowledge', component: AdminAiKnowledgeComponent },
+  { path: 'access', component: AdminAccessLogComponent },
 ];
 
 @NgModule({

@@ -1,4 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { FaqService } from '../../../../../core/integration/faq.service';
+import type { FaqRecord } from '../../../../../core/integration/faq-knowledge';
+import { LanguageService } from '../../../../../core/i18n/language.service';
+import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
 import { ContactService } from '../../../../../core/services/contact.service';
 import { emailValidator } from '../../../../../shared/validators';
@@ -23,11 +26,26 @@ export class ContactComponent {
     subject: ['', [Validators.required, Validators.maxLength(150)]],
     message: ['', [Validators.required, Validators.maxLength(3000)]],
   });
-  readonly faq = [
+  /** Decision 18: published entries from the FAQ store replace the built-in list once the store is set up. */
+  private readonly faqStore = inject(FaqService);
+  private readonly language = inject(LanguageService);
+  readonly published = signal<FaqRecord[] | null>(null);
+  readonly builtInFaq = [
     { question: 'Can I rent equipment and buy items in the same cart?', answer: 'Yes. Rental items keep their own dates, and purchased items are listed separately.' },
     { question: 'Where do I enter rental dates?', answer: 'Choose your dates on the equipment page before adding it to your cart.' },
     { question: 'Where can I find my reviews?', answer: 'Sign in and open My Reviews from your account.' },
   ];
+
+  constructor() {
+    this.faqStore.published().then((rows) => this.published.set(rows.length ? rows : null)).catch(() => this.published.set(null));
+  }
+
+  get faq(): { question: string; answer: string }[] {
+    const rows = this.published();
+    if (!rows) return this.builtInFaq;
+    const ar = this.language.lang() === 'ar';
+    return rows.map((r) => ({ question: ar ? r.questionAr : r.questionEn, answer: ar ? r.answerAr : r.answerEn }));
+  }
 
   async submit(): Promise<void> {
     if (this.sending) return;

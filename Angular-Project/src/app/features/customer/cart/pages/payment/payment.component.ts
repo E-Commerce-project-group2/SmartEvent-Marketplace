@@ -1,3 +1,5 @@
+import { termsSnapshot } from '../../../../../core/integration/rental-lifecycle';
+import { bufferOfProduct } from '../../../../../core/integration/equipment-calendar';
 import { Component } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
@@ -6,6 +8,9 @@ import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../.
 import { RentalService } from '../../../rentals/rental.service';
 
 import { CartCheckoutService } from '../../cart-checkout.service';
+import { MasterOrderService } from '../../master-order.service';
+import { rentalMasterTotals } from '../../../../../core/integration/master-order-reconcile';
+import { periodError } from '../../../../../core/services/availability-periods';
 import { verifyCheckoutEvents } from '../../checkout-events';
 import { EventService } from '../../../events/services/event.service';
 
@@ -34,7 +39,21 @@ export class PaymentComponent {
     private rentals: RentalService,
     private cartCheckout: CartCheckoutService,
     private events: EventService,
+    private masterOrders: MasterOrderService,
   ) {}
+
+  /**
+   * R-06: a direct single-rental checkout gets the same master order as a unified checkout (one checkoutId, one master order,
+   * idempotent: MasterOrderService.saveConfirmed never writes a second one). Built from the saved rental's pricing.
+   */
+  private async recordMasterOrder(rental: { checkoutId?: string | null; customerId: string; createdAt?: string; pricing?: { subtotal?: number; deliveryFee?: number; deposit?: number; currency?: string } | null }): Promise<void> {
+    const totals = rentalMasterTotals(rental.pricing);
+    if (!rental.checkoutId || !totals) return;
+    await this.masterOrders.saveConfirmed({
+      orderNumber: 'MO-' + rental.checkoutId.slice(-8).toUpperCase(), checkoutId: rental.checkoutId, customerId: rental.customerId,
+      status: 'confirmed', createdAt: rental.createdAt ?? new Date().toISOString(), confirmedAt: new Date().toISOString(), totals,
+    });
+  }
 
   get params() {
     return this.route.snapshot.queryParams;
@@ -95,6 +114,8 @@ export class PaymentComponent {
       const existing = (await this.rentals.getByCustomer(customer.id))
         .find(rental => rental.checkoutId === checkoutId);
       if (existing) {
+        // a retry after the master order could not be saved completes it; an existing master order is never duplicated
+        await this.recordMasterOrder(existing);
         await this.router.navigate(['/rentals/confirmation', existing.id]);
         return;
       }
@@ -104,7 +125,8 @@ export class PaymentComponent {
         this.message = 'This product is unavailable for rent.';
         return;
       }
-      const dateError = rentalDateError(product.rental, startDate, endDate);
+      // decision 28: the same rental window and blocked periods as the cart checkout, approval and AvailabilityService
+      const dateError = rentalDateError(product.rental, startDate, endDate) || periodError(product.availability, startDate, endDate);
       if (dateError) {
         this.message = dateError;
         return;
@@ -118,7 +140,7 @@ export class PaymentComponent {
       const address = profile?.addresses.find(item => item.id === addressId) ?? null;
       const cost = rentalCost(product.rental, days, quantity, delivery);
       if ((delivery && !address) || cost.total !== this.amount ||
-          quantity > availableQuantity(product.stock.forRent, reservations, startDate, endDate)) {
+          quantity > availableQuantity(product.stock.forRent, reservations, startDate, endDate, bufferOfProduct(product))) {
         this.message = 'Availability, price or address changed. Return to checkout to review.';
         return;
       }
@@ -139,7 +161,8 @@ export class PaymentComponent {
         quantity,
         period: { startDate, endDate, days },
         pricing: { ...cost, currency: 'JOD', unitPricePerDay: product.rental.dailyPrice, extraFees: [],
-          depositStatus: cost.deposit > 0 ? 'held' : null, lateFeePerDay: product.rental.lateFeePerDay },
+          depositStatus: cost.deposit > 0 ? 'held' : null, lateFeePerDay: product.rental.lateFeePerDay,
+          terms: termsSnapshot(product.rental, now) },
         delivery: { method, address, deliveryDate: startDate, returnDate: endDate, actualReturnDate: null },
         status: 'pending',
         statusHistory: [{ status: 'pending', at: now, byUserId: customer.id, note: '' }],
@@ -150,6 +173,13 @@ export class PaymentComponent {
         checkoutId,
         createdAt: now,
       });
+      try {
+        await this.recordMasterOrder(rental);
+      } catch {
+        // The rental and its payment are saved. Paying again with the same checkout finds the rental and completes the master order.
+        this.message = 'Your rental is saved, but the checkout record could not be completed. Press Pay again to finish it.';
+        return;
+      }
       await this.router.navigate(['/rentals/confirmation', rental.id]);
     } catch {
       this.message = 'Could not finish checkout. Please try again.';

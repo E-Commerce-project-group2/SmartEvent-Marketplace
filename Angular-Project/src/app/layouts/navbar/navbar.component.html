@@ -1,34 +1,38 @@
-<nav aria-label="Main" [class.open]="mobileOpen()">
+<nav [attr.aria-label]="'ui.main' | t" [class.open]="mobileOpen()">
   <a routerLink="/" class="brand">Ensemble</a>
-  <button type="button" class="btn-icon toggle" aria-label="Toggle menu" [attr.aria-expanded]="mobileOpen()" (click)="toggleMobile()">
+  <button type="button" class="btn-icon toggle" [attr.aria-label]="'ui.toggle-menu' | t" [attr.aria-expanded]="mobileOpen()" (click)="toggleMobile()">
     <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" /></svg>
   </button>
-  <a routerLink="/products" routerLinkActive="active">Products</a>
-  <a routerLink="/services" routerLinkActive="active">Services</a>
-  <a routerLink="/venues" routerLinkActive="active">Venues</a>
-  <a routerLink="/catering" routerLinkActive="active">Catering</a>
-  <a routerLink="/companies" routerLinkActive="active">Companies</a>
-  <a routerLink="/ai" routerLinkActive="active">AI</a>
-  <a *ngIf="profile()?.role === 'customer'" routerLink="/cart" routerLinkActive="active">Cart</a>
-  <a *ngIf="profile()?.role === 'customer'" routerLink="/events" routerLinkActive="active">My Events</a>
+  <a routerLink="/products" routerLinkActive="active">{{ 'nav.products' | t }}</a>
+  <a routerLink="/services" routerLinkActive="active">{{ 'nav.services' | t }}</a>
+  <a routerLink="/venues" routerLinkActive="active">{{ 'nav.venues' | t }}</a>
+  <a routerLink="/catering" routerLinkActive="active">{{ 'nav.catering' | t }}</a>
+  <a routerLink="/companies" routerLinkActive="active">{{ 'nav.companies' | t }}</a>
+  <a routerLink="/ai" routerLinkActive="active">{{ 'nav.ai' | t }}</a>
+  <a *ngIf="profile()?.role === 'customer'" routerLink="/cart" routerLinkActive="active">{{ 'nav.cart' | t }}</a>
+  <a *ngIf="profile()?.role === 'customer'" routerLink="/events" routerLinkActive="active">{{ 'nav.events' | t }}</a>
 
   <div class="end" *ngIf="ready()">
+    <app-language-switcher></app-language-switcher>
     <ng-container *ngIf="profile() as p; else guest">
+      <div class="notifications">
+        <ng-container *ngComponentOutlet="notificationBell; inputs: notificationBellInputs"></ng-container>
+      </div>
       <div class="account">
         <button type="button" class="who" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()" (click)="toggle()">
           {{ displayName() }} <small>{{ p.role }}</small> ▾
         </button>
         <ul class="dropdown" role="menu" *ngIf="menuOpen()">
           <li *ngIf="statusNote()" class="note">{{ statusNote() }}</li>
-          <li *ngFor="let m of menu()" role="none"><a role="menuitem" [routerLink]="m.url">{{ m.label }}</a></li>
-          <li role="none"><button type="button" role="menuitem" class="out" (click)="logout()">Logout</button></li>
-          <li role="none" *ngIf="canLock()"><button type="button" role="menuitem" class="lockbtn" (click)="logout(true)">Sign out completely (forget this device)</button></li>
+          <li *ngFor="let m of menu()" role="none"><a role="menuitem" [routerLink]="m.url">{{ m.label | tr }}</a></li>
+          <li role="none"><button type="button" role="menuitem" class="out" (click)="logout()">{{ 'nav.logout' | t }}</button></li>
+          <li role="none" *ngIf="canLock()"><button type="button" role="menuitem" class="lockbtn" (click)="logout(true)">{{ 'ui.sign-out-completely-forget-this-device' | t }}</button></li>
         </ul>
       </div>
     </ng-container>
     <ng-template #guest>
-      <a routerLink="/auth/login">Login</a>
-      <a routerLink="/auth/register" class="cta">Sign up</a>
+      <a routerLink="/auth/login">{{ 'nav.login' | t }}</a>
+      <a routerLink="/auth/register" class="cta">{{ 'nav.signup' | t }}</a>
     </ng-template>
   </div>
 </nav>

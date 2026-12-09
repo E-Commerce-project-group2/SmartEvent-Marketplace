@@ -1,3 +1,4 @@
+import { SupplierScoreComponent } from '../../../core/integration/supplier-score.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
@@ -19,6 +20,6 @@ const routes: Routes = [
     CompanyProfileComponent,
     DeliveryPartnersComponent,
   ],
-  imports: [SharedModule, CompanyCardComponent, RouterModule.forChild(routes)],
+  imports: [SharedModule, CompanyCardComponent, SupplierScoreComponent, RouterModule.forChild(routes)],
 })
 export class CompaniesModule {}

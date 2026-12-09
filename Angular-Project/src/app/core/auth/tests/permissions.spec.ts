@@ -221,7 +221,7 @@ const urls = (c: NavbarComponent) => c.menu().map((m) => m.url);
 
 test('navigation: each role sees its own links and nothing of another role', () => {
   assert.deepEqual(navbar(null).menu(), []);
-  assert.deepEqual(urls(navbar({ role: 'customer' })), ['/account', '/account/addresses', '/account/reviews', '/cart/orders', '/services/my-bookings']);
+  assert.deepEqual(urls(navbar({ role: 'customer' })), ['/account', '/account/addresses', '/account/reviews', '/account/disputes', '/account/deposits', '/cart/orders', '/services/my-bookings']);
   assert.ok(urls(navbar({ role: 'admin' })).includes('/dashboard/admin/companies'));
   assert.ok(!urls(navbar({ role: 'customer' })).some((u) => u.startsWith('/dashboard')));
   assert.ok(urls(navbar({ role: 'company' }, { effective: 'active' })).includes('/dashboard/company'));

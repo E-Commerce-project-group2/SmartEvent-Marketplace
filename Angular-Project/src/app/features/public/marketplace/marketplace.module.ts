@@ -11,6 +11,7 @@ import { AdvancedSearchComponent } from './pages/advanced-search/advanced-search
 import { ProductDetailsComponent } from './pages/product-details/product-details.component';
 import { SafeImageComponent } from '../../../members/abdallah/images/safe-image.component';
 import { PackageDetailsComponent } from '../../../members/abdallah/products/package-details/package-details.component';
+import { PackageCustomizeComponent } from '../../../core/integration/package-customize.component';
 import { ProductSearchSectionComponent } from '../../../members/abdallah/search/product-search-section.component';
 import { WishlistToggleComponent } from '../../../members/nada/wishlist/wishlist-toggle.component';
 import { ReviewPanelComponent } from '../../../members/nada/reviews/review-panel.component';
@@ -21,6 +22,7 @@ const routes: Routes = [
   { path: 'compare', component: CompareProductsComponent },
   { path: 'wishlist', component: WishlistComponent, canActivate: [authGuard] },
   { path: 'search', component: AdvancedSearchComponent },
+  { path: ':id/customize', component: PackageCustomizeComponent },
   { path: ':id', component: ProductDetailsComponent },
 ];
 
@@ -33,6 +35,7 @@ const routes: Routes = [
     ProductDetailsComponent,
     ProductSearchSectionComponent,
     PackageDetailsComponent,
+    PackageCustomizeComponent,
   ],
   imports: [SafeImageComponent, SharedModule, CompanyCardComponent, WishlistToggleComponent, ReviewPanelComponent, CommentThreadComponent, RouterModule.forChild(routes)],
 })

@@ -8,7 +8,7 @@ import ts from 'typescript';
 const customer = new URL('../', import.meta.url);
 class HttpErrorResponse extends Error {}
 const decorators = { Injectable: () => () => {}, Component: () => () => {} };
-const localDependencies = new Set(['rental-estimate', 'rental-return-settlement', 'checkout-events', 'master-order.service']);
+const localDependencies = new Set(['rental-estimate', 'rental-return-settlement', 'checkout-events', 'master-order.service', 'equipment-calendar', 'availability-periods', 'rental-lifecycle']);
 
 function load(sourceUrl) {
   const filename = fileURLToPath(sourceUrl);
@@ -131,6 +131,8 @@ test('links purchase and rental records to one master order across checkout retr
     open: async () => ({ items }),
     get: async () => ({ items }),
     remove: async (_customerId, lineId) => { items = items.filter(item => item.lineId !== lineId); },
+    // Same as CartService.serviceLines: this cart has equipment lines only (no `services`), so there is nothing to request.
+    serviceLines: cart => (cart?.services ?? []),
   };
   const products = {
     getById: async id => ({

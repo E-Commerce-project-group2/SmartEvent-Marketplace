@@ -4,6 +4,6 @@
     <path d="M6 22h8l2 4h8l2-4h8" />
   </svg>
   <h3 class="empty-state-title">{{ title }}</h3>
-  <p class="empty-state-message" *ngIf="message">{{ message }}</p>
+  <p class="empty-state-message" *ngIf="message">{{ message | tr }}</p>
   <div class="empty-state-actions"><ng-content></ng-content></div>
 </div>

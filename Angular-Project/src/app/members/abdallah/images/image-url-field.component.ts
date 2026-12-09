@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 import { NgFor, NgIf } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -13,20 +14,20 @@ import { SafeImageComponent } from './safe-image.component';
 @Component({
   selector: 'app-image-url-field',
   standalone: true,
-  imports: [NgFor, NgIf, FormsModule, SafeImageComponent],
+  imports: [TranslatePipe, TranslateTextPipe, NgFor, NgIf, FormsModule, SafeImageComponent],
   template: `
     <div class="row" *ngFor="let link of links; let i = index">
       <div class="thumb"><app-safe-image [src]="link.url" [alt]="link.alt" fallbackText="No preview"></app-safe-image></div>
-      <label class="form-label" [attr.for]="idPrefix + '-url-' + i">Photo link {{ i + 1 }}
-        <input [id]="idPrefix + '-url-' + i" [name]="idPrefix + 'Url' + i" class="form-control" type="url" placeholder="https://" [ngModel]="link.url" (ngModelChange)="edit(i, 'url', $event)" />
+      <label class="form-label" [attr.for]="idPrefix + '-url-' + i">{{ 'ui.photo-link' | t }} {{ i + 1 }}
+        <input [id]="idPrefix + '-url-' + i" [name]="idPrefix + 'Url' + i" class="form-control" type="url" [placeholder]="'ui.https-3' | t" [ngModel]="link.url" (ngModelChange)="edit(i, 'url', $event)" />
       </label>
-      <label class="form-label" [attr.for]="idPrefix + '-alt-' + i">Description
+      <label class="form-label" [attr.for]="idPrefix + '-alt-' + i">{{ 'reg.description' | t }}
         <input [id]="idPrefix + '-alt-' + i" [name]="idPrefix + 'Alt' + i" class="form-control" [ngModel]="link.alt" (ngModelChange)="edit(i, 'alt', $event)" />
       </label>
-      <button type="button" class="btn btn-link" (click)="remove(i)" [attr.aria-label]="'Remove photo ' + (i + 1)">Remove</button>
+      <button type="button" class="btn btn-link" (click)="remove(i)" [attr.aria-label]="('Remove photo ' | tr) + (i + 1)">{{ 'ui.remove' | t }}</button>
     </div>
-    <button type="button" class="btn btn-secondary" (click)="add()" [disabled]="links.length >= max">Add a photo link</button>
-    <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
+    <button type="button" class="btn btn-secondary" (click)="add()" [disabled]="links.length >= max">{{ 'ui.add-a-photo-link' | t }}</button>
+    <p class="form-error" *ngIf="error" role="alert">{{ error | tr }}</p>
   `,
   styles: [`
     .row { display: grid; grid-template-columns: 72px minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; margin-bottom: var(--space-3); }

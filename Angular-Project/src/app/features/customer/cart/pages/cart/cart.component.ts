@@ -1,3 +1,7 @@
+import { ServiceCartService } from '../../../../../core/integration/service-cart.service';
+import type { ServiceRequestResult } from '../../../../../core/integration/service-cart.service';
+import type { CartServiceLine } from '../../../../../core/integration/service-cart';
+import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
 import { Component, OnInit, effect, inject, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
@@ -34,6 +38,49 @@ export class CartComponent implements OnInit {
   saved = new Set<string>();
 
   get items(): CartLine[] { return this.cart?.items ?? []; }
+  private readonly serviceCart = inject(ServiceCartService);
+  private readonly services = inject(ServiceCatalogService);
+  serviceNames: Record<string, string> = {};
+  serviceResults: ServiceRequestResult[] = [];
+  get serviceItems(): CartServiceLine[] { return this.carts.serviceLines(this.cart); }
+
+  private async loadServiceNames(): Promise<void> {
+    for (const line of this.serviceItems) {
+      if (this.serviceNames[line.serviceId]) continue;
+      try {
+        const s = await this.services.getById(line.serviceId);
+        if (s) this.serviceNames[line.serviceId] = s.name;
+      } catch { /* the line still shows its id */ }
+    }
+  }
+
+  async removeService(lineId: string): Promise<void> {
+    const user = this.auth.user();
+    if (!user || this.busy) return;
+    this.busy = true;
+    try {
+      this.cart = await this.carts.removeService(user.id, lineId);
+    } catch (e) {
+      this.error = e instanceof Error ? e.message : 'The service could not be removed.';
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  async requestServices(): Promise<void> {
+    const user = this.auth.user();
+    if (!user || this.busy) return;
+    this.busy = true;
+    this.error = '';
+    try {
+      this.serviceResults = await this.serviceCart.requestAll();
+      this.cart = await this.carts.get(user.id);
+    } catch (e) {
+      this.error = e instanceof Error ? e.message : 'The booking requests could not be sent.';
+    } finally {
+      this.busy = false;
+    }
+  }
   get subtotal(): number { return this.items.reduce((total, item) => total + this.lineTotal(item), 0); }
   get rentalCharges(): { delivery: number; deposit: number } | null {
     const rentals = this.items.filter(item => item.mode === 'rent');
@@ -85,6 +132,7 @@ export class CartComponent implements OnInit {
       const user = this.auth.user();
       this.cart = user ? await this.carts.open(user.id) : null;
       this.checks = await this.catalog.check(this.items);
+      void this.loadServiceNames();
       this.saved = new Set(user ? this.wishlist.list(user.id).filter((item) => item.type === 'product').map((item) => item.refId) : []);
       if (user && this.items.some(item => item.eventId)) void this.loadEventGuidance(user.id, request);
     } catch (error) {

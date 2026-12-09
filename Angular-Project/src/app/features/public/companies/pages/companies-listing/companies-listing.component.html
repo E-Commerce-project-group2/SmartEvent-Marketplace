@@ -1,42 +1,42 @@
 <section class="page">
-  <app-page-header title="Companies" description="Approved equipment companies and service providers."></app-page-header>
-  <p class="text-muted"><a routerLink="/companies/delivery-partners">Looking for delivery? See delivery partners</a></p>
+  <app-page-header [title]="'nav.companies' | t" [description]="'Approved equipment companies and service providers.' | tr"></app-page-header>
+  <p class="text-muted"><a routerLink="/companies/delivery-partners">{{ 'ui.looking-for-delivery-see-delivery-partners' | t }}</a></p>
 
-  <form class="filter-bar" [formGroup]="filters" (submit)="$event.preventDefault()" role="search" aria-label="Filter companies">
-    <input class="form-control" type="search" formControlName="text" placeholder="Search by name or keyword" aria-label="Search companies" />
-    <select class="form-select" formControlName="companyType" aria-label="Company type">
-      <option value="">All company types</option>
+  <form class="filter-bar" [formGroup]="filters" (submit)="$event.preventDefault()" role="search" [attr.aria-label]="'ui.filter-companies' | t">
+    <input class="form-control" type="search" formControlName="text" [placeholder]="'ui.search-by-name-or-keyword' | t" [attr.aria-label]="'ui.search-companies' | t" />
+    <select class="form-select" formControlName="companyType" [attr.aria-label]="'ui.company-type' | t">
+      <option value="">{{ 'ui.all-company-types' | t }}</option>
       <option *ngFor="let k of kinds" [value]="k">{{ kindLabels[k] }}</option>
     </select>
-    <select class="form-select" formControlName="categoryId" aria-label="Service category">
-      <option value="">All service categories</option>
-      <option *ngFor="let c of categories()" [value]="c.id">{{ c.label }}</option>
+    <select class="form-select" formControlName="categoryId" [attr.aria-label]="'ui.service-category' | t">
+      <option value="">{{ 'ui.all-service-categories' | t }}</option>
+      <option *ngFor="let c of categories()" [value]="c.id">{{ c.label | tr }}</option>
     </select>
-    <select class="form-select" formControlName="businessType" aria-label="Business type">
-      <option value="">All business types</option>
+    <select class="form-select" formControlName="businessType" [attr.aria-label]="'ui.business-type' | t">
+      <option value="">{{ 'ui.all-business-types' | t }}</option>
       <option *ngFor="let t of types" [value]="t">{{ typeLabels[t] }}</option>
     </select>
-    <select class="form-select" formControlName="governorate" aria-label="Governorate">
-      <option value="">All governorates</option>
+    <select class="form-select" formControlName="governorate" [attr.aria-label]="'reg.governorate' | t">
+      <option value="">{{ 'ui.all-governorates' | t }}</option>
       <option *ngFor="let g of governorates" [value]="g">{{ g }}</option>
     </select>
-    <input class="form-control" type="text" formControlName="city" placeholder="City" aria-label="City" />
-    <select class="form-select" formControlName="sort" aria-label="Sort by">
-      <option value="rating">Top rated</option>
-      <option value="name">Name A–Z</option>
-      <option value="newest">Newest</option>
+    <input class="form-control" type="text" formControlName="city" [placeholder]="'reg.city' | t" [attr.aria-label]="'reg.city' | t" />
+    <select class="form-select" formControlName="sort" [attr.aria-label]="'ui.sort-by' | t">
+      <option value="rating">{{ 'ui.top-rated' | t }}</option>
+      <option value="name">{{ 'ui.name-a-z' | t }}</option>
+      <option value="newest">{{ 'ui.newest' | t }}</option>
     </select>
-    <button type="button" class="btn btn-secondary" (click)="clear()">Clear</button>
+    <button type="button" class="btn btn-secondary" (click)="clear()">{{ 'ui.clear' | t }}</button>
   </form>
 
-  <app-loading *ngIf="loading()" label="Loading companies…"></app-loading>
-  <p class="form-error" role="alert" *ngIf="error()">{{ error() }} <button type="button" class="btn btn-link" (click)="search()">Retry</button></p>
+  <app-loading *ngIf="loading()" [label]="'Loading companies\u2026' | tr"></app-loading>
+  <p class="form-error" role="alert" *ngIf="error()">{{ error() | tr }} <button type="button" class="btn btn-link" (click)="search()">{{ 'ui.retry' | t }}</button></p>
 
-  <app-empty-state *ngIf="!loading() && !error() && !results().length" title="No companies match your search">
-    <button type="button" class="btn btn-secondary" (click)="clear()">Clear filters</button>
+  <app-empty-state *ngIf="!loading() && !error() && !results().length" [title]="'ui.no-companies-match-your-search' | t">
+    <button type="button" class="btn btn-secondary" (click)="clear()">{{ 'ui.clear-filters' | t }}</button>
   </app-empty-state>
 
-  <p class="text-muted" *ngIf="!loading() && results().length">{{ results().length }} companies</p>
+  <p class="text-muted" *ngIf="!loading() && results().length">{{ results().length }} {{ 'ui.companies' | t }}</p>
   <div class="card-grid" *ngIf="results().length">
     <app-company-card *ngFor="let c of results()" [company]="c" [categoryLabel]="c.serviceCategoryId ? (categoryNames()[c.serviceCategoryId] || '') : ''"></app-company-card>
   </div>

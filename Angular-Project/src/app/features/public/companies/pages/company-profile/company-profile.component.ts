@@ -1,3 +1,4 @@
+import { visibleGallery } from '../../../../../core/integration/gallery-moderation';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
@@ -46,6 +47,7 @@ export class CompanyProfileComponent implements OnInit {
   readonly company = signal<CompanyRecord | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
+  readonly visibleGallery = visibleGallery;
   readonly tab = signal<'about' | 'portfolio' | 'products' | 'reviews'>('about');
 
   /** Owner or admin: may see a company that is not approved. */

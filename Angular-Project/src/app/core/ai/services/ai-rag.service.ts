@@ -1,3 +1,5 @@
+import { FaqService } from '../../integration/faq.service';
+import { faqRecordsToEntries, faqToKnowledgeMarkdown } from '../../integration/faq-knowledge';
 import { Injectable, inject } from '@angular/core';
 import { AiGatewayService } from './ai-gateway.service';
 import { AI_CONFIG } from '../config/ai.config';
@@ -24,6 +26,9 @@ export class AiRagService {
   private readonly stored = new Map<string, number[]>(); // precomputed knowledge vectors
   private readonly cache = new Map<string, number[]>(); // everything else, oldest first
   private chunks: Promise<KnowledgeChunk[]> | null = null;
+  /** Decision 18: published FAQ entries are part of the knowledge; a saved FAQ change (new revision) reloads them. */
+  private readonly faq = inject(FaqService);
+  private faqRevision = 0; // FaqService.revision starts at 0
 
   private async json<T>(url: string, fallback: T): Promise<T> {
     try {
@@ -35,13 +40,17 @@ export class AiRagService {
   }
 
   private load(): Promise<KnowledgeChunk[]> {
+    if (this.faqRevision !== this.faq.revision()) this.chunks = null;
+    this.faqRevision = this.faq.revision();
     return (this.chunks ??= (async () => {
       const files = await this.json<string[]>('ai/knowledge/index.json', []);
       const docs = await Promise.all(files.map(async (f) => chunkMarkdown(f, await (await fetch(`ai/knowledge/${f}`)).text())));
       // precomputed vectors (scripts/build-embeddings.mjs), keyed by the hash of the chunk text
       const vectors = (await this.json<{ vectors?: Record<string, number[]> }>('ai/embeddings/knowledge.json', {})).vectors ?? {};
       for (const [key, vector] of Object.entries(vectors)) if (Array.isArray(vector) && vector.length) this.stored.set(key, vector);
-      return docs.flat();
+      // only published entries; an unreachable FAQ store leaves the file knowledge as it is
+      const faq = faqToKnowledgeMarkdown(faqRecordsToEntries(await this.faq.published().catch(() => [])));
+      return [...docs.flat(), ...(faq ? chunkMarkdown('faq (published)', faq) : [])];
     })().catch((e) => {
       this.chunks = null;
       throw e;

@@ -1,6 +1,9 @@
 // All money, date, availability and geometry results come from here, never from a model. Pure functions.
 import { BUDGET_CATEGORIES } from '../models/domain.models';
 import type { Product, Reservation, ScheduleItem } from '../models/domain.models';
+import { rentableUnits } from '../../integration/equipment-calendar';
+import { rentalCost, rentalDays as canonicalRentalDays } from '../../../features/customer/rentals/rental-estimate';
+import type { RentalTerms } from '../../../features/customer/rentals/rental-estimate';
 
 const DAY_MS = 86_400_000;
 
@@ -28,31 +31,51 @@ const minutes = (t: string): number => Number(t.slice(0, 2)) * 60 + Number(t.sli
 
 // ---- rental price and availability ----
 
-/** The weekly rate applies where it is cheaper than the daily one. */
-export function rentalPrice(p: Pick<Product, 'rentPricePerDay' | 'rentPricePerWeek' | 'deliveryFee' | 'deposit'>, quantity: number, start: string, end: string) {
-  assertQuantity(quantity);
-  assertAmount(p.rentPricePerDay, 'Daily price');
-  const days = dayCount(start, end);
-  let perUnit = days * p.rentPricePerDay;
-  if (p.rentPricePerWeek > 0) {
-    perUnit = Math.min(perUnit, Math.floor(days / 7) * p.rentPricePerWeek + Math.min((days % 7) * p.rentPricePerDay, p.rentPricePerWeek));
-  }
-  const subtotal = money(perUnit * quantity);
-  return { days, subtotal, deliveryFee: money(p.deliveryFee), deposit: money(p.deposit * quantity), total: money(subtotal + p.deliveryFee) };
+/**
+ * R-01: the AI rental estimate IS the checkout price. It calls the same rentalDays (nights: end date exclusive) and rentalCost
+ * (daily price, weekly rate from 7 nights when cheaper, quantity, one deposit per rental line, delivery fee, rounding to 3 decimals)
+ * that the cart checkout and the rental checkout charge. Nothing here prices a rental on its own.
+ */
+export function rentalTermsOf(p: Pick<Product, 'rentPricePerDay' | 'rentPricePerWeek' | 'deliveryFee' | 'deposit'> & Partial<Pick<Product, 'minDays' | 'maxDays'>>): RentalTerms {
+  return {
+    dailyPrice: p.rentPricePerDay, weeklyPrice: p.rentPricePerWeek > 0 ? p.rentPricePerWeek : null,
+    minDays: p.minDays ?? 1, maxDays: p.maxDays ?? 366, deliveryFee: p.deliveryFee, deposit: p.deposit, terms: [],
+  };
 }
 
-const HOLDING = ['requested', 'confirmed', 'handed_over'];
+/** Rental nights from start to end (end exclusive), as checkout counts them. Throws on invalid or reversed dates. */
+export function rentalNights(start: string, end: string): number {
+  if (!isDay(start) || !isDay(end)) throw new Error('Enter valid start and end dates.');
+  const nights = canonicalRentalDays(start, end);
+  if (!Number.isInteger(nights) || nights <= 0) throw new Error('End date must be after the start date.');
+  return nights;
+}
 
-/** Owned rental units minus the busiest day's reservations (pending requests count). */
-export function availableUnits(p: Pick<Product, 'id' | 'rentQuantity' | 'condition'>, reservations: readonly Reservation[], start: string, end: string): number {
+export function rentalPrice(p: Pick<Product, 'rentPricePerDay' | 'rentPricePerWeek' | 'deliveryFee' | 'deposit'> & Partial<Pick<Product, 'minDays' | 'maxDays'>>, quantity: number, start: string, end: string) {
+  assertQuantity(quantity);
+  assertAmount(p.rentPricePerDay, 'Daily price');
+  const days = rentalNights(start, end);
+  return { days, ...rentalCost(rentalTermsOf(p), days, quantity, true) };
+}
+
+/**
+ * R-02: units free for start–end (end exclusive) by the ONE availability rule of decision 28 (rentableUnits): real holding statuses,
+ * outbound and return transit, units not yet returned and inspected, the product's preparation buffer, its rental window and
+ * blocked periods. A damaged product has none. Reservations of other products are ignored.
+ */
+export function availableUnits(p: Pick<Product, 'id' | 'rentQuantity' | 'condition'> & Partial<Pick<Product, 'availability'>>, reservations: readonly Reservation[], start: string, end: string, todayDay = ammanToday()): number {
   if (p.condition === 'damaged') return 0;
-  const mine = reservations.filter((r) => r.productId === p.id && HOLDING.includes(r.status));
-  let peak = 0;
-  for (let i = 0; i < Math.min(dayCount(start, end), 366); i++) {
-    const day = addDays(start, i);
-    peak = Math.max(peak, mine.reduce((n, r) => (r.start <= day && day <= r.end ? n + r.quantity : n), 0));
-  }
-  return Math.max(0, p.rentQuantity - peak);
+  const mine = reservations.filter((r) => r.productId === p.id).map((r, i) => ({
+    id: r.id ?? String(i), quantity: r.quantity, status: r.status, period: { startDate: r.start, endDate: r.end },
+    delivery: { deliveryDate: r.deliveryDate ?? null, returnDate: r.returnDate ?? null, actualReturnDate: r.actualReturnDate ?? null },
+    createdAt: r.createdAt ?? null,
+  }));
+  return rentableUnits(p.rentQuantity, p.availability ?? null, mine, start, end, todayDay);
+}
+
+/** Today in Amman (YYYY-MM-DD), the day checkout uses for overdue holds. */
+export function ammanToday(): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date());
 }
 
 /** Cover a quantity from several products, cheapest per day first. */
@@ -71,12 +94,14 @@ export function splitAcrossSuppliers(options: readonly { product: Product; free:
 
 export function rentOrBuy(p: Product, quantity: number, start: string, end: string) {
   assertQuantity(quantity);
-  dayCount(start, end);
+  rentalNights(start, end);
   const rent = p.offerType !== 'sale' && p.rentPricePerDay > 0 ? rentalPrice(p, quantity, start, end) : null;
   const buyTotal = p.offerType !== 'rent' && p.salePrice > 0 ? money(p.salePrice * quantity + p.deliveryFee) : null;
+  // rentTotal is the checkout total (deposit included); the advice compares the money kept, so the refundable deposit is left out
   const rentTotal = rent?.total ?? null;
+  const rentCost = rent ? money(rent.total - rent.deposit) : null;
   const advice: 'rent' | 'buy' | 'unknown' =
-    rentTotal === null ? (buyTotal === null ? 'unknown' : 'buy') : buyTotal === null || rentTotal <= buyTotal ? 'rent' : 'buy';
+    rentCost === null ? (buyTotal === null ? 'unknown' : 'buy') : buyTotal === null || rentCost <= buyTotal ? 'rent' : 'buy';
   return { rentTotal, buyTotal, deposit: rent?.deposit ?? 0, advice };
 }
 
@@ -190,8 +215,11 @@ export function compareOffers(products: readonly Product[], quantity: number, da
     assertAmount(unit, 'Price');
     const offered = unit > 0 && p.offerType !== (mode === 'rent' ? 'sale' : 'rent');
     const free = offered ? available(p) : 0;
-    const deposit = mode === 'rent' ? money(p.deposit * quantity) : 0;
-    return { product: p, unit, free, deposit, total: money(unit * quantity * (mode === 'rent' ? days : 1) + p.deliveryFee), meets: free >= quantity, pros: [] as string[], cons: [] as string[] };
+    // R-01: a rental offer is priced by checkout's rentalCost (days = nights); a sale is unit price x quantity + delivery
+    const rent = mode === 'rent' ? rentalCost(rentalTermsOf(p), days, quantity, true) : null;
+    const deposit = rent ? rent.deposit : 0;
+    const total = rent ? rent.total : money(unit * quantity + p.deliveryFee);
+    return { product: p, unit, free, deposit, total, meets: free >= quantity, pros: [] as string[], cons: [] as string[] };
   });
   const usable = rows.filter((r) => r.meets);
   const cheapest = Math.min(...usable.map((r) => r.total));

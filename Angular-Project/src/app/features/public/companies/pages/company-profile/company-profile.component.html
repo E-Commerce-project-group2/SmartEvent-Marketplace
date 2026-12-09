@@ -1,15 +1,15 @@
 <section class="page">
   <app-loading *ngIf="loading()"></app-loading>
-  <p class="form-error" role="alert" *ngIf="error()">{{ error() }}</p>
+  <p class="form-error" role="alert" *ngIf="error()">{{ error() | tr }}</p>
 
-  <app-empty-state *ngIf="!loading() && !error() && !visible()" title="Company not available" message="This company does not exist or is not public right now.">
-    <a class="btn btn-secondary" routerLink="/companies">Browse companies</a>
+  <app-empty-state *ngIf="!loading() && !error() && !visible()" [title]="'ui.company-not-available' | t" [message]="'This company does not exist or is not public right now.' | tr">
+    <a class="btn btn-secondary" routerLink="/companies">{{ 'home.browseCompanies' | t }}</a>
   </app-empty-state>
 
   <ng-container *ngIf="company() as c">
     <ng-container *ngIf="visible()">
       <p class="banner status-pending status-block" role="status" *ngIf="c.status !== 'approved'">
-        Only you can see this page. Status: <strong>{{ c.status }}</strong><ng-container *ngIf="c.statusReason"> — {{ c.statusReason }}</ng-container>
+        {{ 'ui.only-you-can-see-this-page-status' | t }} <strong>{{ c.status | tr }}</strong><ng-container *ngIf="c.statusReason"> — {{ c.statusReason }}</ng-container>
       </p>
 
       <div class="cover" [style.background-image]="c.cover ? 'url(' + c.cover + ')' : null"></div>
@@ -19,74 +19,75 @@
         <div>
           <h1>{{ c.name }}</h1>
           <p class="tag text-muted" *ngIf="c.tagline">{{ c.tagline }}</p>
+          <app-supplier-score [companyId]="c.id"></app-supplier-score>
           <div class="types">
             <span class="badge kind">{{ kindLabels[kind()!] }}</span>
-            <span class="badge" *ngIf="categoryName()">{{ categoryName() }}</span>
+            <span class="badge" *ngIf="categoryName()">{{ categoryName() | tr }}</span>
             <span class="badge" *ngIf="activity()">{{ activity() }}</span>
             <span class="badge" *ngFor="let t of c.businessTypes">{{ typeLabels[t] }}</span>
           </div>
           <p class="meta">📍 {{ c.address.city }}, {{ c.address.governorate }} ·
-            <ng-container *ngIf="c.reviewCount; else none">★ {{ c.rating | number: '1.1-1' }} ({{ c.reviewCount }} reviews)</ng-container>
-            <ng-template #none>No reviews yet</ng-template>
+            <ng-container *ngIf="c.reviewCount; else none">★ {{ c.rating | number: '1.1-1' }} ({{ c.reviewCount }} {{ 'ui.reviews' | t }}</ng-container>
+            <ng-template #none>{{ 'ui.no-reviews-yet' | t }}</ng-template>
           </p>
         </div>
       </header>
 
       <div class="tabs" role="tablist">
-        <button role="tab" [attr.aria-selected]="tab() === 'about'" (click)="tab.set('about')">About</button>
-        <button role="tab" [attr.aria-selected]="tab() === 'portfolio'" (click)="tab.set('portfolio')">Portfolio ({{ c.portfolio.length }})</button>
-        <button role="tab" [attr.aria-selected]="tab() === 'products'" (click)="tab.set('products')">Products &amp; services</button>
-        <button role="tab" [attr.aria-selected]="tab() === 'reviews'" (click)="tab.set('reviews')">Reviews</button>
+        <button role="tab" [attr.aria-selected]="tab() === 'about'" (click)="tab.set('about')">{{ 'footer.about' | t }}</button>
+        <button role="tab" [attr.aria-selected]="tab() === 'portfolio'" (click)="tab.set('portfolio')">{{ 'ui.portfolio-2' | t }}{{ c.portfolio.length }})</button>
+        <button role="tab" [attr.aria-selected]="tab() === 'products'" (click)="tab.set('products')">{{ 'ui.products-services' | t }}</button>
+        <button role="tab" [attr.aria-selected]="tab() === 'reviews'" (click)="tab.set('reviews')">{{ 'ui.reviews-2' | t }}</button>
       </div>
 
       <div *ngIf="tab() === 'about'" class="cols">
         <div>
-          <h2 class="section-title">About</h2>
+          <h2 class="section-title">{{ 'footer.about' | t }}</h2>
           <p *ngIf="c.description; else noDesc">{{ c.description }}</p>
-          <ng-template #noDesc><p class="text-muted">This company has not added a description yet.</p></ng-template>
+          <ng-template #noDesc><p class="text-muted">{{ 'ui.this-company-has-not-added-a-description' | t }}</p></ng-template>
 
           <ng-container *ngIf="c.serviceScope">
-            <h2 class="section-title">Service scope</h2>
+            <h2 class="section-title">{{ 'reg.serviceScope' | t }}</h2>
             <p>{{ c.serviceScope }}</p>
           </ng-container>
           <ng-container *ngIf="profileRows().length">
-            <h2 class="section-title">{{ categoryName() }} details</h2>
+            <h2 class="section-title">{{ categoryName() | tr }} {{ 'ui.details-2' | t }}</h2>
             <dl class="facts">
-              <ng-container *ngFor="let r of profileRows()"><dt>{{ r.label }}</dt><dd>{{ r.value }}</dd></ng-container>
+              <ng-container *ngFor="let r of profileRows()"><dt>{{ r.label | tr }}</dt><dd>{{ r.value }}</dd></ng-container>
             </dl>
           </ng-container>
 
-          <h2 class="section-title">Gallery</h2>
-          <div class="gallery" *ngIf="c.gallery.length; else noGallery">
-            <img *ngFor="let g of c.gallery" [src]="g" alt="Company photo" loading="lazy" />
+          <h2 class="section-title">{{ 'ui.gallery' | t }}</h2>
+          <div class="gallery" *ngIf="visibleGallery(c).length; else noGallery">
+            <img *ngFor="let g of visibleGallery(c)" [src]="g" [alt]="'ui.company-photo' | t" loading="lazy" />
           </div>
-          <ng-template #noGallery><p class="text-muted">No photos yet.</p></ng-template>
+          <ng-template #noGallery><p class="text-muted">{{ 'ui.no-photos-yet' | t }}</p></ng-template>
         </div>
         <aside>
-          <h2 class="section-title">Contact</h2>
+          <h2 class="section-title">{{ 'footer.contact' | t }}</h2>
           <ul class="info">
             <li *ngIf="c.contact.phone">📞 <a [href]="'tel:' + c.contact.phone">{{ c.contact.phone }}</a></li>
-            <li *ngIf="c.contact.whatsapp">💬 <a [href]="'https://wa.me/' + c.contact.whatsapp.replace('+', '')" target="_blank" rel="noopener">WhatsApp</a></li>
+            <li *ngIf="c.contact.whatsapp">💬 <a [href]="'https://wa.me/' + c.contact.whatsapp.replace('+', '')" target="_blank" rel="noopener">{{ 'ui.whatsapp' | t }}</a></li>
             <li *ngIf="c.contact.email">✉️ <a [href]="'mailto:' + c.contact.email">{{ c.contact.email }}</a></li>
             <li *ngIf="c.contact.website">🌐 <a [href]="c.contact.website" target="_blank" rel="noopener noreferrer">{{ c.contact.website }}</a></li>
-            <li *ngIf="c.social.instagram">Instagram: {{ c.social.instagram }}</li>
-            <li *ngIf="c.social.facebook">Facebook: {{ c.social.facebook }}</li>
-            <li *ngIf="c.social.tiktok">TikTok: {{ c.social.tiktok }}</li>
+            <li *ngIf="c.social.instagram">{{ 'ui.instagram-2' | t }} {{ c.social.instagram }}</li>
+            <li *ngIf="c.social.facebook">{{ 'ui.facebook-2' | t }} {{ c.social.facebook }}</li>
+            <li *ngIf="c.social.tiktok">{{ 'ui.tiktok-2' | t }} {{ c.social.tiktok }}</li>
           </ul>
-          <h2 class="section-title">Location</h2>
+          <h2 class="section-title">{{ 'reg.location' | t }}</h2>
           <p>{{ c.address.line1 }}<ng-container *ngIf="c.address.line1">, </ng-container>{{ c.address.city }}, {{ c.address.governorate }}, {{ c.address.country }}</p>
-          <p *ngIf="mapUrl() as m"><a [href]="m" target="_blank" rel="noopener noreferrer">Open in Google Maps</a></p>
-          <p class="text-muted" *ngIf="c.serviceAreas.length">Serves: {{ c.serviceAreas.join(', ') }}</p>
-          <p class="text-muted" *ngIf="c.offersDelivery">Offers delivery</p>
-          <h2 class="section-title">Working hours</h2>
+          <p *ngIf="mapUrl() as m"><a [href]="m" target="_blank" rel="noopener noreferrer">{{ 'ui.open-in-google-maps' | t }}</a></p>
+          <p class="text-muted" *ngIf="c.serviceAreas.length">{{ 'ui.serves' | t }} {{ c.serviceAreas.join(', ') }}</p>
+          <p class="text-muted" *ngIf="c.offersDelivery">{{ 'ui.offers-delivery' | t }}</p>
+          <h2 class="section-title">{{ 'ui.working-hours' | t }}</h2>
           <ul class="info hours">
-            <li *ngFor="let h of c.workingHours"><span>{{ days[h.day] }}</span> <span>{{ h.closed ? 'Closed' : h.open + ' – ' + h.close }}</span></li>
+            <li *ngFor="let h of c.workingHours"><span>{{ days[h.day] }}</span> <span>{{ (h.closed ? 'Closed' : h.open + ' – ' + h.close) | tr }}</span></li>
           </ul>
         </aside>
       </div>
 
       <div *ngIf="tab() === 'portfolio'">
-        <p class="text-muted" *ngIf="!c.portfolio.length">No portfolio items yet.</p>
+        <p class="text-muted" *ngIf="!c.portfolio.length">{{ 'ui.no-portfolio-items-yet' | t }}</p>
         <div class="card-grid">
           <article class="item card card-body" *ngFor="let p of c.portfolio">
             <img *ngIf="p.image" [src]="p.image" [alt]="p.title" loading="lazy" />
@@ -98,32 +99,32 @@
       </div>
 
       <div *ngIf="tab() === 'products'">
-        <p class="form-error" role="alert" *ngIf="catalogError()">The catalog could not be loaded right now. Please try again later.</p>
+        <p class="form-error" role="alert" *ngIf="catalogError()">{{ 'ui.the-catalog-could-not-be-loaded-right' | t }}</p>
 
         <ng-container *ngIf="kind() === 'equipment_company'">
-          <p class="text-muted" *ngIf="!catalogError() && !products().length">This company has no published products yet.</p>
+          <p class="text-muted" *ngIf="!catalogError() && !products().length">{{ 'ui.this-company-has-no-published-products-yet' | t }}</p>
           <div class="card-grid">
             <a class="item card card-body" *ngFor="let p of products()" [routerLink]="['/products', p.id]">
               <img *ngIf="p.images[0]?.url" [src]="p.images[0].url" [alt]="p.images[0].alt || p.name" loading="lazy" />
               <h3>{{ p.name }}</h3>
               <p class="text-muted">
-                <ng-container *ngIf="p.sale">Sale {{ p.sale.price | number: '1.0-2' }} JOD</ng-container>
+                <ng-container *ngIf="p.sale">{{ 'ui.sale' | t }} {{ p.sale.price | number: '1.0-2' }} JOD</ng-container>
                 <ng-container *ngIf="p.sale && p.rental"> · </ng-container>
-                <ng-container *ngIf="p.rental">Rent {{ p.rental.dailyPrice | number: '1.0-2' }} JOD/day</ng-container>
+                <ng-container *ngIf="p.rental">{{ 'ui.rent' | t }} {{ p.rental.dailyPrice | number: '1.0-2' }} {{ 'ui.jod-day' | t }}</ng-container>
               </p>
             </a>
           </div>
         </ng-container>
 
         <ng-container *ngIf="kind() === 'service_provider'">
-          <p class="text-muted" *ngIf="!catalogError() && !services().length">This provider has no published services yet.</p>
+          <p class="text-muted" *ngIf="!catalogError() && !services().length">{{ 'ui.this-provider-has-no-published-services-yet' | t }}</p>
           <div class="card-grid">
             <a class="item card card-body" *ngFor="let s of services()" [routerLink]="serviceLink(s)">
               <img *ngIf="s.images[0]?.url" [src]="s.images[0].url" [alt]="s.images[0].alt || s.name" loading="lazy" />
               <h3>{{ s.name }}</h3>
               <p class="text-muted">{{ s.pricing.amount | number: '1.0-2' }} {{ s.pricing.currency }} · {{ s.pricing.model.replace('_', ' ') }}</p>
               <ul class="info" *ngIf="s.packages.length">
-                <li *ngFor="let pk of s.packages">Package: {{ pk.name }} — {{ pk.price | number: '1.0-2' }} {{ s.pricing.currency }}</li>
+                <li *ngFor="let pk of s.packages">{{ 'ui.package' | t }} {{ pk.name }} — {{ pk.price | number: '1.0-2' }} {{ s.pricing.currency }}</li>
               </ul>
             </a>
           </div>
@@ -131,13 +132,13 @@
       </div>
 
       <div *ngIf="tab() === 'reviews'">
-        <p class="text-muted" *ngIf="c.reviewCount">Average rating {{ c.rating | number: '1.1-1' }} from {{ c.reviewCount }} reviews.</p>
-        <p class="form-error" role="alert" *ngIf="reviewsError()">Reviews could not be loaded right now.</p>
+        <p class="text-muted" *ngIf="c.reviewCount">{{ 'ui.average-rating' | t }} {{ c.rating | number: '1.1-1' }} {{ 'ui.from' | t }} {{ c.reviewCount }} {{ 'ui.reviews-3' | t }}</p>
+        <p class="form-error" role="alert" *ngIf="reviewsError()">{{ 'ui.reviews-could-not-be-loaded-right-now' | t }}</p>
         <p class="text-muted" *ngIf="!reviewsError() && !reviews().length">{{ c.reviewCount ? "No written reviews are published to show here." : "No reviews yet." }}</p>
         <article class="card card-body review" *ngFor="let r of reviews()">
-          <p><strong>★ {{ r.rating }}</strong> <span *ngIf="r.title">— {{ r.title }}</span> <span class="badge" *ngIf="r.verified">Verified</span></p>
+          <p><strong>★ {{ r.rating }}</strong> <span *ngIf="r.title">— {{ r.title }}</span> <span class="badge" *ngIf="r.verified">{{ 'ui.verified-2' | t }}</span></p>
           <p *ngIf="r.body">{{ r.body }}</p>
-          <p class="text-muted" *ngIf="r.reply">Reply from the company: {{ r.reply.body }}</p>
+          <p class="text-muted" *ngIf="r.reply">{{ 'ui.reply-from-the-company' | t }} {{ r.reply.body }}</p>
         </article>
       </div>
     </ng-container>

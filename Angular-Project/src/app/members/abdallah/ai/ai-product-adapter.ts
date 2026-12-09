@@ -27,6 +27,9 @@ export function toAiProduct(p: Product): AiProduct {
     rentQuantity: p.stock.forRent,
     deposit: p.rental?.deposit ?? 0,
     deliveryFee: p.rental?.deliveryFee ?? 0,
+    minDays: p.rental?.minDays,
+    maxDays: p.rental?.maxDays,
+    availability: p.availability ?? null,
     condition: p.condition,
     rating: p.rating?.avg ?? 0,
     reviewCount: p.rating?.count ?? 0,
@@ -42,12 +45,21 @@ export function publicProducts(products: readonly Product[]): Product[] {
 }
 
 export interface RentalLike {
+  id?: string;
   productId: string;
   quantity: number;
   status: string;
   period: { startDate: string; endDate: string };
+  delivery?: { deliveryDate?: string | null; returnDate?: string | null; actualReturnDate?: string | null } | null;
+  createdAt?: string | null;
 }
 
+/** Keeps the delivery dates so the AI counts transit and inspection holds exactly like checkout (decision 28). */
 export function toAiReservations(rentals: readonly RentalLike[]): AiReservation[] {
-  return rentals.map((r) => ({ productId: r.productId, quantity: r.quantity, start: r.period.startDate, end: r.period.endDate, status: r.status }));
+  return rentals.map((r) => ({
+    productId: r.productId, quantity: r.quantity, start: r.period.startDate, end: r.period.endDate, status: r.status,
+    ...(r.id === undefined ? {} : { id: r.id }),
+    ...(r.createdAt ? { createdAt: r.createdAt } : {}),
+    ...(r.delivery ? { deliveryDate: r.delivery.deliveryDate ?? null, returnDate: r.delivery.returnDate ?? null, actualReturnDate: r.delivery.actualReturnDate ?? null } : {}),
+  }));
 }

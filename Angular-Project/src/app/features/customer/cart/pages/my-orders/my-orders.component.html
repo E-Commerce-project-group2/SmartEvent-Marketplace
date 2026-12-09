@@ -1,38 +1,38 @@
 <section class="page-container">
-  <app-page-header title="My Orders"></app-page-header>
-  <app-loading *ngIf="loading" label="Loading orders..."></app-loading>
+  <app-page-header [title]="'ui.my-orders' | t"></app-page-header>
+  <app-loading *ngIf="loading" [label]="'Loading orders...' | tr"></app-loading>
 
   <div *ngIf="errorMessage" class="card card-body">
-    <p class="form-error" role="alert">{{ errorMessage }}</p>
-    <button type="button" class="btn btn-secondary" (click)="loadOrders()">Try again</button>
+    <p class="form-error" role="alert">{{ errorMessage | tr }}</p>
+    <button type="button" class="btn btn-secondary" (click)="loadOrders()">{{ 'common.retry' | t }}</button>
   </div>
 
   <ng-container *ngIf="!loading && !errorMessage">
-    <app-empty-state *ngIf="!orders.length" title="No orders yet"
-      message="Your purchases will appear here."></app-empty-state>
+    <app-empty-state *ngIf="!orders.length" [title]="'ui.no-orders-yet' | t"
+      [message]="'Your purchases will appear here.' | tr"></app-empty-state>
 
     <ng-container *ngIf="orders.length">
       <div class="filter-bar">
-        <label for="order-status" class="form-label">Filter by status</label>
+        <label for="order-status" class="form-label">{{ 'ui.filter-by-status' | t }}</label>
         <select id="order-status" class="form-select" [(ngModel)]="selectedStatus">
-          <option value="">All statuses</option>
+          <option value="">{{ 'ui.all-statuses' | t }}</option>
           <option *ngFor="let status of statuses" [value]="status">{{ status | titlecase }}</option>
         </select>
       </div>
 
-      <app-empty-state *ngIf="!visibleOrders.length" title="No matching orders"
-        message="Choose a different status to view more orders."></app-empty-state>
+      <app-empty-state *ngIf="!visibleOrders.length" [title]="'ui.no-matching-orders' | t"
+        [message]="'Choose a different status to view more orders.' | tr"></app-empty-state>
 
-      <div *ngIf="visibleOrders.length" class="table-container" role="region" aria-label="Your orders" tabindex="0">
+      <div *ngIf="visibleOrders.length" class="table-container" role="region" [attr.aria-label]="'ui.your-orders' | t" tabindex="0">
         <table class="data-table">
           <thead>
             <tr>
-              <th scope="col">Order number</th>
-              <th scope="col">Date</th>
-              <th scope="col">Products</th>
-              <th scope="col">Total</th>
-              <th scope="col">Status</th>
-              <th scope="col">Details</th>
+              <th scope="col">{{ 'ui.order-number' | t }}</th>
+              <th scope="col">{{ 'ui.date' | t }}</th>
+              <th scope="col">{{ 'nav.products' | t }}</th>
+              <th scope="col">{{ 'ui.total' | t }}</th>
+              <th scope="col">{{ 'ui.status' | t }}</th>
+              <th scope="col">{{ 'ui.details' | t }}</th>
             </tr>
           </thead>
           <tbody>
@@ -44,7 +44,7 @@
               <td><span class="badge">{{ order.status | titlecase }}</span></td>
               <td>
                 <a class="btn btn-link" [routerLink]="['/cart/orders', order.id]"
-                  [attr.aria-label]="'View details for ' + order.orderNumber">View details</a>
+                  [attr.aria-label]="('View details for ' | tr) + order.orderNumber">{{ 'ui.view-details' | t }}</a>
               </td>
             </tr>
           </tbody>

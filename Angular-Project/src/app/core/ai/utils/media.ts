@@ -20,6 +20,7 @@ const base64 = (canvas: HTMLCanvasElement): string => canvas.toDataURL('image/jp
 
 /** Checked, downscaled JPEG: faster for the vision model and without metadata such as location. */
 export async function prepareImage(file: File, max = 1280): Promise<PreparedImage> {
+  if (!file) throw new AiError('input', 'Choose an image first.');
   if (!IMAGE_TYPES.includes(file.type)) throw new AiError('input', 'Use a JPG, PNG or WEBP image.');
   if (file.size > AI_CONFIG.limits.maxUploadBytes) throw new AiError('input', 'The image is larger than 10 MB.');
   const bitmap = await createImageBitmap(file).catch(() => {

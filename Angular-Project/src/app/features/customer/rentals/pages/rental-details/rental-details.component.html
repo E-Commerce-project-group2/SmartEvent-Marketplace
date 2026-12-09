@@ -1,17 +1,17 @@
 <section class="page-container">
-  <app-page-header title="Rental Details"></app-page-header>
-  <app-loading *ngIf="loading" label="Loading rental details..."></app-loading>
+  <app-page-header [title]="'ui.rental-details' | t"></app-page-header>
+  <app-loading *ngIf="loading" [label]="'Loading rental details...' | tr"></app-loading>
 
   <div *ngIf="errorMessage" class="card card-body">
-    <p class="form-error" role="alert">{{ errorMessage }}</p>
-    <button type="button" class="btn btn-secondary" (click)="loadProduct()">Try again</button>
+    <p class="form-error" role="alert">{{ errorMessage | tr }}</p>
+    <button type="button" class="btn btn-secondary" (click)="loadProduct()">{{ 'common.retry' | t }}</button>
   </div>
-  <app-empty-state *ngIf="!loading && !errorMessage && !product" title="Product unavailable"
-    message="This product is unavailable for rent."></app-empty-state>
+  <app-empty-state *ngIf="!loading && !errorMessage && !product" [title]="'ui.product-unavailable' | t"
+    [message]="'This product is unavailable for rent.' | tr"></app-empty-state>
 
   <ng-container *ngIf="product as equipment">
     <ng-container *ngIf="equipment.rental as terms">
-      <p *ngIf="demo" class="status-info status-block">Demo product from the project map.</p>
+      <p *ngIf="demo" class="status-info status-block">{{ 'ui.demo-product-from-the-project-map' | t }}</p>
 
       <section class="card rental-section">
         <header class="card-header">
@@ -19,60 +19,60 @@
           <p>{{ companyName }}</p>
         </header>
         <div class="card-body">
-          <p>{{ terms.dailyPrice | currency:'JOD':'code' }} per unit per day</p>
-          <p *ngIf="terms.weeklyPrice">{{ terms.weeklyPrice | currency:'JOD':'code' }} per unit per week</p>
+          <p>{{ terms.dailyPrice | money }} {{ 'ui.per-unit-per-day' | t }}</p>
+          <p *ngIf="terms.weeklyPrice">{{ terms.weeklyPrice | money }} {{ 'ui.per-unit-per-week' | t }}</p>
 
           <div class="rental-fields">
-            <label class="form-group form-label">Start date
+            <label class="form-group form-label">{{ 'ui.start-date' | t }}
               <input class="form-control" type="date" [min]="today" [ngModel]="startDate"
                 (ngModelChange)="setStartDate($event)">
             </label>
-            <label class="form-group form-label">End date
+            <label class="form-group form-label">{{ 'ui.end-date' | t }}
               <input class="form-control" type="date" [min]="startDate >= today ? startDate : today"
                 [ngModel]="endDate" (ngModelChange)="setEndDate($event)">
             </label>
-            <label class="form-group form-label">Quantity
+            <label class="form-group form-label">{{ 'ui.quantity' | t }}
               <input class="form-control" type="number" min="1" step="1" [attr.max]="available"
                 [disabled]="available === null || available === 0"
                 [value]="quantity ?? ''" (input)="onQuantityInput($event)">
             </label>
-            <label class="form-group form-label">Delivery method
+            <label class="form-group form-label">{{ 'ui.delivery-method' | t }}
               <select class="form-select" [(ngModel)]="deliveryMethod">
-                <option value="delivery">Delivery</option>
-                <option value="pickup">Pickup</option>
+                <option value="delivery">{{ 'del.title' | t }}</option>
+                <option value="pickup">{{ 'ui.pickup' | t }}</option>
               </select>
             </label>
           </div>
 
-          <p *ngIf="dateError" class="form-error" role="alert">{{ dateError }}</p>
+          <p *ngIf="dateError" class="form-error" role="alert">{{ dateError | tr }}</p>
           <ng-container *ngIf="available !== null">
-            <p *ngIf="available > 0" class="status-info status-block" role="status">{{ available }} units available for these dates.</p>
-            <p *ngIf="available === 0" class="form-error" role="status">Choose different dates to rent this product.</p>
+            <p *ngIf="available > 0" class="status-info status-block" role="status">{{ available }} {{ 'ui.units-available-for-these-dates' | t }}</p>
+            <p *ngIf="available === 0" class="form-error" role="status">{{ 'ui.choose-different-dates-to-rent-this-product' | t }}</p>
           </ng-container>
         </div>
       </section>
 
       <section *ngIf="estimate as cost" class="card rental-section">
-        <header class="card-header"><h3>Estimated cost</h3></header>
+        <header class="card-header"><h3>{{ 'ui.estimated-cost' | t }}</h3></header>
         <div class="card-body">
           <dl class="price-breakdown">
-            <dt>Rental days</dt><dd>{{ days }}</dd>
-            <dt>Rental cost</dt><dd>{{ cost.subtotal | currency:'JOD':'code' }}</dd>
-            <dt>Delivery fee</dt><dd>{{ cost.deliveryFee | currency:'JOD':'code' }}</dd>
-            <dt>Security deposit</dt><dd>{{ cost.deposit | currency:'JOD':'code' }}</dd>
-            <dt>Estimated total</dt><dd>{{ cost.total | currency:'JOD':'code' }}</dd>
+            <dt>{{ 'ui.rental-days' | t }}</dt><dd>{{ days }}</dd>
+            <dt>{{ 'ui.rental-cost' | t }}</dt><dd>{{ cost.subtotal | money }}</dd>
+            <dt>{{ 'ui.delivery-fee' | t }}</dt><dd>{{ cost.deliveryFee | money }}</dd>
+            <dt>{{ 'ui.security-deposit' | t }}</dt><dd>{{ cost.deposit | money }}</dd>
+            <dt>{{ 'ui.estimated-total' | t }}</dt><dd>{{ cost.total | money }}</dd>
           </dl>
         </div>
         <div class="card-footer">
           <a class="btn btn-primary" routerLink="/rentals/checkout" [queryParams]="{
             productId: equipment.id, startDate, endDate, quantity, eventId, method: deliveryMethod, demo: demo ? '1' : null
-          }">Continue to checkout</a>
+          }">{{ 'ui.continue-to-checkout' | t }}</a>
         </div>
       </section>
 
       <section class="card card-body rental-section">
-        <h3>Rental terms</h3>
-        <p>Minimum {{ terms.minDays }} days. Maximum {{ terms.maxDays }} days.</p>
+        <h3>{{ 'ui.rental-terms' | t }}</h3>
+        <p>{{ 'ui.minimum' | t }} {{ terms.minDays }} {{ 'ui.days-maximum' | t }} {{ terms.maxDays }} {{ 'ui.days-3' | t }}</p>
         <ul><li *ngFor="let term of terms.terms">{{ term }}</li></ul>
       </section>
     </ng-container>

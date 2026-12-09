@@ -1,36 +1,36 @@
 <div class="page">
-  <p><a routerLink="/ai">← All AI tools</a></p>
+  <p><a routerLink="/ai">{{ 'ui.all-ai-tools' | t }}</a></p>
   <h1>{{ scope === 'support' ? 'AI customer support' : 'AI assistant' }}</h1>
-  <p class="muted">Arabic or English. It cannot order, book or pay, and it can be wrong.</p>
+  <p class="muted">{{ 'ui.arabic-or-english-it-cannot-order-book' | t }}</p>
 
   <div class="log" aria-live="polite">
-    <p class="muted" *ngIf="!turns().length">{{ scope === 'support' ? 'Ask about accounts, rentals, payment or the platform.' : 'جرّب: بدي أعمل عرس لـ150 شخص، شو بلزمني؟' }}</p>
+    <p class="muted" *ngIf="!turns().length">{{ (scope === 'support' ? 'Ask about accounts, rentals, payment or the platform.' : 'جرّب: بدي أعمل عرس لـ150 شخص، شو بلزمني؟') | tr }}</p>
     <div *ngFor="let t of turns()" class="turn" [class.mine]="t.role === 'user'">
       <p class="bubble" dir="auto">{{ t.text }}</p>
-      <p class="status" *ngIf="t.flagged">That message looked like an attempt to change the assistant's rules; it was treated as ordinary text.</p>
+      <p class="status" *ngIf="t.flagged">{{ 'ui.that-message-looked-like-an-attempt-to' | t }}</p>
       <app-ai-result [blocks]="t.blocks"></app-ai-result>
-      <small class="muted" *ngIf="t.sources.length">Knowledge used: {{ t.sources.join(', ') }}</small>
-      <a class="btn" *ngIf="t.link" [routerLink]="t.link">Open the page</a>
+      <small class="muted" *ngIf="t.sources.length">{{ 'ui.knowledge-used' | t }} {{ t.sources.join(', ') }}</small>
+      <a class="btn" *ngIf="t.link" [routerLink]="t.link">{{ 'ui.open-the-page' | t }}</a>
     </div>
-    <p class="status" role="status" *ngIf="busy() && !pending()">Thinking… the first answer can take a minute while the model loads.</p>
+    <p class="status" role="status" *ngIf="busy() && !pending()">{{ 'ui.thinking-the-first-answer-can-take-a' | t }}</p>
   </div>
 
-  <div class="panel" role="alertdialog" aria-label="Confirm action" *ngIf="pending()">
-    <p dir="auto">The assistant wants to {{ pending() }}</p>
+  <div class="panel" role="alertdialog" [attr.aria-label]="'ui.confirm-action' | t" *ngIf="pending()">
+    <p dir="auto">{{ 'ui.the-assistant-wants-to' | t }} {{ pending() }}</p>
     <div class="actions">
-      <button type="button" class="primary" (click)="confirm(true)">Allow</button>
-      <button type="button" (click)="confirm(false)">No</button>
+      <button type="button" class="primary" (click)="confirm(true)">{{ 'ui.allow' | t }}</button>
+      <button type="button" (click)="confirm(false)">{{ 'ui.no' | t }}</button>
     </div>
   </div>
 
-  <p class="alert" role="alert" *ngIf="error()">{{ error() }}</p>
+  <p class="alert" role="alert" *ngIf="error()">{{ error() | tr }}</p>
 
   <form (ngSubmit)="send()" class="composer">
-    <textarea name="draft" rows="2" dir="auto" [(ngModel)]="draft" (keydown.enter)="enter($event)" aria-label="Message" placeholder="اكتب رسالتك / Type your message" maxlength="4000"></textarea>
+    <textarea name="draft" rows="2" dir="auto" [(ngModel)]="draft" (keydown.enter)="enter($event)" [attr.aria-label]="'field.message' | t" [placeholder]="'ui.type-your-message' | t" maxlength="4000"></textarea>
     <div class="actions">
-      <button type="submit" class="primary" [disabled]="busy() || !draft.trim()">Send</button>
-      <button type="button" *ngIf="busy()" (click)="stop()">Stop</button>
-      <button type="button" *ngIf="turns().length && !busy()" (click)="clear()">Clear chat</button>
+      <button type="submit" class="primary" [disabled]="busy() || !draft.trim()">{{ 'ui.send' | t }}</button>
+      <button type="button" *ngIf="busy()" (click)="stop()">{{ 'ui.stop' | t }}</button>
+      <button type="button" *ngIf="turns().length && !busy()" (click)="clear()">{{ 'ui.clear-chat' | t }}</button>
     </div>
   </form>
 </div>

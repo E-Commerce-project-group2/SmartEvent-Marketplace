@@ -47,7 +47,12 @@ const noFailedImage = (blocks: Block[]) => {
 
 const day = addDays(today(), 7);
 const later = addDays(today(), 9);
-let venue: File;
+let venue: File | undefined;
+/** The concept image from test 01. A missing prerequisite is reported as such, not as a crash inside the code under test. */
+function generatedVenue(): File {
+  if (!venue) throw new Error('Prerequisite failed: test 01 did not produce the generated concept image (see its failure, usually ComfyUI not reachable).');
+  return venue;
+}
 
 test('servers and models are ready', options, async () => {
   const health = await customer.health();
@@ -57,12 +62,13 @@ test('servers and models are ready', options, async () => {
 test('01 event designer with a real ComfyUI image', options, async () => {
   const blocks = await run('event-designer', { type: 'wedding', guests: 80, theme: 'white and gold garden', budget: 1500, width: 15, length: 20, image: true });
   noFailedImage(blocks);
-  venue = (await save('01-concept', blocks))!;
-  assert.ok(venue.size > 50_000);
+  const saved = await save('01-concept', blocks);
+  assert.ok(saved && saved.size > 50_000, 'the concept image was saved');
+  venue = saved;
 });
 
 test('02 room scanner with redesign', options, async () => {
-  const blocks = await run('room-scanner', { media: [venue], goal: 'conference', redesign: true });
+  const blocks = await run('room-scanner', { media: [generatedVenue()], goal: 'conference', redesign: true });
   noFailedImage(blocks);
   await save('02-redesign', blocks);
 });
@@ -74,16 +80,16 @@ test('04 offer comparison', options, async () => void (await run('offer-comparis
 test('05 budget planner', options, async () => void (await run('budget-planner', { budget: 3000, type: 'wedding', notes: 'good food' })));
 test('07 rental advisor', options, async () => void (await run('rental-advisor', { products: ['p1'], quantity: 50, start: day, end: later })));
 test('08 availability', options, async () => void (await run('availability-assistant', { products: ['p1'], quantity: 350, start: day, end: later })));
-test('09 seller assistant', options, async () => void (await run('seller-assistant', { photo: [venue] })));
+test('09 seller assistant', options, async () => void (await run('seller-assistant', { photo: [generatedVenue()] })));
 test('10 image enhancer', options, async () => {
-  const blocks = await run('image-enhancer', { photo: [venue], light: 'brighter' });
+  const blocks = await run('image-enhancer', { photo: [generatedVenue()], light: 'brighter' });
   noFailedImage(blocks);
   await save('10-enhanced', blocks);
 });
-test('11 condition checker', options, async () => void (await run('condition-checker', { photos: [venue], item: 'event furniture' })));
+test('11 condition checker', options, async () => void (await run('condition-checker', { photos: [generatedVenue()], item: 'event furniture' })));
 test('12 package builder', options, async () => void (await run('package-builder', { type: 'wedding', guests: 100 }, admin)));
 test('13 schedule generator', options, async () => void (await run('schedule-generator', { type: 'conference', start: '09:00', end: '15:00', activities: 'opening, two talks, lunch, workshop' })));
-test('15 visual search', options, async () => void (await run('visual-product-search', { photo: [venue] })));
+test('15 visual search', options, async () => void (await run('visual-product-search', { photo: [generatedVenue()] })));
 test('16 feasibility', options, async () => void (await run('feasibility-analyzer', { type: 'wedding', date: day, guests: 120, budget: 800, capacity: 100, venue: 600 })));
 test('17 layout', options, async () => void (await run('venue-layout-optimizer', { width: 18, length: 25, guests: 120, style: 'banquet', stage: true })));
 test('18 document analyser', options, async () => {
@@ -132,13 +138,13 @@ test('[live] connectivity: every approved model answers, with the right shape', 
   assert.match(said.content.toLowerCase(), /ok/);
   const [vector] = await gateway.embed(['folding chairs']);
   assert.equal(vector!.length, 1024); // BGE-M3
-  const seen = await customer.vision('Describe the picture in one sentence.', [(await prepareImage(venue)).base64], { type: 'object', properties: { description: { type: 'string' } }, required: ['description'] });
+  const seen = await customer.vision('Describe the picture in one sentence.', [(await prepareImage(generatedVenue())).base64], { type: 'object', properties: { description: { type: 'string' } }, required: ['description'] });
   assert.ok((seen as { description: string }).description.length > 10);
 });
 
 test('[live] model selection: the vision job loads Qwen3-VL, the chat job loads Qwen3.5', options, async () => {
   const gateway = gatewayOf();
-  await gateway.chat({ model: 'vision', messages: [{ role: 'user', content: 'hi', images: [(await prepareImage(venue)).base64] }] });
+  await gateway.chat({ model: 'vision', messages: [{ role: 'user', content: 'hi', images: [(await prepareImage(generatedVenue())).base64] }] });
   assert.ok((await gateway.loadedModels()).includes('qwen3-vl:4b-instruct'));
   await gateway.chat({ model: 'agent', messages: [{ role: 'user', content: 'hi' }] });
   assert.ok((await gateway.loadedModels()).includes('qwen3.5:9b'));
@@ -204,11 +210,11 @@ test('[live] retrieval: grounded sections come back with sources, and unrelated 
 });
 
 test('[live] vision: typed venue report separates what is visible from estimates and carries a disclaimer', options, async () => {
-  const report = await customer.eyes.venue([(await prepareImage(venue)).base64], 'conference');
+  const report = await customer.eyes.venue([(await prepareImage(generatedVenue())).base64], 'conference');
   assert.ok(report.observed.length > 0, 'observations');
   assert.ok(report.estimated.every((e) => e.claim && e.basis));
   assert.match(report.disclaimer, /cannot be judged from images/);
-  await assert.rejects(customer.eyes.analyze('Who is the person in this photo?', [(await prepareImage(venue)).base64], { type: 'object', properties: {} }), (e: unknown) => e instanceof AiError && e.code === 'input');
+  await assert.rejects(customer.eyes.analyze('Who is the person in this photo?', [(await prepareImage(generatedVenue())).base64], { type: 'object', properties: {} }), (e: unknown) => e instanceof AiError && e.code === 'input');
   await writeFile(`${out}/vision-venue-report.json`, JSON.stringify(report, null, 2));
 });
 
@@ -233,6 +239,6 @@ test('[live] image generation: a real SDXL image is marked generated; cancelling
   assert.equal(await busy(), 0, 'the cancelled job is gone from ComfyUI');
   const again = await customer.generate({ workflow: 'text-to-image', prompt: 'a banquet table with candles, photo', steps: 12 });
   assert.equal(again.generated, true);
-  const edited = await customer.generate({ workflow: 'image-to-image', prompt: 'same room, warmer lighting', image: venue, steps: 12 });
+  const edited = await customer.generate({ workflow: 'image-to-image', prompt: 'same room, warmer lighting', image: generatedVenue(), steps: 12 });
   assert.deepEqual([edited.generated, edited.basedOnUpload], [true, true]);
 });

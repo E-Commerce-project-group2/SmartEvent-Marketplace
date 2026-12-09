@@ -1,30 +1,30 @@
 <section class="requirements-page">
   <div class="requirements-content">
     @if (event) {
-      <a [routerLink]="['/events', event.id]">Back to Event Details</a>
+      <a [routerLink]="['/events', event.id]">{{ 'ui.back-to-event-details' | t }}</a>
     } @else {
-      <a routerLink="/events">Back to My Events</a>
+      <a routerLink="/events">{{ 'ui.back-to-my-events' | t }}</a>
     }
     <header class="requirements-header">
       <div>
-        <h1>Event Requirements</h1>
+        <h1>{{ 'ui.event-requirements' | t }}</h1>
         @if (event) { <p>{{ event.name }}</p> }
       </div>
       @if (event && canRequestQuotes) {
-        <a class="btn btn-gold" [routerLink]="['/events', event.id, 'quotes']">Quote requests</a>
+        <a class="btn btn-gold" [routerLink]="['/events', event.id, 'quotes']">{{ 'ui.quote-requests' | t }}</a>
       }
     </header>
 
     @if (loading) {
-      <p role="status">Loading requirements…</p>
+      <p role="status">{{ 'ui.loading-requirements' | t }}</p>
     } @else if (loadError) {
-      <p class="message error" role="alert">{{ loadError }}</p>
+      <p class="message error" role="alert">{{ loadError | tr }}</p>
     } @else if (event) {
       @if (canEdit) {
         <div class="recommendation-actions">
           <button class="btn btn-secondary" type="button" [attr.aria-expanded]="recommendationsOpen"
             (click)="recommendationsOpen = !recommendationsOpen">
-            {{ recommendationsOpen ? 'Hide equipment recommendations' : 'Get equipment recommendations' }}
+            {{ (recommendationsOpen ? 'Hide equipment recommendations' : 'Get equipment recommendations') | tr }}
           </button>
         </div>
         @if (recommendationsOpen) {
@@ -34,13 +34,13 @@
       }
       <form #form="ngForm" (ngSubmit)="saveRequirements(form)" novalidate>
         <fieldset [disabled]="saving || pickerBusy || cartBusy || !canEdit">
-          <legend>Checklist</legend>
+          <legend>{{ 'ui.checklist' | t }}</legend>
           <div class="actions">
-            <button type="button" (click)="addRequirement()">Add requirement</button>
+            <button type="button" (click)="addRequirement()">{{ 'ui.add-requirement' | t }}</button>
             <label>
-              Add from template
+              {{ 'ui.add-from-template' | t }}
               <select #template (change)="addRequirement(template.value); template.value = ''">
-                <option value="" disabled selected>Select a requirement</option>
+                <option value="" disabled selected>{{ 'ui.select-a-requirement' | t }}</option>
                 @for (name of templates; track name) {
                   <option [value]="name">{{ name }}</option>
                 }
@@ -51,66 +51,66 @@
           @for (row of requirements; track row.id) {
             <section class="panel">
               <div class="fields">
-                <label>Requirement <input [name]="'label-' + row.id" [(ngModel)]="row.label" required /></label>
-                <label>Category <input [name]="'category-' + row.id" [(ngModel)]="row.category" required /></label>
-                <label>Quantity <input [name]="'quantity-' + row.id" type="number" min="1" step="1" [(ngModel)]="row.quantity" required /></label>
-                <label>Notes <input [name]="'notes-' + row.id" [(ngModel)]="row.notes" /></label>
+                <label>{{ 'ui.requirement' | t }} <input [name]="'label-' + row.id" [(ngModel)]="row.label" required /></label>
+                <label>{{ 'reg.category' | t }} <input [name]="'category-' + row.id" [(ngModel)]="row.category" required /></label>
+                <label>{{ 'ui.quantity' | t }} <input [name]="'quantity-' + row.id" type="number" min="1" step="1" [(ngModel)]="row.quantity" required /></label>
+                <label>{{ 'ui.notes' | t }} <input [name]="'notes-' + row.id" [(ngModel)]="row.notes" /></label>
               </div>
 
               <div class="actions">
-                <label class="checkbox" [class.completed]="row.status === 'done'"><input type="checkbox" [checked]="row.status === 'done'" (change)="setDone(row, $any($event.target).checked)" /> Done</label>
-                <button type="button" (click)="pickingFor = row">Choose from catalog</button>
+                <label class="checkbox" [class.completed]="row.status === 'done'"><input type="checkbox" [checked]="row.status === 'done'" (change)="setDone(row, $any($event.target).checked)" /> {{ 'ui.done' | t }}</label>
+                <button type="button" (click)="pickingFor = row">{{ 'ui.choose-from-catalog' | t }}</button>
                 @if (selectedProducts[row.id]; as picked) {
                   <span>{{ picked.name }}</span>
-                  <button type="button" (click)="addProductToCart(row)">Add to cart</button>
+                  <button type="button" (click)="addProductToCart(row)">{{ 'ui.add-to-cart' | t }}</button>
                 }
                 @if (links) {
-                  <button type="button" (click)="startLink(row)">{{ row.linked ? 'Change link' : 'Link record' }}</button>
+                  <button type="button" (click)="startLink(row)">{{ (row.linked ? 'Change link' : 'Link record') | tr }}</button>
                 }
                 @if (row.linked) {
                   <span>{{ row.linked.type | titlecase }} #{{ row.linked.refId }}</span>
-                  <button type="button" (click)="clearLink(row)">Remove link</button>
+                  <button type="button" (click)="clearLink(row)">{{ 'ui.remove-link' | t }}</button>
                 }
-                <button class="delete" type="button" (click)="removeRequirement(row.id)">Remove requirement</button>
+                <button class="delete" type="button" (click)="removeRequirement(row.id)">{{ 'ui.remove-requirement' | t }}</button>
               </div>
 
               @if (linkingId === row.id && links) {
                 <div class="link-picker">
-                  <label>Search linked records <input [(ngModel)]="search" [ngModelOptions]="{ standalone: true }" /></label>
+                  <label>{{ 'ui.search-linked-records' | t }} <input [(ngModel)]="search" [ngModelOptions]="{ standalone: true }" /></label>
                   <div class="actions">
                     @for (record of links.orders; track record.id) {
                       @if (matchesSearch(record.name)) {
-                        <button type="button" (click)="setLink(row, 'order', record.id)">Order · {{ record.name }}</button>
+                        <button type="button" (click)="setLink(row, 'order', record.id)">{{ 'ui.order' | t }} {{ record.name }}</button>
                       }
                     }
                     @for (record of links.rentals; track record.id) {
                       @if (matchesSearch(record.name)) {
-                        <button type="button" (click)="setLink(row, 'rental', record.id)">Rental · {{ record.name }}</button>
+                        <button type="button" (click)="setLink(row, 'rental', record.id)">{{ 'ui.rental' | t }} {{ record.name }}</button>
                       }
                     }
                     @for (record of links.bookings; track record.id) {
                       @if (matchesSearch(record.name)) {
-                        <button type="button" (click)="setLink(row, 'booking', record.id)">Booking · {{ record.name }}</button>
+                        <button type="button" (click)="setLink(row, 'booking', record.id)">{{ 'ui.booking' | t }} {{ record.name }}</button>
                       }
                     }
-                    <button type="button" (click)="linkingId = null">Cancel</button>
+                    <button type="button" (click)="linkingId = null">{{ 'common.cancel' | t }}</button>
                   </div>
                 </div>
               }
             </section>
           } @empty {
-            <p class="panel">No requirements yet.</p>
+            <p class="panel">{{ 'ui.no-requirements-yet' | t }}</p>
           }
         </fieldset>
-        @if (cartError) { <p class="message error" role="alert">{{ cartError }}</p> }
-        @if (cartMessage) { <p class="message success" role="status">{{ cartMessage }}</p> }
-        @if (linksError) { <p class="message error" role="alert">{{ linksError }}</p> }
-        @if (errorMessage) { <p class="message error" role="alert">{{ errorMessage }}</p> }
-        @if (successMessage) { <p class="message success" role="status">{{ successMessage }}</p> }
+        @if (cartError) { <p class="message error" role="alert">{{ cartError | tr }}</p> }
+        @if (cartMessage) { <p class="message success" role="status">{{ cartMessage | tr }}</p> }
+        @if (linksError) { <p class="message error" role="alert">{{ linksError | tr }}</p> }
+        @if (errorMessage) { <p class="message error" role="alert">{{ errorMessage | tr }}</p> }
+        @if (successMessage) { <p class="message success" role="status">{{ successMessage | tr }}</p> }
         @if (canEdit) {
-          <button class="primary" type="submit" [disabled]="saving || pickerBusy || cartBusy">{{ saving ? 'Saving…' : 'Save requirements' }}</button>
+          <button class="primary" type="submit" [disabled]="saving || pickerBusy || cartBusy">{{ (saving ? 'Saving…' : 'Save requirements') | tr }}</button>
         } @else {
-          <p>You have view-only access to this checklist.</p>
+          <p>{{ 'ui.you-have-view-only-access-to-this' | t }}</p>
         }
       </form>
       @if (canEdit) {

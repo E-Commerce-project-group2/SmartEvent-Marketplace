@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 import { CommonModule } from '@angular/common';
 import { Component, Input, ViewChild } from '@angular/core';
 import { AddToEventComponent } from '../events/components/add-to-event/add-to-event.component';
@@ -6,11 +7,11 @@ import { AddToEventModule } from '../events/components/add-to-event/add-to-event
 @Component({
   selector: 'app-checkout-event-selector',
   standalone: true,
-  imports: [CommonModule, AddToEventModule],
+  imports: [TranslatePipe, TranslateTextPipe, CommonModule, AddToEventModule],
   template: `
     <app-add-to-event [(eventId)]="eventId"></app-add-to-event>
     <button *ngIf="linkedEventNotListed" type="button" class="btn btn-link" (click)="clearSelection()">
-      Remove linked event
+      {{ 'ui.remove-linked-event' | t }}
     </button>
   `,
 })

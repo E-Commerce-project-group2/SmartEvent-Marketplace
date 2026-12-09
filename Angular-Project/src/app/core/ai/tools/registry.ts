@@ -3,7 +3,7 @@ import { ALL_ROLES, SELLER_ROLES } from '../../auth/auth.models';
 import type { AiCard, ToolDefinition, ToolResult } from '../models/ai.models';
 import { EVENT_TYPES, PRODUCT_CATEGORIES } from '../models/domain.models';
 import type { Listing, OrderStatusRow, Product, Reservation } from '../models/domain.models';
-import { allocate, availableUnits, compareOffers, dayCount, defaultShares } from '../utils/maths';
+import { allocate, availableUnits, compareOffers, defaultShares, rentalNights } from '../utils/maths';
 import { arr, int, num, obj, oneOf, str } from '../validators/schema';
 import { guidelineQuantities } from '../utils/guidelines';
 
@@ -11,10 +11,40 @@ export interface ToolDeps {
   catalog: {
     products(): Promise<Product[]>;
     listings(): Promise<Listing[]>;
-    reservations(): Promise<Reservation[]>;
+    reservations(productIds?: string | string[]): Promise<Reservation[]>;
     myOrders(userId: string): Promise<OrderStatusRow[]>;
   };
   image(prompt: string, userId: string, signal?: AbortSignal): Promise<string>;
+  /** Cart access for the assistant (optional so the tools can be built without it; then the cart tools report that they are unavailable). */
+  cart?: {
+    propose(input: { productId: string; mode: 'buy' | 'rent'; quantity: number; startDate?: string | null; endDate?: string | null; eventId?: string | null }): Promise<{ ok: true; proposal: CartProposalView } | { ok: false; reason: string }>;
+    add(userId: string, input: { productId: string; mode: 'buy' | 'rent'; quantity: number; startDate?: string | null; endDate?: string | null; eventId?: string | null }, shown?: CartProposalView): Promise<{ confirmed: boolean; message: string }>;
+  };
+  /** REV-10 public supplier score: null unless every approved metric has evidence. Optional: without it the comparison omits it. */
+  quality?: { publicScore(companyId: string): Promise<{ score: number; grade: string } | null> };
+  /** Customer workspace (core/integration/ai-workspace.service.ts). Optional: without it these tools report they are unavailable. */
+  workspace?: {
+    suggestions(userId: string): Promise<unknown[]>;
+    compareQuotations(userId: string, eventId: string): Promise<unknown[]>;
+    createEvent(userId: string, input: { name: string; type: string; date: string; attendees: number; budget: number }): Promise<{ confirmed: boolean; message: string }>;
+    addRequirement(userId: string, eventId: string, r: { label: string; category: string; quantity: number; notes?: string }): Promise<{ confirmed: boolean; message: string }>;
+    createRfq(userId: string, eventId: string, requirementIds: string[], supplierIds: string[], expiresAt: string): Promise<{ confirmed: boolean; message: string }>;
+    updateCartLine(userId: string, lineId: string, quantity: number | null): Promise<{ confirmed: boolean; message: string }>;
+    requestBooking(userId: string, input: { serviceId: string; packageId: string | null; menuItemIds: string[]; eventType: string; schedule: { date: string; startTime: string; endTime: string }; guests: number; location: { address: string; city: string }; notes: string; eventId: string | null }): Promise<{ confirmed: boolean; message: string }>;
+  };
+}
+
+export interface CartProposalView {
+  productId: string;
+  name: string;
+  companyId: string;
+  mode: 'buy' | 'rent';
+  quantity: number;
+  rental: { startDate: string; endDate: string } | null;
+  eventId: string | null;
+  unitPrice: number;
+  estimatedTotal: number;
+  unitsAvailable: number;
 }
 
 /** Only routes that exist and work. */
@@ -53,6 +83,94 @@ const rule = (test: () => unknown): string | null => {
 };
 
 const NOT_BUILT = (what: string) => `${what} is not available in the platform yet, so nothing was done. Do not say it was done.`;
+
+const cartArgs = obj({ product_id: str(), mode: oneOf(['buy', 'rent']), quantity: int(1, 1000), start: str(), end: str(), event_id: str() }, ['product_id', 'mode', 'quantity']);
+const toInput = (a: Record<string, unknown>) => ({
+  productId: String(a['product_id']), mode: a['mode'] as 'buy' | 'rent', quantity: Number(a['quantity']),
+  startDate: a['start'] ? String(a['start']) : null, endDate: a['end'] ? String(a['end']) : null, eventId: a['event_id'] ? String(a['event_id']) : null,
+});
+
+/**
+ * Cart tools. `preview_cart_item` only reads and checks. `add_to_cart` is a confirmed write: the agent asks the customer first, authorizes again,
+ * and this tool checks everything again and answers `confirmed: true` only when CartService kept the line.
+ */
+function cartTools(deps: ToolDeps): ToolDefinition[] {
+  const cart = deps.cart;
+  const unavailable = cart ? undefined : NOT_BUILT('The shopping cart');
+  const customerOnly = ['customer'] as const;
+  return [
+    {
+      name: 'preview_cart_item', description: 'Check a product for the cart (price, stock, dates) and show the exact proposal. Call it before add_to_cart. Never adds anything.',
+      parameters: cartArgs, roles: customerOnly, needsConfirm: false, unavailable,
+      async execute(a) {
+        const r = await cart!.propose(toInput(a));
+        if (!r.ok) return { data: { ok: false, problem: r.reason } };
+        const p = r.proposal;
+        return { data: { ok: true, ...p, note: 'Nothing was added. Ask the customer to confirm, then call add_to_cart with the same values.' }, cards: [{ title: p.name, subtitle: `${p.mode === 'rent' ? `Rent ${p.quantity} from ${p.rental!.startDate} to ${p.rental!.endDate}` : `Buy ${p.quantity}`} · about ${p.estimatedTotal} JOD`, image: '', link: '' }] };
+      },
+    },
+    {
+      name: 'add_to_cart', description: 'Add a previewed product to the cart. The customer is asked to confirm first.',
+      parameters: cartArgs, roles: customerOnly, needsConfirm: true, write: true, unavailable,
+      async execute(a, ctx) {
+        const input = toInput(a);
+        const result = await cart!.add(ctx.userId, input);
+        return { data: { message: result.message }, confirmed: result.confirmed };
+      },
+    },
+  ];
+}
+
+/**
+ * Customer workspace tools. Reads are plain; every write asks the customer first (agent confirmation), is authorized again, and is
+ * reported as done only when the service returns confirmed: true from the saved record.
+ */
+function workspaceTools(deps: ToolDeps): ToolDefinition[] {
+  const w = deps.workspace;
+  const unavailable = w ? undefined : NOT_BUILT('The event workspace');
+  const roles = ['customer'] as const;
+  const write = (name: string, description: string, parameters: ToolDefinition['parameters'], run: (a: Record<string, unknown>, userId: string) => Promise<{ confirmed: boolean; message: string }>): ToolDefinition => ({
+    name, description, parameters, roles, needsConfirm: true, write: true, unavailable,
+    async execute(a, ctx) {
+      const r = await run(a, ctx.userId);
+      return { data: { message: r.message }, confirmed: r.confirmed };
+    },
+  });
+  return [
+    {
+      name: 'get_event_suggestions', description: "Reminders from the customer's own upcoming events: open requirements and open tasks. Done items are never listed.",
+      parameters: obj({}, []), roles, needsConfirm: false, unavailable,
+      async execute(_a, ctx) {
+        const rows = await w!.suggestions(ctx.userId);
+        return { data: rows.length ? rows : 'No upcoming event has open requirements or tasks.' };
+      },
+    },
+    {
+      name: 'compare_quotations', description: "Compare the quotations received for one of the customer's events. Totals are computed by the platform.",
+      parameters: obj({ event_id: str() }), roles, needsConfirm: false, unavailable,
+      async execute(a, ctx) {
+        const rows = await w!.compareQuotations(ctx.userId, String(a['event_id']));
+        return { data: rows.length ? rows : 'No quotation requests for this event.' };
+      },
+    },
+    write('create_event', 'Create a new event in planning status.', obj({ name: str(), type: oneOf(['Wedding', 'Conference', 'Exhibition', 'Birthday', 'Other']), date: str(), attendees: int(1, 20_000), budget: num() }, ['name', 'type', 'date', 'attendees']),
+      (a, userId) => w!.createEvent(userId, { name: String(a['name']), type: String(a['type']), date: String(a['date']), attendees: Number(a['attendees']), budget: Number(a['budget'] ?? 0) })),
+    write('update_event', "Add one requirement (item and quantity) to the customer's own event.", obj({ event_id: str(), label: str(), category: str(), quantity: int(1, 20_000), notes: str() }, ['event_id', 'label', 'quantity']),
+      (a, userId) => w!.addRequirement(userId, String(a['event_id']), { label: String(a['label']), category: String(a['category'] ?? ''), quantity: Number(a['quantity']), notes: a['notes'] ? String(a['notes']) : '' })),
+    write('create_rfq', 'Send a request for quotation for some requirements of an event to approved suppliers.', obj({ event_id: str(), requirement_ids: arr(str(), 50), supplier_ids: arr(str(), 10), expires_at: str() }),
+      (a, userId) => w!.createRfq(userId, String(a['event_id']), a['requirement_ids'] as string[], a['supplier_ids'] as string[], String(a['expires_at']))),
+    write('update_cart', 'Change the quantity of a cart line, or remove it (quantity 0).', obj({ line_id: str(), quantity: int(0, 1000) }),
+      (a, userId) => w!.updateCartLine(userId, String(a['line_id']), Number(a['quantity']) === 0 ? null : Number(a['quantity']))),
+    write('create_booking_request', 'Put a service, venue or catering booking request in the cart (sent from the cart; no payment).', obj({
+      service_id: str(), package_id: str(), event_type: str(), date: str(), start_time: str(), end_time: str(), guests: int(1, 20_000), address: str(), city: str(), notes: str(), event_id: str(),
+    }, ['service_id', 'event_type', 'date', 'start_time', 'end_time', 'guests', 'address', 'city']),
+      (a, userId) => w!.requestBooking(userId, {
+        serviceId: String(a['service_id']), packageId: a['package_id'] ? String(a['package_id']) : null, menuItemIds: [], eventType: String(a['event_type']),
+        schedule: { date: String(a['date']), startTime: String(a['start_time']), endTime: String(a['end_time']) }, guests: Number(a['guests']),
+        location: { address: String(a['address']), city: String(a['city']) }, notes: a['notes'] ? String(a['notes']) : '', eventId: a['event_id'] ? String(a['event_id']) : null,
+      })),
+  ];
+}
 
 export function buildTools(deps: ToolDeps): ToolDefinition[] {
   const read = (name: string, description: string, parameters: ToolDefinition['parameters'], execute: ToolDefinition['execute'], extra: Partial<ToolDefinition> = {}): ToolDefinition =>
@@ -95,19 +213,24 @@ export function buildTools(deps: ToolDeps): ToolDefinition[] {
       const p = await find(String(a['product_id']));
       return { data: p, cards: [productCard(p)] };
     }),
-    read('compare_offers', 'Compare products with totals computed by the platform.', obj({ product_ids: arr(str(), 6), quantity: int(1), days: int(1, 365), mode: oneOf(['rent', 'buy']) }, ['product_ids', 'quantity', 'mode']), async (a) => {
+    read('compare_offers', 'Compare products with totals computed by the platform (rental: days = rental nights, the checkout price incl. deposit).', obj({ product_ids: arr(str(), 6), quantity: int(1), days: int(1, 365), mode: oneOf(['rent', 'buy']) }, ['product_ids', 'quantity', 'mode']), async (a) => {
       const ids = a['product_ids'] as string[];
       const chosen = (await deps.catalog.products()).filter((p) => ids.includes(p.id));
       if (chosen.length < 2) throw new Error('Need at least two valid product ids.');
       const rows = compareOffers(chosen, Number(a['quantity']), Number(a['days'] ?? 1), a['mode'] as 'rent' | 'buy', (p) => (a['mode'] === 'rent' ? p.rentQuantity : p.quantity));
-      return { data: rows.map((r) => ({ name: r.product.name, totalJOD: r.total, depositJOD: r.deposit, pros: r.pros, cons: r.cons })), cards: rows.map((r) => productCard(r.product, `Total ${r.total} JOD`)) };
+      const scores = await Promise.all(rows.map((r) => (deps.quality ? deps.quality.publicScore(String(r.product.companyId)).catch(() => null) : Promise.resolve(null))));
+      return {
+        data: rows.map((r, i) => ({ name: r.product.name, totalJOD: r.total, depositJOD: r.deposit, pros: r.pros, cons: r.cons,
+          supplierQuality: scores[i] ? `${scores[i]!.score} / 100 (${scores[i]!.grade})` : 'Insufficient data' })),
+        cards: rows.map((r) => productCard(r.product, `Total ${r.total} JOD`)),
+      };
     }, { check: (a) => (new Set(a['product_ids'] as string[]).size < 2 ? 'Give at least two different product ids.' : null) }),
-    read('check_availability', 'Rental units free for a date range (YYYY-MM-DD).', obj({ product_id: str(), quantity: int(1), start: str(), end: str() }), async (a) => {
+    read('check_availability', 'Rental units free for a date range (YYYY-MM-DD, end date = return day, not rented).', obj({ product_id: str(), quantity: int(1), start: str(), end: str() }), async (a) => {
       const p = await find(String(a['product_id']));
-      dayCount(String(a['start']), String(a['end']));
-      const free = p.offerType === 'sale' ? 0 : availableUnits(p, await deps.catalog.reservations(), String(a['start']), String(a['end']));
+      rentalNights(String(a['start']), String(a['end']));
+      const free = p.offerType === 'sale' ? 0 : availableUnits(p, await deps.catalog.reservations(p.id), String(a['start']), String(a['end']));
       return { data: { name: p.name, freeUnits: free, enough: free >= Number(a['quantity']), note: 'Based on stored reservations; it must be re-checked when ordering.' }, cards: [productCard(p, `${free} free`)] };
-    }, { check: (a) => rule(() => dayCount(String(a['start']), String(a['end']))) }),
+    }, { check: (a) => rule(() => rentalNights(String(a['start']), String(a['end']))) }),
     read('calculate_budget', 'Split a total budget (JOD) into categories.', obj({ budget: num(1), event_type: oneOf(EVENT_TYPES) }), async (a) => ({
       data: { lines: allocate(Number(a['budget']), defaultShares(String(a['event_type']))), note: 'Planning guideline, not market prices.' },
     })),
@@ -129,12 +252,7 @@ export function buildTools(deps: ToolDeps): ToolDefinition[] {
       async (a, ctx, signal) => ({ data: { generated: true, label: 'conceptual image' }, imageUrl: await deps.image(String(a['description']), ctx.userId, signal) }),
       { needsConfirm: true },
     ),
-    missing('create_event', 'Create an event.', 'Saving events'),
-    missing('update_event', 'Change an event.', 'Saving events'),
-    missing('add_to_cart', 'Add a product to the cart.', 'The shopping cart'),
-    missing('update_cart', 'Change the cart.', 'The shopping cart'),
-    missing('create_booking_request', 'Request a booking.', 'Booking requests'),
-    { ...missing('create_rfq', 'Create a request for quotation.', 'Requests for quotation'), roles: ['customer'] },
-    { ...missing('compare_quotations', 'Compare received quotes.', 'Requests for quotation'), roles: ['customer', ...SELLER_ROLES] },
+    ...cartTools(deps),
+    ...workspaceTools(deps),
   ];
 }

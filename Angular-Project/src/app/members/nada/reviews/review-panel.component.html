@@ -1,26 +1,26 @@
 <section class="panel">
-  <h2>Reviews</h2>
-  @if (loading) { <p role="status">Loading reviews…</p> }
-  @if (error) { <p class="error" role="alert">{{ error }}</p> }
-  @if (!loading && !error && records.length === 0) { <p>No reviews yet.</p> }
+  <h2>{{ 'ui.reviews-2' | t }}</h2>
+  @if (loading) { <p role="status">{{ 'ui.loading-reviews' | t }}</p> }
+  @if (error) { <p class="error" role="alert">{{ error | tr }}</p> }
+  @if (!loading && !error && records.length === 0) { <p>{{ 'ui.no-reviews-yet-2' | t }}</p> }
   @for (review of records; track review.id) {
     <article class="panel">
       <div class="row"><h3>{{ review.title }}</h3><span class="badge">{{ review.rating }} / 5</span></div>
-      @if (review.verified) { <span class="badge">Verified purchase or booking</span> }
+      @if (review.verified) { <span class="badge">{{ 'ui.verified-purchase-or-booking' | t }}</span> }
       <p>{{ review.body }}</p>
       <small class="muted">{{ review.createdAt | date:'mediumDate' }}</small>
-      @if (review.reply; as reply) { <p class="notice"><strong>Company reply</strong> · {{ reply.body }}</p> }
+      @if (review.reply; as reply) { <p class="notice"><strong>{{ 'ui.company-reply' | t }}</strong> · {{ reply.body }}</p> }
     </article>
   }
   @if (customer) {
     <form #reviewForm="ngForm" class="form" (ngSubmit)="publish()">
-      <h3>Write a review</h3>
-      <label>Rating <select name="rating" [(ngModel)]="rating" required>
+      <h3>{{ 'ui.write-a-review' | t }}</h3>
+      <label>{{ 'ui.rating' | t }} <select name="rating" [(ngModel)]="rating" required>
         @for (option of [1,2,3,4,5]; track option) { <option [ngValue]="option">{{ option }} / 5</option> }
       </select></label>
-      <label>Title <input name="title" [(ngModel)]="title" maxlength="100" required></label>
-      <label>Review <textarea name="body" [(ngModel)]="body" rows="4" maxlength="2000" required></textarea></label>
-      <div><button type="submit" [disabled]="saving || reviewForm.invalid">{{ saving ? 'Publishing…' : 'Publish review' }}</button></div>
+      <label>{{ 'ui.title-2' | t }} <input name="title" [(ngModel)]="title" maxlength="100" required></label>
+      <label>{{ 'ui.review' | t }} <textarea name="body" [(ngModel)]="body" rows="4" maxlength="2000" required></textarea></label>
+      <div><button type="submit" [disabled]="saving || reviewForm.invalid">{{ (saving ? 'Publishing…' : 'Publish review') | tr }}</button></div>
     </form>
   }
 </section>

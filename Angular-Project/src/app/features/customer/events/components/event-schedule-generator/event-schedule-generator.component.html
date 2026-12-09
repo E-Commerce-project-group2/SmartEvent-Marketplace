@@ -1,21 +1,21 @@
 <section class="generator" aria-labelledby="schedule-generator-heading">
-  <h3 id="schedule-generator-heading">Schedule generator</h3>
-  <p>Event hours {{ event.startTime }}–{{ event.endTime }}</p>
-  <label class="form-label">Sessions and activities
+  <h3 id="schedule-generator-heading">{{ 'ui.schedule-generator' | t }}</h3>
+  <p>{{ 'ui.event-hours' | t }} {{ event.startTime }}–{{ event.endTime }}</p>
+  <label class="form-label">{{ 'ui.sessions-and-activities' | t }}
     <textarea class="form-control" [(ngModel)]="activities" rows="3" maxlength="1000" [disabled]="busy || disabled"></textarea>
   </label>
-  <label class="form-label">Speakers (optional)
+  <label class="form-label">{{ 'ui.speakers-optional' | t }}
     <input class="form-control" [(ngModel)]="speakers" maxlength="500" [disabled]="busy || disabled" />
   </label>
   <div class="page-actions">
-    <button class="btn btn-primary" type="button" [disabled]="busy || disabled" (click)="generate()">Generate schedule</button>
-    @if (busy) { <button class="btn btn-secondary" type="button" (click)="cancel()">Cancel</button> }
+    <button class="btn btn-primary" type="button" [disabled]="busy || disabled" (click)="generate()">{{ 'ui.generate-schedule' | t }}</button>
+    @if (busy) { <button class="btn btn-secondary" type="button" (click)="cancel()">{{ 'common.cancel' | t }}</button> }
   </div>
-  @if (busy) { <p role="status">{{ status }}</p> }
-  @if (error) { <p class="notice" role="alert">{{ error }}</p> }
+  @if (busy) { <p role="status">{{ status | tr }}</p> }
+  @if (error) { <p class="notice" role="alert">{{ error | tr }}</p> }
   @if (proposal; as draft) {
-    <h4>Proposed programme</h4>
-    <p>Scheduling window {{ draft.start }}–{{ draft.end }}. Setup and teardown are outside this draft.</p>
+    <h4>{{ 'ui.proposed-programme' | t }}</h4>
+    <p>{{ 'ui.scheduling-window' | t }} {{ draft.start }}–{{ draft.end }}{{ 'ui.setup-and-teardown-are-outside-this-draft' | t }}</p>
     <ul class="programme">
       @for (item of draft.items; track item.id) {
         <li><strong>{{ item.start }}–{{ item.end }}</strong> {{ item.title }}
@@ -23,8 +23,8 @@
         </li>
       }
     </ul>
-    @if (hasOverlap) { <p class="notice">Some items overlap. Edit their times before saving.</p> }
-    <p>Reviewing this proposal opens a replacement draft. Save it to update the event schedule.</p>
-    <button class="btn btn-secondary" type="button" [disabled]="disabled" (click)="review.emit(draft)">Review proposed schedule</button>
+    @if (hasOverlap) { <p class="notice">{{ 'ui.some-items-overlap-edit-their-times-before' | t }}</p> }
+    <p>{{ 'ui.reviewing-this-proposal-opens-a-replacement-draft' | t }}</p>
+    <button class="btn btn-secondary" type="button" [disabled]="disabled" (click)="review.emit(draft)">{{ 'ui.review-proposed-schedule' | t }}</button>
   }
 </section>

@@ -1,54 +1,54 @@
-<p class="notice" *ngIf="!connected">This page is waiting for its marketplace data source.</p>
+<p class="notice" *ngIf="!connected">{{ 'ui.this-page-is-waiting-for-its-marketplace' | t }}</p>
 <ng-container *ngIf="connected">
   <div class="filters">
-    <label>{{ view === 'catalog' ? 'Search by reference, name or company' : 'Search by reference, event ID or name' }}
+    <label>{{ (view === 'catalog' ? 'Search by reference, name or company' : 'Search by reference, event ID or name') | tr }}
       <input type="search" [(ngModel)]="query">
     </label>
-    <label *ngIf="view === 'transactions'">Checkout ID
-      <input type="search" [(ngModel)]="checkout" placeholder="Match a checkout ID">
+    <label *ngIf="view === 'transactions'">{{ 'ui.checkout-id' | t }}
+      <input type="search" [(ngModel)]="checkout" [placeholder]="'ui.match-a-checkout-id' | t">
     </label>
-    <label>Type <select [(ngModel)]="kind">
-      <option value="">All types</option><option *ngFor="let item of kinds" [value]="item">{{ item }}</option>
+    <label>{{ 'reg.type' | t }} <select [(ngModel)]="kind">
+      <option value="">{{ 'ui.all-types' | t }}</option><option *ngFor="let item of kinds" [value]="item">{{ item }}</option>
     </select></label>
-    <label>Status <select [(ngModel)]="status">
-      <option value="">All statuses</option><option *ngFor="let item of statuses" [value]="item">{{ item }}</option>
+    <label>{{ 'ui.status' | t }} <select [(ngModel)]="status">
+      <option value="">{{ 'ui.all-statuses' | t }}</option><option *ngFor="let item of statuses" [value]="item">{{ item }}</option>
     </select></label>
     <ng-container *ngIf="view !== 'catalog'">
-      <label>From date <input type="date" [(ngModel)]="from"></label>
-      <label>To date <input type="date" [(ngModel)]="to"></label>
+      <label>{{ 'ui.from-date' | t }} <input type="date" [(ngModel)]="from"></label>
+      <label>{{ 'ui.to-date' | t }} <input type="date" [(ngModel)]="to"></label>
     </ng-container>
   </div>
-  <p *ngIf="records.loading" role="status">Loading records…</p>
-  <p *ngIf="records.error" class="error" role="alert">{{ records.error }} <button class="btn" (click)="load()">Reload</button></p>
-  <p *ngIf="invalidDates" class="error" role="alert">The start date must be on or before the end date.</p>
-  <p class="notice" *ngIf="!invalidDates && !records.loading && !records.error && !visible.length">No records match these filters.</p>
+  <p *ngIf="records.loading" role="status">{{ 'ui.loading-records' | t }}</p>
+  <p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
+  <p *ngIf="invalidDates" class="error" role="alert">{{ 'ui.the-start-date-must-be-on-or' | t }}</p>
+  <p class="notice" *ngIf="!invalidDates && !records.loading && !records.error && !visible.length">{{ 'ui.no-records-match-these-filters' | t }}</p>
   <app-admin-ai-review *ngIf="view !== 'catalog' && !records.loading && !records.error && visible.length > 1"
     review="risk" [sources]="riskSources">
-    <p class="record-meta">Timing and status review for up to 24 records matching your filters.</p>
+    <p class="record-meta">{{ 'ui.timing-and-status-review-for-up-to' | t }}</p>
   </app-admin-ai-review>
   <div class="records">
     <article class="record" *ngFor="let row of visible">
       <header class="record-heading">
-        <h2>{{ row.label }}</h2>
-        <span class="record-status" [attr.data-status]="row.status">{{ row.status }}</span>
+        <h2>{{ row.label | tr }}</h2>
+        <span class="record-status" [attr.data-status]="row.status">{{ row.status | tr }}</span>
       </header>
-      <p class="record-meta">{{ row.kind }} · {{ row.reference || '#' + row.id }}</p>
+      <p class="record-meta">{{ row.kind | tr }} · {{ row.reference || '#' + row.id }}</p>
       <p>{{ row.company }} <ng-container *ngIf="row.customer">· {{ row.customer }}</ng-container></p>
       <p *ngIf="row.date">{{ row.date | date:'mediumDate' }} <ng-container *ngIf="row.time">· {{ row.time }}</ng-container></p>
       <details *ngIf="row.checkoutId || row.eventId || row.endDate || row.deliveryDate || row.returnDate || row.quantity !== undefined ||
         row.total !== undefined || row.location || row.paymentStatus || row.notes">
-        <summary>Details</summary>
+        <summary>{{ 'ui.details' | t }}</summary>
         <dl>
-          <ng-container *ngIf="row.checkoutId"><dt>Checkout ID</dt><dd>{{ row.checkoutId }}</dd></ng-container>
-          <ng-container *ngIf="row.eventId"><dt>Linked event ID</dt><dd>{{ row.eventId }}</dd></ng-container>
-          <ng-container *ngIf="row.endDate"><dt>End date</dt><dd>{{ row.endDate | date:'mediumDate' }}</dd></ng-container>
-          <ng-container *ngIf="row.deliveryDate"><dt>Delivery date</dt><dd>{{ row.deliveryDate | date:'mediumDate' }}</dd></ng-container>
-          <ng-container *ngIf="row.returnDate"><dt>Return date</dt><dd>{{ row.returnDate | date:'mediumDate' }}</dd></ng-container>
-          <ng-container *ngIf="row.quantity !== undefined"><dt>{{ row.quantityLabel || 'Quantity' }}</dt><dd>{{ row.quantity | number }}</dd></ng-container>
-          <ng-container *ngIf="row.total !== undefined"><dt>{{ row.amountLabel || 'Total' }}</dt><dd>{{ row.total | currency:'JOD' }}</dd></ng-container>
-          <ng-container *ngIf="row.paymentStatus"><dt>Payment status</dt><dd>{{ row.paymentStatus }}</dd></ng-container>
-          <ng-container *ngIf="row.location"><dt>Location</dt><dd>{{ row.location }}</dd></ng-container>
-          <ng-container *ngIf="row.notes"><dt>Notes</dt><dd>{{ row.notes }}</dd></ng-container>
+          <ng-container *ngIf="row.checkoutId"><dt>{{ 'ui.checkout-id' | t }}</dt><dd>{{ row.checkoutId }}</dd></ng-container>
+          <ng-container *ngIf="row.eventId"><dt>{{ 'ui.linked-event-id' | t }}</dt><dd>{{ row.eventId }}</dd></ng-container>
+          <ng-container *ngIf="row.endDate"><dt>{{ 'ui.end-date' | t }}</dt><dd>{{ row.endDate | date:'mediumDate' }}</dd></ng-container>
+          <ng-container *ngIf="row.deliveryDate"><dt>{{ 'ui.delivery-date' | t }}</dt><dd>{{ row.deliveryDate | date:'mediumDate' }}</dd></ng-container>
+          <ng-container *ngIf="row.returnDate"><dt>{{ 'ui.return-date' | t }}</dt><dd>{{ row.returnDate | date:'mediumDate' }}</dd></ng-container>
+          <ng-container *ngIf="row.quantity !== undefined"><dt>{{ (row.quantityLabel || 'Quantity') | tr }}</dt><dd>{{ row.quantity | number }}</dd></ng-container>
+          <ng-container *ngIf="row.total !== undefined"><dt>{{ (row.amountLabel || 'Total') | tr }}</dt><dd>{{ row.total | currency:'JOD' }}</dd></ng-container>
+          <ng-container *ngIf="row.paymentStatus"><dt>{{ 'ui.payment-status' | t }}</dt><dd>{{ row.paymentStatus | tr }}</dd></ng-container>
+          <ng-container *ngIf="row.location"><dt>{{ 'reg.location' | t }}</dt><dd>{{ row.location }}</dd></ng-container>
+          <ng-container *ngIf="row.notes"><dt>{{ 'ui.notes' | t }}</dt><dd>{{ row.notes }}</dd></ng-container>
         </dl>
       </details>
       <app-admin-ai-review
@@ -58,7 +58,7 @@
       <button *ngIf="view === 'catalog' && (row.status === 'published' || row.status === 'suspended')"
         class="btn" [class.btn-danger]="row.status === 'published'" [class.btn-secondary]="row.status === 'suspended'"
         [disabled]="records.saving" (click)="change(row)">
-        {{ row.status === 'published' ? 'Suspend' : 'Restore' }}
+        {{ (row.status === 'published' ? 'Suspend' : 'Restore') | tr }}
       </button>
     </article>
   </div>

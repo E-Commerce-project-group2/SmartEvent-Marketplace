@@ -1,27 +1,32 @@
-<app-page-header title="Contact messages"></app-page-header>
-<div class="filters"><label>Status <select [(ngModel)]="filter">
-  <option value="unhandled">Unhandled</option>
-  <option value="handled">Handled</option>
-  <option value="all">All messages</option>
+<app-page-header [title]="'dash.contactMessages' | t"></app-page-header>
+<div class="filters"><label>{{ 'ui.status' | t }} <select [(ngModel)]="filter">
+  <option value="unhandled">{{ 'ui.unhandled' | t }}</option>
+  <option value="handled">{{ 'ui.handled' | t }}</option>
+  <option value="all">{{ 'ui.all-messages' | t }}</option>
+</select></label>
+<label>{{ 'ui.triage-topic' | t }} <select [(ngModel)]="topic">
+  <option value="all">{{ 'ui.all-messages' | t }}</option>
+  <option *ngFor="let t of topics" [value]="t">{{ ('ui.triage-' + t) | t }}</option>
 </select></label></div>
-<p *ngIf="records.loading" role="status">Loading messages…</p>
-<p *ngIf="records.error" class="error" role="alert">{{ records.error }} <button class="btn" (click)="load()">Reload</button></p>
-<p *ngIf="!records.loading && !records.error && !visible.length">No messages match this status.</p>
+<p *ngIf="records.loading" role="status">{{ 'ui.loading-messages' | t }}</p>
+<p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
+<p *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-messages-match-this-status' | t }}</p>
 <div class="records">
   <article class="record" *ngFor="let message of visible">
     <header class="record-heading">
       <h2>{{ message.subject }}</h2>
       <span class="record-status" [attr.data-status]="message.handledByUserId ? 'handled' : 'unhandled'">
-        {{ message.handledByUserId ? 'Handled' : 'Unhandled' }}
+        {{ (message.handledByUserId ? 'Handled' : 'Unhandled') | tr }}
       </span>
     </header>
+    <p class="record-meta">{{ ('ui.triage-' + triageOf(message).topic) | t }}<strong *ngIf="triageOf(message).priority === 'high'"> · {{ 'ui.triage-high' | t }}</strong> <span class="text-muted">({{ 'ui.triage-hint' | t }})</span></p>
     <p>{{ message.name }} · {{ message.email }}</p>
     <p class="record-meta" *ngIf="message.createdAt">{{ message.createdAt | date:'medium' }}</p>
-    <p class="message">{{ message.message }}</p>
+    <p class="message">{{ message.message | tr }}</p>
     <app-admin-ai-review review="support" [ref]="message.id" notes="required"
       [facts]="{ createdAt: message.createdAt, handled: !!message.handledByUserId }">
     </app-admin-ai-review>
-    <button class="btn btn-primary" *ngIf="!message.handledByUserId; else handled" [disabled]="records.saving" (click)="markHandled(message)">Mark handled</button>
-    <ng-template #handled><p class="record-meta" *ngIf="message.handledAt">Handled {{ message.handledAt | date:'medium' }}</p></ng-template>
+    <button class="btn btn-primary" *ngIf="!message.handledByUserId; else handled" [disabled]="records.saving" (click)="markHandled(message)">{{ 'ui.mark-handled' | t }}</button>
+    <ng-template #handled><p class="record-meta" *ngIf="message.handledAt">{{ 'ui.handled' | t }} {{ message.handledAt | date:'medium' }}</p></ng-template>
   </article>
 </div>

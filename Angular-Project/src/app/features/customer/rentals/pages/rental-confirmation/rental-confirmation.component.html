@@ -1,19 +1,19 @@
 <section class="page-container">
-  <app-page-header title="Rental Confirmation"></app-page-header>
-  <app-loading *ngIf="loading" label="Loading confirmation..."></app-loading>
+  <app-page-header [title]="'ui.rental-confirmation' | t"></app-page-header>
+  <app-loading *ngIf="loading" [label]="'Loading confirmation...' | tr"></app-loading>
 
   <div *ngIf="!loading && errorMessage" class="card card-body">
-    <p class="form-error" role="alert">{{ errorMessage }}</p>
-    <button type="button" class="btn btn-secondary" (click)="loadConfirmation()">Try again</button>
+    <p class="form-error" role="alert">{{ errorMessage | tr }}</p>
+    <button type="button" class="btn btn-secondary" (click)="loadConfirmation()">{{ 'common.retry' | t }}</button>
   </div>
 
   <ng-container *ngIf="!loading && !errorMessage">
-    <app-empty-state *ngIf="!rental" title="Rental not found"
-      message="Check My Rentals for requests placed with your account."></app-empty-state>
+    <app-empty-state *ngIf="!rental" [title]="'ui.rental-not-found' | t"
+      [message]="'Check My Rentals for requests placed with your account.' | tr"></app-empty-state>
 
     <ng-container *ngIf="rental as order">
-      <p class="status-confirmed status-block" role="status">Your rental request was submitted.</p>
-      <p *ngIf="order.status === 'pending'" class="status-pending status-block">The company is reviewing your request.</p>
+      <p class="status-confirmed status-block" role="status">{{ 'ui.your-rental-request-was-submitted' | t }}</p>
+      <p *ngIf="order.status === 'pending'" class="status-pending status-block">{{ 'ui.the-company-is-reviewing-your-request' | t }}</p>
 
       <section class="card">
         <header class="card-header">
@@ -22,22 +22,22 @@
         </header>
         <div class="card-body">
           <dl class="rental-summary">
-            <dt>Company</dt><dd>{{ companyName }}</dd>
-            <dt>Equipment</dt><dd>{{ order.productSnapshot.name }} &times; {{ order.quantity }}</dd>
-            <dt>Rental period</dt>
+            <dt>{{ 'ui.company-3' | t }}</dt><dd>{{ companyName }}</dd>
+            <dt>{{ 'home.equipment' | t }}</dt><dd>{{ order.productSnapshot.name }} &times; {{ order.quantity }}</dd>
+            <dt>{{ 'ui.rental-period' | t }}</dt>
             <dd>{{ order.period.startDate | date:'mediumDate' }} &ndash; {{ order.period.endDate | date:'mediumDate' }}</dd>
-            <dt>Total cost</dt>
+            <dt>{{ 'ui.total-cost' | t }}</dt>
             <dd>{{ (order.pricing?.total ?? order.payment?.amount) | currency:(order.pricing?.currency ?? order.payment?.currency ?? 'JOD'):'code' }}</dd>
           </dl>
         </div>
         <div class="card-footer">
-          <a class="btn btn-secondary" [routerLink]="['/rentals/order', order.id]">View rental details</a>
+          <a class="btn btn-secondary" [routerLink]="['/rentals/order', order.id]">{{ 'ui.view-rental-details' | t }}</a>
         </div>
       </section>
     </ng-container>
   </ng-container>
 
   <div class="form-actions confirmation-links">
-    <a class="btn btn-primary" routerLink="/rentals">Back to My Rentals</a>
+    <a class="btn btn-primary" routerLink="/rentals">{{ 'ui.back-to-my-rentals' | t }}</a>
   </div>
 </section>

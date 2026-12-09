@@ -1,32 +1,33 @@
 <div class="page-container details-page">
-  <nav class="breadcrumbs text-caption" aria-label="Breadcrumb">
-    <a routerLink="/products">Products</a><span aria-hidden="true">/</span><span *ngIf="product">{{ title }}</span><span *ngIf="packageProduct">{{ packageProduct.name }}</span><span *ngIf="!product && !packageProduct">Product details</span>
+  <nav class="breadcrumbs text-caption" [attr.aria-label]="'ui.breadcrumb' | t">
+    <a routerLink="/products">{{ 'nav.products' | t }}</a><span aria-hidden="true">/</span><span *ngIf="product">{{ title }}</span><span *ngIf="packageProduct">{{ packageProduct.name }}</span><span *ngIf="!product && !packageProduct">{{ 'ui.product-details-2' | t }}</span>
   </nav>
 
-  <app-loading *ngIf="loading" label="Loading product details…"></app-loading>
-  <app-empty-state *ngIf="!loading && notFound" title="Product not found" message="This product is unavailable or no longer published.">
-    <a routerLink="/products" class="btn btn-secondary">Back to products</a>
+  <app-loading *ngIf="loading" [label]="'Loading product details\u2026' | tr"></app-loading>
+  <app-empty-state *ngIf="!loading && notFound" [title]="'ui.product-not-found' | t" [message]="'This product is unavailable or no longer published.' | tr">
+    <a routerLink="/products" class="btn btn-secondary">{{ 'ui.back-to-products' | t }}</a>
   </app-empty-state>
   <div *ngIf="!loading && error" class="card card-body state-error" role="alert">
-    <p>{{ error }}</p><button type="button" class="btn btn-secondary" (click)="retry()">Try again</button>
+    <p>{{ error | tr }}</p><button type="button" class="btn btn-secondary" (click)="retry()">{{ 'common.retry' | t }}</button>
   </div>
 
+  <p *ngIf="!loading && !error && packageProduct"><a class="btn btn-secondary" [routerLink]="['/products', packageProduct.id, 'customize']">{{ 'ui.package-customize-link' | t }}</a></p>
   <app-package-details *ngIf="!loading && !error && packageProduct" [pack]="packageProduct"></app-package-details>
 
   <ng-container *ngIf="!loading && !error && product && company">
     <div class="detail-grid">
-      <section class="gallery" aria-label="Product photos">
+      <section class="gallery" [attr.aria-label]="'ui.product-photos' | t">
         <div class="main-photo">
           <app-safe-image [src]="imageUrl" [alt]="imageAlt" [eager]="true"></app-safe-image>
         </div>
         <div class="thumbnails" *ngIf="product.images.length > 1">
-          <button type="button" *ngFor="let image of product.images; let i = index" [class.selected]="i === selectedImage" [attr.aria-label]="'Show photo ' + (i + 1)" [attr.aria-pressed]="i === selectedImage" (click)="selectImage(i)">
+          <button type="button" *ngFor="let image of product.images; let i = index" [class.selected]="i === selectedImage" [attr.aria-label]="('Show photo ' | tr) + (i + 1)" [attr.aria-pressed]="i === selectedImage" (click)="selectImage(i)">
             <app-safe-image [src]="image.url" [alt]="image.alt" fallbackText=""></app-safe-image>
           </button>
         </div>
       </section>
 
-      <section class="summary" aria-label="Product summary">
+      <section class="summary" [attr.aria-label]="'ui.product-summary' | t">
         <p class="text-caption category">{{ categoryLabel }}</p>
         <h1>{{ title }}</h1>
         <p class="text-muted">{{ blurb }}</p>
@@ -34,71 +35,71 @@
           <a [routerLink]="['/companies', company.id]">{{ company.name }}</a>
           <span class="text-muted" *ngIf="product.location.city">{{ product.location.city }}</span>
         </div>
-        <p class="rating text-muted" *ngIf="product.rating.count; else noRating">★ {{ product.rating.avg | number:'1.1-1' }} ({{ product.rating.count }} reviews)</p>
-        <ng-template #noRating><p class="rating text-muted">No verified ratings yet</p></ng-template>
+        <p class="rating text-muted" *ngIf="product.rating.count; else noRating">★ {{ product.rating.avg | number:'1.1-1' }} ({{ product.rating.count }} {{ 'ui.reviews' | t }}</p>
+        <ng-template #noRating><p class="rating text-muted">{{ 'ui.no-verified-ratings-yet' | t }}</p></ng-template>
         <div class="offer-list">
           <div class="offer" *ngIf="product.sale">
-            <span>Buy for</span><strong>{{ product.sale.price | currency:'JOD' }}</strong>
+            <span>{{ 'ui.buy-for' | t }}</span><strong>{{ product.sale.price | money }}</strong>
             <ng-container *ngIf="canBuy; else noBuy">
-              <label class="form-group form-label" for="buy-qty">Quantity
+              <label class="form-group form-label" for="buy-qty">{{ 'ui.quantity' | t }}
                 <input id="buy-qty" class="form-control" type="number" min="1" [max]="buyCheck?.remaining ?? product.stock.forSale" [(ngModel)]="buyQty" />
               </label>
-              <p class="text-caption text-muted" *ngIf="buyCheck?.inCart" role="status">{{ buyCheck?.inCart }} already in your cart · {{ buyCheck?.remaining }} more can be added.</p>
-              <button type="button" class="btn btn-primary" (click)="addBuy()" [disabled]="busy">Add to cart</button>
+              <p class="text-caption text-muted" *ngIf="buyCheck?.inCart" role="status">{{ buyCheck?.inCart }} {{ 'ui.already-in-your-cart' | t }} {{ buyCheck?.remaining }} {{ 'ui.more-can-be-added' | t }}</p>
+              <button type="button" class="btn btn-primary" (click)="addBuy()" [disabled]="busy">{{ 'ui.add-to-cart' | t }}</button>
             </ng-container>
-            <ng-template #noBuy><button type="button" class="btn btn-primary" disabled>Out of stock</button></ng-template>
+            <ng-template #noBuy><button type="button" class="btn btn-primary" disabled>{{ 'ui.out-of-stock' | t }}</button></ng-template>
           </div>
-          <div class="offer" *ngIf="product.rental"><span>Rent from</span><strong>{{ product.rental.dailyPrice | currency:'JOD' }} <small>/ day</small></strong><p *ngIf="product.rental.weeklyPrice !== null" class="text-muted">{{ product.rental.weeklyPrice | currency:'JOD' }} / week</p>
+          <div class="offer" *ngIf="product.rental"><span>{{ 'ui.rent-from' | t }}</span><strong>{{ product.rental.dailyPrice | money }} <small>{{ 'ui.day' | t }}</small></strong><p *ngIf="product.rental.weeklyPrice !== null" class="text-muted">{{ product.rental.weeklyPrice | money }} {{ 'ui.week' | t }}</p>
             <ng-container *ngIf="canRent; else noRent">
               <div class="rent-dates">
-                <label class="form-group form-label" for="rent-start">From
+                <label class="form-group form-label" for="rent-start">{{ 'ui.from-2' | t }}
                   <input id="rent-start" class="form-control" type="date" [min]="today" [(ngModel)]="startDate" />
                 </label>
-                <label class="form-group form-label" for="rent-end">Until
+                <label class="form-group form-label" for="rent-end">{{ 'ui.until' | t }}
                   <input id="rent-end" class="form-control" type="date" [min]="startDate || today" [(ngModel)]="endDate" />
                 </label>
-                <label class="form-group form-label" for="rent-qty">Quantity
+                <label class="form-group form-label" for="rent-qty">{{ 'ui.quantity' | t }}
                   <input id="rent-qty" class="form-control" type="number" min="1" [max]="product.stock.forRent" [(ngModel)]="rentQty" />
                 </label>
               </div>
               <p class="form-error rent-note" *ngIf="rentNote && !cartError" role="status">{{ rentNote }}</p>
-              <dl class="rent-quote" *ngIf="rentCheck?.cost as cost" aria-label="Rental price">
-                <div><dt>{{ rentDays }} {{ rentDays === 1 ? 'day' : 'days' }} × {{ rentQty }} {{ +rentQty === 1 ? 'unit' : 'units' }}</dt><dd>{{ cost.subtotal | currency:'JOD' }}</dd></div>
-                <div *ngIf="cost.deliveryFee"><dt>Delivery</dt><dd>{{ cost.deliveryFee | currency:'JOD' }}</dd></div>
-                <div *ngIf="cost.deposit"><dt>Deposit</dt><dd>{{ cost.deposit | currency:'JOD' }}</dd></div>
-                <div class="total"><dt>Total at checkout</dt><dd>{{ cost.total | currency:'JOD' }}</dd></div>
+              <dl class="rent-quote" *ngIf="rentCheck?.cost as cost" [attr.aria-label]="'ui.rental-price' | t">
+                <div><dt>{{ rentDays }} {{ rentDays === 1 ? 'day' : 'days' }} × {{ rentQty }} {{ +rentQty === 1 ? 'unit' : 'units' }}</dt><dd>{{ cost.subtotal | money }}</dd></div>
+                <div *ngIf="cost.deliveryFee"><dt>{{ 'del.title' | t }}</dt><dd>{{ cost.deliveryFee | money }}</dd></div>
+                <div *ngIf="cost.deposit"><dt>{{ 'ui.deposit' | t }}</dt><dd>{{ cost.deposit | money }}</dd></div>
+                <div class="total"><dt>{{ 'ui.total-at-checkout' | t }}</dt><dd>{{ cost.total | money }}</dd></div>
               </dl>
-              <p class="text-caption text-muted" *ngIf="rentCheck?.cost">{{ rentCheck?.available }} {{ rentCheck?.available === 1 ? 'unit' : 'units' }} free on these dates.</p>
-              <p class="text-caption text-muted">Rental from {{ product.rental.minDays }} to {{ product.rental.maxDays }} days.</p>
-              <button type="button" class="btn btn-secondary" (click)="addRent()" [disabled]="busy">Add rental to cart</button>
+              <p class="text-caption text-muted" *ngIf="rentCheck?.cost">{{ rentCheck?.available }} {{ rentCheck?.available === 1 ? 'unit' : 'units' }} {{ 'ui.free-on-these-dates' | t }}</p>
+              <p class="text-caption text-muted">{{ 'ui.rental-from' | t }} {{ product.rental.minDays }} {{ 'ui.to' | t }} {{ product.rental.maxDays }} {{ 'ui.days-3' | t }}</p>
+              <button type="button" class="btn btn-secondary" (click)="addRent()" [disabled]="busy">{{ 'ui.add-rental-to-cart' | t }}</button>
             </ng-container>
-            <ng-template #noRent><button type="button" class="btn btn-secondary" disabled>Out of stock</button></ng-template>
+            <ng-template #noRent><button type="button" class="btn btn-secondary" disabled>{{ 'ui.out-of-stock' | t }}</button></ng-template>
           </div>
         </div>
-        <p class="status-confirmed status-block" *ngIf="cartMessage" role="status">{{ cartMessage }} <a routerLink="/cart">View cart</a></p>
-        <p class="form-error" *ngIf="cartError" role="alert">{{ cartError }}</p>
-        <p class="stock-note" role="status">{{ stockMessage }}</p>
-        <p class="text-caption text-muted">Availability is checked when you add to the cart and again at checkout.</p>
+        <p class="status-confirmed status-block" *ngIf="cartMessage" role="status">{{ cartMessage | tr }} <a routerLink="/cart">{{ 'ui.view-cart' | t }}</a></p>
+        <p class="form-error" *ngIf="cartError" role="alert">{{ cartError | tr }}</p>
+        <p class="stock-note" role="status">{{ stockMessage | tr }}</p>
+        <p class="text-caption text-muted">{{ 'ui.availability-is-checked-when-you-add-to' | t }}</p>
         <ensemble-wishlist-toggle type="product" [refId]="product.id"></ensemble-wishlist-toggle>
-        <a class="btn btn-secondary" [routerLink]="['/products/compare']" [queryParams]="{ ids: product.id }">Compare this product</a>
+        <a class="btn btn-secondary" [routerLink]="['/products/compare']" [queryParams]="{ ids: product.id }">{{ 'ui.compare-this-product' | t }}</a>
       </section>
     </div>
 
     <div class="information-grid">
-      <section class="card card-body details-card"><h2>Specifications</h2><dl>
-        <div><dt>Condition</dt><dd>{{ conditionLabel | titlecase }}</dd></div>
-        <div *ngIf="product.specifications.details"><dt>Details</dt><dd>{{ product.specifications.details }}</dd></div>
-        <div *ngIf="product.specs.brand && product.specs.brand !== 'Unspecified'"><dt>Brand</dt><dd>{{ product.specs.brand }}</dd></div>
-        <div *ngIf="dimensions"><dt>Size (W × L × H, one unit)</dt><dd>{{ dimensions }}</dd></div>
-        <div *ngIf="cargo.weight"><dt>Weight (one unit)</dt><dd>{{ cargo.weight }}</dd></div>
+      <section class="card card-body details-card"><h2>{{ 'ui.specifications' | t }}</h2><dl>
+        <div><dt>{{ 'ui.condition' | t }}</dt><dd>{{ conditionLabel | titlecase }}</dd></div>
+        <div *ngIf="product.specifications.details"><dt>{{ 'ui.details' | t }}</dt><dd>{{ product.specifications.details }}</dd></div>
+        <div *ngIf="product.specs.brand && product.specs.brand !== 'Unspecified'"><dt>{{ 'ui.brand' | t }}</dt><dd>{{ product.specs.brand }}</dd></div>
+        <div *ngIf="dimensions"><dt>{{ 'ui.size-w-l-h-one-unit' | t }}</dt><dd>{{ dimensions }}</dd></div>
+        <div *ngIf="cargo.weight"><dt>{{ 'ui.weight-one-unit' | t }}</dt><dd>{{ cargo.weight }}</dd></div>
       </dl></section>
-      <section class="card card-body details-card"><h2>Rental terms</h2>
+      <section class="card card-body details-card"><h2>{{ 'ui.rental-terms' | t }}</h2>
         <ng-container *ngIf="product.rental; else noRental">
           <p *ngFor="let term of product.rental.terms">{{ term }}</p>
           <p *ngFor="let line of periodLines" class="period-line"><strong>{{ line }}</strong></p>
-          <p class="text-caption text-muted">Final deposit, delivery, return terms and availability require confirmation.</p>
+          <p class="text-caption text-muted">{{ 'ui.final-deposit-delivery-return-terms-and-availability' | t }}</p>
         </ng-container>
-        <ng-template #noRental><p class="text-muted">This product is offered for sale only.</p></ng-template>
+        <ng-template #noRental><p class="text-muted">{{ 'ui.this-product-is-offered-for-sale-only' | t }}</p></ng-template>
       </section>
     </div>
 
@@ -106,7 +107,7 @@
     <!-- PROD-04 comments slot (members/nada/INTEGRATION.md). It shows nothing until the root providers register ENSEMBLE_COMMENTS. -->
     <ensemble-comment-thread [target]="{ type: 'product', id: product.id }"></ensemble-comment-thread>
 
-    <section class="similar-section" *ngIf="similar.length"><h2>Similar products</h2><div class="similar-grid">
+    <section class="similar-section" *ngIf="similar.length"><h2>{{ 'ui.similar-products' | t }}</h2><div class="similar-grid">
       <app-product-card *ngFor="let item of similar" [name]="item.name" [category]="categoryName" [imageUrl]="similarImage(item)" [link]="['/products', item.id]" [price]="item.sale?.price ?? item.rental?.dailyPrice ?? null" [priceSuffix]="item.sale ? '' : '/ day'"></app-product-card>
     </div></section>
   </ng-container>

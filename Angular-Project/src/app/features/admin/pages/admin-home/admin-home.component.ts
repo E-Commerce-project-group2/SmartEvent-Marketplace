@@ -13,14 +13,18 @@ export class AdminHomeComponent {
   report: DashboardReport | null = null;
   asOf = '';
   loading = true;
+  error = '';
 
   ngOnInit(): void { void this.load(); }
 
   async load(): Promise<void> {
     this.loading = true;
     try {
+      this.error = '';
       this.report = await this.reports.platform();
       this.asOf = new Date().toISOString();
+    } catch {
+      this.error = 'The records could not be loaded. Try again later.';
     } finally {
       this.loading = false;
     }

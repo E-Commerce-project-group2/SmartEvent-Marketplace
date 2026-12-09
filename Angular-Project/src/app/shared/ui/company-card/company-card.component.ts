@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { RouterModule } from '@angular/router';
@@ -9,7 +10,7 @@ import { COMPANY_TYPE_LABELS, activityLabel, companyKind } from '../../../core/d
 @Component({
   selector: 'app-company-card',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [TranslatePipe, TranslateTextPipe, CommonModule, RouterModule],
   template: `
     <a class="card" [routerLink]="['/companies', company.slug]">
       <div class="cover" [style.background-image]="company.cover ? 'url(' + company.cover + ')' : null"></div>
@@ -26,8 +27,8 @@ import { COMPANY_TYPE_LABELS, activityLabel, companyKind } from '../../../core/d
         <div class="types"><span class="badge" *ngFor="let t of company.businessTypes">{{ labels[t] }}</span></div>
         <p class="meta">📍 {{ company.address.city }}<ng-container *ngIf="company.address.governorate !== company.address.city">, {{ company.address.governorate }}</ng-container></p>
         <p class="meta">
-          <ng-container *ngIf="company.reviewCount; else noReviews">★ {{ company.rating | number: '1.1-1' }} ({{ company.reviewCount }} reviews)</ng-container>
-          <ng-template #noReviews>No reviews yet</ng-template>
+          <ng-container *ngIf="company.reviewCount; else noReviews">★ {{ company.rating | number: '1.1-1' }} ({{ company.reviewCount }} {{ 'ui.reviews' | t }}</ng-container>
+          <ng-template #noReviews>{{ 'ui.no-reviews-yet' | t }}</ng-template>
         </p>
       </div>
     </a>

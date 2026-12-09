@@ -1,16 +1,16 @@
 <main class="details-page" lang="en" *ngIf="venue?.venue as details; else missing">
-  <a class="back-link" routerLink="/venues">← All venues</a>
+  <a class="back-link" routerLink="/venues">{{ 'ui.all-venues' | t }}</a>
   <article class="details-card">
-    <div class="cover"><span>Venue</span></div>
+    <div class="cover"><span>{{ 'ui.venue' | t }}</span></div>
     <div class="details-content">
       <p class="eyebrow">{{ details.city }} · {{ details.address }}</p><h1>{{ venue?.name }}</h1>
       <p class="description">{{ venue?.description }}</p>
-      <p class="price">{{ venue?.pricing?.amount }} {{ venue?.pricing?.currency }} per hour · minimum {{ venue?.pricing?.minOrder }} hours</p>
-      <section class="info-section"><h2>Capacity and amenities</h2><p>{{ details.capacity.min }}–{{ details.capacity.max }} guests · {{ details.areaM2 }} m²</p><ul><li *ngFor="let item of details.amenities">{{ item }}</li></ul></section>
-      <section class="info-section"><h2>Booking availability</h2><p>{{ venue?.availability?.openingHours?.from }}–{{ venue?.availability?.openingHours?.to }}</p><p>Book at least {{ venue?.availability?.leadTimeDays }} days in advance.</p><p *ngIf="venue?.availability?.blockedDates?.length">Unavailable dates: {{ venue?.availability?.blockedDates?.join(',  ') }}</p></section>
-      <section class="info-section"><h2>Venue rules</h2><ul><li *ngFor="let rule of details.rules">{{ rule }}</li><li *ngFor="let term of venue?.bookingTerms">{{ term }}</li></ul></section>
-      <a class="primary-action" [routerLink]="['/venues', venue?.id, 'book']">Book this venue</a>
+      <p class="price">{{ venue?.pricing?.amount }} {{ venue?.pricing?.currency }} {{ 'ui.per-hour-minimum' | t }} {{ venue?.pricing?.minOrder }} {{ 'ui.hours' | t }}</p>
+      <section class="info-section"><h2>{{ 'ui.capacity-and-amenities' | t }}</h2><p>{{ details.capacity.min }}–{{ details.capacity.max }} {{ 'ui.guests' | t }} {{ details.areaM2 }} m²</p><ul><li *ngFor="let item of details.amenities">{{ item }}</li></ul></section>
+      <section class="info-section"><h2>{{ 'ui.booking-availability' | t }}</h2><p>{{ venue?.availability?.openingHours?.from }}–{{ venue?.availability?.openingHours?.to }}</p><p>{{ 'ui.book-at-least' | t }} {{ venue?.availability?.leadTimeDays }} {{ 'ui.days-in-advance' | t }}</p><p *ngIf="venue?.availability?.blockedDates?.length">{{ 'ui.unavailable-dates' | t }} {{ venue?.availability?.blockedDates?.join(',  ') }}</p></section>
+      <section class="info-section"><h2>{{ 'ui.venue-rules' | t }}</h2><ul><li *ngFor="let rule of details.rules">{{ rule }}</li><li *ngFor="let term of venue?.bookingTerms">{{ term }}</li></ul></section>
+      <a class="primary-action" [routerLink]="['/venues', venue?.id, 'book']">{{ 'ui.book-this-venue' | t }}</a>
     </div>
   </article>
 </main>
-<ng-template #missing><main class="details-page"><section class="empty-state"><h1>Venue unavailable</h1><a routerLink="/venues">Back to venues</a></section></main></ng-template>
+<ng-template #missing><main class="details-page"><section class="empty-state"><h1>{{ 'ui.venue-unavailable' | t }}</h1><a routerLink="/venues">{{ 'ui.back-to-venues' | t }}</a></section></main></ng-template>

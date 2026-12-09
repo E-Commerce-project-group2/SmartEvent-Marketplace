@@ -1,3 +1,4 @@
+import { BookingMilestonesComponent } from '../../../core/integration/booking-milestones.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
@@ -23,6 +24,6 @@ const routes: Routes = [
     ServiceBookingComponent,
     ServiceDetailsComponent,
   ],
-  imports: [SharedModule, BookingRequestFormComponent, RouterModule.forChild(routes)],
+  imports: [SharedModule, BookingRequestFormComponent, BookingMilestonesComponent, RouterModule.forChild(routes)],
 })
 export class ServicesModule {}

@@ -1,20 +1,20 @@
 <app-auth-shell [wide]="true">
-  <ol class="progress" aria-label="Registration progress">
-    <li class="on">1. Account ✓</li>
-    <li class="on" aria-current="step">2. Secure sign-in</li>
-    <li [class.on]="bio.enrolled().length">3. Done</li>
+  <ol class="progress" [attr.aria-label]="'ui.registration-progress' | t">
+    <li class="on">{{ 'ui.1-account' | t }}</li>
+    <li class="on" aria-current="step">{{ 'ui.2-secure-sign-in' | t }}</li>
+    <li [class.on]="bio.enrolled().length">{{ 'ui.3-done' | t }}</li>
   </ol>
 
-  <h1 class="page-title">Secure your account</h1>
+  <h1 class="page-title">{{ 'ui.secure-your-account' | t }}</h1>
   <p class="page-description" *ngIf="user() as u">
-    You can turn on device unlock (your device's fingerprint, face or screen lock) now or later in My Profile. We also sent a verification link to <strong>{{ u.email }}</strong>.
+    {{ 'ui.you-can-turn-on-device-unlock-your' | t }} <strong>{{ u.email }}</strong>.
   </p>
 
   <app-biometric-settings (checked)="supported.set($event)" (failed)="onFailed()"></app-biometric-settings>
 
-  <button type="button" class="btn btn-primary btn-block" *ngIf="bio.enrolled().length" (click)="proceed()">Continue</button>
+  <button type="button" class="btn btn-primary btn-block" *ngIf="bio.enrolled().length" (click)="proceed()">{{ 'ui.continue' | t }}</button>
   <button type="button" class="btn btn-secondary btn-block" *ngIf="!bio.enrolled().length && canUsePassword" (click)="proceed()">
-    Continue with email and password only
+    {{ 'ui.continue-with-email-and-password-only' | t }}
   </button>
-  <p class="alt">Not now? <button type="button" class="btn btn-link" (click)="signOut()">Sign out</button></p>
+  <p class="alt">{{ 'ui.not-now' | t }} <button type="button" class="btn btn-link" (click)="signOut()">{{ 'ui.sign-out' | t }}</button></p>
 </app-auth-shell>
