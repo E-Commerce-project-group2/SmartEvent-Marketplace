@@ -7,6 +7,7 @@ import { NotificationService } from '../../../../../core/data/notification.servi
 import { UserService } from '../../../../../core/data/user.service';
 import { EVENT_BUDGET_CATEGORIES, exceedsPlannedBudget, getEventRole, isValidEventDate, isValidEventTimeRange } from '../../event.helpers';
 import type { EventBudget, EventModel, EventScheduleItem, EventTask, EventTeamMember } from '../../models/event.model';
+import type { ScheduleProposal } from '../../components/event-schedule-generator/event-schedule-generator.component';
 import { EVENT_LINKS_SOURCE } from '../../services/event-links';
 import type { EventLinks } from '../../services/event-links';
 import { EventService } from '../../services/event.service';
@@ -29,12 +30,15 @@ export class EventDetailsComponent implements OnInit {
   readonly budgetCategories = EVENT_BUDGET_CATEGORIES;
   readonly exceedsPlannedBudget = exceedsPlannedBudget;
   budgetDraft: EventBudget | null = null;
+  budgetPlannerOpen = false;
   budgetSaving = false;
   budgetError = '';
   budgetSaved = false;
 
   readonly scheduleKinds: EventScheduleItem['kind'][] = ['session', 'break', 'other'];
   scheduleDraft: EventScheduleItem[] | null = null;
+  scheduleGeneratorOpen = false;
+  private scheduleWindow: Pick<ScheduleProposal, 'start' | 'end'> | null = null;
   scheduleSaving = false;
   scheduleError = '';
   scheduleSaved = false;
@@ -93,6 +97,7 @@ export class EventDetailsComponent implements OnInit {
     this.event = null;
     this.eventRole = null;
     this.budgetDraft = null;
+    this.budgetPlannerOpen = false;
     this.scheduleDraft = null;
     this.tasksDraft = null;
     this.tasksError = '';
@@ -137,6 +142,16 @@ export class EventDetailsComponent implements OnInit {
     });
   }
 
+  get readiness(): { completed: number; total: number; percent: number } {
+    const requirements = this.event?.requirements ?? [];
+    const tasks = this.event?.tasks ?? [];
+    const total = requirements.length + tasks.length;
+    const completed = requirements.filter(item => item.status === 'done').length
+      + tasks.filter(task => task.status === 'done').length;
+    const percent = total ? Math.round(completed * 100 / total) : 0;
+    return { completed, total, percent: completed < total ? Math.min(99, percent) : percent };
+  }
+
   get actualSpent(): number | null {
     if (!this.links) return null;
 
@@ -179,6 +194,12 @@ export class EventDetailsComponent implements OnInit {
     this.budgetDraft = { ...budget, allocations: budget.allocations.map((item) => ({ ...item })) };
   }
 
+  reviewBudgetPlan(budget: EventBudget): void {
+    if (!this.event || this.savingEvent || !this.canEdit || this.budgetDraft) return;
+    this.budgetPlannerOpen = false;
+    this.editBudget(budget);
+  }
+
   saveBudget(form: NgForm, draft: EventBudget): void {
     if (this.savingEvent || !this.event || !this.canEdit) return;
 
@@ -200,6 +221,7 @@ export class EventDetailsComponent implements OnInit {
       next: (event) => {
         this.event = event;
         this.budgetDraft = null;
+        this.budgetPlannerOpen = false;
         this.budgetSaving = false;
         this.budgetSaved = true;
       },
@@ -211,9 +233,17 @@ export class EventDetailsComponent implements OnInit {
   }
 
   editSchedule(schedule: EventScheduleItem[]): void {
+    this.scheduleGeneratorOpen = false;
+    this.scheduleWindow = null;
     this.scheduleError = '';
     this.scheduleSaved = false;
     this.scheduleDraft = schedule.map((item) => ({ ...item }));
+  }
+
+  reviewSchedule(proposal: ScheduleProposal): void {
+    if (!this.event || !this.canEdit || this.savingEvent || this.scheduleDraft) return;
+    this.editSchedule(proposal.items);
+    this.scheduleWindow = { start: proposal.start, end: proposal.end };
   }
 
   addScheduleItem(draft: EventScheduleItem[]): void {
@@ -233,6 +263,12 @@ export class EventDetailsComponent implements OnInit {
     const event = this.event;
     if (draft.some((item) => item.start < event.startTime || item.end > event.endTime)) {
       this.scheduleError = 'Schedule items must be within the event start and end times.';
+      return;
+    }
+
+    const window = this.scheduleWindow;
+    if (window && draft.some(item => item.start < window.start || item.end > window.end)) {
+      this.scheduleError = 'Schedule items must fit within the checked venue hours.';
       return;
     }
 

@@ -6,7 +6,18 @@
 }
 
 .requirements-content { max-width: 68rem; margin-inline: auto; }
-a { color: var(--primary); text-decoration: underline; }
+a:not(.btn) { color: var(--primary); text-decoration: underline; }
+
+.requirements-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-4) var(--space-5);
+}
+.requirements-header h1 { margin: 0; }
+.requirements-header p { margin: var(--space-2) 0 0; color: var(--text-muted); }
 
 h1, legend { color: var(--primary); font-family: var(--font-heading); }
 h1 { margin: var(--space-4) 0; font-size: 3.5rem; line-height: 4rem; }
@@ -36,7 +47,19 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 
 .panel .actions, .link-picker .actions { margin-top: var(--space-3); }
 label { display: grid; gap: var(--space-2); }
-.checkbox { display: flex; align-items: center; align-self: center; }
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.checkbox.completed { background: var(--success-bg); color: var(--success); }
+.checkbox input { width: var(--space-4); height: var(--space-4); margin: 0; accent-color: var(--success); }
+.checkbox:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 input:not([type='checkbox']), select, button {
   box-sizing: border-box;
@@ -65,3 +88,5 @@ button:disabled { cursor: default; background: var(--disabled-bg); }
   .requirements-page { padding-block: var(--space-5); }
   .fields { grid-template-columns: 1fr; }
 }
+
+.recommendation-actions { margin-bottom: var(--space-4); }

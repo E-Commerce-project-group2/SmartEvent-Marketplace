@@ -14,11 +14,38 @@
     } @else if (event) {
       <header class="event-heading">
         <h1>{{ event.name }}</h1>
-        <span class="status" [class.confirmed]="event.status === 'confirmed' || event.status === 'completed'"
-          [class.cancelled]="event.status === 'cancelled'">{{ event.status | titlecase }}</span>
+        <div class="page-actions">
+          <span class="status" [class.confirmed]="event.status === 'confirmed' || event.status === 'completed'"
+            [class.cancelled]="event.status === 'cancelled'">{{ event.status | titlecase }}</span>
+          @if (eventRole === 'owner') {
+            <a class="btn btn-secondary" routerLink="/events/create" [queryParams]="{ copyFrom: event.id }">Duplicate event</a>
+          }
+        </div>
       </header>
       <p class="description">{{ event.description }}</p>
-      <a [routerLink]="['/events', event.id, 'requirements']">Manage requirements</a>
+      <nav class="panel workspace-nav" aria-label="Event workspace">
+        <a class="btn btn-gold" [routerLink]="['/events', event.id, 'requirements']">Manage requirements</a>
+        <a class="btn btn-primary" [attr.href]="'/events/' + event.id + '#event-budget'">Budget</a>
+        <a class="btn btn-primary" [attr.href]="'/events/' + event.id + '#event-schedule'">Schedule</a>
+        <a class="btn btn-primary" [attr.href]="'/events/' + event.id + '#event-tasks'">Tasks</a>
+        <a class="btn btn-primary" [attr.href]="'/events/' + event.id + '#event-team'">Team</a>
+        <a class="btn btn-primary" [attr.href]="'/events/' + event.id + '#event-report'" (click)="report.open = true">Summary report</a>
+        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'design']">Event Designer</a>
+        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'room-scanner']">Room Scanner</a>
+        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'venue-layout']">Venue Layout</a>
+      </nav>
+
+      <section class="panel schedule-panel" aria-labelledby="event-readiness">
+        <h2 id="event-readiness">Event readiness</h2>
+        @let preparation = readiness;
+        @if (preparation.total) {
+          <p><strong>{{ preparation.percent }}%</strong> · {{ preparation.completed }} of {{ preparation.total }} requirements and tasks complete</p>
+          <progress class="readiness-progress" aria-labelledby="event-readiness"
+            [value]="preparation.completed" [max]="preparation.total"></progress>
+        } @else {
+          <p>Add requirements or tasks to track readiness.</p>
+        }
+      </section>
 
       <div class="details-grid">
         <section class="panel">
@@ -40,7 +67,7 @@
         </section>
 
         <section class="panel">
-          <h2>Budget</h2>
+          <h2 id="event-budget" tabindex="-1">Budget</h2>
           <p>Planned total: <strong>{{ event.budget.total | number }} {{ event.budget.currency }}</strong></p>
           @let spent = actualSpent;
           @if (spent !== null) {
@@ -98,13 +125,23 @@
               </div>
             </form>
           } @else if (canEdit) {
-            <button type="button" class="secondary" (click)="editBudget(event.budget)">Edit budget</button>
+            <div class="page-actions">
+              <button type="button" class="secondary" (click)="budgetPlannerOpen = false; editBudget(event.budget)">Edit budget</button>
+              <button type="button" class="secondary" [attr.aria-expanded]="budgetPlannerOpen"
+                (click)="budgetPlannerOpen = !budgetPlannerOpen">
+                {{ budgetPlannerOpen ? 'Hide budget planner' : 'Open budget planner' }}
+              </button>
+            </div>
+            @if (budgetPlannerOpen) {
+              <app-event-budget-planner [event]="event" [disabled]="savingEvent"
+                (review)="reviewBudgetPlan($event)"></app-event-budget-planner>
+            }
           }
         </section>
       </div>
 
       <section class="panel schedule-panel">
-        <h2>Schedule</h2>
+        <h2 id="event-schedule" tabindex="-1">Schedule</h2>
         @if (scheduleSaved) {
           <p role="status">Schedule saved.</p>
         }
@@ -154,13 +191,23 @@
             <p>No schedule items yet.</p>
           }
           @if (canEdit) {
-            <button class="secondary" type="button" (click)="editSchedule(event.schedule)">Edit schedule</button>
+            <div class="page-actions">
+              <button class="secondary" type="button" (click)="editSchedule(event.schedule)">Edit schedule</button>
+              <button class="secondary" type="button" [attr.aria-expanded]="scheduleGeneratorOpen"
+                (click)="scheduleGeneratorOpen = !scheduleGeneratorOpen">
+                {{ scheduleGeneratorOpen ? 'Hide schedule generator' : 'Open schedule generator' }}
+              </button>
+            </div>
+            @if (scheduleGeneratorOpen) {
+              <app-event-schedule-generator [event]="event" [disabled]="savingEvent"
+                (review)="reviewSchedule($event)"></app-event-schedule-generator>
+            }
           }
         }
       </section>
 
       <section class="panel schedule-panel">
-        <h2>Tasks</h2>
+        <h2 id="event-tasks" tabindex="-1">Tasks</h2>
         @if (tasksSaved) {
           <p role="status">Tasks saved.</p>
         }
@@ -220,7 +267,7 @@
       </section>
 
       <section class="panel schedule-panel">
-        <h2>Event team</h2>
+        <h2 id="event-team" tabindex="-1">Event team</h2>
         <p>Your role: {{ eventRole | titlecase }}</p>
         @if (eventRole === 'owner') {
           <form class="budget-form" #inviteForm="ngForm" (ngSubmit)="inviteCollaborator(inviteForm)" novalidate>
@@ -259,8 +306,8 @@
         </ul>
       </section>
 
-      <details class="panel schedule-panel">
-        <summary>Event summary report</summary>
+      <details #report class="panel schedule-panel">
+        <summary id="event-report">Event summary report</summary>
         <dl class="report-totals">
           <div><dt>Planned budget</dt><dd>{{ event.budget.total | number }} {{ event.budget.currency }}</dd></div>
           <div>
@@ -284,6 +331,18 @@
               <h2>Orders</h2>
               @for (order of links.orders; track order.id) {
                 <p>{{ order.name }} · {{ order.status | titlecase }}</p>
+                @if (order.delivery; as delivery) {
+                  <p>
+                    {{ delivery.method | titlecase }}
+                    @if (delivery.completedOn) {
+                      · {{ delivery.method === 'pickup' ? 'Picked up' : 'Delivered' }} {{ delivery.completedOn | date:'mediumDate':'UTC' }}
+                    } @else if (delivery.scheduledOn) {
+                      · Expected {{ delivery.scheduledOn | date:'mediumDate':'UTC' }}
+                    } @else {
+                      · Date unavailable
+                    }
+                  </p>
+                }
               } @empty {
                 <p>No linked orders.</p>
               }
@@ -292,6 +351,21 @@
               <h2>Equipment rentals</h2>
               @for (rental of links.rentals; track rental.id) {
                 <p>{{ rental.name }} · {{ rental.status | titlecase }}</p>
+                @if (rental.delivery; as delivery) {
+                  <p>
+                    {{ delivery.method | titlecase }}
+                    @if (delivery.scheduledOn) {
+                      · Scheduled {{ delivery.scheduledOn | date:'mediumDate':'UTC' }}
+                    } @else {
+                      · Date unavailable
+                    }
+                  </p>
+                  @if (delivery.returnedOn) {
+                    <p>Returned {{ delivery.returnedOn | date:'mediumDate':'UTC' }}</p>
+                  } @else if (delivery.returnOn) {
+                    <p>Return due {{ delivery.returnOn | date:'mediumDate':'UTC' }}</p>
+                  }
+                }
               } @empty {
                 <p>No linked rentals.</p>
               }

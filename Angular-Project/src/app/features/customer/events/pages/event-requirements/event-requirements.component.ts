@@ -41,6 +41,11 @@ export class EventRequirementsComponent implements OnInit {
 
   readonly templates = EVENT_REQUIREMENT_TEMPLATES;
   event: EventModel | null = null;
+
+  get canRequestQuotes(): boolean {
+    const user = this.auth.user();
+    return user?.role === 'customer' && this.event?.userId === user.id;
+  }
   requirements: EventRequirement[] = [];
   links: EventLinks | null = null;
   search = '';
@@ -48,6 +53,7 @@ export class EventRequirementsComponent implements OnInit {
   linksError = '';
   loading = false;
   canEdit = false;
+  recommendationsOpen = false;
   saving = false;
   loadError = '';
   errorMessage = '';
@@ -94,6 +100,12 @@ export class EventRequirementsComponent implements OnInit {
       next: (links) => { this.links = links; },
       error: () => { this.linksError = 'Could not load linked records.'; },
     });
+  }
+
+  addRecommendation(item: Pick<EventRequirement, 'label' | 'category' | 'quantity'>): void {
+    if (!this.canEdit || this.saving || this.pickerBusy || this.cartBusy) return;
+    this.requirements.push({ ...item, id: crypto.randomUUID(), status: 'open', linked: null, notes: '' });
+    this.successMessage = '';
   }
 
   addRequirement(label = ''): void {

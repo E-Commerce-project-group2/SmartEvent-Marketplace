@@ -1,0 +1,181 @@
+import { Component, inject } from '@angular/core';
+import type { OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { AuthService } from '../../../../../core/auth/auth.service';
+import { CompanyService } from '../../../../../core/data/company.service';
+import type { CompanyRecord } from '../../../../../core/data/user-company.models';
+import { CategoryService } from '../../../../../core/services/category.service';
+import { ProductService } from '../../../../../core/services/product.service';
+import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
+import type { EventModel } from '../../models/event.model';
+import type { QuoteRequest, SupplierQuote } from '../../models/quote-request.model';
+import { EventService } from '../../services/event.service';
+import { QuoteRequestService } from '../../services/quote-request.service';
+
+@Component({
+  selector: 'app-event-quotes',
+  standalone: false,
+  templateUrl: './event-quotes.component.html',
+  styleUrls: ['./event-quotes.component.css'],
+})
+export class EventQuotesComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(AuthService);
+  private readonly events = inject(EventService);
+  private readonly quoteService = inject(QuoteRequestService);
+  private readonly companyService = inject(CompanyService);
+  private readonly productService = inject(ProductService);
+  private readonly serviceCatalog = inject(ServiceCatalogService);
+  private readonly categoryService = inject(CategoryService);
+
+  readonly eventId = this.route.snapshot.paramMap.get('id') ?? '';
+  event: EventModel | null = null;
+  requests: QuoteRequest[] = [];
+  suppliers: CompanyRecord[] = [];
+  selectedItems: Record<string, boolean> = {};
+  selectedSuppliers: Record<string, boolean> = {};
+  expiresAt = '';
+  loading = false;
+  saving = false;
+  error = '';
+  catalogError = '';
+  message = '';
+  revision: { quoteId: string; requestId: string; note: string } | null = null;
+  acceptance: { quoteId: string; requestId: string } | null = null;
+  private listings: { companyId: string; name: string; category: string }[] = [];
+
+  ngOnInit(): void {
+    void this.load();
+  }
+
+  async load(): Promise<void> {
+    const user = this.auth.user();
+    if (this.saving || this.loading || !this.eventId) return;
+    this.loading = true;
+    this.error = '';
+    this.catalogError = '';
+    this.event = null;
+
+    try {
+      const event = await firstValueFrom(this.events.getEvent(this.eventId));
+      if (user?.role !== 'customer' || event.userId !== user.id || this.auth.user()?.id !== user.id) {
+        this.error = 'Only the event owner can manage quote requests.';
+        return;
+      }
+
+      this.requests = await firstValueFrom(this.quoteService.list(event.id, user.id));
+      this.event = event;
+      const [companies, products, services, categories] = await Promise.allSettled([
+        this.companyService.listPublic(),
+        this.productService.list(),
+        this.serviceCatalog.listPublished(),
+        this.categoryService.list(),
+      ]);
+      this.suppliers = companies.status === 'fulfilled' ? companies.value : [];
+      const categoryNames = new Map((categories.status === 'fulfilled' ? categories.value : [])
+        .map(category => [category.id, category.name]));
+      const publishedProducts = products.status === 'fulfilled'
+        ? products.value.filter(product => product.status === 'published') : [];
+      const publishedServices = services.status === 'fulfilled' ? services.value : [];
+      this.listings = [...publishedProducts, ...publishedServices].map(item => ({
+        companyId: item.companyId, name: item.name, category: categoryNames.get(item.categoryId) ?? '',
+      }));
+      if ([companies, products, services, categories].some(result => result.status === 'rejected')) {
+        this.catalogError = 'Some supplier information could not be loaded. Refresh to try again.';
+      }
+    } catch {
+      this.error = 'Could not load quote requests. Please try again.';
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  get matchedSuppliers(): CompanyRecord[] {
+    const requirements = this.event?.requirements.filter(item => this.selectedItems[item.id]) ?? [];
+    return this.suppliers.filter(company => this.listings.some(listing =>
+      listing.companyId === company.id && requirements.some(item => {
+        const name = item.label.trim().toLowerCase();
+        const category = item.category.trim().toLowerCase();
+        return (!!name && listing.name?.trim().toLowerCase().includes(name)) ||
+          (!!category && listing.category.toLowerCase() === category);
+      }),
+    ));
+  }
+
+  supplierName(id: string): string {
+    return this.suppliers.find(supplier => supplier.id === id)?.name ?? 'Supplier #' + id;
+  }
+
+  async sendRequest(): Promise<void> {
+    const event = this.event;
+    const user = this.auth.user();
+    if (!event || user?.role !== 'customer' || event.userId !== user.id || this.saving) return;
+    this.error = '';
+    this.message = '';
+    const requirements = event.requirements.filter(item => this.selectedItems[item.id]);
+    const supplierIds = this.suppliers.filter(supplier => this.selectedSuppliers[supplier.id]).map(supplier => supplier.id);
+    const expiry = new Date(this.expiresAt);
+    if (!requirements.length || requirements.some(item => !item.label.trim() ||
+        !Number.isInteger(item.quantity) || item.quantity < 1) ||
+        !supplierIds.length || !(expiry.getTime() > Date.now())) {
+      this.error = 'Select valid requirements and at least one supplier, and enter a future expiry.';
+      return;
+    }
+
+    this.saving = true;
+    try {
+      const request = await firstValueFrom(this.quoteService.create({
+        eventId: event.id,
+        customerId: user.id,
+        supplierIds,
+        items: requirements.map(item => ({
+          itemId: item.id, name: item.label, quantity: item.quantity, unit: 'item', notes: item.notes || null,
+        })),
+        status: 'open',
+        acceptedQuoteId: null,
+        createdAt: new Date().toISOString(),
+        expiresAt: expiry.toISOString(),
+        quotes: [],
+      }));
+      this.requests = [request, ...this.requests];
+      this.selectedItems = {};
+      this.selectedSuppliers = {};
+      this.expiresAt = '';
+      this.message = 'Quote request saved.';
+    } catch {
+      this.error = 'Could not save the quote request. Refresh the list before trying again.';
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  quoteTotal(quote: SupplierQuote): number {
+    return (quote.items ?? []).reduce((total, item) =>
+      total + Math.round(item.unitPrice * item.offeredQuantity * 1000), 0) / 1000;
+  }
+
+  canRespond(request: QuoteRequest, quote: SupplierQuote): boolean {
+    return this.quoteService.canRespond(request, quote);
+  }
+
+  async respond(request: QuoteRequest, quote: SupplierQuote, note: string | null): Promise<void> {
+    const user = this.auth.user();
+    if (user?.role !== 'customer' || request.customerId !== user.id || this.saving) return;
+    this.saving = true;
+    this.error = '';
+    this.message = '';
+    try {
+      const updated = await firstValueFrom(this.quoteService.respond(this.eventId, user.id, request.id, quote.id, note));
+      this.requests = this.requests.map(item => item.id === updated.id ? updated : item);
+      this.revision = null;
+      this.acceptance = null;
+      this.message = note === null ? 'Offer accepted.' : 'Revision request saved.';
+    } catch (error) {
+      this.error = error instanceof Error && !(error.name === 'HttpErrorResponse')
+        ? error.message : 'Could not update the offer. Refresh the list before trying again.';
+    } finally {
+      this.saving = false;
+    }
+  }
+}
