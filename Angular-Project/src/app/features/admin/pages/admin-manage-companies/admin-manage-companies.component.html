@@ -1,4 +1,8 @@
 <app-page-header title="Manage companies"></app-page-header>
+<p class="notice" *ngIf="categoryId()">
+  Filtered by provider category.
+  <a class="btn btn-secondary" [routerLink]="[]" [queryParams]="{}">Clear category filter</a>
+</p>
 <div class="filters">
   <label>Search companies <input type="search" [(ngModel)]="query"></label>
   <label>Status <select [(ngModel)]="status">
