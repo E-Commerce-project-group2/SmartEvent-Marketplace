@@ -263,7 +263,7 @@ const documents: FeatureForm = {
       io.status(`Extracting terms from ${doc.name}…`);
       const body = io.ai.security.clean(doc.body, io.ai.limits.maxDocumentChars);
       const data = await io.ai.structured<Extract>({
-        system: 'Extract the listed terms. "quote" must be copied exactly from the document. When the document does not say, write "none" in both fields.',
+        system: 'Extract the listed terms. "quote" is never empty when a term is stated: copy the shortest phrase from the document that contains the value, character for character (same language, numbers and spelling), never a paraphrase. When the document does not say, write "none" in both fields.',
         user: io.ai.security.untrusted(doc.name, body),
         schema: obj(Object.fromEntries(FIELDS.map((f) => [f, entry]))),
         signal: io.signal,

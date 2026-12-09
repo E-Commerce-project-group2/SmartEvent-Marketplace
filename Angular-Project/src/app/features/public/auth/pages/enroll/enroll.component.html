@@ -7,14 +7,14 @@
 
   <h1 class="page-title">Secure your account</h1>
   <p class="page-description" *ngIf="user() as u">
-    Set up face or fingerprint sign-in, or both. We also sent a verification link to <strong>{{ u.email }}</strong>.
+    You can turn on device unlock (your device's fingerprint, face or screen lock) now or later in My Profile. We also sent a verification link to <strong>{{ u.email }}</strong>.
   </p>
 
   <app-biometric-settings (checked)="supported.set($event)" (failed)="onFailed()"></app-biometric-settings>
 
   <button type="button" class="btn btn-primary btn-block" *ngIf="bio.enrolled().length" (click)="proceed()">Continue</button>
   <button type="button" class="btn btn-secondary btn-block" *ngIf="!bio.enrolled().length && canUsePassword" (click)="proceed()">
-    Continue with email and password
+    Continue with email and password only
   </button>
   <p class="alt">Not now? <button type="button" class="btn btn-link" (click)="signOut()">Sign out</button></p>
 </app-auth-shell>

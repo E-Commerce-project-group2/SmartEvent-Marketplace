@@ -34,11 +34,21 @@ export class NavbarComponent {
     return p ? p.name || p.email : '';
   });
   readonly awaitingApproval = computed(() => this.auth.isAwaitingApproval());
+  /** Signed in with an email address Firebase has not verified: only the verification page opens. */
+  readonly unverified = computed(() => !!this.auth.firebaseUser() && !this.auth.firebaseUser()!.emailVerified);
+  /** The note shown above the menu links: why the dashboard is not open (person status and company status combined). */
+  readonly statusNote = computed(() => {
+    if (this.unverified()) return 'Verify your email';
+    const status = this.auth.effectiveStatus();
+    return !this.awaitingApproval() ? '' : status === 'rejected' ? 'Application not approved' : status === 'suspended' ? 'Business suspended' : 'Waiting for approval';
+  });
 
   /** Links inside the account dropdown, chosen by role. */
   readonly menu = computed<MenuLink[]>(() => {
     const p = this.auth.user();
     if (!p) return [];
+    // protected pages are closed until the email is verified, so no role links are offered
+    if (this.unverified()) return [{ label: 'Verify your email', url: '/auth/verify-email' }];
     switch (p.role) {
       case 'customer':
         return [

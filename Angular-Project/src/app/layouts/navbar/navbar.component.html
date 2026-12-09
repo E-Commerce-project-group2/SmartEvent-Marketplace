@@ -9,8 +9,8 @@
   <a routerLink="/catering" routerLinkActive="active">Catering</a>
   <a routerLink="/companies" routerLinkActive="active">Companies</a>
   <a routerLink="/ai" routerLinkActive="active">AI</a>
-  <a *ngIf="profile()?.role === 'customer'" routerLink="/cart" routerLinkActive="active">Cart</a>
-  <a *ngIf="profile()?.role === 'customer'" routerLink="/events" routerLinkActive="active">My Events</a>
+  <a *ngIf="profile()?.role === 'customer' && !unverified()" routerLink="/cart" routerLinkActive="active">Cart</a>
+  <a *ngIf="profile()?.role === 'customer' && !unverified()" routerLink="/events" routerLinkActive="active">My Events</a>
 
   <div class="end" *ngIf="ready()">
     <ng-container *ngIf="profile() as p; else guest">
@@ -19,7 +19,7 @@
           {{ displayName() }} <small>{{ p.role }}</small> ▾
         </button>
         <ul class="dropdown" role="menu" *ngIf="menuOpen()">
-          <li *ngIf="awaitingApproval()" class="note">Waiting for approval</li>
+          <li *ngIf="statusNote()" class="note">{{ statusNote() }}</li>
           <li *ngFor="let m of menu()" role="none"><a role="menuitem" [routerLink]="m.url">{{ m.label }}</a></li>
           <li role="none"><button type="button" role="menuitem" class="out" (click)="logout()">Logout</button></li>
           <li role="none" *ngIf="canLock()"><button type="button" role="menuitem" class="lockbtn" (click)="logout(true)">Sign out completely (forget this device)</button></li>

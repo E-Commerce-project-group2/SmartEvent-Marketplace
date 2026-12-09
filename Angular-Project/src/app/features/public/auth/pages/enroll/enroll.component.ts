@@ -4,11 +4,9 @@ import { landingUrl } from '../../../../../core/auth/auth.models';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { BiometricService } from '../../../../../core/auth/biometric.service';
 
-const FAILURES_BEFORE_FALLBACK = 3;
-
 /**
- * Enrollment step after registration. On a supported device one method is required to continue; an
- * unsupported device (or one that keeps failing) falls back to email and password.
+ * Optional device-unlock step after registration. Email and password always work, so it can be skipped, and a
+ * device without a built-in unlock (or one that fails or is cancelled) simply continues with the password.
  */
 @Component({
   selector: 'app-enroll',
@@ -23,14 +21,15 @@ export class EnrollComponent {
 
   readonly user = this.auth.user;
   readonly supported = signal<boolean | null>(null);
-  private readonly failures = signal(0);
+  private failures = 0;
 
+  /** Device unlock is optional: email and password always work, so continuing without it is always allowed. */
   get canUsePassword(): boolean {
-    return this.supported() === false || this.failures() >= FAILURES_BEFORE_FALLBACK;
+    return true;
   }
 
   onFailed(): void {
-    this.failures.update((n) => n + 1);
+    this.failures++;
   }
 
   async proceed(): Promise<void> {

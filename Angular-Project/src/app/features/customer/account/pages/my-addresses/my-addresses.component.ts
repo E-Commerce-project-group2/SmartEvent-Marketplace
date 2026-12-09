@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '../../../../../core/auth/auth.service';
+import { ApiError } from '../../../../../core/data/mock-api.service';
 import { UserService } from '../../../../../core/data/user.service';
 import { GOVERNORATES } from '../../../../../core/data/user-company.models';
 import type { Address, Governorate, UserRecord } from '../../../../../core/data/user-company.models';
@@ -93,7 +94,7 @@ export class MyAddressesComponent implements OnInit {
     const v = this.form.getRawValue();
     const id = this.editing();
     const entry: Address = {
-      id: id || `addr-${Date.now()}`,
+      id: id || `addr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       label: v.label,
       recipientName: v.recipientName.trim(),
       phone: normalizeJordanPhone(v.phone),
@@ -132,12 +133,12 @@ export class MyAddressesComponent implements OnInit {
     if (!rec) return false;
     this.saving.set(true);
     try {
-      const updated = await this.users.update(rec.id, { addresses: next });
+      const updated = await this.users.setAddresses(rec.id, next);
       this.record.set(updated);
       this.addresses.set(updated.addresses);
       return true;
-    } catch {
-      this.error.set('Could not save. Please try again.');
+    } catch (err) {
+      this.error.set(err instanceof ApiError && err.status < 500 ? err.message : 'Could not save. Please try again.');
       return false;
     } finally {
       this.saving.set(false);

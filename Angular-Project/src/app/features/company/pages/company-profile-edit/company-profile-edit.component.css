@@ -11,3 +11,5 @@
 .card { margin-bottom: var(--space-3); }
 fieldset .btn { margin-top: var(--space-2); }
 .view { margin-inline-start: var(--space-3); }
+
+.fixed { margin: var(--space-3) 0; padding: var(--space-3); border: 1px solid var(--border-color); border-radius: var(--radius-card); }

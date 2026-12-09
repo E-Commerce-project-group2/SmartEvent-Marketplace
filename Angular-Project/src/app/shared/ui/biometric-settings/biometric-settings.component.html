@@ -2,28 +2,39 @@
 
 <ng-template #grid>
 <div class="cards">
-  <article class="card card-body" *ngFor="let c of cards" [class.on]="bio.enrolled().includes(c.method)">
+  <article class="card card-body" *ngFor="let c of cards()" [class.on]="bio.enrolled().includes(c.method)">
     <app-biometric-visual [method]="c.method" [state]="stateOf(c.method)" [size]="64"></app-biometric-visual>
     <h3>{{ c.title }}</h3>
     <p class="hint text-muted text-caption">{{ c.hint }}</p>
 
     <ng-container *ngIf="bio.enrolled().includes(c.method); else off">
-      <span class="badge badge-success">✓ On</span>
+      <span class="badge badge-success" *ngIf="c.method !== 'face'">✓ On<ng-container *ngIf="since(c.method) as d"> since {{ d }}</ng-container></span>
+      <span class="badge" *ngIf="c.method === 'face'">Saved earlier, not used to sign in</span>
       <button type="button" class="btn btn-link remove" (click)="disable(c.method)" [attr.aria-label]="'Remove ' + c.title">Remove</button>
     </ng-container>
     <ng-template #off>
-      <button type="button" class="btn btn-primary btn-block" (click)="enable(c.method)" [disabled]="!supported()?.[c.method] || state() === 'scanning'">
-        {{ stateOf(c.method) === 'scanning' ? 'Waiting for your device…' : stateOf(c.method) === 'error' ? 'Try again' : 'Set up' }}
+      <button type="button" class="btn btn-primary btn-block" (click)="enable(c.method)" [disabled]="(c.method === 'face' && faceOff) || !supported()?.[c.method] || state() === 'scanning'">
+        {{ c.method === 'face' && faceOff ? 'Not available' : stateOf(c.method) === 'scanning' ? 'Waiting for your device…' : stateOf(c.method) === 'error' ? 'Try again' : 'Set up' }}
       </button>
     </ng-template>
   </article>
 </div>
+
+<form class="confirm" *ngIf="ask()" (submit)="$event.preventDefault(); confirm(pw.value); pw.value = ''" aria-label="Confirm your password">
+  <label class="form-group form-label">
+    Confirm your password to {{ ask()?.action === 'enable' ? 'turn this on' : 'remove this' }}
+    <input #pw class="form-control" type="password" autocomplete="current-password" />
+  </label>
+  <button type="submit" class="btn btn-primary" [disabled]="confirming()">{{ confirming() ? 'Checking…' : 'Confirm' }}</button>
+  <button type="button" class="btn btn-secondary" (click)="cancelAsk()">Cancel</button>
+</form>
 </ng-template>
 
 <p class="status-block" *ngIf="message() as m" [class.status-confirmed]="m.ok" [class.status-error]="!m.ok" role="status">{{ m.text }}</p>
-<p class="status-pending status-block" *ngIf="supported() && !supported()?.face && !supported()?.fingerprint" role="status">
-  This device or browser cannot do face or fingerprint sign-in. Your email and password keep working.
+<p class="status-pending status-block" *ngIf="supported() && !supported()?.fingerprint" role="status">
+  This device or browser has no built-in unlock (fingerprint, face or screen lock) for websites. Your email and password keep working.
 </p>
 <p class="foot text-muted text-caption">
-  Face keeps a numeric signature of your face (no photo) in this browser; a picture of you could fool it. Fingerprint is checked by your device, which may offer its PIN.
+  Device unlock lets your device check it is you, using its fingerprint, face or screen lock; the website cannot tell which. It unlocks the sign-in saved on this device. It is a convenience: your email and password always work, your account status and role are checked again each time, and no fingerprint or face data ever reaches this website.
 </p>
+<p class="foot text-muted text-caption" *ngIf="faceOff">{{ faceReason }}</p>

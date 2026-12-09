@@ -29,8 +29,8 @@ export class LoginComponent {
   /** Account whose session is waiting on this device (device mode). */
   readonly locked = this.auth.lockedAccount;
   readonly methods: { method: BiometricMethod; title: string }[] = [
-    { method: 'face', title: 'Face' },
-    { method: 'fingerprint', title: 'Fingerprint' },
+    // face sign-in is switched off (no liveness check, see FACE_SIGN_IN_ENABLED), so it is not offered here
+    { method: 'fingerprint', title: 'Device unlock' },
   ];
   readonly supported = signal<Record<BiometricMethod, boolean> | null>(null);
   /** The method being verified; while set, the scan view replaces the form. */
@@ -47,6 +47,9 @@ export class LoginComponent {
   });
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly showPassword = signal(false);
+  /** Set when a saved session could not be restored or an administrator ended it (suspension, rejection). */
+  readonly notice = this.auth.sessionNotice;
 
   get email() {
     return this.form.controls.email;
@@ -66,6 +69,7 @@ export class LoginComponent {
   }
 
   async submit(): Promise<void> {
+    if (this.loading()) return; // a second click or Enter while signing in does nothing
     this.error.set('');
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -118,6 +122,7 @@ export class LoginComponent {
   }
 
   private enter(profile: AppUser): Promise<boolean> {
-    return this.router.navigateByUrl(landingUrl(profile, this.route.snapshot.queryParamMap.get('returnUrl')));
+    // unverified email -> verification page, pending or rejected business -> approval page, else a safe returnUrl or the role's home
+    return this.router.navigateByUrl(landingUrl({ ...profile, status: this.auth.effectiveStatus() ?? profile.status }, this.route.snapshot.queryParamMap.get('returnUrl'), !this.auth.needsEmailVerification()));
   }
 }

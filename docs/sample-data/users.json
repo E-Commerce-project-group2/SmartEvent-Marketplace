@@ -24,7 +24,8 @@
       "marketingEmails": false,
       "favoriteCategoryIds": []
     },
-    "lastLoginAt": null
+    "lastLoginAt": null,
+    "serviceCategoryId": null
   },
   {
     "id": "2",
@@ -83,7 +84,8 @@
         "3"
       ]
     },
-    "lastLoginAt": null
+    "lastLoginAt": null,
+    "serviceCategoryId": null
   },
   {
     "id": "3",
@@ -125,7 +127,8 @@
       "marketingEmails": false,
       "favoriteCategoryIds": []
     },
-    "lastLoginAt": null
+    "lastLoginAt": null,
+    "serviceCategoryId": null
   },
   {
     "id": "4",
@@ -167,7 +170,8 @@
       "marketingEmails": false,
       "favoriteCategoryIds": []
     },
-    "lastLoginAt": null
+    "lastLoginAt": null,
+    "serviceCategoryId": null
   },
   {
     "id": "5",
@@ -194,7 +198,8 @@
       "marketingEmails": false,
       "favoriteCategoryIds": []
     },
-    "lastLoginAt": null
+    "lastLoginAt": null,
+    "serviceCategoryId": null
   },
   {
     "id": "6",
@@ -221,7 +226,8 @@
       "marketingEmails": false,
       "favoriteCategoryIds": []
     },
-    "lastLoginAt": null
+    "lastLoginAt": null,
+    "serviceCategoryId": null
   },
   {
     "id": "7",
@@ -248,7 +254,8 @@
       "marketingEmails": false,
       "favoriteCategoryIds": []
     },
-    "lastLoginAt": null
+    "lastLoginAt": null,
+    "serviceCategoryId": null
   },
   {
     "id": "8",
@@ -275,7 +282,8 @@
       "marketingEmails": false,
       "favoriteCategoryIds": []
     },
-    "lastLoginAt": null
+    "lastLoginAt": null,
+    "serviceCategoryId": null
   },
   {
     "id": "9",
@@ -302,7 +310,8 @@
       "marketingEmails": false,
       "favoriteCategoryIds": []
     },
-    "lastLoginAt": null
+    "lastLoginAt": null,
+    "serviceCategoryId": "2"
   },
   {
     "id": "10",
@@ -315,10 +324,10 @@
     "phone": "+962793000003",
     "avatar": "https://picsum.photos/seed/smartevent-user-10/200/200",
     "role": "service_provider",
-    "status": "pending",
-    "statusReason": "",
-    "statusChangedAt": null,
-    "statusChangedBy": null,
+    "status": "rejected",
+    "statusReason": "Commercial registration number could not be verified. Please resubmit with a valid number.",
+    "statusChangedAt": "2026-11-26T11:00:00.000Z",
+    "statusChangedBy": "1",
     "companyId": "6",
     "addresses": [],
     "preferences": {
@@ -329,6 +338,7 @@
       "marketingEmails": false,
       "favoriteCategoryIds": []
     },
-    "lastLoginAt": null
+    "lastLoginAt": null,
+    "serviceCategoryId": "5"
   }
 ]
