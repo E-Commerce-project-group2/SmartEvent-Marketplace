@@ -1,1 +1,15 @@
-<h1>My Bookings</h1>
+<main class="bookings-page" lang="en">
+  <header class="page-heading"><p class="eyebrow">Your requests</p><h1>My Bookings</h1><p>Track service, venue, and catering booking requests.</p></header>
+  <p *ngIf="loading" class="state" role="status">Loading your bookings…</p>
+  <p *ngIf="error" class="state error" role="alert">{{ error }}</p>
+  <section *ngIf="!loading && !error && !bookings.length" class="state empty" role="status"><h2>No bookings yet</h2><p>Explore services and send a booking request.</p><a routerLink="/services">Browse services</a></section>
+  <section *ngIf="bookings.length" class="booking-list" aria-label="My Bookings">
+    <article class="booking-card" *ngFor="let booking of bookings">
+      <div class="booking-heading"><div><p class="booking-type">{{ booking.serviceType === 'venue' ? 'Venue' : booking.serviceType === 'catering' ? 'Catering' : 'Service' }}</p><h2>{{ booking.serviceSnapshot.name }}</h2></div><span class="status" [attr.data-status]="booking.status">{{ statusLabel(booking.status) }}</span></div>
+      <div class="booking-meta"><span>{{ booking.eventType }}</span><span>{{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</span><span>{{ booking.guests }} guests</span></div>
+      <p class="location">{{ booking.location.address }},  {{ booking.location.city }}</p>
+      <p class="price">{{ booking.pricing.total }} {{ booking.pricing.currency }} · {{ booking.package.name }}</p>
+      <button *ngIf="booking.status === 'pending'" type="button" class="cancel-button" [disabled]="cancellingId === booking.id" (click)="cancel(booking)">{{ cancellingId === booking.id ? 'Cancelling…' : 'Cancel request' }}</button>
+    </article>
+  </section>
+</main>

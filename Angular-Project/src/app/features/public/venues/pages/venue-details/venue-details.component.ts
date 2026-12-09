@@ -1,4 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
+import type { ServiceRecord } from '../../../../../core/models/service.model';
 
 @Component({
   selector: 'app-venue-details',
@@ -6,4 +9,16 @@ import { Component } from '@angular/core';
   templateUrl: './venue-details.component.html',
   styleUrls: ['./venue-details.component.css'],
 })
-export class VenueDetailsComponent {}
+export class VenueDetailsComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly catalog = inject(ServiceCatalogService);
+  venue: ServiceRecord | null = null;
+
+  async ngOnInit(): Promise<void> {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      const record = await this.catalog.getById(id);
+      this.venue = record?.serviceType === 'venue' ? record : null;
+    }
+  }
+}

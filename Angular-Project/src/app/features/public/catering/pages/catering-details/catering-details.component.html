@@ -1,1 +1,16 @@
-<h1>Catering Details</h1>
+<main class="details-page" lang="en" *ngIf="catering?.catering as details; else missing">
+  <a class="back-link" routerLink="/catering">← All catering</a>
+  <article class="details-card">
+    <div class="cover"><span>Catering</span></div>
+    <div class="details-content">
+      <p class="eyebrow">{{ catering?.coverage?.cities?.join(',  ') }}</p><h1>{{ catering?.name }}</h1>
+      <p class="description">{{ catering?.description }}</p>
+      <p class="price">{{ details.pricePerPerson }} {{ catering?.pricing?.currency }} Per person · From {{ details.minGuests }} to {{ details.maxGuests }} guests</p>
+      <section class="info-section"><h2>Menu</h2><div class="menu-list"><article class="menu-item" *ngFor="let item of details.menu"><div><h3>{{ item.name }}</h3><p>{{ item.section }} · {{ item.dietary.join(',  ') }}</p></div><strong>{{ item.pricePerPerson }} JOD</strong></article></div></section>
+      <section *ngIf="catering?.packages?.length" class="info-section"><h2>Packages</h2><article class="package" *ngFor="let item of catering?.packages"><h3>{{ item.name }}</h3><p>{{ item.price }} {{ catering?.pricing?.currency }}</p><span>{{ item.includes.join(' · ') }}</span></article></section>
+      <section class="info-section"><h2>Delivery and terms</h2><p>{{ catering?.coverage?.notes }}</p><p>This service {{ details.staffIncluded ? 'includes serving staff' : 'does not include serving staff' }}.</p><p>Book at least {{ catering?.availability?.leadTimeDays }} days in advance.</p><p *ngIf="catering?.availability?.blockedDates?.length">Unavailable dates: {{ catering?.availability?.blockedDates?.join(',  ') }}</p><ul><li *ngFor="let term of catering?.bookingTerms">{{ term }}</li></ul></section>
+      <a class="primary-action" [routerLink]="['/catering', catering?.id, 'book']">Request catering</a>
+    </div>
+  </article>
+</main>
+<ng-template #missing><main class="details-page"><section class="empty-state"><h1>Catering service unavailable</h1><a routerLink="/catering">Back to catering</a></section></main></ng-template>
