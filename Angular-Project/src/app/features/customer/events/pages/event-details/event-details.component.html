@@ -36,6 +36,9 @@
         <a class="btn btn-primary" [routerLink]="['/events', event.id, 'feasibility']">{{ 'ui.feasibility-analyzer' | t }}</a>
         <a class="btn btn-primary" [routerLink]="['/events', event.id, 'risk-planner']">{{ 'ui.risk-planner' | t }}</a>
         <a class="btn btn-primary" [routerLink]="['/events', event.id, 'sustainability']">{{ 'ui.sustainability-advisor' | t }}</a>
+        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'feasibility']">{{ 'ui.feasibility-analyzer' | t }}</a>
+        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'risk-planner']">{{ 'ui.risk-planner' | t }}</a>
+        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'sustainability']">{{ 'ui.sustainability-advisor' | t }}</a>
       </nav>
 
       <app-event-attention [event]="event" [actualSpent]="actualSpent"></app-event-attention>
