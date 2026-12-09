@@ -12,6 +12,7 @@ export type AdminOperationsView = 'catalog' | 'transactions' | 'bookings';
 export interface AdminOperationRow {
   id: string;
   reference?: string;
+  eventId?: string | null;
   label: string;
   kind: string;
   status: string;
@@ -100,7 +101,7 @@ export class AdminOperationsComponent {
     return this.records.rows.filter((row) => (!this.status || row.status === this.status) &&
       (!this.kind || row.kind === this.kind) &&
       this.includesDate(row) &&
-      `${row.label} ${row.reference ?? ''} ${row.id} ${row.company} ${row.customer ?? ''}`.toLowerCase().includes(text));
+      `${row.label} ${row.reference ?? ''} ${row.id} ${row.eventId ?? ''} ${row.company} ${row.customer ?? ''}`.toLowerCase().includes(text));
   }
 
   private includesDate(row: AdminOperationRow): boolean {
