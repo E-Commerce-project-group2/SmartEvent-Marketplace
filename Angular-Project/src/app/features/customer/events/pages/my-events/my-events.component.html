@@ -1,9 +1,9 @@
 <section class="my-events">
   <div class="events-content">
-    <header class="events-header">
+    <header class="events-header event-masthead">
       <h1>{{ 'nav.events' | t }}</h1>
       @if (auth.user()?.role === 'customer') {
-        <a class="button primary" routerLink="/events/create">{{ 'ui.create-event' | t }}</a>
+        <a class="btn btn-gold" routerLink="/events/create">{{ 'ui.create-event' | t }}</a>
       }
     </header>
 
@@ -35,7 +35,17 @@
               </select>
             </label>
           </div>
+          <div class="overview-event">
+            <div>
+              <h3>{{ overview.name }}</h3>
+              <p>{{ overview.type }}@if (overview.date) { · {{ overview.date | date:'mediumDate':'UTC' }} }</p>
+            </div>
+            <span class="status" [class.confirmed]="overview.status === 'confirmed' || overview.status === 'completed'"
+              [class.cancelled]="overview.status === 'cancelled'">{{ overview.status | titlecase }}</span>
+          </div>
           <dl class="overview-totals">
+            <div><dt>{{ 'ui.time' | t }}</dt><dd>{{ overview.startTime }} – {{ overview.endTime }}</dd></div>
+            <div><dt>{{ 'reg.location' | t }}</dt><dd>{{ (overview.venue.address || 'Venue undecided') | tr }}</dd></div>
             <div><dt>{{ 'ui.planned-budget' | t }}</dt><dd>{{ overview.budget.total | number }} {{ overview.budget.currency }}</dd></div>
             <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ overview.attendees }}</dd></div>
           </dl>
@@ -123,18 +133,17 @@
         @for (event of events(); track event.id) {
           <article class="panel event-card">
             <div class="card-heading">
-              <h2>{{ event.name }}</h2>
+              <div class="card-title"><p class="event-meta">{{ event.type }} · {{ event.date | date:'mediumDate':'UTC' }}</p><h2>{{ event.name }}</h2></div>
               <span class="status" [class.confirmed]="event.status === 'confirmed' || event.status === 'completed'"
                 [class.cancelled]="event.status === 'cancelled'">{{ event.status | titlecase }}</span>
             </div>
-            <p class="event-meta">{{ event.type }} · {{ event.date | date:'mediumDate' }}</p>
             <dl>
               <div><dt>{{ 'reg.location' | t }}</dt><dd>{{ (event.venue.address || 'Venue undecided') | tr }}</dd></div>
               <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ event.attendees }}</dd></div>
               <div><dt>{{ 'ui.budget' | t }}</dt><dd>{{ event.budget.total | number }} {{ event.budget.currency }}</dd></div>
             </dl>
             <div class="actions">
-              <a class="button" [routerLink]="['/events', event.id]">{{ 'ui.view-details' | t }}</a>
+              <a class="button primary" [routerLink]="['/events', event.id]">{{ 'ui.view-details' | t }}</a>
               @if (canEditEvent(event)) {
                 <button type="button" class="button" [disabled]="busy || !!editingEvent" (click)="editEvent(event)">{{ 'reg.edit' | t }}</button>
               }

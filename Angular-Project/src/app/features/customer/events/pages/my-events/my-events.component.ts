@@ -13,7 +13,7 @@ import { EventService } from '../../services/event.service';
   selector: 'app-my-events',
   standalone: false,
   templateUrl: './my-events.component.html',
-  styleUrls: ['./my-events.component.css'],
+  styleUrls: ['./my-events.component.css', '../event-page-theme.css'],
 })
 export class MyEventsComponent implements OnInit {
   private readonly eventService = inject(EventService);

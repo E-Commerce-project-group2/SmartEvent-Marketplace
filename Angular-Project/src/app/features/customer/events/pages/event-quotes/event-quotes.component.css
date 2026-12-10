@@ -79,3 +79,34 @@ textarea { width: 100%; box-sizing: border-box; }
 }
 .item-row input { width: 100%; box-sizing: border-box; margin-bottom: 0; }
 .item-row button { grid-column: 1 / -1; justify-self: start; }
+
+.request-grid > fieldset {
+  padding: var(--space-4);
+  background: var(--background);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+}
+.request-grid legend {
+  padding-inline: var(--space-2);
+  background: var(--surface);
+  border-radius: var(--radius-control);
+}
+.supplier-search { display: grid; font-size: .875rem; font-weight: 600; }
+.supplier-search input {
+  width: 100%;
+  min-height: var(--control-height);
+  box-sizing: border-box;
+  margin-block: var(--space-2) var(--space-3);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+.supplier-list { max-height: 19rem; overflow: auto; padding: var(--space-1); }
+.rfq-option { background: var(--surface); }
+.request-submit p { margin: 0 0 var(--space-2); color: var(--text-muted); font-size: .875rem; }
+.offer { padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--background); }
+.offer h4 { margin-top: 0; }
+@media (max-width: 40rem) {
+  .request-submit { width: 100%; }
+}

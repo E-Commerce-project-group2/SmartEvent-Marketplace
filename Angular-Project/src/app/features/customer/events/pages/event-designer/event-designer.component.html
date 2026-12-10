@@ -1,6 +1,6 @@
 <section class="designer">
   <a [routerLink]="['/events', eventId]">{{ 'ui.back-to-event-details' | t }}</a>
-  <header>
+  <header class="event-masthead">
     <h1>{{ 'ui.event-designer' | t }}</h1>
     @if (event) { <p>{{ event.name }}</p> }
   </header>

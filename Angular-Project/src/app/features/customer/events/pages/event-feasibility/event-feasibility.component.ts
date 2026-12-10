@@ -15,7 +15,7 @@ import { EventVenueCapacityService } from '../../services/event-venue-capacity.s
   selector: 'app-event-feasibility',
   standalone: false,
   templateUrl: './event-feasibility.component.html',
-  styleUrls: ['./event-feasibility.component.css'],
+  styleUrls: ['./event-feasibility.component.css', '../event-page-theme.css'],
 })
 export class EventFeasibilityComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);

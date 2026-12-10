@@ -15,7 +15,7 @@ import { EventService } from '../../services/event.service';
   selector: 'app-event-room-scanner',
   standalone: false,
   templateUrl: './event-room-scanner.component.html',
-  styleUrls: ['./event-room-scanner.component.css'],
+  styleUrls: ['./event-room-scanner.component.css', '../event-page-theme.css'],
 })
 export class EventRoomScannerComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);

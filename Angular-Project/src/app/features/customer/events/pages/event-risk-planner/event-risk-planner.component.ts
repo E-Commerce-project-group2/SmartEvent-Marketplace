@@ -15,7 +15,7 @@ import { EventService } from '../../services/event.service';
   selector: 'app-event-risk-planner',
   standalone: false,
   templateUrl: './event-risk-planner.component.html',
-  styleUrls: ['./event-risk-planner.component.css'],
+  styleUrls: ['./event-risk-planner.component.css', '../event-page-theme.css'],
 })
 export class EventRiskPlannerComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);

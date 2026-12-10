@@ -15,7 +15,7 @@ import { EventService } from '../../services/event.service';
   selector: 'app-event-designer',
   standalone: false,
   templateUrl: './event-designer.component.html',
-  styleUrls: ['./event-designer.component.css'],
+  styleUrls: ['./event-designer.component.css', '../event-page-theme.css'],
 })
 export class EventDesignerComponent implements OnInit {
   private readonly ai = inject(AiService);

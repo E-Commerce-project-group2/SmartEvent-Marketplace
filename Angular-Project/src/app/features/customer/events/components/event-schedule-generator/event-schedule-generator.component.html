@@ -1,8 +1,9 @@
 <section class="generator" aria-labelledby="schedule-generator-heading">
-  <h3 id="schedule-generator-heading">{{ 'ui.schedule-generator' | t }}</h3>
+  <h3 id="schedule-generator-heading">{{ 'Draft schedule with AI' | tr }}</h3>
   <p>{{ 'ui.event-hours' | t }} {{ event.startTime }}–{{ event.endTime }}</p>
+  <p>{{ 'List your activities and AI will suggest times. Review and save the draft to apply it.' | tr }}</p>
   <label class="form-label">{{ 'ui.sessions-and-activities' | t }}
-    <textarea class="form-control" [(ngModel)]="activities" rows="3" maxlength="1000" [disabled]="busy || disabled"></textarea>
+    <textarea class="form-control" [(ngModel)]="activities" [placeholder]="'Opening welcome, keynote, coffee break, closing remarks' | tr" rows="3" maxlength="1000" [disabled]="busy || disabled"></textarea>
   </label>
   <label class="form-label">{{ 'ui.speakers-optional' | t }}
     <input class="form-control" [(ngModel)]="speakers" maxlength="500" [disabled]="busy || disabled" />
