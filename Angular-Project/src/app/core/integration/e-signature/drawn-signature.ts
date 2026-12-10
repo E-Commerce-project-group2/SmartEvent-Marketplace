@@ -9,6 +9,7 @@
 import { sha256Hex } from './rental-agreement';
 
 export const CONTRACT_TEXT_VERSION = 'delivery-contract-v1';
+export const TWO_DECIMAL_CONTRACT_VERSION = 'delivery-contract-v2';
 /** A small canvas drawing is a few KB; anything bigger is refused so MockAPI rows stay small. */
 export const MAX_SIGNATURE_LENGTH = 60_000;
 /** Fewer drawn points than this is a dot or a slip, not a signature. */
@@ -36,16 +37,17 @@ export interface ContractTerms {
   serviceAreas: readonly string[];
   feePerLeg: number | null;
   feePayer: 'customer' | 'supplier' | null;
+  supplierSignature?: Pick<DrawnSignature, 'version'>;
 }
 
 /** Deterministic text: the same terms always give the same text, so the digest can be checked later. Ids only, so a renamed company does not break it. */
-export function deliveryContractText(t: ContractTerms): string {
+export function deliveryContractText(t: ContractTerms, version = t.supplierSignature?.version === TWO_DECIMAL_CONTRACT_VERSION ? TWO_DECIMAL_CONTRACT_VERSION : CONTRACT_TEXT_VERSION): string {
   return [
-    `Delivery contract (${CONTRACT_TEXT_VERSION})`,
+    `Delivery contract (${version})`,
     `Supplier company: ${t.supplierCompanyId}`,
     `Delivery provider company: ${t.deliveryProviderCompanyId}`,
     `Governorates covered: ${[...t.serviceAreas].join(', ') || 'none'}`,
-    `Fee per leg: ${t.feePerLeg === null ? 'to be quoted by the provider' : `${t.feePerLeg.toFixed(3)} JOD`}`,
+    `Fee per leg: ${t.feePerLeg === null ? 'to be quoted by the provider' : `${t.feePerLeg.toFixed(version === TWO_DECIMAL_CONTRACT_VERSION ? 2 : 3)} JOD`}`,
     `Fee paid by: ${t.feePayer ?? 'customer'}`,
     'The provider collects the items from the supplier and delivers them to the customer address, and collects rental returns.',
     'Each leg (delivery or return) is requested by the supplier and tracked in the application.',
@@ -65,7 +67,9 @@ export function drawnSignatureProblem(image: string, points: number, consent: bo
 }
 
 export async function buildDrawnSignature(text: string, image: string, signedName: string, userId: string, at: string): Promise<DrawnSignature> {
-  return { version: CONTRACT_TEXT_VERSION, textDigest: await sha256Hex(text), image, signedName: signedName.trim(), signedByUserId: String(userId), signedAt: at, consent: true, method: 'drawn' };
+  const version = text.startsWith(`Delivery contract (${TWO_DECIMAL_CONTRACT_VERSION})\n`)
+    ? TWO_DECIMAL_CONTRACT_VERSION : CONTRACT_TEXT_VERSION;
+  return { version, textDigest: await sha256Hex(text), image, signedName: signedName.trim(), signedByUserId: String(userId), signedAt: at, consent: true, method: 'drawn' };
 }
 
 /** A stored signature, or null when the record has none or it is malformed (never trusted blindly). */
@@ -79,5 +83,6 @@ export function normalizeDrawnSignature(v: unknown): DrawnSignature | null {
 
 /** True when the stored signature still matches the contract terms (they were not edited after signing). */
 export async function drawnSignatureMatches(sig: DrawnSignature, text: string): Promise<boolean> {
-  return sig.version === CONTRACT_TEXT_VERSION && sig.textDigest === (await sha256Hex(text));
+  return [CONTRACT_TEXT_VERSION, TWO_DECIMAL_CONTRACT_VERSION].includes(sig.version) &&
+    text.startsWith(`Delivery contract (${sig.version})\n`) && sig.textDigest === (await sha256Hex(text));
 }

@@ -112,6 +112,19 @@ export function contractTransition(contract: DeliveryContract, actor: 'supplier'
 }
 
 /** The active contract that covers a governorate (the first one, oldest first, so the choice is stable). */
+export function visibleContractsByCompany(contracts: readonly DeliveryContract[], companyId: (contract: DeliveryContract) => string): DeliveryContract[] {
+  const latest = new Map<string, DeliveryContract>();
+  const newestFirst = [...contracts].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  for (const contract of newestFirst) {
+    const id = companyId(contract);
+    const shown = latest.get(id);
+    const current = contract.status === 'active' || contract.status === 'proposed';
+    const shownIsCurrent = shown?.status === 'active' || shown?.status === 'proposed';
+    if (!shown || (current && !shownIsCurrent)) latest.set(id, contract);
+  }
+  return [...latest.values()];
+}
+
 export function contractFor(contracts: readonly DeliveryContract[], supplierCompanyId: string, governorate: string): DeliveryContract | null {
   return [...contracts].filter((c) => c.status === 'active' && c.supplierCompanyId === String(supplierCompanyId) && c.serviceAreas.includes(governorate))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ?? null;
@@ -159,6 +172,38 @@ const SOURCE_KEY = { order: 'orderId', rental: 'rentalId', booking: 'bookingId' 
 export function governorateOfCity(city: string | null | undefined, governorates: readonly string[]): string {
   const c = String(city ?? '').trim().toLowerCase();
   return governorates.find((g) => g.toLowerCase() === c) ?? '';
+}
+
+/** A normalized key for matching a free-text city name: trimmed, lower-cased, inner whitespace collapsed to one space. */
+function cityKey(city: string): string {
+  return city.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/**
+ * A city -> governorate lookup built from addresses that already carry both (companies' own addresses, which are
+ * governorate-validated at registration - registration.models.ts). Not a new dataset: a derived index over data the
+ * project already has. The first governorate seen for a city wins; a city with no governorate is skipped.
+ */
+export function cityGovernorateIndex(addresses: readonly { city: string; governorate: string }[]): ReadonlyMap<string, string> {
+  const map = new Map<string, string>();
+  for (const a of addresses) {
+    const key = cityKey(a.city);
+    if (key && a.governorate && !map.has(key)) map.set(key, a.governorate);
+  }
+  return map;
+}
+
+/**
+ * Resolves a governorate for a free-text destination city: an exact governorate name first (governorateOfCity),
+ * then the known-cities index built from existing location data elsewhere in the project (cityGovernorateIndex).
+ * Never falls back to the requesting company's own governorate - the destination can be anywhere. Unknown stays
+ * unknown rather than guessed.
+ */
+export function resolveGovernorate(city: string | null | undefined, governorates: readonly string[], knownCities: ReadonlyMap<string, string>): string {
+  const exact = governorateOfCity(city, governorates);
+  if (exact) return exact;
+  const key = cityKey(String(city ?? ''));
+  return key ? (knownCities.get(key) ?? '') : '';
 }
 
 export function shipmentProblem(source: ShipmentSource, legType: 'delivery' | 'return', contract: DeliveryContract | null, existing: readonly Record<string, unknown>[]): string {

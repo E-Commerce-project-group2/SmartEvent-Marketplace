@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { RegisterComponent } from '../../../features/public/auth/pages/register/register.component';
 import { AuthFailure, AuthService } from '../auth.service';
 import { SERVICE_CATEGORY_SLUGS } from '../authorization.models';
-import { CATEGORY_FIELDS, validateRegistration } from '../registration.models';
+import { CATEGORY_FIELDS, EQUIPMENT_ACTIVITIES, validateRegistration } from '../registration.models';
 import type { RegisterInput } from '../registration.models';
 import { CategoryService } from '../../services/category.service';
 import { FULL_CATALOG, WITHOUT_DELIVERY, validAnswers } from './support';
@@ -130,7 +130,7 @@ test('customer submit: terms are required, the request has no company, and verif
   assert.equal((globalThis as any).sessionStorage.getItem('se.register.draft.v1'), null, 'draft cleared after success');
 });
 
-test('equipment company: needs Sale, Rental or Both; the request carries no category, status or owner', async () => {
+test('equipment company: needs Sale or Rental (Both is no longer offered, AUTH-05); the request carries no category, status or owner', async () => {
   const { c, calls, nav } = await make();
   c.chooseType('company'); c.next(); fillAccount(c, 'seller@x.test'); c.next();
   c.next();
@@ -140,15 +140,17 @@ test('equipment company: needs Sale, Rental or Both; the request carries no cate
   c.next();
   assert.equal(c.step(), 'equipment', 'activity required');
   assert.deepEqual(c.productCategories().map((p) => p.id), ['p1', 'p2'], 'inactive product categories are not offered');
-  c.equipment.patchValue({ activity: 'both' });
   c.toggle(c.equipment.controls.categoryIds, 'p2', true);
+  // AUTH-05 (Abdallah): a new equipment company sells or rents, not both; the wizard offers only these two
+  assert.deepEqual([...EQUIPMENT_ACTIVITIES], ['sale', 'rent']);
+  c.equipment.patchValue({ activity: 'rent' });
   c.next();
   assert.equal(c.step(), 'review');
   c.terms.setValue(true);
   await c.submit();
   const req = calls[0]!;
   assert.equal(req.accountType, 'company');
-  assert.equal(req.company?.equipmentActivity, 'both');
+  assert.equal(req.company?.equipmentActivity, 'rent');
   assert.deepEqual(req.company?.specializationCategoryIds, ['p2']);
   assert.equal(req.company?.serviceCategoryId, undefined);
   assert.deepEqual(Object.keys(req).sort(), ['accountType', 'company', 'email', 'name', 'password', 'phone']);

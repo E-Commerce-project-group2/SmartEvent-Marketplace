@@ -41,7 +41,7 @@
               <td>{{ order.createdAt | date:'mediumDate' }}</td>
               <td><div *ngFor="let item of order.items">{{ item.nameSnapshot }} &times; {{ item.quantity }}</div></td>
               <td>{{ order.pricing.total | currency:order.pricing.currency:'code' }}</td>
-              <td><span class="badge">{{ (order.status === 'confirmed' ? 'preparing' : order.status) | titlecase }}</span></td>
+              <td><span class="badge order-status" [attr.data-status]="order.status">{{ (order.status === 'confirmed' ? 'preparing' : order.status) | titlecase }}</span></td>
               <td>
                 <a class="btn btn-link" [routerLink]="['/cart/orders', order.id]"
                   [attr.aria-label]="('View details for ' | tr) + order.orderNumber">{{ 'ui.view-details' | t }}</a>

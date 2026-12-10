@@ -32,7 +32,10 @@
   <div class="table-container" *ngIf="report.topProducts as products; else missingRequests">
     <table class="data-table" *ngIf="products.length; else noRequests">
       <caption>{{ report.topProductsTitle | tr }}</caption>
-      <thead><tr><th scope="col">{{ 'dash.product' | t }}</th><th scope="col">{{ 'dash.unitsRequested' | t }}</th></tr></thead>
+      <thead><tr>
+        <th scope="col" *ngIf="topColumnLabel; else defaultColLabel">{{ topColumnLabel | tr }}</th><ng-template #defaultColLabel><th scope="col">{{ 'dash.product' | t }}</th></ng-template>
+        <th scope="col" *ngIf="topValueLabel; else defaultValLabel">{{ topValueLabel | tr }}</th><ng-template #defaultValLabel><th scope="col">{{ 'dash.unitsRequested' | t }}</th></ng-template>
+      </tr></thead>
       <tbody><tr *ngFor="let item of products">
         <th scope="row">{{ item.label | tr }}</th><td>{{ item.quantity | number }}</td>
       </tr></tbody>

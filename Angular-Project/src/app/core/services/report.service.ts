@@ -5,6 +5,9 @@ import { ProductService } from './product.service';
 import { BookingService } from './booking.service';
 import { ServiceCatalogService } from './service-catalog.service';
 import { TransactionReportDataService } from './transaction-report-data.service';
+import { DeliveryApiService } from '../../members/dana/delivery/delivery-api.service';
+import { DeliveryCycleService } from '../integration/delivery-cycle.service';
+import { deliveryReport } from '../integration/delivery-report';
 
 export interface ReportMetric {
   label: string;
@@ -51,6 +54,8 @@ export class ReportService {
   private readonly transactions = inject(TransactionReportDataService);
   private readonly services = inject(ServiceCatalogService);
   private readonly bookings = inject(BookingService);
+  private readonly deliveryApi = inject(DeliveryApiService);
+  private readonly deliveryCycle = inject(DeliveryCycleService);
 
   async platform(): Promise<DashboardReport> {
     const [users, companies, products, activity] = await Promise.allSettled([
@@ -101,6 +106,42 @@ export class ReportService {
       topProducts: activity.topProducts,
       topProductsTitle: activity.topProductsTitle,
       revenueByMonth: activity.revenueByMonth,
+    };
+  }
+
+  /**
+   * A Delivery-category provider's own dashboard: shipments and contracts, not products/services/orders (which do
+   * not apply to a carrier). Reuses deliveryReport() exactly as the Delivery contracts page already does - no new
+   * counting logic. Quoted fees are the carrier's agreed cost, confirmed mock (never real settlement); never shown
+   * as earned revenue here.
+   */
+  async delivery(companyId: string): Promise<DashboardReport> {
+    const [shipmentsResult, contractsResult] = await Promise.allSettled([
+      this.deliveryApi.listForProvider(companyId), this.deliveryCycle.providerContracts(),
+    ]);
+    const shipments = shipmentsResult.status === 'fulfilled' ? shipmentsResult.value : null;
+    const contracts = contractsResult.status === 'fulfilled' ? contractsResult.value : null;
+    const report = shipments ? deliveryReport(shipments.map((s) => ({ recordType: 'shipment', ...(s as unknown as Record<string, unknown>) }))) : null;
+    const activeContracts = contracts?.filter((c) => c.status === 'active').length ?? null;
+    const metrics: ReportMetric[] = [
+      { label: 'Shipments', value: report?.shipments ?? null },
+      { label: 'In progress', value: report?.open ?? null },
+      { label: 'Delivered', value: report?.delivered ?? null },
+      { label: 'Failed', value: report?.failed ?? null },
+      { label: 'Active contracts', value: activeContracts },
+      { label: 'Quoted carrier fees', value: report?.quotedFees ?? null, currency: 'JOD' },
+    ];
+    const byStatus = Object.entries(report?.byStatus ?? {}).map(([label, quantity]) => ({ label, quantity })).sort((a, b) => b.quantity - a.quantity);
+    return {
+      metrics,
+      breakdown: [
+        { label: 'Delivery legs', value: report?.deliveryLegs ?? null },
+        { label: 'Return legs', value: report?.returnLegs ?? null },
+      ],
+      unavailable: metrics.filter(({ value }) => value === null).map(({ label }) => label),
+      topProducts: report ? byStatus : null,
+      topProductsTitle: 'Shipments by status',
+      revenueByMonth: [],
     };
   }
 
