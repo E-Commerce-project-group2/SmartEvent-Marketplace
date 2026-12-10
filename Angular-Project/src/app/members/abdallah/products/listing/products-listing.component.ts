@@ -56,6 +56,42 @@ export class ProductsListingComponent implements OnInit {
   /** Phones: the filter panel is collapsed until the Filters button is pressed. */
   filtersOpen = false;
 
+  /** A centered dialog over this same page (no navigation away): edits a copy of the search fields it covers,
+   * applied to this page's own query/filters through the same apply()/filterProducts() on Search, so nothing here
+   * duplicates the sidebar filters or /products/search (that page still works for anyone who links to it directly). */
+  advancedSearchOpen = false;
+  advancedDraft = { query: '', categoryId: '', offerType: '', minPrice: null as number | null, maxPrice: null as number | null };
+
+  openAdvancedSearch(): void {
+    this.advancedDraft = { query: this.query, categoryId: this.categoryId, offerType: this.offerType, minPrice: this.minPrice, maxPrice: this.maxPrice };
+    this.advancedSearchOpen = true;
+  }
+
+  resetAdvancedSearch(): void {
+    this.advancedDraft = { query: '', categoryId: '', offerType: '', minPrice: null, maxPrice: null };
+  }
+
+  closeAdvancedSearch(): void {
+    this.advancedSearchOpen = false;
+  }
+
+  /** Reuses the same price-range check the sidebar filters already use. */
+  get advancedPriceError(): string {
+    return priceRangeError(this.advancedDraft.minPrice, this.advancedDraft.maxPrice);
+  }
+
+  /** Applies the draft to this page's real filters (the event date and every filter not in the dialog stay as they are) and searches. */
+  applyAdvancedSearch(): void {
+    if (this.advancedPriceError) return;
+    this.query = this.advancedDraft.query;
+    this.categoryId = this.advancedDraft.categoryId;
+    this.offerType = this.advancedDraft.offerType;
+    this.minPrice = this.advancedDraft.minPrice;
+    this.maxPrice = this.advancedDraft.maxPrice;
+    this.advancedSearchOpen = false;
+    this.apply();
+  }
+
   query = '';
   categoryId = '';
   companyId = '';

@@ -1,6 +1,6 @@
 <div class="page-container">
   <app-page-header [title]="'nav.products' | t" [description]="'Find equipment for your event. Buy it or rent it by the day from event suppliers.' | tr">
-    <a page-actions class="btn btn-secondary" routerLink="/products/search" [queryParams]="{ q: query.trim() || null }">{{ 'ui.advanced-search' | t }}</a>
+    <button page-actions type="button" class="btn btn-secondary" (click)="openAdvancedSearch()">{{ 'ui.advanced-search' | t }}</button>
     <button page-actions type="button" class="btn btn-secondary filters-toggle" [attr.aria-expanded]="filtersOpen" aria-controls="product-filters" (click)="filtersOpen = !filtersOpen">
       {{ 'ui.filters' | t }}<span class="badge" *ngIf="activeFilters"> {{ activeFilters }}</span>
     </button>
@@ -174,4 +174,39 @@
       </div>
     </section>
   </div>
+
+  <app-modal [open]="advancedSearchOpen" [title]="'ui.advanced-search' | t" size="sm" (closed)="closeAdvancedSearch()">
+    <form id="advanced-search-form" (ngSubmit)="applyAdvancedSearch()">
+      <label class="form-group form-label" for="adv-search-text">{{ 'home.search' | t }}
+        <input id="adv-search-text" class="form-control" type="search" [(ngModel)]="advancedDraft.query" name="advQuery" [placeholder]="'ui.chairs-lighting-stages' | t" />
+      </label>
+      <label class="form-group form-label" for="adv-search-category">{{ 'reg.category' | t }}
+        <select id="adv-search-category" class="form-select" [(ngModel)]="advancedDraft.categoryId" name="advCategory">
+          <option value="">{{ 'ui.all-categories' | t }}</option>
+          <option *ngFor="let category of categories" [value]="category.id">{{ category | localName }}</option>
+        </select>
+      </label>
+      <label class="form-group form-label" for="adv-search-offer">{{ 'ui.offer-type' | t }}
+        <select id="adv-search-offer" class="form-select" [(ngModel)]="advancedDraft.offerType" name="advOffer">
+          <option value="">{{ 'ui.all-products' | t }}</option>
+          <option value="sale">{{ 'ui.for-sale' | t }}</option>
+          <option value="rent">{{ 'ui.for-rent' | t }}</option>
+        </select>
+      </label>
+      <div class="price-row">
+        <label class="form-group form-label" for="adv-search-min">{{ 'ui.min-price-jod' | t }}
+          <input id="adv-search-min" class="form-control" type="number" min="0" inputmode="decimal" [(ngModel)]="advancedDraft.minPrice" name="advMinPrice" />
+        </label>
+        <label class="form-group form-label" for="adv-search-max">{{ 'ui.max-price-jod' | t }}
+          <input id="adv-search-max" class="form-control" type="number" min="0" inputmode="decimal" [(ngModel)]="advancedDraft.maxPrice" name="advMaxPrice" />
+        </label>
+      </div>
+      <p class="form-error" *ngIf="advancedPriceError" role="alert">{{ advancedPriceError }}</p>
+    </form>
+    <ng-container modal-footer>
+      <button type="button" class="btn btn-link" (click)="resetAdvancedSearch()">{{ 'ui.reset' | t }}</button>
+      <button type="button" class="btn btn-secondary" (click)="closeAdvancedSearch()">{{ 'common.cancel' | t }}</button>
+      <button type="submit" form="advanced-search-form" class="btn btn-primary" [disabled]="!!advancedPriceError">{{ 'home.search' | t }}</button>
+    </ng-container>
+  </app-modal>
 </div>
