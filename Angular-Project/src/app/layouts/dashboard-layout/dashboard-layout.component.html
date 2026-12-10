@@ -1,4 +1,4 @@
-<div class="dashboard-sidebar" [class.menu-open]="menuOpen">
+<div class="dashboard-sidebar" [class.admin-sidebar]="user()?.role === 'admin'" [class.menu-open]="menuOpen">
   <button class="dashboard-menu" type="button" (click)="menuOpen = !menuOpen"
     [attr.aria-expanded]="menuOpen" aria-controls="dashboard-navigation">
     <span>{{ 'ui.dashboard-menu' | t }}</span><span class="menu-mark" aria-hidden="true"></span>
