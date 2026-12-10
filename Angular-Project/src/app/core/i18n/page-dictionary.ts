@@ -1151,6 +1151,7 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.until": { en: "Until", ar: "حتى" },
   "ui.checking-availability-2": { en: "Checking availability…", ar: "جارٍ التحقق من التوفر…" },
   "ui.product-comparison-scroll-horizontally-on-small-screens": { en: "Product comparison; scroll horizontally on small screens", ar: "مقارنة المنتجات؛ مرّر أفقيًا على الشاشات الصغيرة" },
+  "ui.scroll-sideways-to-see-every-column": { en: "Scroll sideways to see every column →", ar: "مرّر جانبيًا لرؤية كل عمود ←" },
   "ui.feature": { en: "Feature", ar: "الميزة" },
   "ui.sale-price": { en: "Sale price", ar: "سعر البيع" },
   "ui.weekly-rental": { en: "Weekly rental", ar: "الإيجار الأسبوعي" },

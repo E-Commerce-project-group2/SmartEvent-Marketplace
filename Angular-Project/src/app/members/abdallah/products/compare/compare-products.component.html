@@ -22,6 +22,7 @@
       <p class="text-caption text-muted" *ngIf="datesBusy" role="status">{{ 'ui.checking-availability-2' | t }}</p>
     </div>
     <p class="text-caption text-muted compare-note" *ngIf="selected.length">{{ (datesChosen ? 'Availability is checked against current rentals. The total is what the checkout charges with delivery, deposit included. Pickup has no delivery fee.' : 'Prices and stock are reported by companies. Choose rental dates above to see availability and the rental cost.') | tr }}</p>
+    <p class="scroll-hint text-caption text-muted" *ngIf="selected.length" aria-hidden="true">{{ 'ui.scroll-sideways-to-see-every-column' | t }}</p>
     <div class="comparison-scroll" *ngIf="selected.length" tabindex="0" [attr.aria-label]="'ui.product-comparison-scroll-horizontally-on-small-screens' | t">
       <table class="comparison-table"><thead><tr><th scope="col">{{ 'ui.feature' | t }}</th><th scope="col" *ngFor="let product of selected">
         <div class="product-head"><div class="head-photo"><app-safe-image [src]="image(product)" [alt]="label(product)"></app-safe-image></div><a [routerLink]="['/products', product.id]">{{ label(product) | tr }}</a><button type="button" class="btn btn-link" (click)="remove(product.id)" [attr.aria-label]="('Remove ' | tr) + product.name">{{ 'ui.remove' | t }}</button></div>
