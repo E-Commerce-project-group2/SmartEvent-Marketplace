@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { OrderShipmentService } from '../../../customer/cart/order-shipment.service';
+import { deliveredShipment, OrderShipmentService } from '../../../customer/cart/order-shipment.service';
 import type { LinkedShipment } from '../../../customer/cart/order-shipment.service';
 import { UserService } from '../../../../core/data/user.service';
 import { rentalDays } from '../../../customer/rentals/rental-estimate';
@@ -108,8 +108,15 @@ export class CompanyManageRentalsComponent implements OnInit {
     return rentalDays(rental.period.startDate, rental.period.endDate);
   }
 
+  carrierConfirmed(leg: LinkedShipment['legType']): boolean {
+    return !!deliveredShipment(this.shipments, leg);
+  }
+
   returnPreview(rental: RentalRecord) {
-    return calculateReturnSettlement(rental, returnDateInJordan(), this.enteredDamage(rental));
+    const deliveredAt = rental.delivery.method === 'delivery'
+      ? deliveredShipment(this.shipments, 'return')?.deliveredAt : null;
+    const actual = deliveredAt && Number.isFinite(Date.parse(deliveredAt)) ? new Date(deliveredAt) : new Date();
+    return calculateReturnSettlement(rental, returnDateInJordan(actual), this.enteredDamage(rental));
   }
 
   enteredDamage(rental: RentalRecord): number {

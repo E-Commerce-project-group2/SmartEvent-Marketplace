@@ -5,13 +5,14 @@ import type { AvailabilityPeriods } from '../../../core/models/product.model';
 import { bufferOfProduct } from '../../../core/integration/equipment-calendar';
 import type { RentalAgreementSignature } from '../../../core/integration/e-signature/rental-agreement';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { firstValueFrom } from 'rxjs';
 import { ProductService } from '../../../core/services/product.service';
 import { availableQuantity } from './rental-estimate';
 import { refundMockPayment } from '../cart/mock-refund';
 import type { MockRefund } from '../cart/mock-refund';
+import { deliveredShipment, OrderShipmentService, withDeliveryGovernorate } from '../cart/order-shipment.service';
 import { OrderRentalAlerts } from '../cart/order-rental-alerts';
 import { calculateReturnSettlement, returnDateInJordan } from './rental-return-settlement';
 import type { ReturnSettlement } from './rental-return-settlement';
@@ -83,7 +84,7 @@ export interface RentalRecord {
     deliveryDate: string | null;
     returnDate: string | null;
     actualReturnDate?: string | null;
-    address?: { line1: string; city: string } | null;
+    address?: { line1: string; city: string; governorate?: string | null } | null;
   };
   status: string;
   /** When the request was sent. A pending request holds stock for PENDING_HOLD_DAYS after it (decision 23, revised). */
@@ -108,6 +109,7 @@ export function canCancelRental(rental: RentalRecord, now = Date.now()): boolean
 
 @Injectable({ providedIn: 'root' })
 export class RentalService {
+  private readonly injector = inject(Injector);
   private readonly auth = inject(AuthService);
   private readonly alerts = inject(OrderRentalAlerts);
   private readonly url = 'https://6b150741aa93651fbc3617a0.mockapi.io/api/v1/my-store/rentals';
@@ -206,7 +208,7 @@ export class RentalService {
       const rentals = await firstValueFrom(
         this.http.get<RentalRecord[]>(this.url, { params: { companyId } }),
       );
-      return rentals.filter(rental => rental.companyId === companyId);
+      return rentals.filter(rental => rental.companyId === companyId).map(withDeliveryGovernorate);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) return [];
       throw error;
@@ -226,6 +228,17 @@ export class RentalService {
     };
     if (!allowed[status].includes(rental.status)) {
       throw new Error('The rental status has changed. Refresh the list and try again.');
+    }
+
+    let carrierReturnDate: string | null = null;
+    if (rental.delivery.method === 'delivery' && (status === 'delivered' || status === 'returned')) {
+      const leg = status === 'returned' ? 'return' : 'delivery';
+      const shipments = await this.injector.get(OrderShipmentService).getLinked('rental', id, companyId);
+      const shipment = deliveredShipment(shipments, leg);
+      if (!shipment) throw new Error('Wait for the delivery provider to confirm this shipment.');
+      if (leg === 'return' && shipment.deliveredAt && Number.isFinite(Date.parse(shipment.deliveredAt))) {
+        carrierReturnDate = returnDateInJordan(new Date(shipment.deliveredAt));
+      }
     }
 
     if (status === 'approved') {
@@ -253,7 +266,7 @@ export class RentalService {
           (condition !== 'Damaged' && damageCharge > 0)) {
         throw new Error('Enter a valid damage charge for damaged equipment.');
       }
-      const actualReturnDate = returnDateInJordan(now);
+      const actualReturnDate = carrierReturnDate ?? returnDateInJordan(now);
       const settlement = calculateReturnSettlement(rental, actualReturnDate, damageCharge);
       const depositPayment = refundMockPayment(
         rental.payment, 'rental', id, 'Deposit returned after equipment return', now.toISOString(), settlement.depositRefund,

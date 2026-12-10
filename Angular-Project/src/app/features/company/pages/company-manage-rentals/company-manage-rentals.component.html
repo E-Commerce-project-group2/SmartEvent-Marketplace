@@ -52,6 +52,9 @@
         <button type="button" class="btn btn-secondary" (click)="loadShipments()">{{ 'common.retry' | t }}</button>
       </p>
       <p *ngIf="!loadingShipments && !shipmentError && !shipments.length">{{ 'ui.no-shipments-linked-yet' | t }}</p>
+      <button *ngIf="!loadingShipments && !shipmentError" type="button" class="btn btn-secondary" (click)="loadShipments()">
+        {{ 'Refresh shipments' | tr }}
+      </button>
       <ul *ngIf="shipments.length">
         <li *ngFor="let shipment of shipments">
           {{ (shipment.legType === 'return' ? 'Return' : 'Delivery') | tr }}
@@ -117,12 +120,18 @@
         <button type="button" class="btn btn-danger" [disabled]="!!savingId" (click)="update(rental, 'rejected')">{{ 'ui.reject' | t }}</button>
         <button type="button" class="btn btn-primary" [disabled]="!!savingId" (click)="update(rental, 'approved')">{{ 'ui.approve' | t }}</button>
       </ng-container>
-      <button *ngIf="rental.status === 'approved'" type="button" class="btn btn-primary" [disabled]="!!savingId"
+      <p *ngIf="rental.delivery.method === 'delivery' && rental.status === 'approved' && !carrierConfirmed('delivery')">
+        {{ 'Waiting for the delivery provider to confirm delivery.' | tr }}
+      </p>
+      <p *ngIf="rental.delivery.method === 'delivery' && (rental.status === 'delivered' || rental.status === 'overdue') && !carrierConfirmed('return')">
+        {{ 'Waiting for the delivery provider to confirm the return shipment.' | tr }}
+      </p>
+      <button *ngIf="rental.status === 'approved' && (rental.delivery.method !== 'delivery' || carrierConfirmed('delivery'))" type="button" class="btn btn-primary" [disabled]="!!savingId"
         (click)="update(rental, 'delivered')">
-        {{ (rental.delivery.method === 'pickup' ? 'Mark as picked up' : 'Mark as delivered') | tr }}
+        {{ (rental.delivery.method === 'pickup' ? 'Mark as picked up' : 'Update rental from shipment') | tr }}
       </button>
       <button *ngIf="rental.status === 'delivered' || rental.status === 'overdue'" type="button" class="btn btn-primary"
-        [disabled]="!!savingId || !returnCondition[rental.id] || enteredDamage(rental) < 0" (click)="update(rental, 'returned')">{{ 'ui.record-return' | t }}</button>
+        [disabled]="!!savingId || !returnCondition[rental.id] || enteredDamage(rental) < 0 || (rental.delivery.method === 'delivery' && !carrierConfirmed('return'))" (click)="update(rental, 'returned')">{{ 'ui.record-return' | t }}</button>
     </ng-container>
   </ng-container>
 </app-modal>

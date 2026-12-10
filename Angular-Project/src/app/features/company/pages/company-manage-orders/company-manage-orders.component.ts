@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { OrderShipmentService } from '../../../customer/cart/order-shipment.service';
+import { carrierPickedUpOrder, deliveredShipment, OrderShipmentService } from '../../../customer/cart/order-shipment.service';
 import type { LinkedShipment } from '../../../customer/cart/order-shipment.service';
 import { UserService } from '../../../../core/data/user.service';
 import { OrderService, orderActions } from '../../../customer/cart/order.service';
@@ -91,7 +91,18 @@ export class CompanyManageOrdersComponent implements OnInit {
   }
 
   actions(order: OrderRecord): OrderAction[] {
-    return orderActions(order.status, order.delivery.method);
+    return orderActions(order.status, order.delivery.method).filter(action =>
+      order.delivery.method !== 'delivery' ||
+      ((action !== 'shipped' || this.carrierPickedUp()) && (action !== 'delivered' || this.carrierConfirmed())),
+    );
+  }
+
+  carrierPickedUp(): boolean {
+    return carrierPickedUpOrder(this.shipments);
+  }
+
+  carrierConfirmed(): boolean {
+    return !!deliveredShipment(this.shipments, 'delivery');
   }
 
   statusClass(status: string): string {
