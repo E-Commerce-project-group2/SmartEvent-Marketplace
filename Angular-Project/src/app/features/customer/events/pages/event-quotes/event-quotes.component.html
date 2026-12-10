@@ -17,56 +17,60 @@
     <p class="notice success" role="status">{{ message | tr }}</p>
   }
 
-  @if (event; as current) {
-    @if (current.requirements.length) {
-      <form class="rfq-panel request-form" (ngSubmit)="sendRequest()" novalidate>
-        <h2>{{ 'ui.request-a-quote' | t }}</h2>
-        <div class="request-grid">
-          <fieldset [disabled]="loading || saving">
-            <legend>{{ 'ui.requirements-to-price' | t }}</legend>
-            @for (item of current.requirements; track item.id) {
-              <label class="rfq-option">
-                <input type="checkbox" [name]="'item-' + item.id" [(ngModel)]="selectedItems[item.id]" />
-                <span>{{ item.label | tr }}</span><span class="quantity">{{ 'ui.qty' | t }} {{ item.quantity }}</span>
+  @if (event) {
+    <form class="rfq-panel request-form" (ngSubmit)="sendRequest()" novalidate>
+      <h2>{{ 'ui.request-a-quote' | t }}</h2>
+      <div class="request-grid">
+        <fieldset [disabled]="loading || saving">
+          <legend>{{ 'ui.requirements-to-price' | t }}</legend>
+          @for (item of draftItems; track item; let index = $index) {
+            <div class="item-row">
+              <label>{{ 'ui.item-name' | t }}
+                <input [name]="'name-' + index" [(ngModel)]="item.name" maxlength="120" required />
               </label>
-            }
-          </fieldset>
-
-          <fieldset [disabled]="loading || saving">
-            <legend>{{ 'ui.suppliers' | t }}</legend>
-            @if (catalogError) {
-              <p role="status">{{ catalogError | tr }}</p>
-            }
-            @let matches = matchedSuppliers;
-            @if (matches.length) {
-              <p>{{ 'ui.matches-from-the-published-catalog-suppliers-confirm' | t }}</p>
-            }
-            @for (supplier of suppliers; track supplier.id) {
-              <label class="rfq-option">
-                <input type="checkbox" [name]="'supplier-' + supplier.id" [(ngModel)]="selectedSuppliers[supplier.id]" />
-                <span>{{ supplier.name }}</span>
-                @if (matches.includes(supplier)) {
-                  <span class="match">{{ 'ui.catalog-match' | t }}</span>
-                }
+              <label>{{ 'ui.quantity' | t }}
+                <input type="number" [name]="'quantity-' + index" [(ngModel)]="item.quantity" min="1" step="1" required />
               </label>
-            } @empty {
-              <p>{{ 'ui.no-approved-suppliers-available' | t }}</p>
-            }
-          </fieldset>
+              @if (draftItems.length > 1) {
+                <button class="btn btn-secondary" type="button" (click)="removeItem(index)">{{ 'ui.remove-item' | t }}</button>
+              }
+            </div>
+          }
+          <button class="btn btn-secondary" type="button" (click)="addItem()">{{ 'ui.add-item' | t }}</button>
+        </fieldset>
 
+        <fieldset [disabled]="loading || saving">
+          <legend>{{ 'ui.suppliers' | t }}</legend>
+          @if (catalogError) {
+            <p role="status">{{ catalogError | tr }}</p>
+          }
+          @let matches = matchedSuppliers;
+          @if (matches.length) {
+            <p>{{ 'ui.matches-from-the-published-catalog-suppliers-confirm' | t }}</p>
+          }
+          @for (supplier of suppliers; track supplier.id) {
+            <label class="rfq-option">
+              <input type="checkbox" [name]="'supplier-' + supplier.id" [(ngModel)]="selectedSuppliers[supplier.id]" />
+              <span>{{ supplier.name }}</span>
+              @if (matches.includes(supplier)) {
+                <span class="match">{{ 'ui.catalog-match' | t }}</span>
+              }
+            </label>
+          } @empty {
+            <p>{{ 'ui.no-approved-suppliers-available' | t }}</p>
+          }
+        </fieldset>
+
+      </div>
+      <div class="request-footer">
+        <div>
+          <label for="quote-expiry">{{ 'ui.request-expiry' | t }}</label>
+          <input id="quote-expiry" type="datetime-local" name="expiry" [(ngModel)]="expiresAt"
+            [disabled]="loading || saving" required />
         </div>
-        <div class="request-footer">
-          <div>
-            <label for="quote-expiry">{{ 'ui.request-expiry' | t }}</label>
-            <input id="quote-expiry" type="datetime-local" name="expiry" [(ngModel)]="expiresAt"
-              [disabled]="loading || saving" required />
-          </div>
-          <button class="btn btn-primary" type="submit" [disabled]="loading || saving">{{ 'ui.send-quote-request' | t }}</button>
-        </div>
-      </form>
-    } @else {
-      <p class="rfq-panel">{{ 'ui.add-and-save-event-requirements-before-requesting' | t }}</p>
-    }
+        <button class="btn btn-primary" type="submit" [disabled]="loading || saving">{{ 'ui.send-quote-request' | t }}</button>
+      </div>
+    </form>
 
     <h2 class="section-title">{{ 'ui.requests-and-offers' | t }}</h2>
     @for (request of requests; track request.id) {

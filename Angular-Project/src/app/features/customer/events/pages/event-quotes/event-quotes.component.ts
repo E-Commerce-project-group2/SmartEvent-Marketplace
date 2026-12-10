@@ -33,7 +33,7 @@ export class EventQuotesComponent implements OnInit {
   event: EventModel | null = null;
   requests: QuoteRequest[] = [];
   suppliers: CompanyRecord[] = [];
-  selectedItems: Record<string, boolean> = {};
+  draftItems: { name: string; quantity: number | null }[] = [{ name: '', quantity: 1 }];
   selectedSuppliers: Record<string, boolean> = {};
   expiresAt = '';
   loading = false;
@@ -91,18 +91,23 @@ export class EventQuotesComponent implements OnInit {
     }
   }
 
-  get matchedSuppliers(): CompanyRecord[] {
-    const requirements = this.event?.requirements.filter(item => this.selectedItems[item.id]) ?? [];
-    return this.suppliers.filter(company => this.listings.some(listing =>
-      listing.companyId === company.id && requirements.some(item => {
-        const name = item.label.trim().toLowerCase();
-        const category = item.category.trim().toLowerCase();
-        return (!!name && listing.name?.trim().toLowerCase().includes(name)) ||
-          (!!category && listing.category.toLowerCase() === category);
-      }),
-    ));
+  addItem(): void {
+    this.draftItems.push({ name: '', quantity: 1 });
   }
 
+  removeItem(index: number): void {
+    if (this.draftItems.length > 1) this.draftItems.splice(index, 1);
+  }
+
+  get matchedSuppliers(): CompanyRecord[] {
+    const names = this.draftItems.map(item => item.name.trim().toLowerCase()).filter(Boolean);
+    if (!names.length) return [];
+
+    return this.suppliers.filter(company => this.listings.some(listing =>
+      listing.companyId === company.id && names.some(name =>
+        listing.name.trim().toLowerCase().includes(name) || listing.category.toLowerCase() === name),
+    ));
+  }
   supplierName(id: string): string {
     return this.suppliers.find(supplier => supplier.id === id)?.name ?? 'Supplier #' + id;
   }
@@ -113,13 +118,20 @@ export class EventQuotesComponent implements OnInit {
     if (!event || user?.role !== 'customer' || event.userId !== user.id || this.saving) return;
     this.error = '';
     this.message = '';
-    const requirements = event.requirements.filter(item => this.selectedItems[item.id]);
+    const items = this.draftItems.map(item => ({ name: item.name.trim(), quantity: item.quantity ?? 0 }));
+    if (!items.length || items.some(item => !item.name || item.name.length > 120 ||
+        !Number.isSafeInteger(item.quantity) || item.quantity < 1)) {
+      this.error = 'Enter an item name and a positive whole quantity for every item.';
+      return;
+    }
     const supplierIds = this.suppliers.filter(supplier => this.selectedSuppliers[supplier.id]).map(supplier => supplier.id);
     const expiry = new Date(this.expiresAt);
-    if (!requirements.length || requirements.some(item => !item.label.trim() ||
-        !Number.isInteger(item.quantity) || item.quantity < 1) ||
-        !supplierIds.length || !(expiry.getTime() > Date.now())) {
-      this.error = 'Select valid requirements and at least one supplier, and enter a future expiry.';
+    if (!supplierIds.length) {
+      this.error = 'Select at least one supplier.';
+      return;
+    }
+    if (!(expiry.getTime() > Date.now())) {
+      this.error = 'Enter a future expiry for the quote request.';
       return;
     }
 
@@ -129,8 +141,8 @@ export class EventQuotesComponent implements OnInit {
         eventId: event.id,
         customerId: user.id,
         supplierIds,
-        items: requirements.map(item => ({
-          itemId: item.id, name: item.label, quantity: item.quantity, unit: 'item', notes: item.notes || null,
+        items: items.map(item => ({
+          itemId: crypto.randomUUID(), name: item.name, quantity: item.quantity, unit: 'item', notes: null,
         })),
         status: 'open',
         acceptedQuoteId: null,
@@ -139,7 +151,7 @@ export class EventQuotesComponent implements OnInit {
         quotes: [],
       }));
       this.requests = [request, ...this.requests];
-      this.selectedItems = {};
+      this.draftItems = [{ name: '', quantity: 1 }];
       this.selectedSuppliers = {};
       this.expiresAt = '';
       this.message = 'Quote request saved.';

@@ -25,18 +25,28 @@
       <p class="description">{{ event.description }}</p>
       <nav class="panel workspace-nav" [attr.aria-label]="'ui.event-workspace' | t">
         @if (eventRole === 'owner') {
-          <a class="btn btn-gold" routerLink="/products" [queryParams]="{ eventId: event.id }">{{ 'ui.browse-products' | t }}</a>
-          <a class="btn btn-secondary" routerLink="/services" [queryParams]="{ eventId: event.id }">{{ 'ui.browse-services' | t }}</a>
+          <div class="workspace-actions">
+            <a class="btn btn-gold" routerLink="/products" [queryParams]="{ eventId: event.id }">{{ 'ui.browse-products' | t }}</a>
+            <a class="btn btn-secondary" routerLink="/services" [queryParams]="{ eventId: event.id }">{{ 'ui.browse-services' | t }}</a>
+            <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'quotes']">{{ 'ui.request-a-quote' | t }}</a>
+          </div>
         }
-        <a class="btn btn-primary" [routerLink]="['/events', event.id]" fragment="event-budget" (click)="scrollToSection('event-budget')">{{ 'ui.budget' | t }}</a>
-        <a class="btn btn-primary" [routerLink]="['/events', event.id]" fragment="event-schedule" (click)="scrollToSection('event-schedule')">{{ 'ui.schedule' | t }}</a>
-        <a class="btn btn-primary" [routerLink]="['/events', event.id]" fragment="event-report" (click)="report.open = true; scrollToSection('event-report')">{{ 'ui.summary-report' | t }}</a>
-        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'design']">{{ 'ui.event-designer' | t }}</a>
-        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'room-scanner']">{{ 'ui.room-scanner' | t }}</a>
-        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'venue-layout']">{{ 'ui.venue-layout' | t }}</a>
-        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'feasibility']">{{ 'ui.feasibility-analyzer' | t }}</a>
-        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'risk-planner']">{{ 'ui.risk-planner' | t }}</a>
-        <a class="btn btn-primary" [routerLink]="['/events', event.id, 'sustainability']">{{ 'ui.sustainability-advisor' | t }}</a>
+        <div class="workspace-sections">
+          <a class="btn btn-secondary" [routerLink]="['/events', event.id]" fragment="event-budget" (click)="scrollToSection('event-budget')">{{ 'ui.budget' | t }}</a>
+          <a class="btn btn-secondary" [routerLink]="['/events', event.id]" fragment="event-schedule" (click)="scrollToSection('event-schedule')">{{ 'ui.schedule' | t }}</a>
+          <a class="btn btn-secondary" [routerLink]="['/events', event.id]" fragment="event-report" (click)="report.open = true; scrollToSection('event-report')">{{ 'ui.summary-report' | t }}</a>
+        </div>
+        <details class="workspace-tools">
+          <summary>{{ 'AI tools' | tr }}</summary>
+          <div class="workspace-sections">
+            <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'design']">{{ 'ui.event-designer' | t }}</a>
+            <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'room-scanner']">{{ 'ui.room-scanner' | t }}</a>
+            <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'venue-layout']">{{ 'ui.venue-layout' | t }}</a>
+            <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'feasibility']">{{ 'ui.feasibility-analyzer' | t }}</a>
+            <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'risk-planner']">{{ 'ui.risk-planner' | t }}</a>
+            <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'sustainability']">{{ 'ui.sustainability-advisor' | t }}</a>
+          </div>
+        </details>
       </nav>
 
       @if (attentionEvent; as current) {
@@ -210,25 +220,28 @@
             <button type="button" (click)="loadLinks(event.id)">{{ 'common.retry' | t }}</button>
           </div>
         } @else if (links) {
-          <section class="panel" aria-labelledby="event-products">
+          <section class="panel linked-card" aria-labelledby="event-products">
             <h2 id="event-products">{{ 'nav.products' | t }}</h2>
             <ul class="linked-list">
               @for (order of links.orders; track order.id) {
                 <li>
-                  <strong>{{ order.name }}</strong>
-                  <p>{{ 'Purchase' | tr }} · {{ order.status | titlecase }}</p>
-                  @for (item of order.items; track $index) {
+                  <div class="record-heading">
+                    <strong>{{ order.items?.[0]?.name || order.name }}</strong><span>{{ order.status | titlecase }}</span>
+                  </div>
+                  <p>{{ 'Purchase' | tr }} · {{ order.name }}
+                    @if (order.items?.[0]; as first) { · {{ 'ui.qty' | t }} {{ first.quantity }} }
+                  </p>
+                  @for (item of order.items?.slice(1); track $index) {
                     <p>{{ item.name }} · {{ 'ui.qty' | t }} {{ item.quantity }}</p>
                   }
                 </li>
               }
               @for (rental of links.rentals; track rental.id) {
                 <li>
-                  <strong>{{ rental.name }}</strong>
-                  <p>{{ 'Rental' | tr }} · {{ rental.status | titlecase }}</p>
-                  @if (rental.quantity) {
-                    <p>{{ 'ui.qty' | t }} {{ rental.quantity }}</p>
-                  }
+                  <div class="record-heading"><strong>{{ rental.name }}</strong><span>{{ rental.status | titlecase }}</span></div>
+                  <p>{{ 'Rental' | tr }}
+                    @if (rental.quantity) { · {{ 'ui.qty' | t }} {{ rental.quantity }} }
+                  </p>
                 </li>
               }
             </ul>
@@ -237,16 +250,19 @@
             }
           </section>
 
-          <section class="panel" aria-labelledby="event-services">
+          <section class="panel linked-card" aria-labelledby="event-services">
             <h2 id="event-services">{{ 'nav.services' | t }}</h2>
             <ul class="linked-list">
               @for (booking of links.bookings; track booking.id) {
                 <li>
-                  <strong>{{ booking.name }}</strong>
-                  <p>{{ booking.status | titlecase }}
-                    @if (booking.supplier; as supplier) { · {{ supplier.name }} }
-                    @if (booking.scheduledOn) { · {{ booking.scheduledOn | date:'mediumDate':'UTC' }} }
-                  </p>
+                  <div class="record-heading"><strong>{{ booking.name }}</strong><span>{{ booking.status | titlecase }}</span></div>
+                  @if (booking.supplier || booking.scheduledOn) {
+                    <p>
+                      @if (booking.supplier; as supplier) { {{ supplier.name }} }
+                      @if (booking.supplier && booking.scheduledOn) { · }
+                      @if (booking.scheduledOn) { {{ booking.scheduledOn | date:'mediumDate':'UTC' }} }
+                    </p>
+                  }
                 </li>
               } @empty {
                 <li>{{ 'ui.no-linked-bookings' | t }}</li>
