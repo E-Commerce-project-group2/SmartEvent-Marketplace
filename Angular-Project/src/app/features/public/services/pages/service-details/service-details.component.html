@@ -1,10 +1,15 @@
 <main class="details-page" lang="en" *ngIf="service; else missing">
   <a class="back-link" routerLink="/services">{{ 'ui.all-services' | t }}</a>
   <article class="details-card">
-    <div class="cover" aria-hidden="true"><span>{{ (service.serviceType === 'venue' ? 'Venue' : service.serviceType === 'catering' ? 'Catering' : 'Event service') | tr }}</span></div>
+    <div class="cover">
+      <img [src]="service.images.length ? service.images[0].url : imageFallback()" [alt]="service.images.length ? (service.images[0].alt || service.name) : service.name" (error)="useFallback($event)" />
+      <span>{{ (service.serviceType === 'venue' ? 'Venue' : service.serviceType === 'catering' ? 'Catering' : 'Event service') | tr }}</span>
+    </div>
     <div class="details-content">
-      <div class="title-row"><div><p class="eyebrow">{{ service.coverage.cities.join(',  ') }} {{ 'ui.provider' | t }}{{ service.companyId }}</p><h1>{{ service.name }}</h1></div><p class="rating" *ngIf="service.rating.count">★ {{ service.rating.avg }} <span>({{ service.rating.count }} {{ 'ui.reviews' | t }}</span></p></div>
+      <div class="title-row"><div><p class="eyebrow">{{ service.coverage.cities.join(',  ') }} <span *ngIf="provider">· {{ provider.name }}</span></p><h1>{{ service.name }}</h1></div><p class="rating" *ngIf="service.rating.count">★ {{ service.rating.avg }} <span>({{ service.rating.count }} {{ 'ui.reviews' | t }}</span></p></div>
       <p class="description">{{ service.description }}</p>
+      <p *ngIf="service.coverage.notes" class="coverage-notes">{{ service.coverage.notes }}</p>
+      <div *ngIf="service.images.length > 1" class="gallery" aria-label="Service photos"><img *ngFor="let photo of service.images" [src]="photo.url" [alt]="photo.alt || service.name" loading="lazy" (error)="useFallback($event)" /></div>
       <p class="price">{{ service.pricing.amount }} {{ service.pricing.currency }} {{ (service.pricing.model === 'per_person' ? 'Per person' : service.pricing.model === 'per_hour' ? 'per hour' : 'per booking') | tr }}</p>
       <section *ngIf="service.venue" class="info-section"><h2>{{ 'ui.venue-details' | t }}</h2><p>{{ service.venue.address }},  {{ service.venue.city }} {{ 'ui.capacity' | t }} {{ service.venue.capacity.min }}–{{ service.venue.capacity.max }} {{ 'ui.guests-2' | t }}</p><ul><li *ngFor="let amenity of service.venue.amenities">{{ amenity }}</li></ul></section>
       <section *ngIf="service.catering" class="info-section"><h2>{{ 'ui.menu' | t }}</h2><p>{{ 'ui.from-2' | t }} {{ service.catering.minGuests }} {{ 'ui.to' | t }} {{ service.catering.maxGuests }} {{ 'ui.guests-2' | t }}</p><ul><li *ngFor="let item of service.catering.menu">{{ item.name }} · {{ item.section }}</li></ul></section>
