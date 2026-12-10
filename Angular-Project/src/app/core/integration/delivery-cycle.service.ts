@@ -217,7 +217,8 @@ export class DeliveryCycleService {
       rows.push({ source, label, legType, governorate, quote: quoteLeg(contract), problem: shipmentProblem(source, legType, contract, shipments) });
     };
     for (const o of orders.filter((o) => o.delivery?.method === 'delivery' && ['confirmed', 'shipped'].includes(o.status))) add(this.source('order', o, o.delivery.address as Address), o.orderNumber || o.id, 'delivery', o.delivery.address as Address);
-    for (const r of rentals.filter((r) => ['approved', 'delivered', 'overdue'].includes(r.status))) {
+    for (const r of rentals.filter(r => r.delivery?.method === 'delivery' &&
+      ((r.status === 'approved' && r.payment?.status === 'paid') || ['delivered', 'overdue'].includes(r.status)))) {
       add(this.source('rental', r, r.delivery?.address as Address), r.rentalNumber || r.id, r.status === 'approved' ? 'delivery' : 'return', r.delivery?.address as Address);
     }
     return rows;
@@ -242,7 +243,7 @@ export class DeliveryCycleService {
     return rows;
   }
 
-  async requestShipment(row: ShippableRow, weightKg: number | null = null, volumeM3: number | null = null): Promise<string> {
+  async requestShipment(row: ShippableRow, weightKg: number | null = null, volumeM3: number | null = null, contractId?: string): Promise<string> {
     const supplier = this.supplierId();
     const cargoError = cargoProblem(weightKg, volumeM3);
     if (cargoError) throw new Error(cargoError);
@@ -255,8 +256,23 @@ export class DeliveryCycleService {
         ? (await this.rentals.getByCompany(supplier)).find((r) => String(r.id) === row.source.id)
         : await this.bookings.getById(row.source.id).then((b) => (b && String(b.companyId) === supplier ? b : undefined));
     if (!fresh || !me) throw new Error('The order, rental or booking is no longer available.');
+    if (row.source.type === 'rental' && row.legType === 'delivery' &&
+        (!('payment' in fresh) || fresh.payment?.status !== 'paid')) {
+      throw new Error('The customer must pay for the rental before requesting delivery.');
+    }
+    const address = 'delivery' in fresh ? fresh.delivery?.address as Address | undefined : undefined;
+    const governorate = 'location' in fresh
+      ? governorateOfCity(fresh.location?.city, GOVERNORATES)
+      : address?.governorate ?? '';
+    if (governorate !== row.governorate) throw new Error('The delivery address changed. Refresh and choose a carrier again.');
+    if (address) {
+      if (address.city !== row.source.dropoff.city || [address.line1, address.line2].filter(Boolean).join(', ') !== row.source.dropoff.address) {
+        throw new Error('The delivery address changed. Refresh and choose a carrier again.');
+      }
+    }
     const source = { ...row.source, status: fresh.status };
-    const contract = contractFor(contracts, supplier, row.governorate);
+    const contract = contractFor(contractId ? contracts.filter(c => c.id === contractId) : contracts, supplier, governorate);
+    if (contractId && !contract) throw new Error('The selected contract is no longer active or does not cover this address.');
     const problem = shipmentProblem(source, row.legType, contract, shipments);
     if (problem) throw new Error(problem);
     const pickup = { name: me.name, phone: me.contact?.phone ?? '', address: me.address?.line1 ?? '', city: me.address?.city ?? '' };

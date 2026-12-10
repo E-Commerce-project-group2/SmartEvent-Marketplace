@@ -38,9 +38,39 @@ const { calculateReturnSettlement } = load(new URL('rentals/rental-return-settle
 const { RentalOrderDetailsComponent } = load(new URL(
   'rentals/pages/rental-order-details/rental-order-details.component.ts', customer,
 ));
+const { RentalService } = load(new URL('rentals/rental.service.ts', customer));
 const { OrderShipmentService } = load(new URL('cart/order-shipment.service.ts', customer));
 const { MasterOrderService } = load(new URL('cart/master-order.service.ts', customer));
 const { CartCheckoutService } = load(new URL('cart/cart-checkout.service.ts', customer));
+
+test('charges the approved rental and holds the deposit once', async () => {
+  const rentalService = Object.create(RentalService.prototype);
+  rentalService.auth = { user: () => ({ id: 'customer-1', role: 'customer' }) };
+  rentalService.url = 'test-rentals';
+  let rental = {
+    id: 'rental-1', customerId: 'customer-1', status: 'pending',
+    period: { startDate: '2099-01-01' },
+    pricing: { total: 47, deposit: 30, currency: 'JOD', depositStatus: null },
+  };
+  let writes = 0;
+  rentalService.getById = async () => rental;
+  rentalService.http = {
+    put: async (_url, patch) => {
+      writes++;
+      rental = { ...rental, ...patch };
+      return rental;
+    },
+  };
+
+  await assert.rejects(rentalService.payApprovedRental(rental.id, 'customer-1', 'wallet'), /not awaiting payment/);
+  assert.equal(writes, 0);
+  rental.status = 'approved';
+  const saved = await rentalService.payApprovedRental(rental.id, 'customer-1', 'wallet');
+  assert.equal(saved.payment.amount, 47);
+  assert.equal(saved.pricing.depositStatus, 'held');
+  assert.equal((await rentalService.payApprovedRental(rental.id, 'customer-1', 'wallet')).payment.transactionRef, saved.payment.transactionRef);
+  assert.equal(writes, 1);
+});
 
 function rentalRecord() {
   return {
@@ -143,6 +173,7 @@ test('links purchase and rental records to one master order across checkout retr
   };
   const users = { getById: async () => ({ addresses: [address] }) };
   const orderService = {
+    confirmPaidPurchase: async order => { order.status = 'confirmed'; return order; },
     getByCustomer: async () => orders,
     create: async order => {
       if (order.companyId === '2' && failSecondWrite) {
@@ -188,10 +219,12 @@ test('links purchase and rental records to one master order across checkout retr
     const master = await masterOrders.getByCheckoutId(id, 'customer-1');
     assert.equal(master.id, 'master-1');
     assert.ok([...orders, ...rentals].every(record => record.checkoutId === master.checkoutId));
-    assert.ok([...orders, ...rentals].every(record => record.payment.transactionRef === 'MOCK-' + id));
-    assert.equal(master.totals.total, 37);
-    assert.equal(master.totals.deposit, 30);
-    assert.equal([...orders, ...rentals].reduce((sum, record) => sum + record.payment.amount, 0), 67);
+    assert.ok(orders.every(record => record.status === 'confirmed' && record.payment.transactionRef === 'MOCK-' + id));
+    assert.equal(rentals[0].status, 'pending');
+    assert.equal(rentals[0].payment, undefined);
+    assert.equal(rentals[0].pricing.depositStatus, null);
+    assert.equal(master.totals.total, 20);
+    assert.equal(master.totals.deposit, 0);
     assert.equal(items.length, 0);
   } finally {
     if (oldStorage) Object.defineProperty(globalThis, 'sessionStorage', oldStorage);

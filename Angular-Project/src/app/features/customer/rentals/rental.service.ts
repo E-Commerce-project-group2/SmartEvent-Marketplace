@@ -6,13 +6,14 @@ import type { AvailabilityPeriods } from '../../../core/models/product.model';
 import { bufferOfProduct } from '../../../core/integration/equipment-calendar';
 import type { RentalAgreementSignature } from '../../../core/integration/e-signature/rental-agreement';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { firstValueFrom } from 'rxjs';
 import { ProductService } from '../../../core/services/product.service';
 import { availableQuantity } from './rental-estimate';
 import { refundMockPayment } from '../cart/mock-refund';
 import type { MockRefund } from '../cart/mock-refund';
+import { deliveredShipment, OrderShipmentService, withDeliveryGovernorate } from '../cart/order-shipment.service';
 import { OrderRentalAlerts } from '../cart/order-rental-alerts';
 import { calculateReturnSettlement, returnDateInJordan } from './rental-return-settlement';
 import type { ReturnSettlement } from './rental-return-settlement';
@@ -84,7 +85,7 @@ export interface RentalRecord {
     deliveryDate: string | null;
     returnDate: string | null;
     actualReturnDate?: string | null;
-    address?: { line1: string; city: string } | null;
+    address?: { line1: string; city: string; governorate?: string | null } | null;
   };
   status: string;
   /** When the request was sent. A pending request holds stock for PENDING_HOLD_DAYS after it (decision 23, revised). */
@@ -109,6 +110,7 @@ export function canCancelRental(rental: RentalRecord, now = Date.now()): boolean
 
 @Injectable({ providedIn: 'root' })
 export class RentalService {
+  private readonly injector = inject(Injector);
   private readonly auth = inject(AuthService);
   private readonly alerts = inject(OrderRentalAlerts);
   private readonly url = 'https://6b150741aa93651fbc3617a0.mockapi.io/api/v1/my-store/rentals';
@@ -207,11 +209,28 @@ export class RentalService {
       const rentals = await firstValueFrom(
         this.http.get<RentalRecord[]>(this.url, { params: { companyId } }),
       );
-      return rentals.filter(rental => rental.companyId === companyId);
+      return rentals.filter(rental => rental.companyId === companyId).map(withDeliveryGovernorate);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) return [];
       throw error;
     }
+  }
+
+  async payApprovedRental(id: string, customerId: string, method: string): Promise<RentalRecord> {
+    const customer = this.auth.user();
+    if (customer?.role !== 'customer' || customer.id !== customerId) throw new Error('Sign in to pay for your rental.');
+    const rental = await this.getById(id, customerId);
+    if (!rental || rental.status !== 'approved' || !rental.pricing) throw new Error('This rental is not awaiting payment.');
+    if (rental.payment?.status === 'paid') return rental;
+    if (rental.payment || rental.period.startDate < returnDateInJordan()) throw new Error('This rental can no longer be paid.');
+    const { pricing } = rental;
+    if (pricing.currency !== 'JOD' || !Number.isFinite(pricing.total) || pricing.total < 0) throw new Error('The rental total is invalid.');
+    const at = new Date().toISOString();
+    return firstValueFrom(this.http.put<RentalRecord>(`${this.url}/${encodeURIComponent(id)}`, {
+      payment: { provider: 'mock', method, status: 'paid', amount: pricing.total, currency: pricing.currency,
+        transactionRef: `MOCK-RENTAL-${id}`, paidAt: at, refunds: [] },
+      pricing: { ...pricing, depositStatus: (pricing.deposit ?? 0) > 0 ? 'held' : null },
+    }));
   }
 
   async updateCompanyStatus(
@@ -227,6 +246,21 @@ export class RentalService {
     };
     if (!allowed[status].includes(rental.status)) {
       throw new Error('The rental status has changed. Refresh the list and try again.');
+    }
+
+    if (status === 'delivered' && rental.payment?.status !== 'paid') {
+      throw new Error('Wait for the customer to pay before handing over this rental.');
+    }
+
+    let carrierReturnDate: string | null = null;
+    if (rental.delivery.method === 'delivery' && (status === 'delivered' || status === 'returned')) {
+      const leg = status === 'returned' ? 'return' : 'delivery';
+      const shipments = await this.injector.get(OrderShipmentService).getLinked('rental', id, companyId);
+      const shipment = deliveredShipment(shipments, leg);
+      if (!shipment) throw new Error('Wait for the delivery provider to confirm this shipment.');
+      if (leg === 'return' && shipment.deliveredAt && Number.isFinite(Date.parse(shipment.deliveredAt))) {
+        carrierReturnDate = returnDateInJordan(new Date(shipment.deliveredAt));
+      }
     }
 
     if (status === 'approved') {
@@ -265,7 +299,7 @@ export class RentalService {
           (condition !== 'Damaged' && damageCharge > 0)) {
         throw new Error('Enter a valid damage charge for damaged equipment.');
       }
-      const actualReturnDate = returnDateInJordan(now);
+      const actualReturnDate = carrierReturnDate ?? returnDateInJordan(now);
       const settlement = calculateReturnSettlement(rental, actualReturnDate, damageCharge);
       const depositPayment = refundMockPayment(
         rental.payment, 'rental', id, 'Deposit returned after equipment return', now.toISOString(), settlement.depositRefund,
@@ -312,6 +346,7 @@ export class RentalService {
   async previewDateChange(id: string, customerId: string, startDate: string, endDate: string): Promise<{ rental: RentalRecord; check: DateChangeCheck }> {
     const rental = await this.getById(id, customerId);
     if (!rental) throw new Error('Rental not found for your account.');
+    if (!rental.payment) throw new Error('Pay for your approved rental before changing the dates.');
     const product = await this.products.getById(rental.productId);
     if (!product?.rental || product.companyId !== rental.companyId) throw new Error('This equipment is unavailable for a date change.');
     const blocked = periodError(product.availability, startDate, endDate);

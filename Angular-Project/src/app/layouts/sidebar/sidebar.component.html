@@ -1,14 +1,28 @@
 <aside class="sidebar">
   <a class="sidebar-brand" routerLink="/">Ensemble</a>
-  <nav *ngIf="menu() as m" [attr.aria-label]="m.title">
-    <p class="sidebar-title">{{ m.title }}</p>
+  <nav *ngIf="menu() as m" [class.admin-nav]="m.more" [attr.aria-label]="m.title">
+    <p class="sidebar-title">{{ m.title | tr }}</p>
     <a
       *ngFor="let link of m.links"
       [routerLink]="link.path"
       routerLinkActive="active"
+      ariaCurrentWhenActive="page"
       [routerLinkActiveOptions]="{ exact: !!link.exact }"
     >
-      {{ link.label | tr }}
+      {{ m.more ? (link.label | t) : (link.label | tr) }}
     </a>
+    <div *ngIf="m.support as link" class="sidebar-section">
+      <p class="sidebar-title">{{ 'ui.admin-support' | t }}</p>
+      <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label | t }}</a>
+    </div>
+    <div *ngIf="m.oversight as link" class="sidebar-section">
+      <p class="sidebar-title">{{ 'ui.admin-oversight' | t }}</p>
+      <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label | t }}</a>
+    </div>
+    <details *ngIf="m.more as additional" class="sidebar-more" routerLinkActive #activeTools="routerLinkActive"
+      [open]="activeTools.isActive">
+      <summary>{{ 'ui.admin-operational-tools' | t }}</summary>
+      <a *ngFor="let link of additional" [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label | t }}</a>
+    </details>
   </nav>
 </aside>

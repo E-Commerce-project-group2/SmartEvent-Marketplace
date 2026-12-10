@@ -1,7 +1,19 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { GOVERNORATES } from '../../../core/data/user-company.models';
+import { governorateOfCity } from '../../../core/integration/delivery-cycle';
 import { AuthService } from '../../../core/auth/auth.service';
+
+export function withDeliveryGovernorate<T extends {
+  delivery: { method: string; address?: { city: string; governorate?: string | null } | null };
+}>(record: T): T {
+  const { method, address } = record.delivery ?? {};
+  if (method !== 'delivery' || !address || address.governorate?.trim()) return record;
+  const governorate = governorateOfCity(address.city, GOVERNORATES);
+  if (!governorate) return record;
+  return { ...record, delivery: { ...record.delivery, address: { ...address, governorate } } };
+}
 
 export interface LinkedShipment {
   id: string;
@@ -12,6 +24,16 @@ export interface LinkedShipment {
   supplierCompanyId: string | number;
   legType: 'delivery' | 'return';
   status: string;
+  deliveredAt?: string | null;
+}
+
+export function deliveredShipment(shipments: LinkedShipment[], leg: LinkedShipment['legType']): LinkedShipment | undefined {
+  return shipments.find(shipment => shipment.legType === leg && shipment.status === 'delivered');
+}
+
+export function carrierPickedUpOrder(shipments: LinkedShipment[]): boolean {
+  return shipments.some(shipment => shipment.legType === 'delivery' &&
+    ['picked_up', 'in_transit', 'delivered'].includes(shipment.status));
 }
 
 @Injectable({ providedIn: 'root' })

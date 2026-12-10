@@ -1,3 +1,4 @@
+import { ReviewPanelComponent } from '../../../members/nada/reviews/review-panel.component';
 import { SupplierScoreComponent } from '../../../core/integration/supplier-score.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
@@ -20,6 +21,6 @@ const routes: Routes = [
     CompanyProfileComponent,
     DeliveryPartnersComponent,
   ],
-  imports: [SharedModule, CompanyCardComponent, SupplierScoreComponent, RouterModule.forChild(routes)],
+  imports: [SharedModule, CompanyCardComponent, SupplierScoreComponent, ReviewPanelComponent, RouterModule.forChild(routes)],
 })
 export class CompaniesModule {}

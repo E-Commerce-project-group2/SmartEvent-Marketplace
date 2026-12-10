@@ -1,13 +1,15 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { NotificationCenterComponent } from '../../members/sara/notifications/notification-center.component';
 
 @Component({
   selector: 'app-dashboard-layout',
   standalone: false,
   templateUrl: './dashboard-layout.component.html',
-  styleUrls: ['./dashboard-layout.component.css'],
+  styleUrls: ['./dashboard-layout.component.css', '../../features/admin/admin-tools.css'],
 })
 export class DashboardLayoutComponent {
+  readonly user = inject(AuthService).user;
   readonly notificationBell = NotificationCenterComponent;
   readonly notificationBellInputs = { compact: true };
   menuOpen = false;

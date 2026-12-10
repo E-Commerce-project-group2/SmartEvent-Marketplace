@@ -11,7 +11,7 @@
 .filters {
   margin-block: var(--space-4) var(--space-5);
   padding: var(--space-4);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--background) 42%, var(--surface));
   border: 1px solid var(--border-color);
   border-radius: var(--radius-card);
 }
@@ -41,6 +41,11 @@ input, select, textarea {
   background: var(--surface);
   color: var(--text-primary);
   font: 400 var(--body-size)/var(--body-line) var(--font-body);
+}
+
+.filters :is(input, select):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .records {
@@ -76,6 +81,8 @@ input, select, textarea {
 .record-meta { color: var(--text-muted); font-size: var(--label-size); }
 .record-status {
   display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   color: var(--info);
@@ -84,6 +91,13 @@ input, select, textarea {
   font-weight: 600;
   line-height: var(--caption-line);
   text-transform: capitalize;
+}
+.record-status::before {
+  content: '';
+  inline-size: 0.38rem;
+  block-size: 0.38rem;
+  border-radius: 50%;
+  background: currentColor;
 }
 .record-status:is([data-status='active'], [data-status='approved'], [data-status='published'],
   [data-status='confirmed'], [data-status='completed'], [data-status='handled'], [data-status='delivered']) {
@@ -141,6 +155,50 @@ summary { cursor: pointer; color: var(--primary); font-weight: 600; }
 details dl { display: grid; grid-template-columns: minmax(0, auto) 1fr; gap: var(--space-1) var(--space-3); }
 details dt { font-weight: 600; }
 details dd { margin: 0; }
+
+/* Keep the status treatment consistent across the admin lists. */
+.records > .record {
+  --record-accent: var(--border-color);
+  border-block-start: 3px solid var(--record-accent);
+  gap: var(--space-3);
+}
+
+.records > .record:has(> .record-heading > .record-status:is(
+  [data-status='active'], [data-status='approved'], [data-status='published'],
+  [data-status='confirmed'], [data-status='completed'], [data-status='delivered'], [data-status='handled'])) {
+  --record-accent: var(--success);
+}
+
+.records > .record:has(> .record-heading > .record-status:is(
+  [data-status='pending'], [data-status='placed'], [data-status='unhandled'])) {
+  --record-accent: var(--gold);
+}
+
+.records > .record:has(> .record-heading > .record-status:is(
+  [data-status='suspended'], [data-status='rejected'], [data-status='cancelled'])) {
+  --record-accent: var(--danger);
+}
+
+.records > .record > .record-heading {
+  align-items: center;
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--border-color);
+}
+
+.records > .record > .record-heading h2 {
+  flex: 1 1 9rem;
+  color: var(--primary);
+  font-size: clamp(1.125rem, 2vw, var(--h3-size));
+}
+
+.records > .record > details {
+  margin-block: 0;
+  border: 1px solid var(--border-color);
+}
+
+.records > .record > details[open] > summary {
+  margin-block-end: var(--space-2);
+}
 
 @media (max-width: 599px) {
   .filters, .record { padding: var(--space-4); }

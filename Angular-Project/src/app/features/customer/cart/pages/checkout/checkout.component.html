@@ -52,13 +52,16 @@
           {{ address.phone }}
         </address>
         <p *ngIf="!addresses.length">{{ 'ui.add-a-delivery-address-to-continue' | t }}</p>
-        <a routerLink="/account/addresses">{{ 'ui.manage-addresses' | t }}</a>
+        <a *ngIf="!addresses.length" routerLink="/account/addresses">{{ 'ui.manage-addresses' | t }}</a>
 
         <app-pre-checkout-review *ngIf="quote" [lines]="quote.lines" [eventIds]="eventIds"></app-pre-checkout-review>
-        <p><strong>{{ 'ui.total' | t }} {{ summary.total | money }}</strong></p>
+        <p><strong>{{ 'Due now for purchases' | tr }} {{ dueNow | money }}</strong></p>
+        <p *ngIf="summary.total > dueNow">
+          {{ 'Rental estimate, payable after approval' | tr }} {{ (summary.total - dueNow) | money }}
+        </p>
         <div>
           <button class="btn btn-primary" type="button" (click)="goToPayment()" [disabled]="!selectedAddress">
-            {{ 'ui.continue-to-mock-payment' | t }}
+            {{ 'Continue to payment or submit requests' | tr }}
           </button>
         </div>
       </section>

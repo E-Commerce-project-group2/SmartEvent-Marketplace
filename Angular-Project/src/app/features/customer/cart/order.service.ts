@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { firstValueFrom } from 'rxjs';
 import { ProductService } from '../../../core/services/product.service';
@@ -7,6 +7,7 @@ import { StockService } from '../../../core/services/stock.service';
 import type { ReportSale } from '../../../core/services/report.service';
 import { refundMockPayment } from './mock-refund';
 import type { MockRefund } from './mock-refund';
+import { carrierPickedUpOrder, deliveredShipment, OrderShipmentService, withDeliveryGovernorate } from './order-shipment.service';
 import { OrderRentalAlerts } from './order-rental-alerts';
 
 export interface OrderRecord {
@@ -22,7 +23,7 @@ export interface OrderRecord {
   pricing: { subtotal: number; deliveryFee: number; discount: number; total: number; currency: string };
   delivery: {
     method: string;
-    address?: { line1: string; city: string } | null;
+    address?: { line1: string; city: string; governorate?: string | null } | null;
     expectedDate: string | null;
     deliveredAt: string | null;
   };
@@ -52,6 +53,7 @@ export function orderActions(status: string, method: string): OrderAction[] {
 
 @Injectable({ providedIn: 'root' })
 export class OrderService {
+  private readonly injector = inject(Injector);
   private readonly auth = inject(AuthService);
   private readonly alerts = inject(OrderRentalAlerts);
   private readonly url = 'https://6b150741aa93651fbc3617a0.mockapi.io/api/v1/my-store/orders';
@@ -71,6 +73,55 @@ export class OrderService {
     const saved = await firstValueFrom(this.http.post<OrderRecord>(this.url, body));
     this.alerts.orderPlaced(saved);
     return saved;
+  }
+
+  async confirmPaidPurchase(order: OrderRecord): Promise<OrderRecord> {
+    const customer = this.auth.user();
+    if (customer?.role !== 'customer' || customer.id !== order.customerId || order.payment?.status !== 'paid') {
+      throw new Error('Only the customer can complete this paid checkout.');
+    }
+    if (order.status !== 'placed') return order;
+    return this.updateCompanyStatus(order.id, order.companyId, customer.id, 'confirmed');
+  }
+
+  async syncCarrierProgress(shipment: {
+    orderId?: string | number | null;
+    rentalId?: string | number | null;
+    bookingId?: string | number | null;
+    deliveryProviderCompanyId: string | number;
+    supplierCompanyId: string | number;
+    legType: string;
+    status: string;
+    pickedUpAt?: string | null;
+    deliveredAt?: string | null;
+  }): Promise<void> {
+    const carrier = this.auth.user();
+    if (carrier?.role !== 'service_provider' || String(carrier.companyId) !== String(shipment.deliveryProviderCompanyId)) return;
+    if (!shipment.orderId || shipment.rentalId || shipment.bookingId || shipment.legType !== 'delivery') return;
+    if (!['picked_up', 'in_transit', 'delivered'].includes(shipment.status)) return;
+
+    const url = `${this.url}/${encodeURIComponent(shipment.orderId)}`;
+    const order = await firstValueFrom(this.http.get<OrderRecord>(url));
+    if (String(order.companyId) !== String(shipment.supplierCompanyId) || order.delivery.method !== 'delivery') return;
+    if (order.status !== 'confirmed' && !(order.status === 'shipped' && shipment.status === 'delivered')) return;
+
+    const history = [...order.statusHistory];
+    const actor = carrier.id;
+    const at = new Date().toISOString();
+    if (order.status === 'confirmed') {
+      history.push({ status: 'shipped', at: shipment.pickedUpAt || at, byUserId: actor, note: 'Carrier picked up the order.' });
+    }
+    const delivered = shipment.status === 'delivered';
+    const deliveredAt = shipment.deliveredAt || at;
+    if (delivered) {
+      history.push({ status: 'delivered', at: deliveredAt, byUserId: actor, note: 'Carrier confirmed delivery.' });
+    }
+    const saved = await firstValueFrom(this.http.put<OrderRecord>(url, {
+      status: delivered ? 'delivered' : 'shipped',
+      statusHistory: history,
+      ...(delivered ? { delivery: { ...order.delivery, deliveredAt } } : {}),
+    }));
+    this.alerts.orderChanged(order, saved);
   }
 
   async getById(id: string, customerId: string): Promise<OrderRecord | null> {
@@ -114,7 +165,7 @@ export class OrderService {
       const orders = await firstValueFrom(
         this.http.get<OrderRecord[]>(this.url, { params: { companyId } }),
       );
-      return orders.filter(order => order.companyId === companyId);
+      return orders.filter(order => order.companyId === companyId).map(withDeliveryGovernorate);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) return [];
       throw error;
@@ -127,6 +178,19 @@ export class OrderService {
     if (order.companyId !== companyId) throw new Error('Order not found for your company.');
     if (!orderActions(order.status, order.delivery.method).includes(status)) {
       throw new Error('The order status has changed. Refresh and try again.');
+    }
+
+    let carrierDeliveredAt: string | null | undefined;
+    if ((status === 'shipped' || status === 'delivered') && order.delivery.method === 'delivery') {
+      const shipments = await this.injector.get(OrderShipmentService).getLinked('order', id, companyId);
+      if (status === 'shipped' && !carrierPickedUpOrder(shipments)) {
+        throw new Error('Wait for the delivery provider to pick up the order.');
+      }
+      if (status === 'delivered') {
+        const delivery = deliveredShipment(shipments, 'delivery');
+        if (!delivery) throw new Error('Wait for the delivery provider to confirm delivery.');
+        carrierDeliveredAt = delivery.deliveredAt;
+      }
     }
 
     const direction = status === 'confirmed' ? -1 : status === 'cancelled' && order.status === 'confirmed' ? 1 : 0;
@@ -161,7 +225,7 @@ export class OrderService {
         status,
         statusHistory: [...order.statusHistory, { status, at, byUserId: actorId, note: '' }],
       };
-      if (status === 'delivered') patch.delivery = { ...order.delivery, deliveredAt: at };
+      if (status === 'delivered') patch.delivery = { ...order.delivery, deliveredAt: carrierDeliveredAt || at };
       if (status === 'cancelled') {
         const payment = refundMockPayment(order.payment, 'order', order.id, 'Cancelled by company', at);
         if (payment) patch.payment = payment;

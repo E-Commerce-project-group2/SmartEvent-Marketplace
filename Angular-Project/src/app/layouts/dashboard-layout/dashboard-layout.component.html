@@ -14,7 +14,8 @@
       <ng-container *ngComponentOutlet="notificationBell; inputs: notificationBellInputs"></ng-container>
     </div>
   </div>
-  <main>
-    <router-outlet></router-outlet>
+  <main [class.admin-workspace]="user()?.role === 'admin'"
+    [class.admin-tools-workspace]="page.activatedRouteData['adminTool'] === true">
+    <router-outlet #page="outlet"></router-outlet>
   </main>
 </div>

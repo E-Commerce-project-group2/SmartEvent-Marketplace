@@ -15,7 +15,7 @@
     </div>
   </details>
   <ng-template #full>
-    <h1>{{ 'dash.notifications' | t }}</h1>
+    <app-page-header [title]="'dash.notifications' | t"></app-page-header>
     <ng-container *ngTemplateOutlet="feed"></ng-container>
   </ng-template>
 </ng-container>

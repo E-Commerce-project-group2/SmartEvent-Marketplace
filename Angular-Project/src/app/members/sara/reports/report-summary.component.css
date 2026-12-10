@@ -36,8 +36,36 @@ dd {
   overflow-wrap: anywhere;
 }
 
+.metric-amount {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  font-size: clamp(1.25rem, 2.2vw, 1.625rem);
+}
+
+.metric-currency {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--selected-bg);
+  color: var(--primary);
+  font: 600 var(--caption-size)/1 var(--font-body);
+}
+
 .metric-unavailable { background: color-mix(in srgb, var(--background) 60%, var(--surface)); }
 .metric-unavailable dd { color: var(--text-muted); font: 500 var(--label-size)/var(--label-line) var(--font-body); }
+
+.metrics-showcase .metric {
+  min-height: 6rem;
+  border-block-start-width: 1px;
+  border-inline-start: 3px solid var(--gold);
+}
+
+.metrics-showcase .metric-revenue {
+  background: linear-gradient(140deg, var(--surface), var(--warning-bg));
+}
+
+.metrics-showcase .metric-unavailable { border-inline-start-color: var(--border-color); }
 
 .report-tables {
   display: grid;

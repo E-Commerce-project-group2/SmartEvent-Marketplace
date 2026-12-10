@@ -8,11 +8,11 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-4);
-  min-height: calc(var(--control-height) * 2.65);
-  padding: var(--space-6);
+  min-height: clamp(8rem, 16vw, 11rem);
+  padding: clamp(1.25rem, 4vw, 2.5rem);
   border-radius: var(--radius-card);
   border-inline-start: var(--space-1) solid var(--gold);
-  background: linear-gradient(110deg, var(--primary) 32%, var(--primary-hover));
+  background: radial-gradient(ellipse at 75% 0, var(--primary-hover), var(--primary) 75%);
 }
 
 .overview-heading h1 {
@@ -22,31 +22,49 @@
   line-height: 1.12;
 }
 
-.quick-links {
+.overview-date {
+  margin: var(--space-2) 0 0;
+  color: var(--selected-bg);
+  font-size: var(--label-size);
+}
+
+.overview-links {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: var(--space-3);
-  margin-block: var(--space-4) var(--space-6);
+  margin-block: var(--space-4) var(--space-5);
 }
 
-.quick-links a {
+.overview-links a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  gap: var(--space-2);
+  min-height: 3.25rem;
+  padding: var(--space-3);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-card);
   background: var(--surface);
-  font-weight: 600;
+  color: var(--primary);
+  font-weight: 700;
   text-decoration: none;
 }
 
-.quick-links a:hover { border-color: var(--gold); background: var(--warning-bg); }
-.quick-links span { color: var(--warning); font-size: var(--h3-size); }
+.overview-links a::after {
+  content: '';
+  flex: 0 0 0.55rem;
+  aspect-ratio: 1;
+  margin-inline: 0.2rem;
+  border-block-start: 2px solid var(--warning);
+  border-inline-end: 2px solid var(--warning);
+  transform: rotate(45deg);
+}
 
-@media (max-width: 600px) {
-  .overview-heading { padding: var(--space-5); align-items: flex-start; }
-  .quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .quick-links a { padding: var(--space-3); font-size: var(--label-size); }
+.overview-links a:dir(rtl)::after { transform: rotate(-45deg); }
+.overview-links a:hover { border-color: var(--gold); background: var(--warning-bg); }
+
+@media (max-width: 560px) {
+  .overview-heading { align-items: flex-start; }
+  .overview-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-links a { font-size: var(--label-size); }
 }

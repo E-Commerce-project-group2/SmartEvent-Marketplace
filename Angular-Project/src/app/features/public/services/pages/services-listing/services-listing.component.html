@@ -2,17 +2,22 @@
   <header class="page-heading"><p class="eyebrow">{{ 'ui.smartevent-services' | t }}</p><h1>{{ 'ui.explore-event-services' | t }}</h1><p>{{ 'ui.venues-catering-and-services-from-event-providers' | t }}</p></header>
   <section class="catalog-filters" [attr.aria-label]="'ui.filter-services' | t">
     <label>{{ 'ui.search-by-name-or-city' | t }}<input type="search" [(ngModel)]="search" [placeholder]="'ui.e-g-amman-or-catering' | t" /></label>
-    <label>{{ 'ui.service-type' | t }}<select [(ngModel)]="type"><option value="all">{{ 'ui.all-types' | t }}</option><option value="service">{{ 'nav.services' | t }}</option><option value="venue">{{ 'nav.venues' | t }}</option><option value="catering">{{ 'nav.catering' | t }}</option></select></label>
+    <label>{{ 'ui.service-category' | t }}<select [(ngModel)]="categoryId"><option value="all">{{ 'ui.all-service-categories' | t }}</option><option *ngFor="let category of categories" [value]="category.id">{{ category | localName }}</option></select></label>
   </section>
-  <section *ngIf="filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.service-results' | t">
+  <p *ngIf="isLoading" class="empty-state" role="status">Loading services…</p>
+  <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">Services could not be loaded. Please try again later.</p>
+  <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.service-results' | t">
     <article class="catalog-card" *ngFor="let item of filtered">
-      <div class="catalog-cover" aria-hidden="true"><span>{{ typeLabel(item.serviceType) | tr }}</span></div>
+      <div class="catalog-cover">
+        <img [src]="item.images.length ? item.images[0].url : imageFallback(item.serviceType)" [alt]="item.images.length ? (item.images[0].alt || item.name) : item.name" (error)="useFallback($event, item.serviceType)" loading="lazy" />
+        <span>{{ typeLabel(item.serviceType) | tr }}</span>
+      </div>
       <div class="catalog-card__body">
         <div class="meta"><span>{{ item.coverage.cities.join(',  ') }}</span><span *ngIf="item.rating.count">★ {{ item.rating.avg }} ({{ item.rating.count }})</span></div>
         <h2>{{ item.name }}</h2><p>{{ item.description }}</p><strong>{{ priceLabel(item) | tr }}</strong>
-        <a [routerLink]="['/services', item.id]">{{ 'ui.view-details' | t }} <span aria-hidden="true">←</span></a>
+        <a [routerLink]="['/services', item.id]" [queryParams]="eventQueryParams">{{ 'ui.view-details' | t }} <span aria-hidden="true">←</span></a>
       </div>
     </article>
   </section>
-  <ng-template #empty><section class="empty-state" role="status"><h2>{{ 'ui.no-results-found' | t }}</h2><p>{{ 'ui.try-changing-the-search-or-service-type' | t }}</p></section></ng-template>
+  <ng-template #empty><section *ngIf="!isLoading && !loadError" class="empty-state" role="status"><h2>{{ 'ui.no-results-found' | t }}</h2><p>{{ 'ui.try-changing-the-search-or-service-type' | t }}</p></section></ng-template>
 </main>

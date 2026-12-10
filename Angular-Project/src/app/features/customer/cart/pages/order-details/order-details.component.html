@@ -15,7 +15,7 @@
     <section class="card order-section">
       <header class="card-header">
         <h2>{{ purchase.orderNumber }}</h2>
-        <span class="badge">{{ purchase.status | titlecase }}</span>
+        <span class="badge">{{ (purchase.status === 'confirmed' ? 'preparing' : purchase.status) | titlecase }}</span>
       </header>
       <div class="card-body" *ngIf="purchase.status === 'placed'">
         <p class="text-muted">{{ 'ui.order-cancel-hint' | t }}</p>
@@ -91,7 +91,7 @@
       <p *ngIf="!purchase.statusHistory.length">{{ 'ui.no-status-updates-yet' | t }}</p>
       <ol *ngIf="purchase.statusHistory.length">
         <li *ngFor="let entry of purchase.statusHistory">
-          {{ entry.status | titlecase }} &middot; {{ entry.at | date:'medium' }}
+          {{ (entry.status === 'confirmed' ? 'preparing' : entry.status) | titlecase }} &middot; {{ entry.at | date:'medium' }}
           <span *ngIf="entry.note"> &middot; {{ entry.note }}</span>
         </li>
       </ol>

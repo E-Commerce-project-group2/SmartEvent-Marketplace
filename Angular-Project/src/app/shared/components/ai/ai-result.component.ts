@@ -2,13 +2,14 @@ import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes'
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import type { Block } from '../../../features/ai/forms/kit';
 
 /** Renders the result blocks of an AI feature. All values are bound as text, never as HTML. */
 @Component({
   selector: 'app-ai-result',
   standalone: true,
-  imports: [TranslatePipe, TranslateTextPipe, CommonModule, FormsModule],
+  imports: [TranslatePipe, TranslateTextPipe, CommonModule, FormsModule, RouterLink],
   template: `
     <section class="block" *ngFor="let b of blocks" [class.warn]="b.kind === 'list' && b.tone === 'warn'" [class.ok]="b.kind === 'list' && b.tone === 'ok'">
       <h3 dir="auto">{{ b.title }}</h3>
@@ -22,9 +23,12 @@ import type { Block } from '../../../features/ai/forms/kit';
           </table>
         </div>
         <div *ngSwitchCase="'cards'" class="cards">
-          <article *ngFor="let c of $any(b).cards">
+          <article class="result-card" *ngFor="let c of $any(b).cards">
             <img *ngIf="c.image" [src]="c.image" alt="" loading="lazy" />
-            <strong dir="auto">{{ c.title }}</strong>
+            <strong dir="auto">
+              <a class="result-card-link" *ngIf="c.link; else plainTitle" [routerLink]="c.link">{{ c.title }}</a>
+              <ng-template #plainTitle>{{ c.title }}</ng-template>
+            </strong>
             <small>{{ c.subtitle }}</small>
           </article>
         </div>
@@ -62,6 +66,10 @@ import type { Block } from '../../../features/ai/forms/kit';
       .cards, .images { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
       .images { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
       article { border: 1px solid var(--border-color); border-radius: var(--radius-control); padding: var(--space-3); display: grid; gap: var(--space-1); }
+      .result-card { position: relative; }
+      .result-card-link { color: var(--primary); text-underline-offset: 3px; }
+      .result-card-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-control); }
+      .result-card-link:focus-visible::after { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
       img { max-width: 100%; border-radius: var(--radius-control); }
       figure { margin: 0; }
       figcaption { font-size: 12px; color: var(--text-muted); }

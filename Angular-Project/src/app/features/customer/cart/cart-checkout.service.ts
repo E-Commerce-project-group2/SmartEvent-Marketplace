@@ -83,6 +83,7 @@ export class CartCheckoutService {
       )] as const,
     )));
 
+    const existingOrders = checkoutId ? await this.orders.getByCustomer(customerId) : [];
     const lines: CheckoutLine[] = [];
     for (const item of items) {
       const product = products.get(item.productId);
@@ -93,7 +94,11 @@ export class CartCheckoutService {
       if (item.mode === 'buy') {
         const units = items.filter(line => line.mode === 'buy' && line.productId === item.productId)
           .reduce((sum, line) => sum + line.quantity, 0);
-        if (!product.sale || units > product.stock.forSale) throw new Error(`Not enough sale stock for ${product.name}.`);
+        const alreadyDeducted = existingOrders.filter(order => order.checkoutId === checkoutId &&
+          ['confirmed', 'shipped', 'delivered', 'completed'].includes(order.status))
+          .flatMap(order => order.items).filter(saved => saved.productId === item.productId)
+          .reduce((sum, saved) => sum + saved.quantity, 0);
+        if (!product.sale || units > product.stock.forSale + alreadyDeducted) throw new Error(`Not enough sale stock for ${product.name}.`);
         const subtotal = money(product.sale.price * item.quantity);
         lines.push({ item, product, unitPrice: product.sale.price, subtotal, deliveryFee: 0, deposit: 0, total: subtotal, days: 0 });
         continue;
@@ -186,7 +191,7 @@ export class CartCheckoutService {
 
       await verifyCheckoutEvents(this.events, customerId, draft.lines.map(eventFor));
 
-      draft.paymentMethod ??= method;
+      if (groups.size) draft.paymentMethod ??= method;
       draft.paidAt ??= new Date().toISOString();
       this.save(draft);
       const paidAt = draft.paidAt;
@@ -225,21 +230,29 @@ export class CartCheckoutService {
           productSnapshot: { name: product.name, imageUrl: product.images[0]?.url ?? '' }, quantity: item.quantity,
           period: { ...period, days },
           pricing: { unitPricePerDay: unitPrice, subtotal, deliveryFee, deposit, total, extraFees: [],
-            depositStatus: deposit > 0 ? 'held' : null, lateFeePerDay: product.rental?.lateFeePerDay, currency: 'JOD',
+            depositStatus: null, lateFeePerDay: product.rental?.lateFeePerDay, currency: 'JOD',
             terms: product.rental ? termsSnapshot(product.rental, paidAt) : null },
           delivery: { method: 'delivery', address, deliveryDate: period.startDate,
             returnDate: period.endDate, actualReturnDate: null },
           status: 'pending', statusHistory: [{ status: 'pending', at: paidAt, byUserId: customerId, note: '' }],
           returnCheck: { conditionBefore: '', conditionAfter: '', damageCharge: 0, notes: '' },
-          payment: payment(total), checkoutId: id, createdAt: paidAt,
+          checkoutId: id, createdAt: paidAt,
         });
       }
     }
 
-    if (draft.paidAt) {
-      const subtotal = money(draft.lines.reduce((sum, line) => sum + line.subtotal, 0));
-      const deliveryFees = money(draft.lines.reduce((sum, line) => sum + line.deliveryFee, 0));
-      const deposit = money(draft.lines.reduce((sum, line) => sum + line.deposit, 0));
+    if (groups.size) {
+      const orders = await this.orders.getByCustomer(customerId);
+      for (const order of orders.filter(order => order.checkoutId === id && order.status === 'placed')) {
+        await this.orders.confirmPaidPurchase(order);
+      }
+    }
+
+    if (draft.paidAt && groups.size) {
+      const purchaseLines = draft.lines.filter(line => line.item.mode === 'buy');
+      const subtotal = money(purchaseLines.reduce((sum, line) => sum + line.subtotal, 0));
+      const deliveryFees = money(purchaseLines.reduce((sum, line) => sum + line.deliveryFee, 0));
+      const deposit = money(purchaseLines.reduce((sum, line) => sum + line.deposit, 0));
       await this.masterOrders.saveConfirmed({
         orderNumber: 'MO-' + id.slice(-8).toUpperCase(),
         checkoutId: id,

@@ -1,8 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { DeliveryCycleService } from '../../../../core/integration/delivery-cycle.service';
+import type { ShippableRow } from '../../../../core/integration/delivery-cycle.service';
+import { quoteLeg } from '../../../../core/integration/delivery-cycle';
+import type { DeliveryContract } from '../../../../core/integration/delivery-cycle';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { conditionChange } from '../../../../core/services/condition';
-import { OrderShipmentService } from '../../../customer/cart/order-shipment.service';
+import { deliveredShipment, OrderShipmentService } from '../../../customer/cart/order-shipment.service';
 import type { LinkedShipment } from '../../../customer/cart/order-shipment.service';
 import { UserService } from '../../../../core/data/user.service';
 import { rentalDays } from '../../../customer/rentals/rental-estimate';
@@ -23,6 +27,12 @@ export class CompanyManageRentalsComponent implements OnInit {
   shipments: LinkedShipment[] = [];
   loadingShipments = false;
   shipmentError = '';
+  shipmentRow: ShippableRow | null = null;
+  carrierOptions: { contract: DeliveryContract; name: string }[] = [];
+  selectedContractId = '';
+  requestingShipment = false;
+  shipmentRequestError = '';
+  shipmentMessage = '';
   private shipmentRequest = 0;
   loading = false;
   savingId = '';
@@ -42,6 +52,7 @@ export class CompanyManageRentalsComponent implements OnInit {
     private rentals: RentalService,
     private users: UserService,
     private shipmentService: OrderShipmentService,
+    private deliveryCycle: DeliveryCycleService,
   ) {}
 
   ngOnInit(): void {
@@ -75,6 +86,9 @@ export class CompanyManageRentalsComponent implements OnInit {
   openDetails(rental: RentalRecord): void {
     this.actionMessage = '';
     this.selectedRental = rental;
+    this.selectedContractId = '';
+    this.shipmentRequestError = '';
+    this.shipmentMessage = '';
     void this.loadShipments();
   }
 
@@ -82,6 +96,9 @@ export class CompanyManageRentalsComponent implements OnInit {
     const rental = this.selectedRental;
     const request = ++this.shipmentRequest;
     this.shipments = [];
+    this.shipmentRow = null;
+    this.carrierOptions = [];
+    this.shipmentRequestError = '';
     this.shipmentError = '';
     this.loadingShipments = false;
     if (!rental || rental.delivery.method !== 'delivery') return;
@@ -89,7 +106,32 @@ export class CompanyManageRentalsComponent implements OnInit {
     this.loadingShipments = true;
     try {
       const shipments = await this.shipmentService.getLinked('rental', rental.id, rental.companyId);
-      if (request === this.shipmentRequest) this.shipments = shipments;
+      if (request !== this.shipmentRequest) return;
+      this.shipments = shipments;
+      const outbound = rental.status === 'approved' && rental.payment?.status === 'paid';
+      const returning = rental.status === 'delivered' || rental.status === 'overdue';
+      if (!outbound && !returning) return;
+      const leg = returning ? 'return' : 'delivery';
+      if (shipments.some(shipment => shipment.legType === leg && !['failed', 'cancelled'].includes(shipment.status))) return;
+
+      try {
+        const rows = await this.deliveryCycle.shippable();
+        const row = rows.find(entry => entry.source.type === 'rental' && entry.source.id === rental.id && entry.legType === leg);
+        if (request !== this.shipmentRequest || !row) return;
+        this.shipmentRow = row;
+        if (row.problem) return;
+        const [contracts, providers] = await Promise.all([this.deliveryCycle.contracts(), this.deliveryCycle.providers()]);
+        if (request !== this.shipmentRequest) return;
+        this.carrierOptions = contracts.filter(contract => contract.status === 'active' &&
+          contract.supplierCompanyId === rental.companyId && contract.serviceAreas.includes(row.governorate))
+          .map(contract => ({
+            contract,
+            name: providers.find(provider => provider.id === contract.deliveryProviderCompanyId)?.name ??
+              '#' + contract.deliveryProviderCompanyId,
+          }));
+      } catch {
+        if (request === this.shipmentRequest) this.shipmentRequestError = 'Could not load carrier options. Refresh shipments to try again.';
+      }
     } catch {
       if (request === this.shipmentRequest) this.shipmentError = 'Could not load shipments.';
     } finally {
@@ -97,8 +139,34 @@ export class CompanyManageRentalsComponent implements OnInit {
     }
   }
 
+  get selectedQuote() {
+    const option = this.carrierOptions.find(option => option.contract.id === this.selectedContractId);
+    return option ? quoteLeg(option.contract) : null;
+  }
+
+  async requestDelivery(): Promise<void> {
+    const row = this.shipmentRow;
+    if (!row || !this.selectedQuote || this.requestingShipment || this.savingId) return;
+
+    this.requestingShipment = true;
+    this.shipmentRequestError = '';
+    this.shipmentMessage = '';
+    try {
+      await this.deliveryCycle.requestShipment(row, null, null, this.selectedContractId);
+      this.shipmentMessage = 'Shipment requested. The provider was notified.';
+      this.selectedContractId = '';
+      await this.loadShipments();
+    } catch (error) {
+      this.shipmentRequestError = error instanceof Error ? error.message : 'Could not request this shipment.';
+    } finally {
+      this.requestingShipment = false;
+    }
+  }
+
   closeDetails(): void {
-    if (!this.savingId) this.selectedRental = null;
+    if (this.savingId || this.requestingShipment) return;
+    this.shipmentRequest++;
+    this.selectedRental = null;
   }
 
   statusClass(status: string): string {
@@ -112,8 +180,15 @@ export class CompanyManageRentalsComponent implements OnInit {
     return rentalDays(rental.period.startDate, rental.period.endDate);
   }
 
+  carrierConfirmed(leg: LinkedShipment['legType']): boolean {
+    return !!deliveredShipment(this.shipments, leg);
+  }
+
   returnPreview(rental: RentalRecord) {
-    return calculateReturnSettlement(rental, returnDateInJordan(), this.enteredDamage(rental));
+    const deliveredAt = rental.delivery.method === 'delivery'
+      ? deliveredShipment(this.shipments, 'return')?.deliveredAt : null;
+    const actual = deliveredAt && Number.isFinite(Date.parse(deliveredAt)) ? new Date(deliveredAt) : new Date();
+    return calculateReturnSettlement(rental, returnDateInJordan(actual), this.enteredDamage(rental));
   }
 
   enteredDamage(rental: RentalRecord): number {
@@ -138,6 +213,7 @@ export class CompanyManageRentalsComponent implements OnInit {
       );
       this.rentalsList = this.rentalsList.map(item => item.id === updated.id ? updated : item);
       this.selectedRental = updated;
+      await this.loadShipments();
     } catch (error) {
       this.actionMessage = error instanceof Error ? error.message : 'Could not update this rental.';
     } finally {

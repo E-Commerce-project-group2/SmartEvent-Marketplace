@@ -12,6 +12,7 @@ import type { DashboardReport } from '../../../core/services/report.service';
 })
 export class ReportSummaryComponent {
   @Input({ required: true }) report!: DashboardReport;
+  @Input() showcase = false;
 
   get maximum(): number {
     return Math.max(1, ...this.report.breakdown.map(({ value }) => value ?? 0));

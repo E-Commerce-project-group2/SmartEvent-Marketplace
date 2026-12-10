@@ -12,6 +12,7 @@ function toThreadComment(comment: CommentModel, userId?: string): ThreadComment 
     parentId: comment.parentId,
     authorName: comment.authorName,
     body: comment.body,
+    ownedByViewer: userId !== undefined && comment.userId === userId,
     likes: comment.reactions.like.length,
     liked: userId !== undefined && comment.reactions.like.includes(userId),
   };
@@ -22,6 +23,17 @@ export const MARWA_COMMENT_THREAD_PROVIDER = {
   useFactory: () => {
     const comments = inject(CommentService);
     const auth = inject(AuthService);
+
+    async function ownedComment(target: CommentTarget, id: string): Promise<CommentModel> {
+      const userId = auth.user()?.id;
+      if (!userId) throw new Error('Sign in to manage your comment.');
+      const comment = await firstValueFrom(comments.getComment(id));
+      if (auth.user()?.id !== userId || comment.userId !== userId ||
+          comment.targetType !== target.type || comment.targetId !== target.id || comment.status !== 'published') {
+        throw new Error('You can only manage your own published comments.');
+      }
+      return comment;
+    }
 
     return {
       async list(target: CommentTarget): Promise<ThreadComment[]> {
@@ -53,6 +65,17 @@ export const MARWA_COMMENT_THREAD_PROVIDER = {
           editedAt: null,
         }));
         return toThreadComment(saved, user.id);
+      },
+      async edit(target: CommentTarget, id: string, body: string): Promise<ThreadComment> {
+        const text = body.trim();
+        if (!text || text.length > 2000) throw new Error('Enter a comment of up to 2000 characters.');
+        const comment = await ownedComment(target, id);
+        const saved = await firstValueFrom(comments.updateComment({ ...comment, body: text, editedAt: new Date().toISOString() }));
+        return toThreadComment(saved, auth.user()?.id);
+      },
+      async remove(target: CommentTarget, id: string): Promise<void> {
+        const comment = await ownedComment(target, id);
+        await firstValueFrom(comments.deleteComment(comment.id));
       },
       async setLiked(id: string, liked: boolean): Promise<ThreadComment> {
         const user = auth.user();

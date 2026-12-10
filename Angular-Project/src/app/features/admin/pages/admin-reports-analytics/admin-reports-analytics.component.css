@@ -1,3 +1,125 @@
 :host {
   display: block;
+  min-width: 0;
+}
+
+.report-panel {
+  margin-block: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.report-panel h2 {
+  margin: 0;
+  color: var(--primary);
+  font: 600 var(--h3-size)/var(--h3-line) var(--font-heading);
+}
+
+.report-panel:has(> #report-picker-title) {
+  border-block-start: 3px solid var(--gold);
+  background: linear-gradient(125deg, var(--surface) 65%, color-mix(in srgb, var(--gold) 10%, var(--surface)));
+}
+
+.report-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+}
+
+.report-controls label {
+  flex: 1 1 11rem;
+}
+
+.report-filter > summary {
+  display: list-item;
+  padding: 0;
+}
+
+.report-filter > summary small {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--selected-bg);
+  color: var(--primary);
+  font-size: var(--caption-size);
+  overflow-wrap: anywhere;
+}
+
+.report-results-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+
+.report-results-heading p[role='status'] {
+  display: block;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--label-size);
+}
+
+.report-export {
+  margin: 0;
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+}
+
+.report-export[open] { border-color: var(--gold); }
+
+.export-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.report-results th,
+.report-results td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.report-results thead th {
+  background: var(--selected-bg);
+}
+
+.report-results tbody th {
+  background: transparent;
+}
+
+.report-results:not(.detailed-results) th:not(:first-child),
+.report-results:not(.detailed-results) td,
+.report-results .number-cell {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.detailed-results {
+  min-width: 42rem;
+}
+
+.report-empty {
+  margin: 0;
+  padding: var(--space-5);
+  color: var(--text-muted);
+  background: var(--background);
+  border-radius: var(--radius-control);
+  text-align: center;
+}
+
+@media (max-width: 599px) {
+  .report-panel { padding: var(--space-4); }
+  .report-controls label { flex-basis: 100%; }
+  .report-controls > button { flex: 1 1 auto; }
 }

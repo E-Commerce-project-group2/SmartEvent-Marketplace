@@ -6,29 +6,47 @@ import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../core/data/company.service';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { COMPANY_STATUSES } from '../../../../core/data/user-company.models';
-import type { CompanyRecord } from '../../../../core/data/user-company.models';
+import type { CompanyRecord, CompanyStatus } from '../../../../core/data/user-company.models';
 import { describeSupplierQuality } from '../../../../core/integration/supplier-quality';
 import type { SupplierQuality } from '../../../../core/integration/supplier-quality';
 import { SupplierQualityService } from '../../../../core/integration/supplier-quality.service';
 import { AdminRecords } from '../../admin-records';
 
+type CompanyAction = Exclude<CompanyStatus, 'pending'> | 'correction';
+
+interface DecisionPrompt {
+  company: CompanyRecord;
+  action: CompanyAction;
+  title: string;
+  reasonRequired: boolean;
+  danger: boolean;
+}
+
 @Component({
   selector: 'app-admin-manage-companies',
   standalone: false,
   templateUrl: './admin-manage-companies.component.html',
-  styleUrls: ['../../admin-page.css'],
+  styleUrls: ['../../admin-page.css', './admin-manage-companies.component.css'],
 })
 export class AdminManageCompaniesComponent {
   private readonly companies = inject(CompanyService);
   private readonly notifications = inject(NotificationService);
-  correctionSent: Record<string, string> = {};
   private readonly auth = inject(AuthService);
+  readonly language = inject(LanguageService);
+  notificationFailed = false;
   private readonly qualityService = inject(SupplierQualityService);
   readonly quality: Record<string, SupplierQuality | 'loading' | 'error' | undefined> = {};
   readonly describeQuality = describeSupplierQuality;
   readonly records = new AdminRecords<CompanyRecord>();
+  companyNotice = '';
+  decision: DecisionPrompt | null = null;
+  decisionReason = '';
+  decisionError = '';
+  decisionBusy = false;
   readonly isHidden = (company: CompanyRecord, url: string) => (company.hiddenGallery ?? []).includes(url);
+  readonly trackCompany = (_index: number, company: CompanyRecord) => company.id;
 
   async moderateImage(company: CompanyRecord, url: string): Promise<void> {
     if (this.auth.user()?.role !== 'admin') return;
@@ -36,13 +54,18 @@ export class AdminManageCompaniesComponent {
     await this.records.save(() => this.companies.update(company.id, { hiddenGallery }));
   }
   readonly statuses = COMPANY_STATUSES;
+  readonly statusLabels: Record<CompanyStatus, string> = {
+    pending: 'ui.pending',
+    approved: 'ui.company-status-active',
+    rejected: 'ui.company-status-declined',
+    suspended: 'ui.company-status-inactive',
+  };
   private readonly route = inject(ActivatedRoute);
   readonly categoryId = toSignal(this.route.queryParamMap.pipe(map((params) => params.get('categoryId') ?? '')), {
     initialValue: this.route.snapshot.queryParamMap.get('categoryId') ?? '',
   });
-  status = this.categoryId() ? '' : 'pending';
+  status = '';
   query = '';
-  reasons: Partial<Record<string, string>> = {};
 
   ngOnInit(): void { void this.load(); }
 
@@ -74,24 +97,65 @@ export class AdminManageCompaniesComponent {
     return q && q !== 'loading' && q !== 'error' ? q : null;
   }
 
+  openCompanyDecision(company: CompanyRecord, action: CompanyAction, title: string): void {
+    this.decisionReason = '';
+    this.decisionError = '';
+    this.decision = {
+      company, action, title,
+      reasonRequired: action !== 'approved' || company.status === 'rejected',
+      danger: action === 'rejected' || action === 'suspended',
+    };
+  }
+
+  closeDecision(): void {
+    if (!this.decisionBusy) this.decision = null;
+  }
+
+  async submitDecision(): Promise<void> {
+    const decision = this.decision;
+    const reason = this.decisionReason.trim();
+    if (!decision || this.decisionBusy || (decision.reasonRequired && !reason)) return;
+    this.decisionBusy = true;
+    this.decisionError = '';
+    try {
+      if (decision.action === 'correction') {
+        if (await this.requestCorrection(decision.company, reason)) this.decision = null;
+        else this.decisionError = 'The notification could not be sent. Try again.';
+      } else if (await this.change(decision.company, decision.action, reason)) {
+        this.decision = null;
+      } else {
+        this.decisionError = this.records.error || 'Could not save the change. Try again.';
+      }
+    } catch {
+      this.decisionError = 'Could not save the change. Try again.';
+    } finally {
+      this.decisionBusy = false;
+    }
+  }
+
   /** DFD AD07: ask the applicant to correct a pending application. The status stays 'pending'; only a notification is sent. */
-  async requestCorrection(company: CompanyRecord): Promise<void> {
-    const reason = this.reasons[company.id]?.trim() ?? '';
-    if (this.auth.user()?.role !== 'admin' || company.status !== 'pending' || !reason || !company.ownerUserId) return;
+  private async requestCorrection(company: CompanyRecord, reason: string): Promise<boolean> {
+    if (this.auth.user()?.role !== 'admin' || company.status !== 'pending' || !reason || !company.ownerUserId) return false;
+    this.companyNotice = '';
     const sent = await this.notifications.notify({
       userId: company.ownerUserId, type: 'account_review', title: 'Correction requested',
       message: `${company.name}: please correct your application. Reason: ${reason}`, link: '/auth/pending',
     });
-    this.correctionSent[company.id] = sent ? 'Correction request sent to the applicant.' : 'The notification could not be sent. Try again.';
-    if (sent) delete this.reasons[company.id];
+    if (sent) this.companyNotice = 'Correction request sent to the applicant.';
+    return sent;
   }
 
-  async change(company: CompanyRecord, status: 'approved' | 'rejected' | 'suspended'): Promise<void> {
+  private async change(company: CompanyRecord, status: Exclude<CompanyAction, 'correction'>, reason: string): Promise<boolean> {
     const admin = this.auth.user();
-    if (admin?.role !== 'admin' || company.status === status) return;
-    const reason = this.reasons[company.id]?.trim() ?? '';
-    if (await this.records.save(() => this.companies.setStatus(company.id, status, reason, admin.id))) {
-      delete this.reasons[company.id];
-    }
+    if (admin?.role !== 'admin' || company.status === status || this.records.saving) return false;
+    this.companyNotice = '';
+    this.notificationFailed = false;
+    const saved = await this.records.save(async () => {
+      const { record, notified } = await this.companies.decide(company.id, status, reason, admin.id, company.updatedAt);
+      this.notificationFailed = !notified;
+      this.companyNotice = `${record.name} · ${this.language.t(this.statusLabels[record.status])}`;
+      return record;
+    });
+    return saved;
   }
 }

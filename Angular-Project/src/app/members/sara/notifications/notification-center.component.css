@@ -16,7 +16,7 @@
 }
 .bell > summary::-webkit-details-marker { display: none; }
 .bell > summary:hover, .bell[open] > summary { background: var(--selected-bg); }
-.bell svg { flex: none; }
+.bell > summary > svg { flex: none; stroke: var(--notification-bell-stroke, currentColor); }
 
 .count {
   border-radius: var(--radius-pill);

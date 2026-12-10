@@ -12,6 +12,7 @@ import { normalizeServiceCategoryDetails, serviceCategoryForm, serviceTypeForCat
 import type { ServiceCategoryField, ServiceProviderDetail } from '../../../../core/services/service-category-forms';
 import { buildServicePortfolio, validateServicePortfolio } from '../../../../core/services/service-portfolio-rules';
 import type { ServicePortfolioDraft } from '../../../../core/services/service-portfolio-rules';
+import { buildServiceImages } from '../../../../core/services/service-form-rules';
 import type { ServiceRecord, ServiceType } from '../../../../core/models/service.model';
 
 interface ServiceDraft {
@@ -21,9 +22,14 @@ interface ServiceDraft {
   description: string;
   city: string;
   address: string;
+  coverageNotes: string;
+  images: { url: string; alt: string }[];
   areaM2: number;
   amenities: string;
   venueRules: string;
+  venueEventTypes: string;
+  venueServices: string;
+  venueEquipment: string;
   cateringMenus: { id: string; name: string; section: string; pricePerPerson: number | string; dietary: string }[];
   staffIncluded: boolean;
   amount: number;
@@ -82,8 +88,10 @@ export class ServiceProviderManageServicesComponent implements OnInit {
     this.editingId = item.id;
     this.draft = {
       categoryId: item.categoryId, serviceType: item.serviceType, name: item.name, description: item.description,
-      city: item.coverage.cities[0] ?? '', address: item.venue?.address ?? '', areaM2: item.venue?.areaM2 ?? 0,
+      city: item.coverage.cities[0] ?? '', address: item.venue?.address ?? '', coverageNotes: item.coverage.notes ?? '',
+      images: item.images.map((image) => ({ url: image.url, alt: image.alt ?? '' })), areaM2: item.venue?.areaM2 ?? 0,
       amenities: item.venue?.amenities.join(', ') ?? '', venueRules: item.venue?.rules.join('\n') ?? '',
+      venueEventTypes: item.venue?.eventTypes?.join(', ') ?? '', venueServices: item.venue?.services?.join(', ') ?? '', venueEquipment: item.venue?.equipment?.join(', ') ?? '',
       cateringMenus: (item.catering?.menu ?? []).map((menu) => ({ id: menu.id, name: menu.name, section: menu.section, pricePerPerson: menu.pricePerPerson, dietary: menu.dietary.join(', ') })),
       staffIncluded: item.catering?.staffIncluded ?? false, amount: item.pricing.amount,
       pricingModel: item.pricing.model, minCapacity: item.venue?.capacity.min ?? item.catering?.minGuests ?? 1,
@@ -137,6 +145,9 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   addPackage(): void {
     this.draft.packages.push({ id: '', name: '', price: '', includes: '' });
   }
+
+  addImage(): void { this.draft.images.push({ url: '', alt: '' }); }
+  removeImage(index: number): void { this.draft.images.splice(index, 1); }
 
   async askServiceQuestion(item: ServiceRecord): Promise<void> {
     this.aiBusy = true; this.aiNotice = ''; this.aiReply = null; this.aiReplyServiceId = item.id;
@@ -206,13 +217,13 @@ export class ServiceProviderManageServicesComponent implements OnInit {
     return {
       companyId: this.auth.user()?.companyId ?? '', categoryId: this.draft.categoryId.trim(), serviceType: this.draft.serviceType,
       providerDetails: normalizeServiceCategoryDetails(serviceCategoryForm(this.categories.find((item) => item.id === this.draft.categoryId)?.slug ?? ''), this.draft.providerDetails),
-      name: this.draft.name.trim(), description: this.draft.description.trim(), images: [],
+      name: this.draft.name.trim(), description: this.draft.description.trim(), images: buildServiceImages(this.draft.images),
       pricing: { model: this.draft.pricingModel, amount: this.draft.amount, currency: 'JOD' },
       packages: buildServicePackages(this.draft.packages),
       portfolio: buildServicePortfolio(this.draft.portfolio),
-      coverage: { cities: [city] },
+      coverage: { cities: [city], notes: this.draft.coverageNotes.trim() || undefined },
       availability: { leadTimeDays: this.draft.leadTimeDays, blockedDates: this.draft.blockedDates.split(',').map((date) => date.trim()).filter(Boolean), openingHours: { from: this.draft.openingFrom, to: this.draft.openingTo } },
-      venue: this.draft.serviceType === 'venue' ? { capacity: { min: this.draft.minCapacity, max: this.draft.maxCapacity }, areaM2: this.draft.areaM2 || undefined, amenities: this.splitList(this.draft.amenities), address: this.draft.address.trim(), city, rules: this.draft.venueRules.split('\n').map((item) => item.trim()).filter(Boolean) } : null,
+      venue: this.draft.serviceType === 'venue' ? { capacity: { min: this.draft.minCapacity, max: this.draft.maxCapacity }, areaM2: this.draft.areaM2 || undefined, amenities: this.splitList(this.draft.amenities), address: this.draft.address.trim(), city, rules: this.draft.venueRules.split('\n').map((item) => item.trim()).filter(Boolean), eventTypes: this.splitList(this.draft.venueEventTypes), services: this.splitList(this.draft.venueServices), equipment: this.splitList(this.draft.venueEquipment) } : null,
       catering: this.draft.serviceType === 'catering' ? { pricePerPerson: this.draft.amount, minGuests: this.draft.minCapacity, maxGuests: this.draft.maxCapacity, menu: this.draft.cateringMenus.filter((item) => item.name.trim()).map((item) => ({ id: item.id || this.newId('menu'), name: item.name.trim(), section: item.section.trim(), pricePerPerson: Number(item.pricePerPerson) || 0, dietary: this.splitList(item.dietary) })), staffIncluded: this.draft.staffIncluded } : null,
       bookingTerms: [], rating: { avg: 0, count: 0 }, status: 'published',
     };
@@ -245,6 +256,6 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   private newId(prefix: string): string { return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`; }
 
   private emptyDraft(): ServiceDraft {
-    return { categoryId: '', serviceType: 'service', name: '', description: '', city: '', address: '', areaM2: 0, amenities: '', venueRules: '', cateringMenus: [], staffIncluded: false, amount: 0, pricingModel: 'fixed', minCapacity: 1, maxCapacity: 100, packages: [], portfolio: [], providerDetails: {}, blockedDates: '', leadTimeDays: 1, openingFrom: '08:00', openingTo: '22:00' };
+    return { categoryId: '', serviceType: 'service', name: '', description: '', city: '', address: '', coverageNotes: '', images: [], areaM2: 0, amenities: '', venueRules: '', venueEventTypes: '', venueServices: '', venueEquipment: '', cateringMenus: [], staffIncluded: false, amount: 0, pricingModel: 'fixed', minCapacity: 1, maxCapacity: 100, packages: [], portfolio: [], providerDetails: {}, blockedDates: '', leadTimeDays: 1, openingFrom: '08:00', openingTo: '22:00' };
   }
 }

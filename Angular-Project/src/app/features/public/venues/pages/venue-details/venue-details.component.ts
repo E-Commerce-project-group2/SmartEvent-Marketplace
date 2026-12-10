@@ -21,4 +21,16 @@ export class VenueDetailsComponent implements OnInit {
       this.venue = record?.serviceType === 'venue' ? record : null;
     }
   }
+
+  providerList(key: string): string[] {
+    const nestedValue = (this.venue?.venue as (NonNullable<ServiceRecord['venue']> & Record<string, unknown>) | null | undefined)?.[key];
+    const value = nestedValue ?? this.venue?.providerDetails?.[key];
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+  }
+
+  useFallback(event: Event): void {
+    const image = event.currentTarget as HTMLImageElement;
+    image.onerror = null;
+    image.src = '/ensemble-public/venue.webp';
+  }
 }

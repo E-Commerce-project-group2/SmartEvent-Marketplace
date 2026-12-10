@@ -133,13 +133,17 @@
 
       <div *ngIf="tab() === 'reviews'">
         <p class="text-muted" *ngIf="c.reviewCount">{{ 'ui.average-rating' | t }} {{ c.rating | number: '1.1-1' }} {{ 'ui.from' | t }} {{ c.reviewCount }} {{ 'ui.reviews-3' | t }}</p>
-        <p class="form-error" role="alert" *ngIf="reviewsError()">{{ 'ui.reviews-could-not-be-loaded-right-now' | t }}</p>
-        <p class="text-muted" *ngIf="!reviewsError() && !reviews().length">{{ c.reviewCount ? "No written reviews are published to show here." : "No reviews yet." }}</p>
-        <article class="card card-body review" *ngFor="let r of reviews()">
-          <p><strong>★ {{ r.rating }}</strong> <span *ngIf="r.title">— {{ r.title }}</span> <span class="badge" *ngIf="r.verified">{{ 'ui.verified-2' | t }}</span></p>
-          <p *ngIf="r.body">{{ r.body }}</p>
-          <p class="text-muted" *ngIf="r.reply">{{ 'ui.reply-from-the-company' | t }} {{ r.reply.body }}</p>
-        </article>
+        @if (isDeliveryProvider()) {
+          <ensemble-review-panel [target]="{ targetType: 'company', targetId: c.id, companyId: c.id }"></ensemble-review-panel>
+        } @else {
+          <p class="form-error" role="alert" *ngIf="reviewsError()">{{ 'ui.reviews-could-not-be-loaded-right-now' | t }}</p>
+          <p class="text-muted" *ngIf="!reviewsError() && !reviews().length">{{ c.reviewCount ? "No written reviews are published to show here." : "No reviews yet." }}</p>
+          <article class="card card-body review" *ngFor="let r of reviews()">
+            <p><strong>★ {{ r.rating }}</strong> <span *ngIf="r.title">— {{ r.title }}</span> <span class="badge" *ngIf="r.verified">{{ 'ui.verified-2' | t }}</span></p>
+            <p *ngIf="r.body">{{ r.body }}</p>
+            <p class="text-muted" *ngIf="r.reply">{{ 'ui.reply-from-the-company' | t }} {{ r.reply.body }}</p>
+          </article>
+        }
       </div>
     </ng-container>
   </ng-container>

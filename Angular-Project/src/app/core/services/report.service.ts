@@ -60,21 +60,22 @@ export class ReportService {
     const companyRows = companies.status === 'fulfilled' ? companies.value : null;
     const productRows = products.status === 'fulfilled' ? products.value : null;
     const activityReport = activity.status === 'fulfilled' ? activity.value : summarizeActivity(null, null, null, null);
+    const metrics: ReportMetric[] = [
+      { label: 'Users', value: accountRows?.length ?? null },
+      { label: 'Customers', value: accountRows?.filter((user) => user.role === 'customer').length ?? null },
+      { label: 'Companies', value: companyRows?.length ?? null },
+      { label: 'Products', value: productRows?.length ?? null },
+      ...activityReport.metrics,
+    ];
     return {
-      metrics: [
-        { label: 'Users', value: accountRows?.length ?? null },
-        { label: 'Customers', value: accountRows?.filter((user) => user.role === 'customer').length ?? null },
-        { label: 'Companies', value: companyRows?.length ?? null },
-        { label: 'Products', value: productRows?.length ?? null },
-        ...activityReport.metrics,
-      ],
+      metrics,
       breakdown: [
         { label: 'Approved companies', value: companyRows?.filter((company) => company.status === 'approved').length ?? null },
         { label: 'Pending companies', value: companyRows?.filter((company) => company.status === 'pending').length ?? null },
         { label: 'Published products', value: productRows?.filter((product) => product.status === 'published').length ?? null },
         { label: 'Suspended products', value: productRows?.filter((product) => product.status === 'suspended').length ?? null },
       ],
-      unavailable: activityReport.unavailable,
+      unavailable: metrics.filter(({ value }) => value === null).map(({ label }) => label),
       topProducts: activityReport.topProducts,
       topProductsTitle: activityReport.topProductsTitle,
       revenueByMonth: activityReport.revenueByMonth,

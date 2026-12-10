@@ -18,15 +18,17 @@ import { SharedModule } from '../../shared/shared.module';
       <p class="notice" *ngIf="v.scope === 'this-browser'">
         {{ 'ui.these-records-exist-only-in-this-browser' | t }}
       </p>
-      <label>{{ 'ui.audit-result' | t }}
-        <select [(ngModel)]="result" name="result">
-          <option value="all">{{ 'ui.all-messages' | t }}</option>
-          <option value="denied">{{ 'ui.audit-denied' | t }} ({{ count(v, 'denied') }})</option>
-          <option value="failed">{{ 'ui.audit-failed' | t }} ({{ count(v, 'failed') }})</option>
-          <option value="allowed">{{ 'ui.audit-allowed' | t }} ({{ count(v, 'allowed') }})</option>
-        </select>
-      </label>
-      <p *ngIf="!v.records.length" class="record-meta">{{ 'ui.no-ai-tool-calls-recorded-yet' | t }}</p>
+      <div class="tool-filter">
+        <label>{{ 'ui.audit-result' | t }}
+          <select [(ngModel)]="result" name="result">
+            <option value="all">{{ 'ui.all-messages' | t }}</option>
+            <option value="denied">{{ 'ui.audit-denied' | t }} ({{ count(v, 'denied') }})</option>
+            <option value="failed">{{ 'ui.audit-failed' | t }} ({{ count(v, 'failed') }})</option>
+            <option value="allowed">{{ 'ui.audit-allowed' | t }} ({{ count(v, 'allowed') }})</option>
+          </select>
+        </label>
+      </div>
+      <p *ngIf="!v.records.length" class="tool-empty">{{ 'ui.no-ai-tool-calls-recorded-yet' | t }}</p>
       <div class="records">
         <article class="record" *ngFor="let r of shown(v)">
           <header class="record-heading">
