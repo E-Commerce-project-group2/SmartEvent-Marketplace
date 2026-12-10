@@ -2,6 +2,10 @@
   :host(.motion-ready) .hero-inner{animation:intro .8s cubic-bezier(.2,.65,.2,1) both}
   :host(.motion-ready) [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .65s,transform .75s cubic-bezier(.18,.62,.3,1);transition-delay:var(--delay,0ms)}
   :host(.motion-ready) [data-reveal].in-view,:host(.motion-ready) [data-reveal]:focus-within{opacity:1;transform:none}
+  [data-card-reveal].in-view > .public-card{
+    animation:home-card-arrival .55s cubic-bezier(.2,.65,.2,1) var(--delay,0ms) both;
+  }
+  @keyframes home-card-arrival{from{opacity:.85;transform:translateY(8px)}to{opacity:1;transform:none}}
   :host(.motion-ready) .section-heading[data-reveal] > div::before,
   :host(.motion-ready) .home-contact-inner[data-reveal]::before{transform:scaleX(0);transform-origin:left;transition:transform .8s .12s cubic-bezier(.2,.7,.3,1)}
   :host(.motion-ready) .section-heading.in-view > div::before,
@@ -11,8 +15,74 @@
   .explore-card .public-card-body span,.company-arrow,.catalog-link{transition:transform .25s ease,border-color .25s ease}
   .explore-card:is(:hover,:focus-visible) .public-card-body span,.company-card:is(:hover,:focus-visible) .company-arrow{transform:translate(3px,-3px)}
   .catalog-link:is(:hover,:focus-visible){transform:translateY(-3px);border-color:var(--gold)}
+  [data-gold-light]{isolation:isolate;overflow:hidden}
+  [data-gold-edge]{position:relative}
+  [data-gold-light]::after,[data-gold-edge]::before{
+    content:"";
+    position:absolute;
+    pointer-events:none;
+    opacity:0;
+  }
+  [data-gold-light]::after{
+    inset:0;
+    z-index:1;
+    background:linear-gradient(108deg,transparent 31%,#f4ca8038 49%,transparent 66%);
+    mix-blend-mode:screen;
+  }
+  .equipment-image > span{z-index:2}
+  [data-gold-edge]::before{
+    inset-block-start:0;
+    inset-inline:0;
+    z-index:1;
+    height:2px;
+    border-radius:inherit;
+    background:linear-gradient(90deg,transparent,#e8bb6c,#fff1cc,#e8bb6c,transparent);
+    box-shadow:0 0 10px #e8bb6c5c;
+  }
+  .home-contact-inner[data-gold-edge]::before{inline-size:48px}
+  [data-gold-light].in-view::after{animation:gold-photo-pass 1.35s ease-in-out both}
+  [data-gold-edge].in-view::before{animation:gold-edge-pass 1.3s ease-out both}
+  .explore-card:nth-child(2) [data-gold-light]::after{animation-delay:.14s}
+  .explore-card:nth-child(3) [data-gold-light]::after{animation-delay:.28s}
+  .explore-card:nth-child(4) [data-gold-light]::after{animation-delay:.42s}
+  @keyframes gold-photo-pass{
+    0%{transform:translateX(-65%);opacity:0}
+    40%,60%{opacity:.72}
+    100%{transform:translateX(65%);opacity:0}
+  }
+  @keyframes gold-edge-pass{
+    0%{clip-path:inset(0 100% 0 0);opacity:0}
+    35%{opacity:1}
+    75%{clip-path:inset(0);opacity:.72}
+    100%{clip-path:inset(0);opacity:.28}
+  }
   @keyframes intro{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   @supports (animation-timeline:view()){
+    [data-home-scene]{
+      position:relative;
+      view-timeline-name:--ensemble-scene;
+      view-timeline-axis:block;
+    }
+    [data-home-scene]::after{
+      content:"";
+      position:absolute;
+      inset-block-start:0;
+      inset-inline:0;
+      height:2px;
+      pointer-events:none;
+      border-radius:inherit;
+      background:linear-gradient(90deg,transparent,#ad7c36 22%,#f0cf8d 50%,#ad7c36 78%,transparent);
+      background-size:200% 100%;
+      animation:scene-light-crossing linear both;
+      animation-timeline:--ensemble-scene;
+      animation-range:entry 0% entry 75%;
+    }
+    @keyframes scene-light-crossing{
+      0%{background-position:100% center;opacity:0;clip-path:inset(0 90% 0 0)}
+      30%{opacity:.85}
+      82%{opacity:.6}
+      100%{background-position:0 center;opacity:0;clip-path:inset(0)}
+    }
     .journey-frame{animation:video-arrival linear both;animation-timeline:view();animation-range:entry 0% entry 95%}
     @keyframes video-arrival{from{scale:.975}to{scale:1}}
   }

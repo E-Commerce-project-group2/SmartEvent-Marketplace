@@ -5,3 +5,80 @@
 .journey video{display:block;width:100%;aspect-ratio:16/9;border-radius:var(--radius-card);background:#0b1427}
 .transcript{margin:14px 0;font-size:.875rem}.transcript summary{cursor:pointer;color:var(--background)}.transcript li+li{margin-top:7px}
 @media(max-width:760px){.journey-grid{grid-template-columns:1fr}}
+
+.table-setup {
+  --table-sticky-top: clamp(4.5rem, 12svh, 6.5rem);
+  --table-layout-height: calc(100svh - var(--table-sticky-top));
+  scroll-margin-block-start: 6rem;
+}
+.table-setup-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: clamp(1.25rem, 5vw, 5rem);
+  padding-block: 1rem;
+}
+.table-setup-copy { max-inline-size: 29rem; }
+.table-setup-copy h3 { margin-block: .25rem; font-size: clamp(1.25rem, 2.2vw, 2rem); }
+.table-setup-count {
+  margin-block: 1rem .25rem;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+  color: #5b6270;
+}
+.table-setup-copy::before {
+  display: block;
+  inline-size: 3.5rem;
+  block-size: 1px;
+  margin-block-end: 1rem;
+  background: #c6a366;
+  content: '';
+}
+.table-story-stage {
+  position: relative;
+  width: min(100%, 35rem, 66svh);
+  aspect-ratio: 1;
+  justify-self: center;
+  pointer-events: none;
+}
+.table-story-frame {
+  position: absolute;
+  inset: 0;
+  background-image: url('/ensemble-public/table-setup-nine-stages.png');
+  background-size: 300% 300%;
+  background-repeat: no-repeat;
+}
+.table-story-frame { opacity: 0; }
+.table-story-frame.is-current { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .table-setup { min-block-size: calc(var(--table-layout-height) + 120svh); }
+  .table-setup-layout {
+    position: sticky;
+    top: var(--table-sticky-top);
+    min-block-size: var(--table-layout-height);
+  }
+  .table-story-frame {
+    transform: translateY(4px);
+    transition: opacity .38s ease-out, transform .55s ease-out;
+  }
+  .table-story-frame.is-current { transform: none; }
+  .table-setup-complete .table-story-frame:last-child {
+    transform-origin: center 80%;
+    animation: table-final-reveal 1.65s .4s ease-in-out both;
+  }
+  @keyframes table-final-reveal {
+    0%, 100% { transform: none; filter: none; }
+    44% {
+      transform: translateY(-4px) scale(1.025);
+      filter: drop-shadow(0 8px 14px #c6a36655) brightness(1.07);
+    }
+  }
+}
+@media (max-width: 720px) {
+  .table-setup-layout {
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: .75rem;
+  }
+  .table-story-stage { width: min(100%, 27rem, 41svh); }
+}
