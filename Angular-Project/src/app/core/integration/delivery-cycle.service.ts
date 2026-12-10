@@ -19,7 +19,7 @@ import { buildShipment, cityGovernorateIndex, contractFor, contractProblem, cont
 import type { ContractAction, DeliveryContract, LegQuote, ShipmentSource } from './delivery-cycle';
 import { normalizeDeliveryShipment } from '../../members/dana/delivery/delivery-rules';
 import type { DeliveryShipment } from '../../members/dana/delivery/delivery-rules';
-import { buildDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem } from './e-signature/drawn-signature';
+import { TWO_DECIMAL_CONTRACT_VERSION, buildDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem } from './e-signature/drawn-signature';
 import type { SignatureDrawing } from './e-signature/drawn-signature';
 import { DELIVERIES_URL } from './delivery-api.config';
 
@@ -105,10 +105,13 @@ export class DeliveryCycleService {
     const problem = contractProblem({ supplierCompanyId: supplier, provider: provider as never, deliveryCategoryId: categoryId, serviceAreas, feePerLeg, feePayer }, existing)
       || drawnSignatureProblem(drawing.image, drawing.points, consent);
     if (problem) throw new Error(problem);
+    if (feePerLeg !== null && Math.abs(feePerLeg * 100 - Math.round(feePerLeg * 100)) > 0.000001) {
+      throw new Error('Enter a delivery fee with at most two decimal places.');
+    }
     const user = this.auth.user()!;
     const terms = { supplierCompanyId: supplier, deliveryProviderCompanyId: String(provider!.id), serviceAreas, feePerLeg, feePayer };
     const at = new Date().toISOString();
-    const supplierSignature = await buildDrawnSignature(deliveryContractText(terms), drawing.image, user.name ?? '', String(user.id), at);
+    const supplierSignature = await buildDrawnSignature(deliveryContractText(terms, TWO_DECIMAL_CONTRACT_VERSION), drawing.image, user.name ?? '', String(user.id), at);
     const saved = normalizeContract(await firstValueFrom(this.http.post<unknown>(DELIVERIES_URL, {
       recordType: 'contract', ...terms, status: 'proposed', createdAt: at, supplierSignature,
     })));

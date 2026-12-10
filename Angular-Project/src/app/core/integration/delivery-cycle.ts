@@ -112,6 +112,19 @@ export function contractTransition(contract: DeliveryContract, actor: 'supplier'
 }
 
 /** The active contract that covers a governorate (the first one, oldest first, so the choice is stable). */
+export function visibleContractsByCompany(contracts: readonly DeliveryContract[], companyId: (contract: DeliveryContract) => string): DeliveryContract[] {
+  const latest = new Map<string, DeliveryContract>();
+  const newestFirst = [...contracts].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  for (const contract of newestFirst) {
+    const id = companyId(contract);
+    const shown = latest.get(id);
+    const current = contract.status === 'active' || contract.status === 'proposed';
+    const shownIsCurrent = shown?.status === 'active' || shown?.status === 'proposed';
+    if (!shown || (current && !shownIsCurrent)) latest.set(id, contract);
+  }
+  return [...latest.values()];
+}
+
 export function contractFor(contracts: readonly DeliveryContract[], supplierCompanyId: string, governorate: string): DeliveryContract | null {
   return [...contracts].filter((c) => c.status === 'active' && c.supplierCompanyId === String(supplierCompanyId) && c.serviceAreas.includes(governorate))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ?? null;

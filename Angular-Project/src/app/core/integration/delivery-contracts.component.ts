@@ -4,14 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { SharedModule } from '../../shared/shared.module';
 import { AuthService } from '../auth/auth.service';
 import type { CompanyRecord } from '../data/user-company.models';
-import { quoteLeg } from './delivery-cycle';
+import { quoteLeg, visibleContractsByCompany } from './delivery-cycle';
 import type { DeliveryContract, LegQuote } from './delivery-cycle';
 import { DeliveryCycleService } from './delivery-cycle.service';
 import type { ShippableRow } from './delivery-cycle.service';
 import { shipmentTrackingSteps } from '../services/tracking-steps';
 import type { TrackingStep } from '../services/tracking-steps';
 import type { DeliveryShipment } from '../../members/dana/delivery/delivery-rules';
-import { deliveryContractText } from './e-signature/drawn-signature';
+import { TWO_DECIMAL_CONTRACT_VERSION, deliveryContractText } from './e-signature/drawn-signature';
 import type { SignatureDrawing } from './e-signature/drawn-signature';
 import { SignaturePadComponent } from './e-signature/signature-pad.component';
 
@@ -47,17 +47,17 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
             <th scope="col">{{ 'Status' | tr }}</th><th scope="col">{{ 'Actions' | tr }}</th>
           </tr></thead>
           <tbody>
-            <tr *ngFor="let c of contracts">
+            <tr *ngFor="let c of visibleContracts">
               <th scope="row">{{ providerName(c.deliveryProviderCompanyId) }}</th>
               <td>{{ c.serviceAreas.join(', ') }}</td>
-              <td>{{ c.feePerLeg === null ? ('del.feeQuoted' | t) : (c.feePerLeg | money) }}</td>
+              <td>{{ c.feePerLeg === null ? ('del.feeQuoted' | t) : (c.feePerLeg | currency:'JOD':'code':'1.2-2') }}</td>
               <td>{{ ('del.payer.' + (c.feePayer || 'customer')) | t }}</td>
-              <td>{{ ('del.status.' + c.status) | t }}</td>
-              <td class="row-actions">
+              <td><span class="badge contract-status" [attr.data-status]="c.status">{{ ('del.status.' + c.status) | t }}</span></td>
+              <td><div class="row-actions">
                 <button type="button" class="btn btn-secondary" (click)="detailContract = c">{{ 'Details' | tr }}</button>
                 <button type="button" class="btn btn-secondary" *ngIf="c.status === 'proposed'" (click)="end(c)" [disabled]="busy">{{ 'del.withdraw' | t }}</button>
                 <button type="button" class="btn btn-danger" *ngIf="c.status === 'active'" (click)="openEnd(c)" [disabled]="busy">{{ 'del.end' | t }}</button>
-              </td>
+              </div></td>
             </tr>
           </tbody>
         </table>
@@ -102,8 +102,9 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
         <fieldset><legend>{{ 'del.areas' | t }}</legend>
           <label *ngFor="let g of providerAreas"><input type="checkbox" [checked]="areas.has(g)" (change)="toggle(g)" /> {{ g }}</label>
         </fieldset>
-        <label>{{ 'del.fee' | t }} <input class="form-control" type="number" min="0" step="0.001" name="fee" [(ngModel)]="fee" /></label>
-        <label>{{ 'del.payer' | t }}
+        <label>{{ 'del.fee' | t }} <input class="form-control" type="number" min="0" step="0.01" name="fee" [(ngModel)]="fee" /></label>
+        <p *ngIf="!isProvider">{{ 'del.payer' | t }} &middot; {{ 'del.payer.supplier' | t }}</p>
+        <label *ngIf="isProvider">{{ 'del.payer' | t }}
           <select class="form-control" name="payer" [(ngModel)]="payer">
             <option value="customer">{{ 'del.payer.customer' | t }}</option>
             <option value="supplier">{{ 'del.payer.supplier' | t }}</option>
@@ -168,6 +169,13 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
   `,
   styles: [`
     .contract-heading, .row-actions, .cargo-fields { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+    .row-actions { gap: .5rem; }
+    .row-actions .btn { white-space: nowrap; padding-inline: .9rem; }
+    .contract-status { white-space: normal; }
+    .contract-status[data-status='active'] { color: var(--success); background: var(--success-bg); }
+    .contract-status[data-status='proposed'] { color: var(--warning); background: var(--warning-bg); }
+    .contract-status[data-status='ended'], .contract-status[data-status='declined'],
+    .contract-status[data-status='withdrawn'] { color: var(--text-muted); }
     .contract-heading { justify-content: space-between; }
     .contract-form, .shipment-list { display: grid; gap: 1rem; }
     .shipment-list { padding: 0; list-style: none; }
@@ -187,7 +195,6 @@ export class DeliveryContractsComponent implements OnInit {
   providerId = '';
   areas = new Set<string>();
   fee: number | null = null;
-  /** Approved default: the customer pays the delivery fee. */
   payer: 'customer' | 'supplier' = 'customer';
   addingContract = false;
   detailContract: DeliveryContract | null = null;
@@ -231,6 +238,11 @@ export class DeliveryContractsComponent implements OnInit {
   }
 
   trackingStepsOf(shipment: DeliveryShipment): TrackingStep[] { return shipmentTrackingSteps(shipment); }
+
+  get visibleContracts(): DeliveryContract[] {
+    return visibleContractsByCompany(this.contracts, contract => contract.deliveryProviderCompanyId);
+  }
+
   get availableContractProviders(): CompanyRecord[] {
     const contractedProviderIds = new Set(this.contracts
       .filter(contract => contract.status === 'active' || contract.status === 'proposed')
@@ -309,14 +321,18 @@ export class DeliveryContractsComponent implements OnInit {
   drawing: SignatureDrawing = { image: '', points: 0 };
   signConsent = false;
   private feeValue(): number | null { return this.fee === null || (this.fee as unknown) === '' ? null : Number(this.fee); }
+  private contractPayer(): 'customer' | 'supplier' {
+    return this.isProvider ? this.payer : 'supplier';
+  }
+
   /** The exact text the supplier signs (same function the service hashes). */
   previewText(): string {
     const supplier = String(this.auth.user()?.companyId ?? '');
-    return deliveryContractText({ supplierCompanyId: supplier, deliveryProviderCompanyId: this.providerId, serviceAreas: [...this.areas], feePerLeg: this.feeValue(), feePayer: this.payer });
+    return deliveryContractText({ supplierCompanyId: supplier, deliveryProviderCompanyId: this.providerId, serviceAreas: [...this.areas], feePerLeg: this.feeValue(), feePayer: this.contractPayer() }, TWO_DECIMAL_CONTRACT_VERSION);
   }
   add(): Promise<void> {
     return this.run(async () => {
-      await this.cycle.createContract(this.providerId, [...this.areas], this.feeValue(), this.payer, this.drawing, this.signConsent);
+      await this.cycle.createContract(this.providerId, [...this.areas], this.feeValue(), this.contractPayer(), this.drawing, this.signConsent);
       this.addingContract = false;
     }, 'Contract signed and proposed. It becomes active when the provider signs and accepts.');
   }

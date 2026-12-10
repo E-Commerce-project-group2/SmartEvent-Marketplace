@@ -3,6 +3,7 @@ import { DeliveryApiService } from '../../members/dana/delivery/delivery-api.ser
 import { SharedModule } from '../../shared/shared.module';
 import { AuthService } from '../auth/auth.service';
 import { CompanyService } from '../data/company.service';
+import { visibleContractsByCompany } from './delivery-cycle';
 import type { DeliveryContract } from './delivery-cycle';
 import { DeliveryCycleService } from './delivery-cycle.service';
 import { deliveryReport } from './delivery-report';
@@ -37,7 +38,7 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
           <th scope="col">{{ 'Actions' | tr }}</th>
         </tr></thead>
         <tbody>
-          <tr *ngFor="let c of contracts">
+          <tr *ngFor="let c of visibleContracts">
             <th scope="row">{{ nameOf(c.supplierCompanyId) }}</th>
             <td>{{ c.serviceAreas.join(', ') }}</td>
             <td>{{ c.feePerLeg === null ? ('del.feeQuoted' | t) : (c.feePerLeg | currency:'JOD':'code':'1.2-2') }}</td>
@@ -153,6 +154,10 @@ export class ProviderContractsComponent implements OnInit {
     } finally {
       this.loading = false;
     }
+  }
+
+  get visibleContracts(): DeliveryContract[] {
+    return visibleContractsByCompany(this.contracts, contract => contract.supplierCompanyId);
   }
 
   get selectedContract(): DeliveryContract | undefined {
