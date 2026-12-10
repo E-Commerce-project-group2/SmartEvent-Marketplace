@@ -16,7 +16,7 @@ export interface ServiceRecord {
   portfolio?: { id: string; title: string; description: string; imageUrl: string; altText: string; kind: 'completed_work' | 'concept'; permissionConfirmed: boolean }[];
   coverage: { cities: string[]; notes?: string };
   availability: { leadTimeDays: number; blockedDates: string[]; openingHours?: { from: string; to: string } };
-  venue?: { capacity: { min: number; max: number }; areaM2?: number; amenities: string[]; address: string; city: string; lat?: number; lng?: number; rules: string[] } | null;
+  venue?: { capacity: { min: number; max: number }; areaM2?: number; amenities: string[]; address: string; city: string; lat?: number; lng?: number; rules: string[]; eventTypes?: string[]; services?: string[]; equipment?: string[] } | null;
   catering?: { pricePerPerson: number; minGuests: number; maxGuests: number; menu: { id: string; name: string; section: string; pricePerPerson: number; dietary: string[] }[]; staffIncluded: boolean } | null;
   bookingTerms: string[];
   rating: { avg: number; count: number };

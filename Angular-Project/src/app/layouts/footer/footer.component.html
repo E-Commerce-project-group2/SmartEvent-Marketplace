@@ -1,3 +1,41 @@
+@if (expanded) {
+  <footer class="site-footer">
+    <div class="site-footer-grid">
+      <div class="site-footer-intro">
+        <a class="site-footer-brand" routerLink="/">
+          <img src="/ensemble-public/ensemble-emblem.webp" width="48" height="48" alt="">
+          <span>Ensemble</span>
+        </a>
+        <p>{{ 'footer.description' | t }}</p>
+      </div>
+
+      <nav class="site-footer-column" aria-labelledby="footer-marketplace">
+        <h2 id="footer-marketplace">{{ 'footer.marketplace' | t }}</h2>
+        <a routerLink="/venues">{{ 'nav.venues' | t }}</a>
+        <a routerLink="/services">{{ 'nav.services' | t }}</a>
+        <a routerLink="/products">{{ 'nav.products' | t }}</a>
+        <a routerLink="/companies">{{ 'nav.companies' | t }}</a>
+      </nav>
+
+      <nav class="site-footer-column" aria-labelledby="footer-navigation">
+        <h2 id="footer-navigation">Ensemble</h2>
+        <a routerLink="/">{{ 'footer.home' | t }}</a>
+        <a routerLink="/about">{{ 'footer.about' | t }}</a>
+      </nav>
+
+      <nav class="site-footer-column" aria-labelledby="footer-help">
+        <h2 id="footer-help">{{ 'footer.help' | t }}</h2>
+        <a routerLink="/contact" fragment="faq">{{ 'contact.faq' | t }}</a>
+        <a class="site-footer-contact" routerLink="/contact">
+          {{ 'footer.contact' | t }} <span class="footer-arrow" aria-hidden="true">→</span>
+        </a>
+      </nav>
+    </div>
+    <div class="site-footer-bottom">
+      <small>© {{ year }} Ensemble</small>
+    </div>
+  </footer>
+} @else {
 <footer class="footer">
   <div class="footer-inner">
     <span class="footer-brand">Ensemble</span>
@@ -7,3 +45,4 @@
     </nav>
   </div>
 </footer>
+}

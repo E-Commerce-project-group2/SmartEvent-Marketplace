@@ -1,7 +1,9 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { CompanyService } from '../../../../../core/data/company.service';
 import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
 import type { ServiceRecord } from '../../../../../core/models/service.model';
+import type { CompanyRecord } from '../../../../../core/data/user-company.models';
 
 @Component({
   selector: 'app-service-details',
@@ -12,10 +14,28 @@ import type { ServiceRecord } from '../../../../../core/models/service.model';
 export class ServiceDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly catalog = inject(ServiceCatalogService);
+  private readonly companies = inject(CompanyService);
   service: ServiceRecord | null = null;
+  provider: CompanyRecord | null = null;
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
-    if (id) this.service = await this.catalog.getById(id);
+    if (id) {
+      this.service = await this.catalog.getById(id);
+      if (this.service) {
+        const provider = await this.companies.getById(this.service.companyId);
+        this.provider = provider?.status === 'approved' ? provider : null;
+      }
+    }
+  }
+
+  imageFallback(): string {
+    return this.service?.serviceType === 'venue' ? '/ensemble-public/venue.webp' : this.service?.serviceType === 'catering' ? '/ensemble-public/catering.webp' : '/ensemble-public/production.webp';
+  }
+
+  useFallback(event: Event): void {
+    const image = event.currentTarget as HTMLImageElement;
+    image.onerror = null;
+    image.src = this.imageFallback();
   }
 }

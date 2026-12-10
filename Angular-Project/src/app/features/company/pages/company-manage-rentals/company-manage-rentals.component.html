@@ -42,19 +42,43 @@
 </section>
 
 <app-modal [open]="!!selectedRental" [title]="(selectedRental?.rentalNumber || 'Rental details') | tr"
-  size="md" [closeOnBackdrop]="!savingId" (closed)="closeDetails()">
+  size="lg" [closeOnBackdrop]="!savingId && !requestingShipment" (closed)="closeDetails()">
   <ng-container *ngIf="selectedRental as rental">
-    <section *ngIf="rental.delivery.method === 'delivery'">
+    <section *ngIf="rental.delivery.method === 'delivery'" class="shipment-section">
       <h3>{{ 'ui.delivery-and-return-shipments' | t }}</h3>
       <p *ngIf="loadingShipments" role="status">{{ 'ui.loading-shipments' | t }}</p>
       <p *ngIf="shipmentError" role="alert">
         {{ shipmentError | tr }}
-        <button type="button" class="btn btn-secondary" (click)="loadShipments()">{{ 'common.retry' | t }}</button>
+        <button type="button" class="btn btn-secondary" [disabled]="requestingShipment" (click)="loadShipments()">{{ 'common.retry' | t }}</button>
       </p>
       <p *ngIf="!loadingShipments && !shipmentError && !shipments.length">{{ 'ui.no-shipments-linked-yet' | t }}</p>
       <button *ngIf="!loadingShipments && !shipmentError" type="button" class="btn btn-secondary" (click)="loadShipments()">
         {{ 'Refresh shipments' | tr }}
       </button>
+      <p *ngIf="shipmentMessage" role="status">{{ shipmentMessage | tr }}</p>
+      <p *ngIf="shipmentRequestError" class="form-error" role="alert">{{ shipmentRequestError | tr }}</p>
+      <ng-container *ngIf="!loadingShipments && shipmentRow as row">
+        <p *ngIf="row.problem" class="text-muted">{{ row.problem | tr }}</p>
+        <form *ngIf="!row.problem && carrierOptions.length" class="shipment-request" (ngSubmit)="requestDelivery()">
+          <label for="rental-delivery-carrier">{{ 'del.provider' | t }} &middot; {{ ('del.leg.' + row.legType) | t }} &middot; {{ row.governorate }}</label>
+          <select id="rental-delivery-carrier" class="form-control" name="carrier" [(ngModel)]="selectedContractId"
+            [disabled]="requestingShipment || !!savingId">
+            <option value="">{{ 'reg.choose' | t }}</option>
+            <option *ngFor="let option of carrierOptions" [value]="option.contract.id">
+              {{ option.name }} &middot; {{ option.contract.feePerLeg === null ? ('del.feeQuoted' | t) : (option.contract.feePerLeg | currency:'JOD':'code':'1.2-2') }}
+            </option>
+          </select>
+          <ng-container *ngIf="selectedQuote as quote">
+            <p *ngIf="quote.quoteStatus === 'quoted'; else pendingFee">
+              {{ quote.carrierCost | currency:'JOD':'code':'1.2-2' }} &middot; {{ ('del.payer.' + quote.feePayer) | t }}
+            </p>
+            <ng-template #pendingFee><p>{{ 'del.feePending' | t }}</p></ng-template>
+            <button class="btn btn-primary" type="submit" [disabled]="requestingShipment || !!savingId">
+              {{ (requestingShipment ? 'ui.saving' : 'del.request') | t }}
+            </button>
+          </ng-container>
+        </form>
+      </ng-container>
       <ul *ngIf="shipments.length">
         <li *ngFor="let shipment of shipments">
           {{ (shipment.legType === 'return' ? 'Return' : 'Delivery') | tr }}
@@ -93,16 +117,16 @@
 
     <div *ngIf="rental.status === 'delivered' || rental.status === 'overdue'">
       <label class="form-group form-label">{{ 'ui.condition-on-return' | t }}
-        <select class="form-select" [(ngModel)]="returnCondition[rental.id]" [disabled]="!!savingId">
+        <select class="form-select" [(ngModel)]="returnCondition[rental.id]" [disabled]="!!savingId || requestingShipment">
           <option value="">{{ 'ui.select-condition' | t }}</option>
           <option *ngFor="let condition of conditions" [value]="condition">{{ condition }}</option>
         </select>
       </label>
       <label *ngIf="returnCondition[rental.id] === 'Damaged'" class="form-group form-label">{{ 'ui.damage-charge-jod' | t }}
-        <input class="form-control" type="number" min="0" step="0.001" [(ngModel)]="damageCharges[rental.id]" [disabled]="!!savingId">
+        <input class="form-control" type="number" min="0" step="0.001" [(ngModel)]="damageCharges[rental.id]" [disabled]="!!savingId || requestingShipment">
       </label>
       <label class="form-group form-label">{{ 'ui.return-notes' | t }}
-        <input class="form-control" [(ngModel)]="returnNotes[rental.id]" maxlength="200" [disabled]="!!savingId">
+        <input class="form-control" [(ngModel)]="returnNotes[rental.id]" maxlength="200" [disabled]="!!savingId || requestingShipment">
       </label>
       <h3>{{ 'ui.settlement-preview' | t }}</h3>
       <ng-container *ngTemplateOutlet="settlementDetails; context: { $implicit: returnPreview(rental) }"></ng-container>
@@ -114,11 +138,11 @@
   </ng-container>
 
   <ng-container modal-footer>
-    <button type="button" class="btn btn-secondary" [disabled]="!!savingId" (click)="closeDetails()">{{ 'ui.close' | t }}</button>
+    <button type="button" class="btn btn-secondary" [disabled]="!!savingId || requestingShipment" (click)="closeDetails()">{{ 'ui.close' | t }}</button>
     <ng-container *ngIf="selectedRental as rental">
       <ng-container *ngIf="rental.status === 'pending'">
-        <button type="button" class="btn btn-danger" [disabled]="!!savingId" (click)="update(rental, 'rejected')">{{ 'ui.reject' | t }}</button>
-        <button type="button" class="btn btn-primary" [disabled]="!!savingId" (click)="update(rental, 'approved')">{{ 'ui.approve' | t }}</button>
+        <button type="button" class="btn btn-danger" [disabled]="!!savingId || requestingShipment" (click)="update(rental, 'rejected')">{{ 'ui.reject' | t }}</button>
+        <button type="button" class="btn btn-primary" [disabled]="!!savingId || requestingShipment" (click)="update(rental, 'approved')">{{ 'ui.approve' | t }}</button>
       </ng-container>
       <p *ngIf="rental.delivery.method === 'delivery' && rental.status === 'approved' && !carrierConfirmed('delivery')">
         {{ 'Waiting for the delivery provider to confirm delivery.' | tr }}
@@ -126,12 +150,15 @@
       <p *ngIf="rental.delivery.method === 'delivery' && (rental.status === 'delivered' || rental.status === 'overdue') && !carrierConfirmed('return')">
         {{ 'Waiting for the delivery provider to confirm the return shipment.' | tr }}
       </p>
-      <button *ngIf="rental.status === 'approved' && (rental.delivery.method !== 'delivery' || carrierConfirmed('delivery'))" type="button" class="btn btn-primary" [disabled]="!!savingId"
+      <p *ngIf="rental.status === 'approved' && !rental.payment">
+        {{ 'Waiting for the customer to pay for the approved rental.' | tr }}
+      </p>
+      <button *ngIf="rental.status === 'approved' && rental.payment?.status === 'paid' && (rental.delivery.method !== 'delivery' || carrierConfirmed('delivery'))" type="button" class="btn btn-primary" [disabled]="!!savingId || requestingShipment"
         (click)="update(rental, 'delivered')">
         {{ (rental.delivery.method === 'pickup' ? 'Mark as picked up' : 'Update rental from shipment') | tr }}
       </button>
       <button *ngIf="rental.status === 'delivered' || rental.status === 'overdue'" type="button" class="btn btn-primary"
-        [disabled]="!!savingId || !returnCondition[rental.id] || enteredDamage(rental) < 0 || (rental.delivery.method === 'delivery' && !carrierConfirmed('return'))" (click)="update(rental, 'returned')">{{ 'ui.record-return' | t }}</button>
+        [disabled]="!!savingId || requestingShipment || !returnCondition[rental.id] || enteredDamage(rental) < 0 || (rental.delivery.method === 'delivery' && !carrierConfirmed('return'))" (click)="update(rental, 'returned')">{{ 'ui.record-return' | t }}</button>
     </ng-container>
   </ng-container>
 </app-modal>

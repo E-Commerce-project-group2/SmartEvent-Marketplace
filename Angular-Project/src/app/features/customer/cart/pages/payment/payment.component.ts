@@ -1,6 +1,6 @@
 import { termsSnapshot } from '../../../../../core/integration/rental-lifecycle';
 import { bufferOfProduct } from '../../../../../core/integration/equipment-calendar';
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { UserService } from '../../../../../core/data/user.service';
@@ -20,7 +20,9 @@ import { EventService } from '../../../events/services/event.service';
   templateUrl: './payment.component.html',
   styleUrls: ['./payment.component.css'],
 })
-export class PaymentComponent {
+export class PaymentComponent implements OnInit {
+  rentalAmount = 0;
+  rentalLoading = false;
   method = 'card';
   holderName = '';
   cardNumber = '';
@@ -42,17 +44,27 @@ export class PaymentComponent {
     private masterOrders: MasterOrderService,
   ) {}
 
-  /**
-   * R-06: a direct single-rental checkout gets the same master order as a unified checkout (one checkoutId, one master order,
-   * idempotent: MasterOrderService.saveConfirmed never writes a second one). Built from the saved rental's pricing.
-   */
-  private async recordMasterOrder(rental: { checkoutId?: string | null; customerId: string; createdAt?: string; pricing?: { subtotal?: number; deliveryFee?: number; deposit?: number; currency?: string } | null }): Promise<void> {
-    const totals = rentalMasterTotals(rental.pricing);
-    if (!rental.checkoutId || !totals) return;
-    await this.masterOrders.saveConfirmed({
-      orderNumber: 'MO-' + rental.checkoutId.slice(-8).toUpperCase(), checkoutId: rental.checkoutId, customerId: rental.customerId,
-      status: 'confirmed', createdAt: rental.createdAt ?? new Date().toISOString(), confirmedAt: new Date().toISOString(), totals,
-    });
+  async ngOnInit(): Promise<void> {
+    const customer = this.auth.user();
+    const id = this.params['rentalId'];
+    if (!customer || !id) return;
+    this.rentalLoading = true;
+    try {
+      const rental = await this.rentals.getById(id, customer.id);
+      if (!rental?.pricing || rental.status !== 'approved') {
+        this.message = 'This rental is not awaiting payment.';
+        return;
+      }
+      this.rentalAmount = rental.pricing.total;
+    } catch {
+      this.message = 'Could not load the rental payment.';
+    } finally {
+      this.rentalLoading = false;
+    }
+  }
+
+  get requestOnly(): boolean {
+    return !!this.params['productId'] || (!!this.cartDraft && !this.cartDraft.lines.some(line => line.item.mode === 'buy'));
   }
 
   get params() {
@@ -66,7 +78,9 @@ export class PaymentComponent {
   }
 
   get amount(): number {
-    if (this.params['cartCheckout']) return this.cartDraft?.total ?? 0;
+    if (this.params['rentalId']) return this.rentalAmount;
+    if (this.params['cartCheckout']) return this.cartDraft?.lines.filter(line => line.item.mode === 'buy')
+      .reduce((sum, line) => Math.round((sum + line.total) * 1000) / 1000, 0) ?? 0;
     return Number(this.params['amount']);
   }
 
@@ -94,19 +108,18 @@ export class PaymentComponent {
       return;
     }
 
-    const { productId, startDate, endDate, method, addressId, checkoutId } = this.params;
-    const quantity = Number(this.params['quantity']);
-    const eventId = this.route.snapshot.queryParamMap.get('eventId');
-    this.message = '';
-    if (!productId || !checkoutId || !Number.isSafeInteger(quantity) || quantity < 1 ||
-        (method !== 'delivery' && method !== 'pickup')) {
-      this.message = 'Return to checkout and review your rental.';
+    if (this.params['rentalId']) {
+      await this.payRental(customer.id, this.params['rentalId']);
       return;
     }
 
-    if (this.method === 'card') {
-      this.message = this.testCardError();
-      if (this.message) return;
+    const { productId, startDate, endDate, addressId, checkoutId } = this.params;
+    const quantity = Number(this.params['quantity']);
+    const eventId = this.route.snapshot.queryParamMap.get('eventId');
+    this.message = '';
+    if (!productId || !checkoutId || !Number.isSafeInteger(quantity) || quantity < 1) {
+      this.message = 'Return to checkout and review your rental.';
+      return;
     }
 
     this.busy = true;
@@ -114,8 +127,6 @@ export class PaymentComponent {
       const existing = (await this.rentals.getByCustomer(customer.id))
         .find(rental => rental.checkoutId === checkoutId);
       if (existing) {
-        // a retry after the master order could not be saved completes it; an existing master order is never duplicated
-        await this.recordMasterOrder(existing);
         await this.router.navigate(['/rentals/confirmation', existing.id]);
         return;
       }
@@ -132,23 +143,17 @@ export class PaymentComponent {
         return;
       }
       const days = rentalDays(startDate, endDate);
-      const delivery = method === 'delivery';
       const [reservations, profile] = await Promise.all([
         this.rentals.getByProduct(productId),
-        delivery ? this.users.getById(customer.id) : Promise.resolve(null),
+        this.users.getById(customer.id),
       ]);
       const address = profile?.addresses.find(item => item.id === addressId) ?? null;
-      const cost = rentalCost(product.rental, days, quantity, delivery);
-      if ((delivery && !address) || cost.total !== this.amount ||
+      const cost = rentalCost(product.rental, days, quantity, true);
+      if (!address || cost.total !== this.amount ||
           quantity > availableQuantity(product.stock.forRent, reservations, startDate, endDate, bufferOfProduct(product))) {
         this.message = 'Availability, price or address changed. Return to checkout to review.';
         return;
       }
-      if (this.simulateFailure) {
-        this.message = 'Mock payment declined. Choose success to retry.';
-        return;
-      }
-
       await verifyCheckoutEvents(this.events, customer.id, [eventId]);
       const now = new Date().toISOString();
       const rental = await this.rentals.create({
@@ -161,28 +166,46 @@ export class PaymentComponent {
         quantity,
         period: { startDate, endDate, days },
         pricing: { ...cost, currency: 'JOD', unitPricePerDay: product.rental.dailyPrice, extraFees: [],
-          depositStatus: cost.deposit > 0 ? 'held' : null, lateFeePerDay: product.rental.lateFeePerDay,
+          depositStatus: null, lateFeePerDay: product.rental.lateFeePerDay,
           terms: termsSnapshot(product.rental, now) },
-        delivery: { method, address, deliveryDate: startDate, returnDate: endDate, actualReturnDate: null },
+        delivery: { method: 'delivery', address, deliveryDate: startDate, returnDate: endDate, actualReturnDate: null },
         status: 'pending',
         statusHistory: [{ status: 'pending', at: now, byUserId: customer.id, note: '' }],
         returnCheck: { conditionBefore: '', conditionAfter: '', damageCharge: 0, notes: '' },
-        payment: { provider: 'mock', method: this.method, status: 'paid', amount: cost.total, currency: 'JOD',
-          ...(this.method === 'card' ? { card: { brand: 'visa', last4: '4242' } } : {}),
-          transactionRef: `MOCK-${checkoutId}`, paidAt: now, refunds: [] },
         checkoutId,
         createdAt: now,
       });
-      try {
-        await this.recordMasterOrder(rental);
-      } catch {
-        // The rental and its payment are saved. Paying again with the same checkout finds the rental and completes the master order.
-        this.message = 'Your rental is saved, but the checkout record could not be completed. Press Pay again to finish it.';
-        return;
-      }
       await this.router.navigate(['/rentals/confirmation', rental.id]);
     } catch {
       this.message = 'Could not finish checkout. Please try again.';
+    } finally {
+      this.cardNumber = '';
+      this.cvc = '';
+      this.busy = false;
+    }
+  }
+
+  private async payRental(customerId: string, id: string): Promise<void> {
+    if (this.rentalLoading) return;
+    this.message = this.method === 'card' ? this.testCardError() : '';
+    if (this.message) return;
+    if (this.simulateFailure) {
+      this.message = 'Mock payment declined. Uncheck the simulation option to retry.';
+      return;
+    }
+    this.busy = true;
+    try {
+      const rental = await this.rentals.payApprovedRental(id, customerId, this.method);
+      const totals = rentalMasterTotals(rental.pricing);
+      if (rental.checkoutId && rental.payment && totals) {
+        await this.masterOrders.addAllocation(rental.checkoutId, customerId, {
+          type: 'rental', id, amount: rental.payment.amount, transactionRef: rental.payment.transactionRef,
+          at: new Date().toISOString(),
+        }, totals);
+      }
+      await this.router.navigate(['/rentals/order', id]);
+    } catch (error) {
+      this.message = error instanceof Error ? error.message : 'Could not finish rental payment.';
     } finally {
       this.cardNumber = '';
       this.cvc = '';
@@ -198,7 +221,7 @@ export class PaymentComponent {
       return;
     }
 
-    if (!draft.paymentMethod) {
+    if (!draft.paymentMethod && !this.requestOnly) {
       if (this.method === 'card') {
         this.message = this.testCardError();
         if (this.message) return;

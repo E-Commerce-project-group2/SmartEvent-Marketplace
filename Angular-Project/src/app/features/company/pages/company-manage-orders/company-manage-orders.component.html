@@ -28,7 +28,7 @@
             <td>{{ (customerNames[order.customerId] || ('Customer #' + order.customerId)) | tr }}</td>
             <td>{{ order.createdAt | date:'mediumDate' }}</td>
             <td>{{ order.pricing.total | currency:order.pricing.currency:'code' }}</td>
-            <td><span [ngClass]="statusClass(order.status)">{{ order.status | titlecase }}</span></td>
+            <td><span [ngClass]="statusClass(order.status)">{{ (order.status === 'confirmed' ? 'preparing' : order.status) | titlecase }}</span></td>
             <td><button type="button" class="btn btn-link" (click)="open(order)"
               [attr.aria-label]="('Show details for ' | tr) + order.orderNumber">{{ 'ui.show-details' | t }}</button></td>
           </tr>
@@ -39,9 +39,9 @@
 </section>
 
 <app-modal [open]="!!selectedOrder" [title]="(selectedOrder?.orderNumber || 'Order details') | tr"
-  size="md" [closeOnBackdrop]="!saving" (closed)="close()">
+  size="lg" [closeOnBackdrop]="!saving && !requestingShipment" (closed)="close()">
   <ng-container *ngIf="selectedOrder as order">
-    <section *ngIf="order.delivery.method === 'delivery'">
+    <section *ngIf="order.delivery.method === 'delivery'" class="shipment-section">
       <h3>{{ 'ui.delivery-shipment' | t }}</h3>
       <p *ngIf="loadingShipments" role="status">{{ 'ui.loading-shipments' | t }}</p>
       <p *ngIf="shipmentError" role="alert">
@@ -49,9 +49,33 @@
         <button type="button" class="btn btn-secondary" (click)="loadShipments()">{{ 'common.retry' | t }}</button>
       </p>
       <p *ngIf="!loadingShipments && !shipmentError && !shipments.length">{{ 'ui.no-shipments-linked-yet' | t }}</p>
-      <button *ngIf="!loadingShipments && !shipmentError" type="button" class="btn btn-secondary" (click)="loadShipments()">
+      <button *ngIf="!loadingShipments && !shipmentError" type="button" class="btn btn-secondary" [disabled]="requestingShipment" (click)="loadShipments()">
         {{ 'Refresh shipments' | tr }}
       </button>
+      <p *ngIf="shipmentMessage" role="status">{{ shipmentMessage | tr }}</p>
+      <p *ngIf="shipmentRequestError" class="form-error" role="alert">{{ shipmentRequestError | tr }}</p>
+      <ng-container *ngIf="!loadingShipments && shipmentRow as row">
+        <p *ngIf="row.problem" class="text-muted">{{ row.problem | tr }}</p>
+        <form *ngIf="!row.problem && carrierOptions.length" class="shipment-request" (ngSubmit)="requestDelivery()">
+          <label for="order-delivery-carrier">{{ 'del.provider' | t }} &middot; {{ row.governorate }}</label>
+          <select id="order-delivery-carrier" class="form-control" name="carrier" [(ngModel)]="selectedContractId"
+            [disabled]="requestingShipment || saving">
+            <option value="">{{ 'reg.choose' | t }}</option>
+            <option *ngFor="let option of carrierOptions" [value]="option.contract.id">
+              {{ option.name }} &middot; {{ option.contract.feePerLeg === null ? ('del.feeQuoted' | t) : (option.contract.feePerLeg | currency:'JOD':'code':'1.2-2') }}
+            </option>
+          </select>
+          <ng-container *ngIf="selectedQuote as quote">
+            <p *ngIf="quote.quoteStatus === 'quoted'; else pendingFee">
+              {{ quote.carrierCost | currency:'JOD':'code':'1.2-2' }} &middot; {{ ('del.payer.' + quote.feePayer) | t }}
+            </p>
+            <ng-template #pendingFee><p>{{ 'del.feePending' | t }}</p></ng-template>
+            <button class="btn btn-primary" type="submit" [disabled]="requestingShipment || saving">
+              {{ (requestingShipment ? 'ui.saving' : 'del.request') | t }}
+            </button>
+          </ng-container>
+        </form>
+      </ng-container>
       <ul *ngIf="shipments.length">
         <li *ngFor="let shipment of shipments">
           {{ (shipment.legType === 'return' ? 'Return' : 'Delivery') | tr }}
@@ -60,7 +84,7 @@
       </ul>
     </section>
     <p>{{ (customerNames[order.customerId] || ('Customer #' + order.customerId)) | tr }}</p>
-    <p><span [ngClass]="statusClass(order.status)">{{ order.status | titlecase }}</span></p>
+    <p><span [ngClass]="statusClass(order.status)">{{ (order.status === 'confirmed' ? 'preparing' : order.status) | titlecase }}</span></p>
     <h3>{{ 'nav.products' | t }}</h3>
     <ul>
       <li *ngFor="let item of order.items">
@@ -84,7 +108,7 @@
     <h3>{{ 'ui.status-history' | t }}</h3>
     <p *ngIf="!order.statusHistory.length">{{ 'ui.no-status-updates-yet' | t }}</p>
     <ol *ngIf="order.statusHistory.length">
-      <li *ngFor="let entry of order.statusHistory">{{ entry.status | titlecase }} &middot; {{ entry.at | date:'medium' }}</li>
+      <li *ngFor="let entry of order.statusHistory">{{ (entry.status === 'confirmed' ? 'preparing' : entry.status) | titlecase }} &middot; {{ entry.at | date:'medium' }}</li>
     </ol>
 
     <p *ngIf="actionError" class="form-error" role="alert">{{ actionError | tr }}</p>
@@ -92,7 +116,7 @@
   </ng-container>
 
   <ng-container modal-footer>
-    <button type="button" class="btn btn-secondary" [disabled]="saving" (click)="close()">{{ 'ui.close' | t }}</button>
+    <button type="button" class="btn btn-secondary" [disabled]="saving || requestingShipment" (click)="close()">{{ 'ui.close' | t }}</button>
     <ng-container *ngIf="selectedOrder as order">
       <p *ngIf="order.delivery.method === 'delivery' && order.status === 'confirmed' && !carrierPickedUp()">
         {{ 'Waiting for the delivery provider to pick up the order.' | tr }}
@@ -101,7 +125,7 @@
         {{ 'Waiting for the delivery provider to confirm delivery.' | tr }}
       </p>
       <button *ngFor="let action of actions(order)" type="button" class="btn"
-        [ngClass]="action === 'cancelled' ? 'btn-danger' : 'btn-primary'" [disabled]="saving"
+        [ngClass]="action === 'cancelled' ? 'btn-danger' : 'btn-primary'" [disabled]="saving || requestingShipment"
         (click)="update(order, action)">{{ (action === 'delivered' && order.delivery.method === 'delivery' ? 'Update order from shipment' : labels[action]) | tr }}</button>
     </ng-container>
   </ng-container>

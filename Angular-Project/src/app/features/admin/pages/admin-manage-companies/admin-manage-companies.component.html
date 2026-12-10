@@ -12,6 +12,9 @@
 </div>
 <p *ngIf="records.loading" role="status">{{ 'ui.loading-companies' | t }}</p>
 <p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
+<p *ngIf="notificationFailed" class="notice" role="status">
+  {{ language.lang() === 'ar' ? 'حُفظ القرار، لكن تعذّر إشعار صاحب الشركة.' : 'The decision was saved, but the company owner could not be notified.' }}
+</p>
 <p *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-companies-match-these-filters' | t }}</p>
 <div class="records">
   <article class="record" *ngFor="let company of visible">

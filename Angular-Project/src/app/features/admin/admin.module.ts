@@ -1,6 +1,6 @@
 import { AdminRisksComponent } from '../../core/integration/admin-risks.component';
 import { AdminMoneyReviewComponent } from '../../core/integration/admin-money-review.component';
-import { AdminAiKnowledgeComponent } from '../../core/integration/admin-ai-knowledge.component';
+import { AdminKnowledgeSourcesComponent } from './pages/admin-content/admin-knowledge-sources.component';
 import { AdminAccessLogComponent } from '../../core/integration/admin-access-log.component';
 import { AdminDeliveryComponent } from '../../core/integration/admin-delivery.component';
 import { AdminRfqComponent } from '../../core/integration/admin-rfq.component';
@@ -55,7 +55,7 @@ const routes: Routes = [
   { path: 'delivery', component: AdminDeliveryComponent },
   { path: 'risks', component: AdminRisksComponent },
   { path: 'money-review', component: AdminMoneyReviewComponent },
-  { path: 'ai-knowledge', component: AdminAiKnowledgeComponent },
+  { path: 'ai-knowledge', component: AdminKnowledgeSourcesComponent },
   { path: 'access', component: AdminAccessLogComponent },
 ];
 

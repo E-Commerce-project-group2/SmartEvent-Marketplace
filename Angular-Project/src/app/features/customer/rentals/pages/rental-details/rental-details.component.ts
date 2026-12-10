@@ -21,7 +21,6 @@ export class RentalDetailsComponent implements OnInit {
   startDate = '';
   endDate = '';
   quantity: number | null = 1;
-  deliveryMethod = 'delivery';
   demo = false;
   loading = false;
   errorMessage = '';
@@ -46,7 +45,6 @@ export class RentalDetailsComponent implements OnInit {
     this.startDate = params.get('startDate') ?? '';
     this.endDate = params.get('endDate') ?? '';
     this.quantity = Number(params.get('quantity')) || 1;
-    this.deliveryMethod = params.get('method') === 'pickup' ? 'pickup' : 'delivery';
     this.loading = true;
     this.errorMessage = '';
     this.product = null;
@@ -123,6 +121,6 @@ export class RentalDetailsComponent implements OnInit {
     if (!terms || available === null || available === 0) return null;
     if (quantity === null || !Number.isInteger(quantity) || quantity < 1 || quantity > available) return null;
 
-    return rentalCost(terms, this.days, quantity, this.deliveryMethod === 'delivery');
+    return rentalCost(terms, this.days, quantity, true);
   }
 }

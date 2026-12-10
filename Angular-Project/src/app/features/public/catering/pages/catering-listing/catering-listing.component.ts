@@ -13,9 +13,17 @@ export class CateringListingComponent implements OnInit {
   caterers: ServiceRecord[] = [];
   search = '';
   guests = 0;
+  isLoading = true;
+  loadError = false;
 
   async ngOnInit(): Promise<void> {
-    this.caterers = await this.catalog.listPublished('catering');
+    try {
+      this.caterers = await this.catalog.listPublished('catering');
+    } catch {
+      this.loadError = true;
+    } finally {
+      this.isLoading = false;
+    }
   }
 
   get filtered(): ServiceRecord[] {
@@ -28,5 +36,11 @@ export class CateringListingComponent implements OnInit {
 
   menuPreview(item: ServiceRecord): string {
     return item.catering?.menu.slice(0, 3).map((menuItem) => menuItem.name).join(' · ') ?? '';
+  }
+
+  useFallback(event: Event): void {
+    const image = event.currentTarget as HTMLImageElement;
+    image.onerror = null;
+    image.src = '/ensemble-public/catering.webp';
   }
 }

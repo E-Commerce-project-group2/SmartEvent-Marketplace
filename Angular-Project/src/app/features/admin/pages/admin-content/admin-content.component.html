@@ -1,22 +1,29 @@
 <app-page-header [title]="'ui.manage-public-page-text' | t"></app-page-header>
-<p class="notice" *ngIf="!connected">{{ 'ui.editing-public-page-text-requires-the-shared' | t }}
-  <!-- ADM-08: the FAQ half is managed (draft, publish, archive) on the AI knowledge page; static page text storage is still an open decision (18). -->
-  <a routerLink="../ai-knowledge">{{ 'ui.ak-title' | t }} ↗</a></p>
+<p class="notice" *ngIf="!shared">{{ draftNotice }}</p>
 <p *ngIf="busy && !draft" role="status">{{ 'ui.loading-page-text' | t }}</p>
 <p *ngIf="error" class="error" role="alert">{{ error | tr }}</p>
-<button *ngIf="connected && !busy && !draft" type="button" class="btn" (click)="load()">{{ 'ui.retry' | t }}</button>
-<p *ngIf="saved" role="status">{{ 'ui.page-text-saved' | t }}</p>
+<button *ngIf="!busy && !draft" type="button" class="btn" (click)="load()">{{ 'ui.retry' | t }}</button>
+<p *ngIf="saved" role="status">{{ shared ? ('ui.page-text-saved' | t) : draftSaved }}</p>
 
 <form *ngIf="draft as content" (ngSubmit)="save(content)" (input)="saved = false">
   <fieldset class="form-section" [disabled]="busy">
     <legend>{{ 'dash.publicText' | t }}</legend>
     <p *ngIf="!content.pageText.length">{{ 'ui.no-editable-page-text-is-available' | t }}</p>
     <label *ngFor="let block of content.pageText">{{ block.label | tr }} {{ 'ui.up-to-6000-characters' | t }}
-      <textarea [name]="'text-' + block.id" [(ngModel)]="block.text" maxlength="6000" required></textarea>
+      <textarea [name]="'text-' + block.id" [(ngModel)]="block.text" dir="auto" maxlength="6000" required></textarea>
     </label>
   </fieldset>
+  <details class="content-preview" *ngIf="!shared && content.pageText.length">
+    <summary>{{ 'Preview' | tr }}</summary>
+    <div *ngFor="let block of content.pageText">
+      <strong>{{ block.label }}</strong>
+      <p dir="auto">{{ block.text }}</p>
+    </div>
+  </details>
   <app-admin-ai-review *ngFor="let block of content.pageText" review="content" [ref]="block.id"
     [facts]="{ title: block.label, publicText: block.text, revision: content.revision }">
   </app-admin-ai-review>
-  <button type="submit" class="btn btn-primary" [disabled]="busy || !content.pageText.length">{{ (busy ? 'Saving…' : 'Save page text') | tr }}</button>
+  <button type="submit" class="btn btn-primary" [disabled]="busy || !content.pageText.length">
+    {{ busy ? ('Saving…' | tr) : shared ? ('Save page text' | tr) : draftButton }}
+  </button>
 </form>

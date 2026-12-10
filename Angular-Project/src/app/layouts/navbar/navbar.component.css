@@ -17,6 +17,7 @@ a.brand:hover { color: var(--on-primary); text-decoration: none; }
 .end { display: flex; align-items: center; gap: clamp(6px, .8vw, 12px); min-width: 0; }
 .end > a { white-space: nowrap; }
 .who { white-space: nowrap; }
+.notifications { --notification-bell-stroke: var(--on-primary); }
 :host ::ng-deep .notifications .bell > summary { color: var(--on-primary); padding-inline: var(--space-2); }
 :host ::ng-deep .notifications .bell > summary:hover,
 :host ::ng-deep .notifications .bell[open] > summary { background: var(--primary-hover); }

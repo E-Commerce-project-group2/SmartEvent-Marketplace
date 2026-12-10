@@ -22,6 +22,10 @@
           <p>{{ terms.dailyPrice | money }} {{ 'ui.per-unit-per-day' | t }}</p>
           <p *ngIf="terms.weeklyPrice">{{ terms.weeklyPrice | money }} {{ 'ui.per-unit-per-week' | t }}</p>
 
+          <p>
+            <a class="btn btn-link" routerLink="/ai/rental-advisor">{{ 'Compare renting and buying' | tr }}</a>
+          </p>
+
           <div class="rental-fields">
             <label class="form-group form-label">{{ 'ui.start-date' | t }}
               <input class="form-control" type="date" [min]="today" [ngModel]="startDate"
@@ -35,12 +39,6 @@
               <input class="form-control" type="number" min="1" step="1" [attr.max]="available"
                 [disabled]="available === null || available === 0"
                 [value]="quantity ?? ''" (input)="onQuantityInput($event)">
-            </label>
-            <label class="form-group form-label">{{ 'ui.delivery-method' | t }}
-              <select class="form-select" [(ngModel)]="deliveryMethod">
-                <option value="delivery">{{ 'del.title' | t }}</option>
-                <option value="pickup">{{ 'ui.pickup' | t }}</option>
-              </select>
             </label>
           </div>
 
@@ -65,7 +63,7 @@
         </div>
         <div class="card-footer">
           <a class="btn btn-primary" routerLink="/rentals/checkout" [queryParams]="{
-            productId: equipment.id, startDate, endDate, quantity, eventId, method: deliveryMethod, demo: demo ? '1' : null
+            productId: equipment.id, startDate, endDate, quantity, eventId, demo: demo ? '1' : null
           }">{{ 'ui.continue-to-checkout' | t }}</a>
         </div>
       </section>

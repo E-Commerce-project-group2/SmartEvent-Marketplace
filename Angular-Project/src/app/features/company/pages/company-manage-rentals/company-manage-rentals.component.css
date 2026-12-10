@@ -12,3 +12,19 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.shipment-section {
+  padding-block-end: 1rem;
+  margin-block-end: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.shipment-request {
+  display: grid;
+  gap: .75rem;
+  margin-block-start: 1rem;
+}
+
+.shipment-request > button {
+  justify-self: start;
+}

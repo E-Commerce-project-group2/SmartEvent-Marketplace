@@ -1,7 +1,7 @@
 /**
  * AI pre-checkout review (DFD C48, a proposed enhancement). The hard checks (stock, dates, published items) stay in
  * CartCheckoutService.quote and block checkout. This adds ADVISORY findings only: computed here in TypeScript from the quote, never
- * by a model, and the customer can ignore all of them. The optional assistant explanation only rewords these findings.
+ * by a model, and the customer can ignore all of them. The optional assistant explanation suggests next steps for these findings.
  */
 export interface ReviewLine {
   lineId: string;
@@ -39,7 +39,20 @@ export function preCheckoutFindings(lines: readonly ReviewLine[], eventIds: Reco
   return out;
 }
 
-/** Prompt for the optional explanation. Contains only the findings, no personal data, and asks for no action. */
+/** Suggest steps the customer can take using the findings and the existing checkout controls. */
 export function reviewPrompt(findings: readonly ReviewFinding[]): string {
-  return `Explain these checkout notes to me in two or three short sentences. Do not add new facts, prices or advice, and do not take any action.\n${findings.map((f) => `- ${f.message}`).join('\n')}`;
+  const nextSteps: Record<string, string> = {
+    'no-event': 'In the Event column, open Add to event and select the event. Leave No event selected for an item outside an event.',
+    'short-notice': 'If you can change the dates, open the product from the shopping cart, choose a later From date, and replace the old rental line.',
+    'most-stock': 'Use Back to shopping cart and lower Quantity on the relevant line if you need fewer units.',
+    'buy-and-rent': 'If you only need one option, use Back to shopping cart, then Remove item on the unwanted Purchase or Rental line.',
+    'multi-supplier': 'Review which items each supplier will handle before continuing.',
+    deposit: 'Check the refundable deposit shown in the checkout totals before continuing.',
+  };
+  const notes = findings.map(finding => {
+    const step = nextSteps[finding.code];
+    return '- ' + finding.message + (step ? ' Suggested step: ' + step : '');
+  }).join('\n');
+  return 'Help the customer decide what to do next for these checkout findings. Use the suggested steps and skip repeating the notes. ' +
+    'Name the exact interface controls from the suggested steps. Keep their labels unchanged, omit introductions, and write at most three short steps in plain text, one step per line. Do not invent prices, dates, requirements or guarantees, and do not take any action.\n' + notes;
 }
