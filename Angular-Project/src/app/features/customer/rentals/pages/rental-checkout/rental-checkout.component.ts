@@ -33,7 +33,6 @@ export class RentalCheckoutComponent implements OnInit {
   quantity = 0;
   days = 0;
   demo = false;
-  delivery = true;
   addresses: Address[] = [];
   addressId = '';
   cost: ReturnType<typeof rentalCost> | null = null;
@@ -73,14 +72,11 @@ export class RentalCheckoutComponent implements OnInit {
     this.endDate = params.get('endDate') ?? '';
     this.quantity = Number(params.get('quantity'));
     this.demo = params.get('demo') === '1' && this.productId === '5';
-    const method = params.get('method');
-    this.delivery = method === 'delivery';
     this.cost = null;
     this.errorMessage = '';
     this.retryable = false;
 
-    if (!this.productId || !Number.isSafeInteger(this.quantity) || this.quantity < 1 ||
-        (method !== 'delivery' && method !== 'pickup')) {
+    if (!this.productId || !Number.isSafeInteger(this.quantity) || this.quantity < 1) {
       this.errorMessage = 'Choose equipment, rental dates and a quantity before checkout.';
       return;
     }
@@ -101,7 +97,7 @@ export class RentalCheckoutComponent implements OnInit {
 
       const [reservations, profile, company] = await Promise.all([
         this.rentals.getByProduct(product.id),
-        this.delivery ? this.users.getById(customer.id) : Promise.resolve(null),
+        this.users.getById(customer.id),
         this.companies.getById(product.companyId),
       ]);
       const available = availableQuantity(product.stock.forRent, reservations, this.startDate, this.endDate, bufferOfProduct(product));
@@ -119,7 +115,7 @@ export class RentalCheckoutComponent implements OnInit {
       const previousAddress = this.addresses.find(address => address.id === params.get('addressId'));
       this.addressId = (previousAddress ?? this.addresses.find(address => address.isDefault) ?? this.addresses[0])?.id ?? '';
       this.days = rentalDays(this.startDate, this.endDate);
-      this.cost = rentalCost(product.rental, this.days, this.quantity, this.delivery);
+      this.cost = rentalCost(product.rental, this.days, this.quantity, true);
       this.earlyReturnPolicyText = earlyReturnText(product.rental.earlyReturnPolicy);
     } catch {
       this.errorMessage = 'Could not load your rental checkout. Please try again.';

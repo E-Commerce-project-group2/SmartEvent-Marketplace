@@ -85,7 +85,7 @@ export class RentalOrderDetailsComponent implements OnInit {
 
   get canChangeDates(): boolean {
     const r = this.rental;
-    return !!r && ['pending', 'approved', 'delivered'].includes(r.status) && !r.delivery.actualReturnDate;
+    return !!r?.payment && ['pending', 'approved', 'delivered'].includes(r.status) && !r.delivery.actualReturnDate;
   }
 
   get earlyReturnPolicyText(): string {

@@ -1,3 +1,4 @@
+import { OrderService } from '../../../features/customer/cart/order.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import type { DeliveryProgressInput, DeliveryShipment, DeliveryStatus, DeliveryDriver, DeliveryVehicle } from './delivery-rules';
@@ -14,7 +15,9 @@ interface AssignmentDraft { type: string; plateNumber: string; model: string; co
 export class DanaDeliveryManagementComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly deliveriesApi = inject(DeliveryApiService);
+  private readonly orders = inject(OrderService);
   shipments: DeliveryShipment[] = [];
+  selectedShipmentId = '';
   filter: DeliveryStatus | 'all' = 'all';
   loading = false;
   busyId = '';
@@ -29,6 +32,20 @@ export class DanaDeliveryManagementComponent implements OnInit {
 
   get filtered(): DeliveryShipment[] {
     return this.shipments.filter((item) => this.filter === 'all' || item.status === this.filter);
+  }
+
+  get selectedShipment(): DeliveryShipment | undefined {
+    return this.shipments.find(shipment => shipment.id === this.selectedShipmentId);
+  }
+
+  openDetails(shipment: DeliveryShipment): void {
+    this.error = '';
+    this.notice = '';
+    this.selectedShipmentId = shipment.id;
+  }
+
+  closeDetails(): void {
+    if (!this.busyId) this.selectedShipmentId = '';
   }
 
   async load(): Promise<void> {
@@ -81,6 +98,11 @@ export class DanaDeliveryManagementComponent implements OnInit {
       this.note[saved.id] = '';
       this.location[saved.id] = '';
       this.notice = `${saved.shipmentNumber} updated to ${this.statusLabel(saved.status)}.`;
+      try {
+        await this.orders.syncCarrierProgress(saved);
+      } catch {
+        this.error = 'Shipment saved. The linked order could not be updated. Refresh the order to review it.';
+      }
     } catch { this.error = 'Could not save the delivery update. No status change was confirmed.'; }
     finally { this.busyId = ''; }
   }

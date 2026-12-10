@@ -39,7 +39,7 @@ export class MasterOrderService {
    * Decision 10: adds a paid booking to the master order of its checkout, or creates the master order when the booking was not
    * part of an equipment checkout. A repeated call with the same booking changes nothing.
    */
-  async addAllocation(checkoutId: string, customerId: string, allocation: NonNullable<MasterOrderRecord['allocations']>[number]): Promise<void> {
+  async addAllocation(checkoutId: string, customerId: string, allocation: NonNullable<MasterOrderRecord['allocations']>[number], rentalTotals?: NonNullable<MasterOrderRecord['totals']>): Promise<void> {
     if (this.auth.user()?.id !== customerId) throw new Error('Sign in again to finish the payment.');
     const existing = await this.getByCheckoutId(checkoutId, customerId);
     if (existing) {
@@ -48,7 +48,13 @@ export class MasterOrderService {
       // The master totals cover everything paid under this checkoutId, so the later payment is added to them (admin reconciliation).
       const fils = (n: number) => Math.round(n * 1000);
       const totals = existing.totals && existing.totals.currency === 'JOD'
-        ? { ...existing.totals, subtotal: (fils(existing.totals.subtotal) + fils(allocation.amount)) / 1000, total: (fils(existing.totals.total) + fils(allocation.amount)) / 1000 }
+        ? {
+          ...existing.totals,
+          subtotal: (fils(existing.totals.subtotal) + fils(rentalTotals?.subtotal ?? allocation.amount)) / 1000,
+          deliveryFees: (fils(existing.totals.deliveryFees) + fils(rentalTotals?.deliveryFees ?? 0)) / 1000,
+          deposit: (fils(existing.totals.deposit) + fils(rentalTotals?.deposit ?? 0)) / 1000,
+          total: (fils(existing.totals.total) + fils(rentalTotals?.total ?? allocation.amount)) / 1000,
+        }
         : existing.totals;
       await firstValueFrom(this.http.put<MasterOrderRecord>(`${this.url}/${encodeURIComponent(existing.id)}`, { allocations: [...allocations, allocation], totals }));
       return;
@@ -56,7 +62,7 @@ export class MasterOrderService {
     await firstValueFrom(this.http.post<MasterOrderRecord>(this.url, {
       orderNumber: 'MO-' + checkoutId.slice(-8).toUpperCase(), checkoutId, customerId, status: 'confirmed',
       createdAt: allocation.at, confirmedAt: allocation.at,
-      totals: { currency: 'JOD', subtotal: allocation.amount, discount: 0, deliveryFees: 0, deposit: 0, total: allocation.amount },
+      totals: rentalTotals ?? { currency: 'JOD', subtotal: allocation.amount, discount: 0, deliveryFees: 0, deposit: 0, total: allocation.amount },
       allocations: [allocation],
     }));
   }

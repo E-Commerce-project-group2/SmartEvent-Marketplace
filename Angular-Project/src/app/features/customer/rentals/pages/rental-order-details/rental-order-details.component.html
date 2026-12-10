@@ -104,23 +104,27 @@
 
     <section class="card card-body rental-section">
       <h3>{{ 'ui.payment-2' | t }}</h3>
+      <a *ngIf="order.status === 'approved' && !order.payment && order.pricing" class="btn btn-primary"
+        routerLink="/cart/payment" [queryParams]="{ rentalId: order.id }">
+        {{ 'Pay rental and deposit' | tr }} ? {{ order.pricing.total | money }}
+      </a>
       <dl *ngIf="order.payment as payment; else noPayment">
         <dt>{{ 'ui.amount' | t }}</dt><dd>{{ payment.amount | currency:payment.currency:'code' }}</dd>
         <dt>{{ 'ui.status' | t }}</dt><dd>{{ payment.status.replace('_', ' ') | titlecase }}</dd>
         <dt>{{ 'ui.method' | t }}</dt><dd>{{ payment.method | titlecase }}</dd>
         <dt>{{ 'ui.transaction-reference' | t }}</dt><dd>{{ (payment.transactionRef || 'Unavailable') | tr }}</dd>
       </dl>
-      <ng-template #noPayment><p>{{ 'ui.payment-details-are-unavailable' | t }}</p></ng-template>
+      <ng-template #noPayment><p>{{ (order.status === 'pending' ? 'Payment opens after the company approves your request.' : 'No payment recorded.') | tr }}</p></ng-template>
     </section>
 
     <section class="card card-body rental-section">
       <h3>{{ 'ui.delivery-and-return' | t }}</h3>
       <dl>
-        <dt>{{ 'ui.method' | t }}</dt><dd>{{ order.delivery.method | titlecase }}</dd>
+        <ng-container *ngIf="order.delivery.method === 'delivery'"><dt>{{ 'ui.method' | t }}</dt><dd>{{ 'Delivery' | tr }}</dd></ng-container>
         <ng-container *ngIf="order.delivery.address as address">
           <dt>{{ 'reg.address' | t }}</dt><dd>{{ address.line1 }}, {{ address.city }}</dd>
         </ng-container>
-        <dt>{{ (order.delivery.method === 'pickup' ? 'Pickup date' : 'Delivery date') | tr }}</dt>
+        <dt>{{ (order.delivery.method === 'pickup' ? 'Handover date' : 'Delivery date') | tr }}</dt>
         <dd>{{ (order.delivery.deliveryDate | date:'mediumDate') || ('Not scheduled' | tr) }}</dd>
         <dt>{{ 'ui.scheduled-return' | t }}</dt>
         <dd>{{ (order.delivery.returnDate | date:'mediumDate') || ('Not scheduled' | tr) }}</dd>

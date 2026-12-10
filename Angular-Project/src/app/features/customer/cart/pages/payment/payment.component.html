@@ -1,24 +1,24 @@
 <section class="page-container payment">
-  <app-page-header [title]="'ui.test-payment' | t"></app-page-header>
+  <app-page-header [title]="requestOnly ? ('Submit rental requests' | tr) : ('ui.test-payment' | t)"></app-page-header>
 
-  <app-empty-state *ngIf="!params['productId'] && !cartDraft" [title]="'ui.checkout-required' | t"
+  <app-empty-state *ngIf="!params['productId'] && !params['rentalId'] && !cartDraft" [title]="'ui.checkout-required' | t"
     [message]="'Start from checkout to make a test payment.' | tr"></app-empty-state>
 
   <ng-container *ngIf="cartPaid">
-    <p class="status-confirmed status-block" role="status">{{ 'ui.test-payment-complete-your-requests-were-submitted' | t }}</p>
+    <p class="status-confirmed status-block" role="status">{{ requestOnly ? ('Your requests were submitted.' | tr) : ('ui.test-payment-complete-your-requests-were-submitted' | t) }}</p>
     <div class="form-actions">
       <a class="btn btn-primary" routerLink="/cart/orders">{{ 'ui.my-orders' | t }}</a>
       <a class="btn btn-secondary" routerLink="/rentals">{{ 'ui.my-rentals' | t }}</a>
     </div>
   </ng-container>
 
-  <ng-container *ngIf="!cartPaid && (params['productId'] || cartDraft)">
-    <p class="status-info status-block">{{ 'ui.use-demo-details-only-no-money-will' | t }}</p>
+  <ng-container *ngIf="!cartPaid && (params['productId'] || params['rentalId'] || cartDraft)">
+    <p *ngIf="!requestOnly" class="status-info status-block">{{ 'ui.use-demo-details-only-no-money-will' | t }}</p>
 
     <form class="card card-body" (ngSubmit)="pay()" autocomplete="off" novalidate>
-      <p class="payment-total"><span>{{ 'ui.total' | t }}</span><strong>{{ amount | money }}</strong></p>
+      <p *ngIf="!requestOnly" class="payment-total"><span>{{ 'ui.total' | t }}</span><strong>{{ amount | money }}</strong></p>
 
-      <fieldset class="payment-fields" *ngIf="!cartDraft?.paymentMethod" [disabled]="busy">
+      <fieldset class="payment-fields" *ngIf="!requestOnly && !cartDraft?.paymentMethod" [disabled]="busy">
         <label class="form-group form-label">
           {{ 'ui.payment-method' | t }}
           <select class="form-select" name="method" [(ngModel)]="method" (ngModelChange)="message = ''">
@@ -58,8 +58,8 @@
       </fieldset>
 
       <p *ngIf="message" class="form-error" role="alert">{{ message | tr }}</p>
-      <button class="btn btn-primary btn-block payment-submit" type="submit" [disabled]="busy">
-        {{ busy ? ('Processing...' | tr) : cartDraft?.paymentMethod ? ('Finish checkout' | tr) : ('Pay ' | tr) + (amount | money) }}
+      <button class="btn btn-primary btn-block payment-submit" type="submit" [disabled]="busy || rentalLoading">
+        {{ requestOnly ? ('Submit rental request' | tr) : busy ? ('Processing...' | tr) : cartDraft?.paymentMethod ? ('Finish checkout' | tr) : ('Pay ' | tr) + (amount | money) }}
       </button>
     </form>
 
