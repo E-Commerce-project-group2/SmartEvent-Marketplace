@@ -12,6 +12,7 @@
       <label>{{ 'ui.guest-count' | t }}<input type="number" name="guests" [(ngModel)]="guests" [min]="minGuests" [max]="maxGuests || 10000" required /><small *ngIf="maxGuests">{{ 'ui.available-guest-count' | t }} {{ minGuests }} {{ 'ui.to' | t }} {{ maxGuests }} {{ 'ui.guests-3' | t }}</small></label>
       <label *ngIf="service.packages.length">{{ 'ui.package-3' | t }}<select name="packageId" [(ngModel)]="selectedPackageId"><option value="">{{ 'ui.no-package' | t }}</option><option *ngFor="let item of service.packages" [value]="item.id">{{ item.name }} · {{ item.price }} {{ service.pricing.currency }}</option></select></label>
       <label *ngIf="cateringMenu.length">{{ 'ui.menu-items' | t }}<select name="menuSelection" [(ngModel)]="selectedMenuIds" multiple><option *ngFor="let item of cateringMenu" [value]="item.id">{{ item.name }} · {{ item.section }}</option></select></label>
+      <p *ngIf="cateringMenu.length && !menuSelectionSatisfied" class="form-error" role="status">{{ 'Choose at least one menu item to continue.' | tr }}</p>
       <label>{{ 'ui.event-address' | t }}<input type="text" name="address" [(ngModel)]="locationAddress" required maxlength="160" /></label>
       <label>{{ 'reg.city' | t }}<input type="text" name="city" [(ngModel)]="locationCity" required maxlength="80" /></label>
       <label>{{ 'ui.additional-requirements' | t }}<textarea name="notes" [(ngModel)]="notes" rows="4" maxlength="800"></textarea></label>
@@ -21,6 +22,18 @@
         <button type="submit" [disabled]="!canSubmit">{{ (submitting ? 'Sending request…' : 'Send booking request') | tr }}</button>
         <button type="button" class="secondary" [disabled]="!canSubmit" (click)="addToCart()">{{ 'ui.add-to-cart' | t }}</button>
       </div>
+      <ul *ngIf="!canSubmit && !submitting" class="submit-hints" role="status" aria-live="polite">
+        <li *ngIf="!eventType.trim()">{{ 'ui.event-type' | t }} {{ 'ui.is-required' | t }}</li>
+        <li *ngIf="!eventDate">{{ 'ui.event-date' | t }} {{ 'ui.is-required' | t }}</li>
+        <li *ngIf="eventDate && eventDate < minDate">{{ 'Choose an event date from today on.' | tr }}</li>
+        <li *ngIf="!startTime">{{ 'ui.start-time' | t }} {{ 'ui.is-required' | t }}</li>
+        <li *ngIf="!endTime">{{ 'ui.end-time' | t }} {{ 'ui.is-required' | t }}</li>
+        <li *ngIf="startTime && endTime && durationHours <= 0">{{ 'The end time must be after the start time.' | tr }}</li>
+        <li *ngIf="!guestCountWithinCapacity">{{ 'The guest count is outside this service’s capacity.' | tr }}</li>
+        <li *ngIf="!menuSelectionSatisfied">{{ 'Select at least one menu item.' | tr }}</li>
+        <li *ngIf="!locationAddress.trim() || !locationCity.trim()">{{ 'Enter the event address and city.' | tr }}</li>
+        <li *ngIf="total <= 0">{{ 'The estimated total must be greater than zero.' | tr }}</li>
+      </ul>
     </form>
     <aside class="booking-summary"><h2>{{ 'ui.booking-summary' | t }}</h2><p>{{ service.name }}</p><p>{{ 'ui.guests-4' | t }} {{ guests }}</p><p *ngIf="durationHours">{{ 'ui.duration' | t }} {{ durationHours }} {{ 'ui.hour' | t }}</p><div class="summary-total"><span>{{ 'ui.estimated-total' | t }}</span><strong>{{ total }} {{ service.pricing.currency }}</strong></div><small>{{ 'ui.this-request-does-not-include-payment-the' | t }}</small></aside>
   </section>

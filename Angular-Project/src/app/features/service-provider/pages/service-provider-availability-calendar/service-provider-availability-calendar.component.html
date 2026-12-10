@@ -1,6 +1,11 @@
 <main class="calendar-page" lang="en">
   <header class="page-heading"><p class="eyebrow">{{ 'ui.service-provider' | t }}</p><h1>{{ 'ui.availability-calendar' | t }}</h1><p>{{ 'ui.review-booked-dates-and-block-days-when' | t }}</p></header>
   <section class="calendar-panel">
+    <p *ngIf="isLoading" class="calendar-message" role="status">Loading your services and bookings…</p>
+    <p *ngIf="!isLoading && serviceLoadError" class="calendar-message" role="alert">Could not load your provider account or services. Sign in again or try later.</p>
+    <p *ngIf="!isLoading && !serviceLoadError && bookingLoadError" class="calendar-message" role="alert">Bookings could not be loaded, so availability is hidden. Please try again later.</p>
+    <p *ngIf="!isLoading && !serviceLoadError && !bookingLoadError && !services.length" class="calendar-message" role="status">No published services are available for this provider yet.</p>
+    <ng-container *ngIf="!isLoading && !serviceLoadError && !bookingLoadError && services.length">
     <label class="service-select">{{ 'ui.service-or-venue' | t }}<select [(ngModel)]="selectedServiceId"><option *ngFor="let item of services" [value]="item.id">{{ item.name }}</option></select></label>
     <div class="month-toolbar"><button type="button" [attr.aria-label]="'ui.previous-month' | t" (click)="moveMonth(-1)">→</button><h2>{{ monthLabel }}</h2><button type="button" [attr.aria-label]="'ui.next-month' | t" (click)="moveMonth(1)">←</button></div>
     <div class="calendar-grid" role="grid" [attr.aria-label]="'ui.availability-calendar' | t">
@@ -13,6 +18,7 @@
     <div class="legend"><span><i class="dot available"></i>{{ 'ui.available' | t }}</span><span><i class="dot reserved-dot"></i>{{ 'ui.booking-request' | t }}</span><span><i class="dot blocked-dot"></i>{{ 'ui.blocked' | t }}</span></div>
     <div class="selected-actions"><p *ngIf="selectedDate">{{ 'ui.selected-date' | t }} <strong>{{ selectedDate }}</strong></p><button type="button" [disabled]="!selectedDate || selectedDay?.reserved" (click)="toggleBlocked()">{{ (selectedDay?.blocked ? 'Unblock date' : 'Block date') | tr }}</button></div>
     <p *ngIf="notice" class="notice" role="status">{{ notice | tr }}</p>
+    </ng-container>
   </section>
   <p class="calendar-note">{{ 'ui.this-calendar-currently-shows-service-and-booking' | t }}</p>
 </main>
