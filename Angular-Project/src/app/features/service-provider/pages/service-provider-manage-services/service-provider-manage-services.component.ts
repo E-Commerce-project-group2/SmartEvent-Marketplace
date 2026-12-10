@@ -1,12 +1,12 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { NgForm } from '@angular/forms';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { ApiError } from '../../../../core/data/mock-api.service';
 import { AuthorizationService } from '../../../../core/auth/authorization.service';
 import { DELIVERY_CATEGORY_SLUG } from '../../../../core/auth/authorization.models';
+import { ApiError } from '../../../../core/data/mock-api.service';
 import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
 import { DanaServiceAiService } from '../../../../members/dana/services/dana-service-ai.service';
-import type { PricingAdvice, ServiceAssistantReply, ServicePackageIdeas } from '../../../../members/dana/services/dana-service-ai.service';
+import type { PricingAdvice, ServiceAssistantReply } from '../../../../members/dana/services/dana-service-ai.service';
 import type { ServicePriceEvidence } from '../../../../core/services/service-price-evidence';
 import { CategoryService } from '../../../../core/services/category.service';
 import type { Category } from '../../../../core/models/category.model';
@@ -71,8 +71,6 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   aiNotice = '';
   aiReply: ServiceAssistantReply | null = null;
   aiReplyServiceId = '';
-  packageIdeas: ServicePackageIdeas['packages'] = [];
-  packageIdeaServiceId = '';
   pricingEvidence: ServicePriceEvidence | null = null;
   pricingAdvice: PricingAdvice | null = null;
   pricingServiceId = '';
@@ -85,86 +83,6 @@ export class ServiceProviderManageServicesComponent implements OnInit {
     'Modern', 'Classic', 'Minimalist', 'Luxury', 'Rustic', 'Boho', 'Romantic', 'Floral',
     'Garden', 'Vintage', 'Industrial', 'Traditional', 'Arabesque', 'Tropical', 'Corporate', 'Kids and fairytale',
   ];
-
-  // ---- Card grid + modal (UI state only; save/validation logic below is unchanged) ----
-  showModal = false;
-  searchQuery = '';
-  categoryFilter = '';
-  statusFilter: 'all' | ServiceRecord['status'] = 'all';
-
-  // ---- AI Service Assistant: one panel, linked to whichever service is selected (approved design) ----
-  selectedServiceId = '';
-  activeAiTab: 'pricing' | 'packages' = 'pricing';
-  showMarketDetail = false;
-  builderEventType = '';
-  builderAttendeeCount: number | null = null;
-
-  get selectedService(): ServiceRecord | undefined { return this.services.find((item) => item.id === this.selectedServiceId); }
-
-  openAiAssistant(item: ServiceRecord): void {
-    this.selectedServiceId = item.id;
-    this.activeAiTab = 'pricing';
-    this.showMarketDetail = false;
-    if (this.pricingServiceId !== item.id) void this.reviewPricing(item);
-  }
-
-  setAiTab(tab: 'pricing' | 'packages'): void { this.activeAiTab = tab; }
-  toggleMarketDetail(): void { this.showMarketDetail = !this.showMarketDetail; }
-
-  /** The real, observed gap between the current price and the comparable median - never a made-up trend. Null
-   * when there is not enough comparable evidence to say anything. */
-  get suggestedPriceDeltaPercent(): number | null {
-    const service = this.selectedService;
-    if (!service || !this.pricingEvidence?.median || !service.pricing.amount) return null;
-    return Math.round(((this.pricingEvidence.median - service.pricing.amount) / service.pricing.amount) * 100);
-  }
-
-  /** Fills the suggested price into the edit form; the provider still reviews and clicks Save changes themselves. */
-  applySuggestedPrice(): void {
-    const service = this.selectedService;
-    if (!service || !this.pricingEvidence?.median) return;
-    this.openEditModal(service);
-    this.draft.amount = Math.round(this.pricingEvidence.median * 100) / 100;
-    this.notice = 'Suggested price filled in - review and save changes to apply it.';
-  }
-
-  async generatePackageIdeas(): Promise<void> {
-    const service = this.selectedService;
-    if (service) await this.suggestPackages(service);
-  }
-
-  async suggestPackages(item: ServiceRecord): Promise<void> {
-    this.aiBusy = true; this.aiNotice = ''; this.packageIdeas = []; this.packageIdeaServiceId = item.id;
-    try { this.packageIdeas = (await this.serviceAi.suggestPackages(item)).packages; if (!this.packageIdeas.length) this.aiNotice = 'There is not enough verified offer detail to suggest packages.'; }
-    catch { this.aiNotice = 'AI is unavailable. You can still add packages manually.'; }
-    finally { this.aiBusy = false; }
-  }
-
-  /** Estimated from the service's own verified price and the attendee count entered here - never invented by AI. */
-  estimatedPackagePrice(): number | null {
-    const service = this.selectedService;
-    if (!service || !service.pricing.amount) return null;
-    return service.pricing.model === 'per_person' && this.builderAttendeeCount && this.builderAttendeeCount > 0
-      ? Math.round(service.pricing.amount * this.builderAttendeeCount * 100) / 100
-      : service.pricing.amount;
-  }
-
-  get filteredServices(): ServiceRecord[] {
-    const q = this.searchQuery.trim().toLowerCase();
-    return this.services.filter((item) =>
-      (!q || item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q)) &&
-      (!this.categoryFilter || item.categoryId === this.categoryFilter) &&
-      (this.statusFilter === 'all' || item.status === this.statusFilter));
-  }
-
-  get publishedCount(): number { return this.services.filter((item) => item.status === 'published').length; }
-  get suspendedCount(): number { return this.services.filter((item) => item.status === 'suspended').length; }
-
-  categoryNameOf(categoryId: string): string { return this.categories.find((item) => item.id === categoryId)?.name ?? ''; }
-
-  openAddModal(): void { this.cancelEdit(); this.showModal = true; }
-  openEditModal(item: ServiceRecord): void { this.edit(item); this.showModal = true; }
-  closeModal(): void { this.showModal = false; this.cancelEdit(); }
 
   async ngOnInit(): Promise<void> { await Promise.all([this.loadOwnServices(), this.loadCategories()]); }
 
@@ -253,11 +171,13 @@ export class ServiceProviderManageServicesComponent implements OnInit {
         await this.catalog.create(record);
       }
 
-      this.showModal = false;
       this.cancelEdit();
       this.notice = wasEditing ? 'Service updated successfully.' : 'Service added successfully.';
-      // loadOwnServices never throws: it keeps the previous list on a failed read and reports it here
-      if (!(await this.loadOwnServices())) this.notice = 'The service was saved, but the offers list could not refresh. Refresh the page to see it.';
+      try {
+        await this.loadOwnServices();
+      } catch {
+        this.notice = 'The service was saved, but the offers list could not refresh. Refresh the page to see it.';
+      }
     } catch (error) {
       this.saveError = error instanceof ApiError ? this.saveFailureMessage(error)
         : error instanceof Error ? error.message
@@ -407,47 +327,27 @@ export class ServiceProviderManageServicesComponent implements OnInit {
     };
   }
 
-  /** True when the list was read; false when there is no company or the read failed (the previous list stays on screen). */
-  private async loadOwnServices(): Promise<boolean> {
+  private async loadOwnServices(): Promise<void> {
     const companyId = this.auth.user()?.companyId;
     if (!companyId) {
       this.services = [];
       this.notice = 'Your provider account is not linked to a company profile yet.';
-      return false;
+      return;
     }
-    try {
-      this.services = await this.catalog.listByCompany(companyId);
-      return true;
-    } catch {
-      // A failed read must read as "could not load", never silently as "you have no services" - a prior, successful
-      // list is kept on screen instead of being replaced by an empty one from this failed refresh.
-      this.notice = 'Could not load your services. Please try again.';
-      return false;
-    }
+    this.services = await this.catalog.listByCompany(companyId);
   }
 
   private async loadCategories(): Promise<void> {
     try {
+      const ctx = await this.authz.context();
+      const isDeliveryProvider = ctx.serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
       this.categories = (await this.categoryService.list())
-        .filter((item) => item.isActive && item.kind !== 'product')
+        .filter((item) => item.isActive && item.kind !== 'product' && (isDeliveryProvider || item.slug !== DELIVERY_CATEGORY_SLUG))
         .sort((a, b) => a.sortOrder - b.sortOrder);
       if (!this.categories.length) this.categoryError = 'No active service categories are available yet.';
     } catch {
       this.categories = [];
       this.categoryError = 'Service categories could not be loaded. Check that the shared category API is available.';
-      return;
-    }
-    // Excluding Delivery is a separate, best-effort check: if it cannot be confirmed (any failure resolving the
-    // account's own category), default to excluding it rather than let that failure empty the whole category list -
-    // the category list itself loaded fine above and must not be thrown away because of this unrelated lookup.
-    if (!(await this.isOwnCategoryDelivery())) this.categories = this.categories.filter((item) => item.slug !== DELIVERY_CATEGORY_SLUG);
-  }
-
-  private async isOwnCategoryDelivery(): Promise<boolean> {
-    try {
-      return (await this.authz.context()).serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
-    } catch {
-      return false;
     }
   }
 

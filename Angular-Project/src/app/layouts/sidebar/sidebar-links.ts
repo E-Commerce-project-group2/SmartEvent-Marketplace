@@ -64,7 +64,6 @@ export const LINKS: Partial<Record<UserRole, {
       { label: 'Orders', path: '/dashboard/company/orders' },
       { label: 'Delivery', path: '/dashboard/company/delivery' },
       { label: 'Quote requests', path: '/dashboard/company/quote-requests' },
-      { label: 'Disputes', path: '/dashboard/company/disputes' },
       { label: 'Refunds and policy', path: '/dashboard/company/refunds' },
       { label: 'Reports', path: '/dashboard/company/reports' },
       { label: 'Profile', path: '/dashboard/company/profile' },
@@ -80,10 +79,8 @@ export const LINKS: Partial<Record<UserRole, {
       { label: 'Deliveries', path: '/dashboard/service-provider/deliveries', deliveryOnly: true },
       { label: 'Delivery contracts', path: '/dashboard/service-provider/delivery-contracts', deliveryOnly: true },
       { label: 'Hire delivery', path: '/dashboard/service-provider/delivery', hiddenFromDelivery: true },
-      { label: 'Trips and fleet', path: '/dashboard/service-provider/delivery-trips', deliveryOnly: true },
       { label: 'Reports', path: '/dashboard/service-provider/reports' },
       { label: 'Quote requests', path: '/dashboard/service-provider/quote-requests', hiddenFromDelivery: true },
-      { label: 'Disputes', path: '/dashboard/service-provider/disputes' },
     ],
   },
 };
