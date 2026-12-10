@@ -75,6 +75,9 @@
       <ng-container *ngIf="rental.delivery.actualReturnDate as actualDate">
         <dt>{{ 'ui.actual-return' | t }}</dt><dd>{{ actualDate | date:'mediumDate' }}</dd>
       </ng-container>
+      <ng-container *ngIf="rental.returnCheck?.conditionBefore as before">
+        <dt>{{ 'Condition at hand-over' | tr }}</dt><dd>{{ before | titlecase }}</dd>
+      </ng-container>
       <ng-container *ngIf="rental.returnCheck?.conditionAfter as condition">
         <dt>{{ 'ui.condition-on-return' | t }}</dt><dd>{{ condition | titlecase }}</dd>
       </ng-container>
@@ -88,6 +91,15 @@
       <ng-container *ngTemplateOutlet="settlementDetails; context: { $implicit: settlement }"></ng-container>
     </ng-container>
 
+    <div *ngIf="rental.status === 'approved'">
+      <label class="form-group form-label">{{ 'Condition at hand-over' | tr }}
+        <select class="form-select" [(ngModel)]="handoverCondition[rental.id]" [disabled]="!!savingId">
+          <option value="">{{ 'ui.select-condition' | t }}</option>
+          <option *ngFor="let condition of handoverConditions" [value]="condition">{{ condition }}</option>
+        </select>
+      </label>
+    </div>
+
     <div *ngIf="rental.status === 'delivered' || rental.status === 'overdue'">
       <label class="form-group form-label">{{ 'ui.condition-on-return' | t }}
         <select class="form-select" [(ngModel)]="returnCondition[rental.id]" [disabled]="!!savingId">
@@ -95,6 +107,7 @@
           <option *ngFor="let condition of conditions" [value]="condition">{{ condition }}</option>
         </select>
       </label>
+      <p class="status-pending status-block" *ngIf="worseThanHandover(rental)" role="status">{{ 'It came back in worse condition than at hand-over. Consider a damage charge.' | tr }}</p>
       <label *ngIf="returnCondition[rental.id] === 'Damaged'" class="form-group form-label">{{ 'ui.damage-charge-jod' | t }}
         <input class="form-control" type="number" min="0" step="0.001" [(ngModel)]="damageCharges[rental.id]" [disabled]="!!savingId">
       </label>

@@ -1,3 +1,4 @@
+import { conditionLabel, normalizeCondition } from '../../../core/services/condition';
 import { DATE_CHANGE_REASON, EARLY_RETURN_REASON, checkDateChange, earlyReturnRefund } from '../../../core/integration/rental-lifecycle';
 import type { DateChangeCheck, EarlyReturnResult, RentalTermsSnapshot } from '../../../core/integration/rental-lifecycle';
 import { periodError } from '../../../core/services/availability-periods';
@@ -247,6 +248,17 @@ export class RentalService {
       statusHistory: [...rental.statusHistory, { status, at: now.toISOString(), byUserId: actorId, note: notes?.trim() ?? '' }],
     };
     if (status === 'rejected') Object.assign(update, this.refundRental(rental, 'Rejected by company', now.toISOString()));
+    if (status === 'delivered') {
+      // INV-06: the condition at hand-over is the baseline for the damage assessment on return (the existing field returnCheck.conditionBefore, no schema change)
+      const before = normalizeCondition(condition);
+      if (condition && !before) throw new Error('Choose the condition of the equipment at hand-over.');
+      if (before) {
+        update.returnCheck = {
+          conditionBefore: conditionLabel(before), conditionAfter: rental.returnCheck?.conditionAfter ?? '', damageCharge: rental.returnCheck?.damageCharge ?? 0, notes: rental.returnCheck?.notes ?? '',
+          ...(rental.returnCheck?.settlement ? { settlement: rental.returnCheck.settlement } : {}),
+        };
+      }
+    }
     if (status === 'returned') {
       if (!condition) throw new Error('Select the condition of the returned equipment.');
       if (!Number.isFinite(damageCharge) || damageCharge < 0 ||
