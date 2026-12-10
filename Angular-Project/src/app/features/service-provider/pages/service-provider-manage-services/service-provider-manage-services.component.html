@@ -42,36 +42,85 @@
           <button type="button" class="btn btn-secondary" (click)="openEditModal(item)">{{ 'reg.edit' | t }}</button>
           <button type="button" class="btn btn-secondary" (click)="toggleStatus(item)">{{ (item.status === 'published' ? 'Suspend' : 'Republish') | tr }}</button>
         </div>
-        <details class="ai-tools-toggle">
-          <summary>{{ 'ui.ai-assistance-review-suggestions-before-use' | t }}</summary>
-          <section class="provider-ai-tools" [attr.aria-label]="'ui.ai-provider-tools' | t">
-            <label>{{ 'ui.ask-about-this-offer' | t }}<input class="form-control" [name]="'serviceQuestion-' + item.id" [(ngModel)]="aiQuestion" maxlength="800" [placeholder]="'ui.use-only-the-details-in-this-offer' | t" /></label>
-            <div class="row-actions">
-              <button type="button" class="btn btn-secondary" [disabled]="aiBusy || !aiQuestion.trim()" (click)="askServiceQuestion(item)">{{ 'ui.ask' | t }}</button>
-              <button type="button" class="btn btn-secondary" [disabled]="aiBusy" (click)="suggestPackages(item)">{{ 'ui.suggest-package-drafts' | t }}</button>
-              <button type="button" class="btn btn-secondary" [disabled]="aiBusy" (click)="reviewPricing(item)">{{ 'ui.review-comparable-prices' | t }}</button>
-            </div>
-            <article *ngIf="aiReplyServiceId === item.id && aiReply" class="ai-result" aria-live="polite">
-              <h5>{{ 'ui.draft-answer' | t }}</h5><p>{{ aiReply.answer }}</p>
-              <p *ngIf="aiReply.verifiedFacts.length"><strong>{{ 'ui.offer-facts-used' | t }}</strong> {{ aiReply.verifiedFacts.join(' · ') }}</p>
-              <p *ngIf="aiReply.unknowns.length"><strong>{{ 'ui.needs-provider-confirmation' | t }}</strong> {{ aiReply.unknowns.join(' · ') }}</p>
-            </article>
-            <article *ngIf="packageIdeaServiceId === item.id && packageIdeas.length" class="ai-result">
-              <h5>{{ 'ui.editable-package-drafts-prices-are-intentionally-blank' | t }}</h5>
-              <div *ngFor="let idea of packageIdeas" class="ai-suggestion"><p><strong>{{ idea.name }}</strong> · {{ idea.includes.join(', ') }}</p><button type="button" class="btn btn-secondary" (click)="applyPackageIdea(idea)">{{ 'ui.add-to-form-draft' | t }}</button></div>
-            </article>
-            <article *ngIf="pricingServiceId === item.id && pricingEvidence" class="ai-result" aria-live="polite">
-              <h5>{{ 'ui.published-comparable-listing-evidence' | t }}</h5>
-              <p>{{ pricingEvidence.count }} {{ 'ui.listings-min' | t }} {{ pricingEvidence.min }} {{ 'ui.median' | t }} {{ pricingEvidence.median }} {{ 'ui.max' | t }} {{ pricingEvidence.max }} {{ item.pricing.currency }}</p>
-              <p *ngIf="pricingAdvice">{{ pricingAdvice.rationale }}</p>
-              <p *ngFor="let limit of pricingAdvice?.limitations">{{ limit }}</p>
-              <p><small>{{ 'ui.these-are-observed-listing-prices-not-a' | t }}</small></p>
-            </article>
-          </section>
-        </details>
+        <button type="button" class="btn btn-gold btn-block ai-assistant-toggle" [class.active]="selectedServiceId === item.id" (click)="openAiAssistant(item)">
+          ✨ {{ 'AI Service Assistant' | tr }}
+        </button>
       </div>
     </article>
   </div>
+
+  <section *ngIf="selectedService as service" class="card ai-assistant-panel" [attr.aria-label]="'AI Service Assistant' | tr">
+    <header class="ai-assistant-heading">
+      <div>
+        <h2>✨ {{ 'AI Service Assistant' | tr }}</h2>
+        <p class="text-muted">{{ 'Get smart suggestions to price and package' | tr }} {{ service.name }}.</p>
+      </div>
+    </header>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" [attr.aria-selected]="activeAiTab === 'pricing'" (click)="setAiTab('pricing')">📊 {{ 'Pricing Advisor' | tr }}</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeAiTab === 'packages'" (click)="setAiTab('packages')">📦 {{ 'Package Builder' | tr }}</button>
+    </div>
+
+    <ng-container *ngIf="activeAiTab === 'pricing'">
+      <p *ngIf="aiBusy" role="status">{{ 'common.loading' | t }}</p>
+      <p *ngIf="!aiBusy && aiNotice" class="status-block status-info" role="status">{{ aiNotice | tr }}</p>
+      <ng-container *ngIf="!aiBusy && pricingServiceId === service.id && pricingEvidence as evidence">
+        <div class="ai-pricing-grid" *ngIf="evidence.count">
+          <div class="ai-pricing-suggestion">
+            <h3>{{ 'AI Pricing Suggestion' | tr }}</h3>
+            <p class="ai-pricing-range">{{ evidence.min }} – {{ evidence.max }} {{ service.pricing.currency }} <span class="text-muted">/ {{ service.pricing.model }}</span></p>
+            <span *ngIf="suggestedPriceDeltaPercent !== null" class="badge" [class.badge-success]="suggestedPriceDeltaPercent! >= 0">{{ suggestedPriceDeltaPercent! >= 0 ? '+' : '' }}{{ suggestedPriceDeltaPercent }}%</span>
+            <p class="text-muted">{{ 'Based on' | tr }} {{ evidence.count }} {{ 'similar published services in your category and coverage area.' | tr }}</p>
+            <div class="row-actions">
+              <button type="button" class="btn btn-gold" (click)="applySuggestedPrice()">✨ {{ 'Apply Suggested Price' | tr }}</button>
+              <button type="button" class="btn btn-secondary" (click)="toggleMarketDetail()">📊 {{ 'View Market Comparison' | tr }}</button>
+            </div>
+          </div>
+          <div class="ai-insights">
+            <h3>💡 {{ 'Insights' | tr }}</h3>
+            <ul>
+              <li>{{ evidence.count }} {{ 'comparable published services found.' | tr }}</li>
+              <li>{{ 'Median comparable price:' | tr }} {{ evidence.median }} {{ service.pricing.currency }}.</li>
+              <li *ngIf="pricingAdvice">{{ pricingAdvice.rationale }}</li>
+              <li *ngFor="let limit of pricingAdvice?.limitations">{{ limit }}</li>
+            </ul>
+          </div>
+        </div>
+        <div class="ai-market-detail" *ngIf="showMarketDetail && evidence.count">
+          <p>{{ 'ui.listings-min' | t }} {{ evidence.min }} {{ 'ui.median' | t }} {{ evidence.median }} {{ 'ui.max' | t }} {{ evidence.max }} {{ service.pricing.currency }}</p>
+          <p><small>{{ 'ui.these-are-observed-listing-prices-not-a' | t }}</small></p>
+        </div>
+      </ng-container>
+      <p *ngIf="!aiBusy && pricingServiceId !== service.id" class="text-muted">{{ 'Loading pricing suggestions…' | tr }}</p>
+    </ng-container>
+
+    <ng-container *ngIf="activeAiTab === 'packages'">
+      <div class="form-grid">
+        <label>{{ 'Event type' | tr }}
+          <select class="form-select" name="builderEventType" [(ngModel)]="builderEventType">
+            <option value="">{{ 'reg.choose' | t }}</option>
+            <option value="wedding">{{ 'Wedding' | tr }}</option>
+            <option value="corporate">{{ 'Corporate' | tr }}</option>
+            <option value="conference">{{ 'Conference' | tr }}</option>
+            <option value="birthday">{{ 'Birthday' | tr }}</option>
+            <option value="other">{{ 'ui.other' | t }}</option>
+          </select>
+        </label>
+        <label>{{ 'Attendee count' | tr }}<input class="form-control" type="number" min="1" name="builderAttendeeCount" [(ngModel)]="builderAttendeeCount" /></label>
+      </div>
+      <button type="button" class="btn btn-gold" [disabled]="aiBusy" (click)="generatePackageIdeas()">✨ {{ 'Generate package suggestions' | tr }}</button>
+      <p *ngIf="aiBusy" role="status">{{ 'common.loading' | t }}</p>
+      <p *ngIf="!aiBusy && aiNotice" class="status-block status-info" role="status">{{ aiNotice | tr }}</p>
+      <div *ngIf="!aiBusy && packageIdeaServiceId === service.id && packageIdeas.length" class="ai-insights">
+        <div *ngFor="let idea of packageIdeas" class="ai-suggestion card card-body">
+          <p><strong>{{ idea.name }}</strong></p>
+          <p class="text-muted">{{ idea.includes.join(', ') }}</p>
+          <p *ngIf="estimatedPackagePrice() as price">{{ 'Estimated price:' | tr }} {{ price }} {{ service.pricing.currency }}</p>
+          <button type="button" class="btn btn-secondary" (click)="addPackageIdeaToDraft(idea)">{{ 'Add to packages' | tr }}</button>
+        </div>
+      </div>
+    </ng-container>
+  </section>
 
   <app-modal [open]="showModal" [title]="(editingId ? 'Edit service' : 'Add service') | tr" size="lg" (closed)="closeModal()">
     <form class="service-form modal-body" (ngSubmit)="save()" id="service-form">

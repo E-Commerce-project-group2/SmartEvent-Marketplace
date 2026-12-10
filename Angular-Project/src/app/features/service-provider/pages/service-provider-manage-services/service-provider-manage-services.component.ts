@@ -82,6 +82,68 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   categoryFilter = '';
   statusFilter: 'all' | ServiceRecord['status'] = 'all';
 
+  // ---- AI Service Assistant: one panel, linked to whichever service is selected (approved design) ----
+  selectedServiceId = '';
+  activeAiTab: 'pricing' | 'packages' = 'pricing';
+  showMarketDetail = false;
+  builderEventType = '';
+  builderAttendeeCount: number | null = null;
+
+  get selectedService(): ServiceRecord | undefined { return this.services.find((item) => item.id === this.selectedServiceId); }
+
+  openAiAssistant(item: ServiceRecord): void {
+    this.selectedServiceId = item.id;
+    this.activeAiTab = 'pricing';
+    this.showMarketDetail = false;
+    if (this.pricingServiceId !== item.id) void this.reviewPricing(item);
+  }
+
+  setAiTab(tab: 'pricing' | 'packages'): void { this.activeAiTab = tab; }
+  toggleMarketDetail(): void { this.showMarketDetail = !this.showMarketDetail; }
+
+  /** The real, observed gap between the current price and the comparable median - never a made-up trend. Null
+   * when there is not enough comparable evidence to say anything. */
+  get suggestedPriceDeltaPercent(): number | null {
+    const service = this.selectedService;
+    if (!service || !this.pricingEvidence?.median || !service.pricing.amount) return null;
+    return Math.round(((this.pricingEvidence.median - service.pricing.amount) / service.pricing.amount) * 100);
+  }
+
+  /** Fills the suggested price into the edit form; the provider still reviews and clicks Save changes themselves. */
+  applySuggestedPrice(): void {
+    const service = this.selectedService;
+    if (!service || !this.pricingEvidence?.median) return;
+    this.openEditModal(service);
+    this.draft.amount = Math.round(this.pricingEvidence.median * 100) / 100;
+    this.notice = 'Suggested price filled in - review and save changes to apply it.';
+  }
+
+  async generatePackageIdeas(): Promise<void> {
+    const service = this.selectedService;
+    if (service) await this.suggestPackages(service);
+  }
+
+  /** Estimated from the service's own verified price and the attendee count entered here - never invented by AI. */
+  estimatedPackagePrice(): number | null {
+    const service = this.selectedService;
+    if (!service || !service.pricing.amount) return null;
+    return service.pricing.model === 'per_person' && this.builderAttendeeCount && this.builderAttendeeCount > 0
+      ? Math.round(service.pricing.amount * this.builderAttendeeCount * 100) / 100
+      : service.pricing.amount;
+  }
+
+  /** Adds a generated package idea to the edit form, with its estimated price - never saved or published on its own. */
+  addPackageIdeaToDraft(idea: ServicePackageIdeas['packages'][number]): void {
+    const service = this.selectedService;
+    if (!service) return;
+    if (!this.showModal || this.editingId !== service.id) this.openEditModal(service);
+    const estimate = this.estimatedPackagePrice();
+    this.draft.packages.push({ id: '', name: idea.name, price: estimate ?? '', includes: idea.includes.join(', ') });
+    this.notice = 'Package added as an unsaved draft with an estimated price. Review and save the service yourself.';
+    this.packageIdeas = [];
+    this.packageIdeaServiceId = '';
+  }
+
   get filteredServices(): ServiceRecord[] {
     const q = this.searchQuery.trim().toLowerCase();
     return this.services.filter((item) =>
