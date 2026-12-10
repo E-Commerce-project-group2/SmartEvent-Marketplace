@@ -215,6 +215,23 @@ export class RentalService {
     }
   }
 
+  async payApprovedRental(id: string, customerId: string, method: string): Promise<RentalRecord> {
+    const customer = this.auth.user();
+    if (customer?.role !== 'customer' || customer.id !== customerId) throw new Error('Sign in to pay for your rental.');
+    const rental = await this.getById(id, customerId);
+    if (!rental || rental.status !== 'approved' || !rental.pricing) throw new Error('This rental is not awaiting payment.');
+    if (rental.payment?.status === 'paid') return rental;
+    if (rental.payment || rental.period.startDate < returnDateInJordan()) throw new Error('This rental can no longer be paid.');
+    const { pricing } = rental;
+    if (pricing.currency !== 'JOD' || !Number.isFinite(pricing.total) || pricing.total < 0) throw new Error('The rental total is invalid.');
+    const at = new Date().toISOString();
+    return firstValueFrom(this.http.put<RentalRecord>(`${this.url}/${encodeURIComponent(id)}`, {
+      payment: { provider: 'mock', method, status: 'paid', amount: pricing.total, currency: pricing.currency,
+        transactionRef: `MOCK-RENTAL-${id}`, paidAt: at, refunds: [] },
+      pricing: { ...pricing, depositStatus: (pricing.deposit ?? 0) > 0 ? 'held' : null },
+    }));
+  }
+
   async updateCompanyStatus(
     id: string, companyId: string, actorId: string, status: RentalAction, demo: boolean,
     condition?: string, notes?: string, damageCharge = 0,
@@ -228,6 +245,10 @@ export class RentalService {
     };
     if (!allowed[status].includes(rental.status)) {
       throw new Error('The rental status has changed. Refresh the list and try again.');
+    }
+
+    if (status === 'delivered' && rental.payment?.status !== 'paid') {
+      throw new Error('Wait for the customer to pay before handing over this rental.');
     }
 
     let carrierReturnDate: string | null = null;
@@ -313,6 +334,7 @@ export class RentalService {
   async previewDateChange(id: string, customerId: string, startDate: string, endDate: string): Promise<{ rental: RentalRecord; check: DateChangeCheck }> {
     const rental = await this.getById(id, customerId);
     if (!rental) throw new Error('Rental not found for your account.');
+    if (!rental.payment) throw new Error('Pay for your approved rental before changing the dates.');
     const product = await this.products.getById(rental.productId);
     if (!product?.rental || product.companyId !== rental.companyId) throw new Error('This equipment is unavailable for a date change.');
     const blocked = periodError(product.availability, startDate, endDate);

@@ -22,16 +22,41 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
   template: `
     <app-page-header [title]="'ui.pc-title' | t" [description]="'ui.pc-subtitle' | t"></app-page-header>
     <p *ngIf="loading" role="status">{{ 'common.loading' | t }}</p>
-    <p class="status-block status-pending" *ngIf="error" role="alert">{{ error | tr }}</p>
-    <p class="status-block status-confirmed" *ngIf="message" role="status">{{ message | tr }}</p>
+    <p class="status-block status-pending" *ngIf="error && !selectedContract" role="alert">{{ error | tr }}</p>
+    <p class="status-block status-confirmed" *ngIf="message && !selectedContract" role="status">{{ message | tr }}</p>
 
     <h2>{{ 'del.contracts' | t }}</h2>
     <p class="text-muted" *ngIf="!loading && !contracts.length">{{ 'del.noContracts' | t }}</p>
-    <article class="card card-body" *ngFor="let c of contracts">
+    <div class="table-container" *ngIf="contracts.length">
+      <table class="data-table">
+        <thead><tr>
+          <th scope="col">{{ 'ui.supplier-company' | t }}</th>
+          <th scope="col">{{ 'del.areas' | t }}</th>
+          <th scope="col">{{ 'Fee per leg' | tr }}</th>
+          <th scope="col">{{ 'Status' | tr }}</th>
+          <th scope="col">{{ 'Actions' | tr }}</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let c of contracts">
+            <th scope="row">{{ nameOf(c.supplierCompanyId) }}</th>
+            <td>{{ c.serviceAreas.join(', ') }}</td>
+            <td>{{ c.feePerLeg === null ? ('del.feeQuoted' | t) : (c.feePerLeg | currency:'JOD':'code':'1.2-2') }}</td>
+            <td>{{ ('del.status.' + c.status) | t }}</td>
+            <td><button type="button" class="btn btn-secondary" (click)="openDetails(c)">{{ 'Details' | tr }}</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <app-modal [open]="!!selectedContract" [title]="'Contract details' | tr" size="lg" [closeOnBackdrop]="!busy" (closed)="closeDetails()">
+    <article class="contract-detail" *ngIf="selectedContract as c">
+      <p class="status-block status-pending" *ngIf="error" role="alert">{{ error | tr }}</p>
+      <p class="status-block status-confirmed" *ngIf="message" role="status">{{ message | tr }}</p>
       <h3>{{ nameOf(c.supplierCompanyId) }} · {{ ('del.status.' + c.status) | t }}</h3>
-      <p>{{ c.serviceAreas.join(', ') }} · {{ c.feePerLeg === null ? ('del.feeQuoted' | t) : (c.feePerLeg | money) }} ·
+      <p>{{ c.serviceAreas.join(', ') }} · {{ c.feePerLeg === null ? ('del.feeQuoted' | t) : (c.feePerLeg | currency:'JOD':'code':'1.2-2') }} ·
         {{ c.feePayer ? (('del.payer.' + c.feePayer) | t) : ('del.payerOpen' | t) }}</p>
       <p class="text-muted">{{ c.createdAt | date:'medium' }}<span *ngIf="c.endReason"> · {{ c.endReason }}</span></p>
+      <pre *ngIf="signing !== c.id" class="contract-text">{{ textOf(c) }}</pre>
       <div class="contract-signatures" *ngIf="c.supplierSignature || c.providerSignature">
         <figure *ngIf="c.supplierSignature as s"><img [src]="s.image" [alt]="'ui.sig-supplier' | t" width="160" height="56" />
           <figcaption>{{ 'ui.sig-supplier' | t }}: {{ s.signedName }} · {{ s.signedAt | date:'medium' }}
@@ -56,25 +81,34 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
       </div>
       <div *ngIf="c.status === 'active'">
         <input class="form-control" [name]="'r' + c.id" [(ngModel)]="reasons[c.id]" [attr.aria-label]="'del.endReason' | t" [placeholder]="'del.endReason' | t" maxlength="500" />
-        <button type="button" class="btn btn-secondary" (click)="act(c, 'end')" [disabled]="busy">{{ 'del.end' | t }}</button>
+        <button type="button" class="btn btn-secondary" (click)="act(c, 'end')" [disabled]="busy || !(reasons[c.id] || '').trim()">{{ 'del.end' | t }}</button>
       </div>
     </article>
+    <button modal-footer type="button" class="btn btn-secondary" (click)="closeDetails()" [disabled]="busy">{{ 'ui.close' | t }}</button>
+    </app-modal>
 
-    <h2>{{ 'ui.dr-title' | t }}</h2>
-    <dl class="stats" *ngIf="report">
-      <dt>{{ 'ui.dr-shipments' | t }}</dt><dd>{{ report.shipments }}</dd>
-      <dt>{{ 'ui.dr-delivery-legs' | t }}</dt><dd>{{ report.deliveryLegs }}</dd>
-      <dt>{{ 'ui.dr-return-legs' | t }}</dt><dd>{{ report.returnLegs }}</dd>
-      <dt>{{ 'ui.dr-open' | t }}</dt><dd>{{ report.open }}</dd>
-      <dt>{{ 'ui.dr-delivered' | t }}</dt><dd>{{ report.delivered }}</dd>
-      <dt>{{ 'ui.dr-failed' | t }}</dt><dd>{{ report.failed }}</dd>
-      <dt>{{ 'ui.dr-open-exceptions' | t }}</dt><dd>{{ report.openExceptions }}</dd>
-      <dt>{{ 'ui.dr-quoted-fees' | t }}</dt><dd>{{ report.quotedFees | money }}</dd>
-      <dt>{{ 'ui.dr-unquoted' | t }}</dt><dd>{{ report.unquotedLegs }}</dd>
+    <section class="delivery-report" *ngIf="report as data" aria-labelledby="provider-delivery-report">
+      <h2 id="provider-delivery-report">{{ 'ui.dr-title' | t }}</h2>
+    <dl class="stats">
+      <div class="card card-body"><dt>{{ 'ui.dr-shipments' | t }}</dt><dd>{{ data.shipments }}</dd></div>
+      <div class="card card-body"><dt>{{ 'ui.dr-delivery-legs' | t }}</dt><dd>{{ data.deliveryLegs }}</dd></div>
+      <div class="card card-body"><dt>{{ 'ui.dr-return-legs' | t }}</dt><dd>{{ data.returnLegs }}</dd></div>
+      <div class="card card-body"><dt>{{ 'ui.dr-open' | t }}</dt><dd>{{ data.open }}</dd></div>
+      <div class="card card-body"><dt>{{ 'ui.dr-delivered' | t }}</dt><dd>{{ data.delivered }}</dd></div>
+      <div class="card card-body"><dt>{{ 'ui.dr-failed' | t }}</dt><dd>{{ data.failed }}</dd></div>
+      <div class="card card-body"><dt>{{ 'ui.dr-open-exceptions' | t }}</dt><dd>{{ data.openExceptions }}</dd></div>
+      <div class="card card-body"><dt>{{ 'ui.dr-quoted-fees' | t }}</dt><dd>{{ data.quotedFees | currency:'JOD':'code':'1.2-2' }}</dd></div>
+      <div class="card card-body"><dt>{{ 'ui.dr-unquoted' | t }}</dt><dd>{{ data.unquotedLegs }}</dd></div>
     </dl>
-    <p class="text-muted">{{ 'ui.dr-note' | t }}</p>
+      <p class="text-muted">{{ 'ui.dr-note' | t }}</p>
+    </section>
   `,
   styles: [`
+    .contract-detail { display: grid; gap: .75rem; }
+    .delivery-report { margin-block-start: 2rem; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem; margin-block: 1rem; }
+    .stats dt { color: var(--text-muted); }
+    .stats dd { font-size: 1.5rem; font-weight: 700; margin: .25rem 0 0; }
     .contract-text { white-space: pre-wrap; font-size: .85rem; background: #f6f6f6; padding: .75rem; border-radius: 6px; }
     .contract-signatures { display: flex; flex-wrap: wrap; gap: 1rem; margin: .5rem 0; }
     .contract-signatures img { border: 1px solid #ddd; background: #fff; border-radius: 4px; }
@@ -91,6 +125,7 @@ export class ProviderContractsComponent implements OnInit {
   report: DeliveryReport | null = null;
   /** Per contract: does the supplier's signature still match the terms? (null = not signed) */
   valid: Record<string, boolean | null> = {};
+  selectedContractId = '';
   signing = '';
   signConsent = false;
   drawing: SignatureDrawing = { image: '', points: 0 };
@@ -117,6 +152,24 @@ export class ProviderContractsComponent implements OnInit {
     } finally {
       this.loading = false;
     }
+  }
+
+  get selectedContract(): DeliveryContract | undefined {
+    return this.contracts.find(contract => contract.id === this.selectedContractId);
+  }
+
+  openDetails(contract: DeliveryContract): void {
+    this.selectedContractId = contract.id;
+    this.signing = '';
+    this.reasons[contract.id] = '';
+    this.error = '';
+    this.message = '';
+  }
+
+  closeDetails(): void {
+    if (this.busy) return;
+    this.selectedContractId = '';
+    this.signing = '';
   }
 
   textOf(c: DeliveryContract): string {

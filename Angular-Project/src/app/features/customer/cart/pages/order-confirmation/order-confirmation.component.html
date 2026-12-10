@@ -43,7 +43,7 @@
     <article *ngFor="let order of orders" class="card order-card">
       <div class="card-header">
         <h2>{{ order.orderNumber }}</h2>
-        <p>{{ order.status | titlecase }}</p>
+        <p>{{ (order.status === 'confirmed' ? 'preparing' : order.status) | titlecase }}</p>
       </div>
       <div class="card-body">
         <div class="table-container" role="region" tabindex="0" [attr.aria-label]="('Items in ' | tr) + order.orderNumber">

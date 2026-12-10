@@ -1,4 +1,8 @@
 import { Component, OnInit } from '@angular/core';
+import { DeliveryCycleService } from '../../../../core/integration/delivery-cycle.service';
+import type { ShippableRow } from '../../../../core/integration/delivery-cycle.service';
+import { quoteLeg } from '../../../../core/integration/delivery-cycle';
+import type { DeliveryContract } from '../../../../core/integration/delivery-cycle';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { carrierPickedUpOrder, deliveredShipment, OrderShipmentService } from '../../../customer/cart/order-shipment.service';
 import type { LinkedShipment } from '../../../customer/cart/order-shipment.service';
@@ -19,6 +23,12 @@ export class CompanyManageOrdersComponent implements OnInit {
   shipments: LinkedShipment[] = [];
   loadingShipments = false;
   shipmentError = '';
+  shipmentRow: ShippableRow | null = null;
+  carrierOptions: { contract: DeliveryContract; name: string }[] = [];
+  selectedContractId = '';
+  requestingShipment = false;
+  shipmentRequestError = '';
+  shipmentMessage = '';
   private shipmentRequest = 0;
   loading = false;
   saving = false;
@@ -34,6 +44,7 @@ export class CompanyManageOrdersComponent implements OnInit {
     private orderService: OrderService,
     private users: UserService,
     private shipmentService: OrderShipmentService,
+    private deliveryCycle: DeliveryCycleService,
   ) {}
 
   ngOnInit(): void {
@@ -64,6 +75,9 @@ export class CompanyManageOrdersComponent implements OnInit {
   open(order: OrderRecord): void {
     this.actionError = '';
     this.selectedOrder = order;
+    this.selectedContractId = '';
+    this.shipmentRequestError = '';
+    this.shipmentMessage = '';
     void this.loadShipments();
   }
 
@@ -71,6 +85,8 @@ export class CompanyManageOrdersComponent implements OnInit {
     const order = this.selectedOrder;
     const request = ++this.shipmentRequest;
     this.shipments = [];
+    this.shipmentRow = null;
+    this.carrierOptions = [];
     this.shipmentError = '';
     this.loadingShipments = false;
     if (!order || order.delivery.method !== 'delivery') return;
@@ -78,7 +94,29 @@ export class CompanyManageOrdersComponent implements OnInit {
     this.loadingShipments = true;
     try {
       const shipments = await this.shipmentService.getLinked('order', order.id, order.companyId);
-      if (request === this.shipmentRequest) this.shipments = shipments;
+      if (request !== this.shipmentRequest) return;
+      this.shipments = shipments;
+      if (!['confirmed', 'shipped'].includes(order.status) ||
+          shipments.some(shipment => !['failed', 'cancelled'].includes(shipment.status))) return;
+
+      try {
+        const rows = await this.deliveryCycle.shippable();
+        const row = rows.find(entry => entry.source.type === 'order' && entry.source.id === order.id);
+        if (request !== this.shipmentRequest || !row) return;
+        this.shipmentRow = row;
+        if (row.problem) return;
+        const [contracts, providers] = await Promise.all([this.deliveryCycle.contracts(), this.deliveryCycle.providers()]);
+        if (request !== this.shipmentRequest) return;
+        this.carrierOptions = contracts.filter(contract => contract.status === 'active' &&
+          contract.supplierCompanyId === order.companyId && contract.serviceAreas.includes(row.governorate))
+          .map(contract => ({
+            contract,
+            name: providers.find(provider => provider.id === contract.deliveryProviderCompanyId)?.name ??
+              '#' + contract.deliveryProviderCompanyId,
+          }));
+      } catch {
+        if (request === this.shipmentRequest) this.shipmentRequestError = 'Could not load carrier options. Refresh shipments to try again.';
+      }
     } catch {
       if (request === this.shipmentRequest) this.shipmentError = 'Could not load shipments.';
     } finally {
@@ -86,8 +124,34 @@ export class CompanyManageOrdersComponent implements OnInit {
     }
   }
 
+  get selectedQuote() {
+    const option = this.carrierOptions.find(option => option.contract.id === this.selectedContractId);
+    return option ? quoteLeg(option.contract) : null;
+  }
+
+  async requestDelivery(): Promise<void> {
+    const row = this.shipmentRow;
+    if (!row || !this.selectedQuote || this.requestingShipment || this.saving) return;
+
+    this.requestingShipment = true;
+    this.shipmentRequestError = '';
+    this.shipmentMessage = '';
+    try {
+      await this.deliveryCycle.requestShipment(row, null, null, this.selectedContractId);
+      this.shipmentMessage = 'Shipment requested. The provider was notified.';
+      this.selectedContractId = '';
+      await this.loadShipments();
+    } catch (error) {
+      this.shipmentRequestError = error instanceof Error ? error.message : 'Could not request this shipment.';
+    } finally {
+      this.requestingShipment = false;
+    }
+  }
+
   close(): void {
-    if (!this.saving) this.selectedOrder = null;
+    if (this.saving || this.requestingShipment) return;
+    this.shipmentRequest++;
+    this.selectedOrder = null;
   }
 
   actions(order: OrderRecord): OrderAction[] {
@@ -122,6 +186,7 @@ export class CompanyManageOrdersComponent implements OnInit {
       const updated = await this.orderService.updateCompanyStatus(order.id, actor.companyId, actor.id, status);
       this.orders = this.orders.map(item => item.id === updated.id ? updated : item);
       this.selectedOrder = updated;
+      if (status === 'confirmed') await this.loadShipments();
     } catch (error) {
       this.actionError = error instanceof Error ? error.message : 'Could not update this order.';
     } finally {

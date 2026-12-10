@@ -18,7 +18,7 @@
             <th scope="col">{{ 'ui.rental-number' | t }}</th>
             <th scope="col">{{ 'home.equipment' | t }}</th>
             <th scope="col">{{ 'ui.rental-period' | t }}</th>
-            <th scope="col">{{ 'ui.pickup-or-delivery' | t }}</th>
+            <th scope="col">{{ 'Handover' | tr }}</th>
             <th scope="col">{{ 'ui.return' | t }}</th>
             <th scope="col">{{ 'ui.order-status' | t }}</th>
             <th scope="col">{{ 'ui.actions' | t }}</th>
@@ -30,7 +30,7 @@
             <td>{{ rental.productSnapshot.name }} &times; {{ rental.quantity }}</td>
             <td>{{ rental.period.startDate | date:'mediumDate' }} &ndash; {{ rental.period.endDate | date:'mediumDate' }}</td>
             <td>
-              <div>{{ (rental.delivery.method === 'pickup' ? 'Pickup' : 'Delivery') | tr }}</div>
+              <div *ngIf="rental.delivery.method === 'delivery'">{{ 'Delivery' | tr }}</div>
               <div class="text-muted">{{ (rental.delivery.deliveryDate | date:'mediumDate') || ('Not scheduled' | tr) }}</div>
             </td>
             <td>

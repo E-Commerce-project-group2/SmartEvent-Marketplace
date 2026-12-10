@@ -21,7 +21,9 @@ import type { ReviewFinding } from './pre-checkout-review';
       <ul><li *ngFor="let f of findings">{{ f.message | tr }}</li></ul>
       <button type="button" class="btn btn-secondary" (click)="explain()" [disabled]="asking">{{ 'ui.pcr-ask' | t }}</button>
       <p *ngIf="asking" role="status">{{ 'common.loading' | t }}</p>
-      <p *ngIf="explanation" dir="auto">{{ explanation }}</p>
+      <ul *ngIf="explanationSteps.length" dir="auto">
+        <li *ngFor="let step of explanationSteps">{{ step }}</li>
+      </ul>
       <p *ngIf="aiError" class="text-muted" role="status">{{ aiError | tr }}</p>
     </section>
   `,
@@ -52,6 +54,12 @@ export class PreCheckoutReviewComponent implements OnChanges {
       companyId: String(product.companyId), startDate: item.rental?.startDate ?? null, deposit,
       stockForMode: item.mode === 'buy' ? product.stock.forSale : product.stock.forRent,
     })), this.eventIds, !!this.hasEvents);
+  }
+
+  get explanationSteps(): string[] {
+    const lines = this.explanation.split(/\r?\n/).filter(line => line.trim());
+    const steps = lines.length === 1 ? lines[0].split(/(?<=[.!??])\s+/) : lines;
+    return steps.map(step => step.trim().replace(/^(?:[-*?]|\d+[.)])\s+/, '')).filter(Boolean);
   }
 
   async explain(): Promise<void> {

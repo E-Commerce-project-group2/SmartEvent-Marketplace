@@ -44,7 +44,7 @@ export class DeliveryApiService {
     }
   }
 
-  /** Re-reads the record and checks provider ownership/current status before patching. */
+  /** Re-reads the record and checks provider ownership/current status before saving. */
   async updateProgress(current: DeliveryShipment, companyId: string, input: DeliveryProgressInput): Promise<DeliveryShipment | null> {
     if (!companyId.trim()) return null;
     const url = `${DELIVERIES_URL}/${encodeURIComponent(current.id)}`;
@@ -53,7 +53,7 @@ export class DeliveryApiService {
       if (!latest || String(latest.deliveryProviderCompanyId) !== companyId || latest.status !== current.status) return null;
       const changes = prepareDeliveryProgressUpdate(latest, input, new Date().toISOString());
       if (!changes) return null;
-      const saved = normalizeDeliveryShipment(await firstValueFrom(this.http.patch<unknown>(url, changes)));
+      const saved = normalizeDeliveryShipment(await firstValueFrom(this.http.put<unknown>(url, changes)));
       return saved && String(saved.deliveryProviderCompanyId) === companyId ? saved : null;
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) return null;

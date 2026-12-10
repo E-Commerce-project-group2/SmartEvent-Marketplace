@@ -37,6 +37,11 @@ export class CheckoutComponent implements OnInit {
     void this.load();
   }
 
+  get dueNow(): number {
+    return this.quote?.lines.filter(line => line.item.mode === 'buy')
+      .reduce((sum, line) => Math.round((sum + line.total) * 1000) / 1000, 0) ?? 0;
+  }
+
   get selectedAddress(): Address | undefined {
     return this.addresses.find(address => address.id === this.addressId);
   }

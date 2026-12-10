@@ -75,6 +75,55 @@ export class OrderService {
     return saved;
   }
 
+  async confirmPaidPurchase(order: OrderRecord): Promise<OrderRecord> {
+    const customer = this.auth.user();
+    if (customer?.role !== 'customer' || customer.id !== order.customerId || order.payment?.status !== 'paid') {
+      throw new Error('Only the customer can complete this paid checkout.');
+    }
+    if (order.status !== 'placed') return order;
+    return this.updateCompanyStatus(order.id, order.companyId, customer.id, 'confirmed');
+  }
+
+  async syncCarrierProgress(shipment: {
+    orderId?: string | number | null;
+    rentalId?: string | number | null;
+    bookingId?: string | number | null;
+    deliveryProviderCompanyId: string | number;
+    supplierCompanyId: string | number;
+    legType: string;
+    status: string;
+    pickedUpAt?: string | null;
+    deliveredAt?: string | null;
+  }): Promise<void> {
+    const carrier = this.auth.user();
+    if (carrier?.role !== 'service_provider' || String(carrier.companyId) !== String(shipment.deliveryProviderCompanyId)) return;
+    if (!shipment.orderId || shipment.rentalId || shipment.bookingId || shipment.legType !== 'delivery') return;
+    if (!['picked_up', 'in_transit', 'delivered'].includes(shipment.status)) return;
+
+    const url = `${this.url}/${encodeURIComponent(shipment.orderId)}`;
+    const order = await firstValueFrom(this.http.get<OrderRecord>(url));
+    if (String(order.companyId) !== String(shipment.supplierCompanyId) || order.delivery.method !== 'delivery') return;
+    if (order.status !== 'confirmed' && !(order.status === 'shipped' && shipment.status === 'delivered')) return;
+
+    const history = [...order.statusHistory];
+    const actor = carrier.id;
+    const at = new Date().toISOString();
+    if (order.status === 'confirmed') {
+      history.push({ status: 'shipped', at: shipment.pickedUpAt || at, byUserId: actor, note: 'Carrier picked up the order.' });
+    }
+    const delivered = shipment.status === 'delivered';
+    const deliveredAt = shipment.deliveredAt || at;
+    if (delivered) {
+      history.push({ status: 'delivered', at: deliveredAt, byUserId: actor, note: 'Carrier confirmed delivery.' });
+    }
+    const saved = await firstValueFrom(this.http.put<OrderRecord>(url, {
+      status: delivered ? 'delivered' : 'shipped',
+      statusHistory: history,
+      ...(delivered ? { delivery: { ...order.delivery, deliveredAt } } : {}),
+    }));
+    this.alerts.orderChanged(order, saved);
+  }
+
   async getById(id: string, customerId: string): Promise<OrderRecord | null> {
     try {
       const order = await firstValueFrom(
