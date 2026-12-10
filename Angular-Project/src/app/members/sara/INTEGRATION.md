@@ -44,7 +44,9 @@ The event timing flow passed a browser check against a local API fixture. A save
 
 The admin report matched eleven independently calculated figures from a read-only MockAPI sample: users, customers, companies, products, orders, rentals, sales, rental revenue, units currently rented, services and bookings. All orders and rentals in that sample were covered by the existing customer and company lookups. The audit used an isolated admin test session and blocked API writes.
 
-**Admin inventory review and report export (AD22, AD44).** Manage products links to a read-only stock review that compares current products against the existing admin order and rental feeds with Abdallah's conflict rules. Unavailable records are reported before any findings are shown. AI review can explain the computed findings. Reports and analytics exports the current report with its applied filters to Excel or PDF. CSV is also available.
+**Admin inventory review and report export (AD22, AD44).** Manage products links to a read-only stock review that compares current products against the existing admin order and rental feeds with Abdallah's conflict rules. Unavailable records are reported before any findings are shown. Reports & Analytics shows monthly revenue and detailed records with filters. Company Financial Reports lets the signed-in equipment company select revenue, orders, rentals, products, stock movements, bookings, services, quote requests, delivery contracts, shipments or refunds, then filter the records by date, status when applicable and search. Exports use the current rows and applied filters. The AI report displays source figures alongside findings, follow-up actions and data limitations. Its Excel and PDF exports put the analysis first and include every current data row. The standard export also includes the analysis when available. Only aggregate figures and safe period summaries are sent to the model.
+
+**Service provider reports (SP18, DASH-04).** Providers use the same filters, analysis and downloads. Service suppliers can view monthly booked values, bookings, their listings, quote requests, delivery contracts and shipments linked to their bookings. Delivery providers can view their own shipments, contracts, fleet, quote requests and mock settlements. The provider category comes from the existing authorization service. Amounts in the monthly booking report represent recorded booking prices.
 
 **Review moderation (AD19).** The sidebar groups `/dashboard/admin/reviews` under Moderation. The page uses Nada's `ReviewService.byUser` to read published and hidden reviews for accounts still in the customer directory, and `setVisibility` to hide or restore a review. Public score refresh depends on the shared `ENSEMBLE_REVIEW_LINKS` provider. The AI helper uses only rating metadata and redacted notes typed by the admin.
 
@@ -52,7 +54,7 @@ The admin report matched eleven independently calculated figures from a read-onl
 
 **Category deletion (CAT-02).** Manage Categories calls Abdallah's `CategoryService.checkDependencies` to show which records reference the category. When the check passes, the admin can confirm permanent deletion. `deleteCategory` checks the records again before sending DELETE. Categories with references can be deactivated from the same dialog. Failed checks block deletion.
 
-**Transaction oversight.** Orders and rentals links to master orders, delivery, money review, disputes and risks. The disputes page shows its setup state until the shared disputes endpoint is configured.
+**Transaction oversight.** Orders and rentals links to master orders, delivery and risks.
 
 **Checkout links (AD25).** Manage orders and rentals shows the stored checkout ID and supports an exact filter to view child sales and rentals from a checkout. Comparison with master-order totals requires a master-order read method authorized for admins.
 

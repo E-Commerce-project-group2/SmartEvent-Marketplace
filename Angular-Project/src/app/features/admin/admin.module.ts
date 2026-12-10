@@ -1,6 +1,4 @@
 import { AdminRisksComponent } from '../../core/integration/admin-risks.component';
-import { AdminDisputesComponent } from './admin-disputes.component';
-import { AdminMoneyReviewComponent } from '../../core/integration/admin-money-review.component';
 import { AdminAccessLogComponent } from '../../core/integration/admin-access-log.component';
 import { AdminDeliveryComponent } from '../../core/integration/admin-delivery.component';
 import { AdminRfqComponent } from '../../core/integration/admin-rfq.component';
@@ -20,6 +18,7 @@ import { AdminReportsAnalyticsComponent } from './pages/admin-reports-analytics/
 import { AdminContactInboxComponent } from './pages/admin-contact-inbox/admin-contact-inbox.component';
 import { NotificationCenterComponent } from '../../members/sara/notifications/notification-center.component';
 import { ReportSummaryComponent } from '../../members/sara/reports/report-summary.component';
+import { ReportToolsComponent } from '../../members/sara/reports/report-tools.component';
 import { AdminOperationsComponent } from './admin-operations.component';
 import { AdminAiReviewComponent } from './admin-ai-review.component';
 import { AdminMasterOrdersComponent } from './admin-master-orders.component';
@@ -50,8 +49,6 @@ const routes: Routes = [
   { path: 'rfqs', component: AdminRfqComponent, data: { adminTool: true } },
   { path: 'delivery', component: AdminDeliveryComponent, data: { adminTool: true } },
   { path: 'risks', component: AdminRisksComponent, data: { adminTool: true } },
-  { path: 'money-review', component: AdminMoneyReviewComponent, data: { adminTool: true } },
-  { path: 'disputes', component: AdminDisputesComponent, data: { adminTool: true } },
   { path: 'access', component: AdminAccessLogComponent },
 ];
 
@@ -68,6 +65,6 @@ const routes: Routes = [
     AdminReportsAnalyticsComponent,
     AdminContactInboxComponent,
   ],
-  imports: [SharedModule, ReportSummaryComponent, AdminOperationsComponent, AdminAiReviewComponent, RouterModule.forChild(routes)],
+  imports: [SharedModule, ReportSummaryComponent, ReportToolsComponent, AdminOperationsComponent, AdminAiReviewComponent, RouterModule.forChild(routes)],
 })
 export class AdminModule {}

@@ -8,14 +8,6 @@
   </div>
 
   <ng-container *ngIf="report as summary">
-    <section class="card card-body revenue-summary">
-      <h2>{{ 'ui.sales-and-rental-revenue' | t }}</h2>
-      <p *ngIf="revenueTotal !== null; else unavailable">
-        <strong>{{ revenueTotal | money }}</strong>
-      </p>
-      <ng-template #unavailable><p>{{ 'ui.combined-total-unavailable' | t }}</p></ng-template>
-    </section>
-
     <ng-container *ngComponentOutlet="summaryComponent; inputs: { report: summary }"></ng-container>
   </ng-container>
 </section>
