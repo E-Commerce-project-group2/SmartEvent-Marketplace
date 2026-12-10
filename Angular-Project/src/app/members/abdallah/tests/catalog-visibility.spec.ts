@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { filterProducts, ofApprovedCompanies } from '../../../core/services/product-search';
 import { toCartProduct } from '../products/cart-product';
+import { buildRecord, emptyDraft, validateDraft } from '../../../core/services/product-record';
+import type { Product } from '../../../core/models/product.model';
 import { chair } from './fixtures';
 
 // INT-03: what customers can see. A product is public only when it is published, active, and its company is approved.
@@ -24,6 +26,19 @@ test('catalog: the cart hand-over gives nothing for a product that is not public
   assert.equal(toCartProduct(chair({ isActive: false })), null);
   assert.equal(toCartProduct(null), null);
   assert.equal(toCartProduct(chair())?.id, '1');
+});
+
+test('catalog: a brand-new product, built the same way Add Product saves one, appears after a fresh load', () => {
+  // isolated fixtures only: no HTTP call, no live MockAPI record created. Simulates POST then a later GET + the
+  // marketplace's own load (ofApprovedCompanies + filterProducts), the same pipeline a real page reload runs.
+  const draft = { ...emptyDraft(), name: 'Test Folding Chair', description: 'A sturdy folding chair for events', categoryId: '8', offerType: 'sale' as const, salePrice: 12, stockForSale: 20 };
+  assert.deepEqual(validateDraft(draft, 'sale'), {}); // the company sells only; this product matches its mode
+  const created = buildRecord(draft, 'company-42') as unknown as Product;
+  assert.equal(created.status, 'published'); // emptyDraft()'s default; buildRecord never invents 'pending' or 'draft' on its own
+  assert.equal(created.isActive, true);
+  const reloaded = ofApprovedCompanies([created], new Set(['company-42']));
+  assert.equal(reloaded.length, 1, 'hidden because the company is not in the approved set');
+  assert.deepEqual(filterProducts(reloaded).map((p) => p.name), ['Test Folding Chair']);
 });
 
 test('catalog: filters narrow the list and an empty result is an empty list, not an error', () => {
