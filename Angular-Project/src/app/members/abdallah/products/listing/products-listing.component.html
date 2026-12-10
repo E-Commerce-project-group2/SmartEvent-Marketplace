@@ -148,8 +148,10 @@
             {{ (inStock(product) ? 'In stock' : 'Currently unavailable') | tr }}
           </p>
           <ensemble-wishlist-toggle *ngIf="user()" type="product" [refId]="product.id"></ensemble-wishlist-toggle>
-          <a class="btn btn-secondary details-link" [routerLink]="['/products', product.id]">{{ 'ui.view-details' | t }}</a>
-          <button type="button" class="btn btn-link compare-select" [disabled]="compareIds.length >= 3 && !compareIds.includes(product.id)" [attr.aria-pressed]="compareIds.includes(product.id)" (click)="toggleCompare(product.id)">{{ compareIds.includes(product.id) ? ('✓ Added to compare' | tr) : ('+ Add to compare' | tr) }}</button>
+          <div class="card-actions">
+            <a class="btn btn-primary details-link" [routerLink]="['/products', product.id]">{{ 'ui.view-details' | t }} <span aria-hidden="true">→</span></a>
+            <button type="button" class="compare-select" [disabled]="compareIds.length >= 3 && !compareIds.includes(product.id)" [attr.aria-pressed]="compareIds.includes(product.id)" (click)="toggleCompare(product.id)">{{ compareIds.includes(product.id) ? ('✓ Added to compare' | tr) : ('+ Add to compare' | tr) }}</button>
+          </div>
         </app-product-card>
       </div>
 
