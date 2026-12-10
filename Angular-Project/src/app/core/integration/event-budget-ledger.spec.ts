@@ -36,3 +36,24 @@ test('unknown amounts are listed, never counted as zero', () => {
   assert.deepEqual(l.unknown, ['O1', 'B1', 'Q']);
   assert.equal(l.remaining, 100);
 });
+
+test('a service booking moves from confirmed to paid once its payment is recorded, counted once with the delivery fee', () => {
+  const base = { budgetJod: 1200, orders: [], rentals: [], acceptedQuotes: [] };
+  const booking = { label: 'Photography', status: 'confirmed', pricing: { total: 100, currency: 'JOD' } };
+  const before = buildBudgetLedger({ ...base, bookings: [booking] });
+  assert.equal(before.paid, 0);
+  assert.equal(before.confirmed, 100);
+  assert.equal(before.remaining, 1100);
+  const payment = { status: 'paid', currency: 'JOD', amount: 115, serviceAmount: 100, deliveryCharge: 15 };
+  const after = buildBudgetLedger({ ...base, bookings: [{ ...booking, payment }] });
+  assert.equal(after.paid, 115);
+  assert.equal(after.confirmed, 0);
+  assert.equal(after.outstanding, 0);
+  assert.equal(after.remaining, 1085);
+  assert.deepEqual(after.lines.paid, [{ label: 'Photography', amount: 115 }]);
+  assert.deepEqual(after.lines.confirmed, []);
+  // a completed booking that was paid is also counted once; an unknown currency is listed, never counted as 0
+  assert.equal(buildBudgetLedger({ ...base, bookings: [{ ...booking, status: 'completed', payment }] }).paid, 115);
+  const usd = buildBudgetLedger({ ...base, bookings: [{ ...booking, payment: { ...payment, currency: 'USD' } }] });
+  assert.deepEqual([usd.paid, usd.confirmed, usd.unknown], [0, 0, ['Photography']]);
+});
