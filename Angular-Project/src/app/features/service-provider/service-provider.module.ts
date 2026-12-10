@@ -15,20 +15,24 @@ import { ServiceProviderManageServicesComponent } from './pages/service-provider
 import { ServiceProviderManageBookingsComponent } from './pages/service-provider-manage-bookings/service-provider-manage-bookings.component';
 import { ServiceProviderAvailabilityCalendarComponent } from './pages/service-provider-availability-calendar/service-provider-availability-calendar.component';
 import { DanaDeliveryManagementComponent } from '../../members/dana/delivery/delivery-management.component';
+import { categoryExcludedGuard, categoryGuard } from '../../core/auth/auth.guards';
+import { DELIVERY_CATEGORY_SLUG } from '../../core/auth/authorization.models';
 
 const routes: Routes = [
   { path: '', component: ServiceProviderHomeComponent },
   { path: 'services', component: ServiceProviderManageServicesComponent },
   { path: 'bookings', component: ServiceProviderManageBookingsComponent },
-  { path: 'deliveries', component: DanaDeliveryManagementComponent },
+  // Delivery providers only: shipments they execute, the contracts behind them, and their fleet.
+  { path: 'deliveries', component: DanaDeliveryManagementComponent, canActivate: [categoryGuard([DELIVERY_CATEGORY_SLUG])] },
+  { path: 'delivery-contracts', component: ProviderContractsComponent, canActivate: [categoryGuard([DELIVERY_CATEGORY_SLUG])] },
+  { path: 'delivery-trips', component: DeliveryTripsComponent, canActivate: [categoryGuard([DELIVERY_CATEGORY_SLUG])] },
+  // Every other service-provider category: request a carrier. A delivery provider handles shipments itself instead (see assertCanSupply).
+  { path: 'delivery', component: DeliveryContractsComponent, canActivate: [categoryExcludedGuard([DELIVERY_CATEGORY_SLUG])] },
   { path: 'calendar', component: ServiceProviderAvailabilityCalendarComponent },
   { path: 'profile', component: CompanyProfileEditComponent },
   { path: 'disputes', component: CompanyDisputesComponent },
   { path: 'quote-requests', component: SupplierRfqComponent },
-  { path: 'delivery-contracts', component: ProviderContractsComponent },
   { path: 'reports', component: ProviderFinanceComponent },
-  { path: 'delivery', component: DeliveryContractsComponent },
-  { path: 'delivery-trips', component: DeliveryTripsComponent },
 ];
 
 @NgModule({

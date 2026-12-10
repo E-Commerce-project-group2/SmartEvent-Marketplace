@@ -1,6 +1,8 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { NgForm } from '@angular/forms';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { AuthorizationService } from '../../../../core/auth/authorization.service';
+import { DELIVERY_CATEGORY_SLUG } from '../../../../core/auth/authorization.models';
 import { ApiError } from '../../../../core/data/mock-api.service';
 import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
 import { DanaServiceAiService } from '../../../../members/dana/services/dana-service-ai.service';
@@ -53,6 +55,7 @@ interface ServiceDraft {
 })
 export class ServiceProviderManageServicesComponent implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly authz = inject(AuthorizationService);
   private readonly catalog = inject(ServiceCatalogService);
   private readonly serviceAi = inject(DanaServiceAiService);
   private readonly categoryService = inject(CategoryService);
@@ -336,8 +339,10 @@ export class ServiceProviderManageServicesComponent implements OnInit {
 
   private async loadCategories(): Promise<void> {
     try {
+      const ctx = await this.authz.context();
+      const isDeliveryProvider = ctx.serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
       this.categories = (await this.categoryService.list())
-        .filter((item) => item.isActive && item.kind !== 'product')
+        .filter((item) => item.isActive && item.kind !== 'product' && (isDeliveryProvider || item.slug !== DELIVERY_CATEGORY_SLUG))
         .sort((a, b) => a.sortOrder - b.sortOrder);
       if (!this.categories.length) this.categoryError = 'No active service categories are available yet.';
     } catch {
