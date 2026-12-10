@@ -55,7 +55,9 @@ export class EventLinksService implements EventLinksSource {
         name: rental.productSnapshot?.name || rental.rentalNumber,
         status: rental.status,
         quantity: Number.isInteger(rental.quantity) && rental.quantity > 0 ? rental.quantity : undefined,
-        spendJod: this.paidAmount(rental.payment),
+        spendJod: !rental.payment && (rental.status === 'pending' || rental.status === 'approved')
+          ? 0
+          : this.paidAmount(rental.payment),
         delivery: rental.delivery?.method ? {
           method: rental.delivery.method,
           scheduledOn: this.deliveryDay(rental.delivery.deliveryDate),
