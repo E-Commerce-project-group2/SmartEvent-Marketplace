@@ -9,6 +9,7 @@ import { filterBookingsByEvent } from './booking-event-links';
 import { prepareRescheduleDecision, prepareRescheduleRequest } from './booking-reschedule-rules';
 import { prepareCustomerExecutionDecision, prepareProviderExecutionUpdate } from './booking-execution-rules';
 import type { BookingExecutionStatus, BookingSchedule } from '../models/booking.model';
+import { deliveredShipment, OrderShipmentService } from '../../features/customer/cart/order-shipment.service';
 
 const BOOKINGS_RESOURCE = 'api/v1/bookings';
 
@@ -16,6 +17,7 @@ const BOOKINGS_RESOURCE = 'api/v1/bookings';
 export class BookingService {
   private readonly api = inject(DANA_MOCK_API);
   private readonly auth = inject(AuthService);
+  private readonly shipments = inject(OrderShipmentService);
 
   async list(): Promise<BookingRecord[]> {
     return this.api.list<BookingRecord>(BOOKINGS_RESOURCE);
@@ -56,6 +58,15 @@ export class BookingService {
     const current = await this.getById(id);
     if (!current) return null;
     if (!executionAllowed(current)) throw new Error('The customer has not paid this booking yet, so its execution cannot start.');
+    // If a delivery was ever requested for this booking (DFD SP21), execution cannot begin until that shipment is
+    // confirmed delivered - the same pull-gate RentalService.updateCompanyStatus already uses for rental delivery/return.
+    // A booking that never requested delivery is unaffected (no linked shipment, so nothing to wait for).
+    if ((current.execution?.status ?? 'scheduled') === 'scheduled') {
+      const linked = await this.shipments.getLinked('booking', id, companyId);
+      if (linked.length && !deliveredShipment(linked, 'delivery')) {
+        throw new Error('Wait for the delivery provider to confirm this shipment before starting execution.');
+      }
+    }
     const changes = prepareProviderExecutionUpdate(current, companyId, providerUserId, status, note, evidenceUrls, new Date().toISOString());
     return changes ? this.updateBooking(id, changes) : null;
   }

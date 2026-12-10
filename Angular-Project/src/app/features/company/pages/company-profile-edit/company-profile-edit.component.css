@@ -1,5 +1,16 @@
 /* Page layout only. Buttons, form fields, cards and status text come from the global classes in src/styles. */
-.page { max-width: 760px; margin: var(--space-5) auto; padding: 0 var(--space-4); }
+.page-container { max-width: 760px; }
+
+.profile-header { position: relative; height: 180px; margin-bottom: var(--space-3); background-color: var(--selected-bg); background-size: cover; background-position: center; }
+.profile-header-overlay { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: var(--space-4); padding: var(--space-4); background: linear-gradient(0deg, var(--media-overlay), transparent 60%); }
+.profile-logo { width: 72px; height: 72px; min-width: 72px; border-radius: var(--radius-control); background-color: var(--surface); background-size: cover; background-position: center; border: 2px solid var(--surface); }
+.profile-header-overlay h2 { margin: 0; color: var(--on-primary); font-family: var(--font-heading); }
+.profile-header-overlay p { margin: 0; color: var(--on-primary); opacity: .9; }
+.header-images { margin-bottom: var(--space-4); }
+
+.tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-4) 0; border-bottom: 1px solid var(--border-color); }
+.tabs button { padding: var(--space-2) var(--space-4); border: none; background: none; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
+.tabs button[aria-selected='true'] { color: var(--primary); border-bottom-color: var(--gold); }
 .group > .form-label { display: block; margin: var(--space-3) 0 var(--space-1); }
 .row { display: flex; gap: var(--space-3); align-items: flex-end; margin: var(--space-2) 0; flex-wrap: wrap; }
 .row > * { flex: 1 1 140px; }

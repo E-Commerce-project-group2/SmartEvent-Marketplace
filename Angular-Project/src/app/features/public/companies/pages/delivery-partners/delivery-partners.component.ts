@@ -7,8 +7,9 @@ import type { CompanyRecord, Governorate } from '../../../../../core/data/user-c
 
 /**
  * Delivery Partner Directory (COMP-10): approved Service Providers of the independent Delivery category only.
- * It shows companies and their coverage; there are no delivery contracts, fleets or shipments here. While the Delivery
- * category does not exist in the shared categories resource (CAT-03, Abdallah) the page says so and lists nothing.
+ * It shows companies and their coverage; there are no delivery contracts, fleets or shipments here. The Delivery
+ * category (CAT-03, Abdallah) is live, so this lists the approved providers in it; `available` still turns false,
+ * and the page says so, if the category can ever not be resolved again.
  */
 @Component({
   selector: 'app-delivery-partners',

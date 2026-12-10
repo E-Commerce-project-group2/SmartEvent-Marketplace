@@ -3,8 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { DeliveryProgressInput, DeliveryShipment } from './delivery-rules';
 import { listProviderDeliveries, listShipmentsForOrder, listShipmentsForRental, normalizeDeliveryShipment, prepareDeliveryProgressUpdate } from './delivery-rules';
-
-const DELIVERIES_URL = 'https://6b1945d8024dcaf4a4c20a42.mockapi.io/deliveries';
+import { DELIVERIES_URL } from '../../../core/integration/delivery-api.config';
 
 /** Dana's provider-side access to the single deliveries resource. */
 @Injectable({ providedIn: 'root' })
