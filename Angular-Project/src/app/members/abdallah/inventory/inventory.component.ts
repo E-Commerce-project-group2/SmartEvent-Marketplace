@@ -181,7 +181,7 @@ export class InventoryComponent implements OnInit, OnDestroy {
       if (this.filter === 'low') return this.hasStock(p) && this.stock.isLow(p);
       if (this.filter === 'conflict') return this.conflictsOf(p).length > 0;
       return true;
-    });
+    }).sort((a, b) => Number(this.conflictsOf(b).some((item) => item.code === 'sale-over-waiting' || item.level === 'error')) - Number(this.conflictsOf(a).some((item) => item.code === 'sale-over-waiting' || item.level === 'error')));
   }
 
   get totalUnits(): number {
@@ -335,7 +335,7 @@ export class InventoryComponent implements OnInit, OnDestroy {
     this.stockError = '';
     try {
       // reads the product again right before writing; refuses rental stock below active rentals; records the reason; ignores a request id that was already applied
-      await this.stock.set(p.id, sale, rent, { byUserId: this.auth.user()?.id ?? '', reason: this.reason, requestId: this.requestId });
+      await this.stock.set(p.id, sale, rent, { byUserId: this.auth.user()?.id ?? '', reason: this.reason, requestId: this.requestId, expectedStock: { ...p.stock } });
       this.toast.success('Stock updated');
       this.editing = null;
       this.products = await this.productsApi.listByCompany(this.companyId);

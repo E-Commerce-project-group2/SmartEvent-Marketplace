@@ -14,6 +14,7 @@ export interface StockChangeInfo {
   byUserId: string;
   reason: string;
   requestId: string;
+  expectedStock?: { forSale: number; forRent: number };
 }
 
 export type { StockMode } from './stock-rules';
@@ -42,6 +43,9 @@ export class StockService {
   async set(id: string, forSale: number, forRent: number, info?: StockChangeInfo): Promise<Product> {
     const current = await this.read(id);
     if (info && alreadyApplied(current.stockAdjustments, info.requestId)) return current;
+    if (info?.expectedStock && (current.stock.forSale !== info.expectedStock.forSale || current.stock.forRent !== info.expectedStock.forRent)) {
+      throw new Error('Stock changed since you opened this form. Reload inventory and review the latest numbers.');
+    }
     const next = applyStockCount({ ...current.stock, quantity: current.quantity, availableQuantity: current.availableQuantity }, forSale, forRent);
     if (forRent < current.stock.forRent) await this.assertRentStock(id, forRent, bufferOfProduct(current));
     const lines = adjustmentLines(current.stock, next, { byUserId: info?.byUserId ?? 'system', reason: info?.reason ?? 'Stock counted', requestId: info?.requestId ?? newRequestId('system'), source: 'count', at: new Date().toISOString() });
