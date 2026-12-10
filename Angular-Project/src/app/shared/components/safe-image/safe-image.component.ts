@@ -5,7 +5,7 @@ import { TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 /**
  * IMG-01: one way to show a photo that is an external link. Lazy loading, no referrer sent to the image host, and a placeholder
  * (with the text you give it) when the link is empty or the photo does not load, so a broken link never shows a broken image.
- * Reusable by any page: standalone, no services, design-system variables only. It is proposed for `shared/` (Starter owner).
+ * Reusable by any page: standalone, no services, design-system variables only.
  */
 @Component({
   selector: 'app-safe-image',

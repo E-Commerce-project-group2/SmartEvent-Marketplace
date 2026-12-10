@@ -4,12 +4,12 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MAX_IMAGE_LINKS, imageLinksError } from '../../../core/services/image-links';
 import type { ImageLink } from '../../../core/services/image-links';
-import { SafeImageComponent } from './safe-image.component';
+import { SafeImageComponent } from '../safe-image/safe-image.component';
 
 /**
  * IMG-01: an editable list of photo links with a preview, the shared validation and the shared form-error style. It edits a copy
- * and emits the whole list on every change, so the page keeps the one source of truth. Proposed for `shared/` (Starter owner);
- * Manage Products adopts it once it is imported by the module that declares that page (see PROPOSALS.md).
+ * and emits the whole list on every change, so the page keeps the one source of truth. Standalone: a module that declares a page using
+ * it imports it (CompanyModule does, for Manage Products).
  */
 @Component({
   selector: 'app-image-url-field',

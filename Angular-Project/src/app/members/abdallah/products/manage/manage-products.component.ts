@@ -403,12 +403,10 @@ export class ManageProductsComponent implements OnInit {
     this.revalidate();
   }
 
-  addImage(): void {
-    if (this.draft.images.length < MAX_IMAGES) this.draft.images.push({ url: '', alt: '' });
-  }
-
-  removeImage(index: number): void {
-    this.draft.images.splice(index, 1);
+  /** The photo links, edited by the shared image field (app-image-url-field). */
+  setImages(links: { url: string; alt: string }[]): void {
+    this.draft.images = links.slice(0, MAX_IMAGES);
+    this.revalidate();
   }
 
   /** After a failed save, keep the messages in step with what the user types. */
@@ -467,8 +465,9 @@ export class ManageProductsComponent implements OnInit {
       this.toast.success(this.editing ? 'Product saved' : 'Product added');
       this.formOpen = false;
       this.products = await this.productsApi.listByCompany(this.companyId);
-    } catch {
-      this.saveError = 'The product could not be saved. Please try again.';
+    } catch (error) {
+      // a specific message (a business rule, or a network failure) is more useful than a blanket one, same as archive()/restore() below
+      this.saveError = error instanceof Error ? error.message : 'The product could not be saved. Please try again.';
     } finally {
       this.saving = false;
     }

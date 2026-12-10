@@ -306,15 +306,8 @@
     <fieldset class="form-section">
       <legend>{{ 'ui.photos' | t }}</legend>
       <p class="form-hint">{{ 'ui.paste-the-link-of-each-photo-https' | t }} {{ maxImages }} {{ 'ui.photos-2' | t }}</p>
-      <div class="photo-row" *ngFor="let image of draft.images; let i = index">
-        <img class="photo-preview" *ngIf="image.url" [src]="image.url" alt="" loading="lazy" />
-        <span class="photo-preview empty" *ngIf="!image.url" aria-hidden="true"></span>
-        <input class="form-control" [name]="'imageUrl' + i" [(ngModel)]="image.url" [placeholder]="'ui.https' | t" [attr.aria-label]="('Photo ' | tr) + (i + 1) + ' link'" [attr.aria-invalid]="!!errors['images']" [attr.aria-describedby]="errors['images'] ? 'pf-images-error' : null" />
-        <input class="form-control" [name]="'imageAlt' + i" [(ngModel)]="image.alt" [placeholder]="'ui.short-description' | t" [attr.aria-label]="('Photo ' | tr) + (i + 1) + ' description'" />
-        <button type="button" class="btn btn-secondary" (click)="removeImage(i)" [attr.aria-label]="('Remove photo ' | tr) + (i + 1)">{{ 'ui.remove' | t }}</button>
-      </div>
+      <app-image-url-field idPrefix="pf-img" [links]="draft.images" [max]="maxImages" [showErrors]="false" (linksChange)="setImages($event)"></app-image-url-field>
       <p id="pf-images-error" class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] }}</p>
-      <div><button type="button" class="btn btn-secondary" (click)="addImage()" [disabled]="draft.images.length >= maxImages">{{ 'ui.add-photo' | t }}</button></div>
           <div class="ai-block">
         <h3 class="ai-title">{{ 'ui.enhance-a-photo-with-ai' | t }}</h3>
         <p class="text-caption text-muted">{{ 'ui.makes-a-photo-brighter-larger-and-sharper' | t }}</p>
