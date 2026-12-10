@@ -73,10 +73,20 @@ export class AuthorizationService {
     };
   }
 
+  /**
+   * A transient failure to read the categories list (a slow or unreachable shared API, not a confirmed "no category")
+   * resolves to null, the same as having no category - it does not throw and take context() or hasCategory() down
+   * with it. Those callers (and route guards built on them) already have their own rule for what an unresolved
+   * category means; this is what makes that rule reachable instead of an uncaught rejection.
+   */
   private async slugOf(categoryId: string | null): Promise<ServiceCategorySlug | null> {
     if (!categoryId) return null;
-    const row = (await this.categories.list()).find((c) => c.id === categoryId && c.kind === 'service' && c.isActive);
-    return row && isServiceCategorySlug(row.slug) ? row.slug : null;
+    try {
+      const row = (await this.categories.list()).find((c) => c.id === categoryId && c.kind === 'service' && c.isActive);
+      return row && isServiceCategorySlug(row.slug) ? row.slug : null;
+    } catch {
+      return null;
+    }
   }
 
   async can(permission: Permission): Promise<boolean> {

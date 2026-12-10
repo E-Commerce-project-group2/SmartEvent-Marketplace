@@ -58,7 +58,11 @@ export const categoryGuard =
     await auth.whenReady();
     await auth.revalidate();
     if (!auth.isLoggedIn()) return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
-    if (await authz.hasCategory(slugs)) return true;
+    try {
+      if (await authz.hasCategory(slugs)) return true;
+    } catch {
+      // cannot confirm the category (e.g. the category API is unreachable) - fails closed, same as a confirmed mismatch
+    }
     return router.createUrlTree([auth.isAwaitingApproval() ? '/auth/pending' : '/auth/forbidden']);
   };
 
@@ -84,7 +88,12 @@ export const categoryExcludedGuard =
     await auth.whenReady();
     await auth.revalidate();
     if (!auth.isLoggedIn()) return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
-    const ctx = await authz.context({ fresh: true });
+    let ctx;
+    try {
+      ctx = await authz.context({ fresh: true });
+    } catch {
+      return true; // cannot confirm the category - treated the same as unresolved, see the note above
+    }
     if (ctx.role === 'service_provider' && ctx.serviceCategorySlug !== null && slugs.includes(ctx.serviceCategorySlug)) {
       return router.createUrlTree([auth.isAwaitingApproval() ? '/auth/pending' : '/auth/forbidden']);
     }
