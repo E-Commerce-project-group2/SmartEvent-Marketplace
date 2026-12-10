@@ -1,0 +1,9 @@
+<!-- Multi-select of design styles in a dropdown (Decoration & Design services). The parent keeps the chosen list. -->
+<span class="field-label">{{ label | tr }}<span class="required-mark" aria-hidden="true">*</span></span>
+<small>{{ 'Choose every style you offer. You can select more than one.' | tr }}</small>
+<details class="style-dropdown">
+  <summary>{{ selected.length ? selected.join(', ') : ('Choose design styles' | tr) }}<span>{{ selected.length }} {{ 'selected' | tr }}</span></summary>
+  <div class="style-options">
+    <label *ngFor="let style of options"><input type="checkbox" [name]="'style-' + style" [checked]="selected.includes(style)" (change)="toggled.emit({ style, checked: $any($event.target).checked })" />{{ style | tr }}</label>
+  </div>
+</details>

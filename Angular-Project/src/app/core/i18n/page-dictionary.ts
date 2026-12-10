@@ -1174,6 +1174,8 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.the-last-50-changes-are-kept-lines": { en: "The last 50 changes are kept. Lines are never edited or removed.", ar: "تُحفظ آخر 50 تغييرًا. لا تُعدَّل الأسطر ولا تُحذف أبدًا." },
   "ui.print-labels": { en: "Print labels", ar: "طباعة الملصقات" },
   "ui.breadcrumb": { en: "Breadcrumb", ar: "مسار التنقل" },
+  "ui.service-photos": { en: "Service photos", ar: "صور الخدمة" },
+  "ui.choose-a-service-photo": { en: "Choose a service photo", ar: "اختر صورة للخدمة" },
   "ui.compare": { en: "Compare", ar: "مقارنة" },
   "ui.products-05": { en: "PRODUCTS / 05", ar: "المنتجات / 05" },
   "ui.compare-products-2": { en: "Compare products", ar: "مقارنة المنتجات" },
