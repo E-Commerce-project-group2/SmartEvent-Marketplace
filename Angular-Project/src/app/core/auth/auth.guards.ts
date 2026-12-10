@@ -61,3 +61,26 @@ export const categoryGuard =
     if (await authz.hasCategory(slugs)) return true;
     return router.createUrlTree([auth.isAwaitingApproval() ? '/auth/pending' : '/auth/forbidden']);
   };
+
+/**
+ * The inverse of categoryGuard: for a route meant for every service-provider category EXCEPT the ones listed
+ * (for example "Hire delivery", meant for a provider requesting a carrier, never the carrier itself). An
+ * unconfirmed category denies here too, the same fail-closed rule categoryGuard uses - never let an unresolved
+ * category stand in for "not excluded". A role other than service_provider (an equipment company, through its
+ * own unrelated route) never reaches this guard and is unaffected.
+ */
+export const categoryExcludedGuard =
+  (slugs: ServiceCategorySlug[]): CanActivateFn =>
+  async (_route, state) => {
+    const auth = inject(AuthService);
+    const authz = inject(AuthorizationService);
+    const router = inject(Router);
+    await auth.whenReady();
+    await auth.revalidate();
+    if (!auth.isLoggedIn()) return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
+    const ctx = await authz.context({ fresh: true });
+    if (ctx.role === 'service_provider' && (ctx.serviceCategorySlug === null || slugs.includes(ctx.serviceCategorySlug))) {
+      return router.createUrlTree([auth.isAwaitingApproval() ? '/auth/pending' : '/auth/forbidden']);
+    }
+    return true;
+  };

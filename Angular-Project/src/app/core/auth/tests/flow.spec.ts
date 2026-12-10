@@ -6,7 +6,7 @@ import { Injector, runInInjectionContext, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { authGuard, categoryGuard, enrollGuard, roleGuard } from '../auth.guards';
+import { authGuard, categoryExcludedGuard, categoryGuard, enrollGuard, roleGuard } from '../auth.guards';
 import { landingUrl, roleHome } from '../auth.models';
 import type { AppUser } from '../auth.models';
 import { AuthFailure, AuthService } from '../auth.service';
@@ -129,4 +129,44 @@ test('the enrollment page sends a signed-out visitor to sign in without losing t
   assert.equal(r.url, '/auth/login');
   assert.deepEqual(r.queryParams, { returnUrl: '/cart/checkout' });
   assert.deepEqual((await runAt(enrollGuard, { isLoggedIn: () => false }, '/auth/enroll')).queryParams ?? {}, {});
+});
+
+// ---- categoryExcludedGuard (Delivery, Phase 1): "Hire delivery" is for every OTHER service-provider category,
+// never the Delivery category itself. The inverse of categoryGuard, so an unresolved category denies here too. ----
+
+async function runExcluded(guard: any, auth: Record<string, unknown>, serviceCategorySlug: string | null, role = 'service_provider'): Promise<any> {
+  const injector = Injector.create({
+    providers: [
+      { provide: AuthService, useValue: { ...base, ...auth } },
+      { provide: Router, useValue: router },
+      { provide: AuthorizationService, useValue: { context: async () => ({ role, serviceCategorySlug }) } },
+    ],
+  });
+  return runInInjectionContext(injector, () => guard({}, { url: '/dashboard/service-provider/delivery' }));
+}
+
+test('categoryExcludedGuard: a service provider confirmed in the excluded category (Delivery) is sent to the forbidden page', async () => {
+  assert.equal((await runExcluded(categoryExcludedGuard(['delivery']), {}, 'delivery')).url, '/auth/forbidden');
+});
+
+test('categoryExcludedGuard: a service provider confirmed in any other category gets in', async () => {
+  assert.equal(await runExcluded(categoryExcludedGuard(['delivery']), {}, 'food-catering'), true);
+});
+
+test('categoryExcludedGuard: an unresolved category is denied, never treated as "not excluded"', async () => {
+  assert.equal((await runExcluded(categoryExcludedGuard(['delivery']), {}, null)).url, '/auth/forbidden');
+});
+
+test('categoryExcludedGuard: an unapproved business is sent to the approval page, not the forbidden page', async () => {
+  const pending = { isAwaitingApproval: () => true };
+  assert.equal((await runExcluded(categoryExcludedGuard(['delivery']), pending, 'delivery')).url, '/auth/pending');
+});
+
+test('categoryExcludedGuard: a role the category check does not apply to (reaching it only through its own unrelated route) is unaffected', async () => {
+  assert.equal(await runExcluded(categoryExcludedGuard(['delivery']), {}, null, 'company'), true);
+});
+
+test('categoryExcludedGuard: signed-out visitors are sent to sign in, the same as every other guard', async () => {
+  const r = await runExcluded(categoryExcludedGuard(['delivery']), { isLoggedIn: () => false }, 'food-catering');
+  assert.equal(r.url, '/auth/login');
 });
