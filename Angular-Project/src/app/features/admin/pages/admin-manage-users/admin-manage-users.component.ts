@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { UserService } from '../../../../core/data/user.service';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { USER_ROLES } from '../../../../core/data/user-company.models';
 import type { AccountStatus, UserRecord } from '../../../../core/data/user-company.models';
 import { AdminRecords } from '../../admin-records';
@@ -14,6 +15,8 @@ import { AdminRecords } from '../../admin-records';
 export class AdminManageUsersComponent {
   private readonly users = inject(UserService);
   readonly auth = inject(AuthService);
+  readonly language = inject(LanguageService);
+  notificationFailed = false;
   readonly records = new AdminRecords<UserRecord>();
   readonly roles = USER_ROLES;
   query = '';
@@ -35,9 +38,14 @@ export class AdminManageUsersComponent {
 
   async change(user: UserRecord, status: AccountStatus): Promise<void> {
     const admin = this.auth.user();
-    if (admin?.role !== 'admin' || admin.id === user.id || user.status === status) return;
+    if (admin?.role !== 'admin' || user.role === 'admin' || user.status === status || this.records.saving) return;
     const reason = this.reasons[user.id]?.trim() ?? '';
-    if (await this.records.save(() => this.users.setStatus(user.id, status, reason, admin.id))) {
+    this.notificationFailed = false;
+    if (await this.records.save(async () => {
+      const { record, notified } = await this.users.decide(user.id, status, reason, admin.id, user.updatedAt);
+      this.notificationFailed = !notified;
+      return record;
+    })) {
       delete this.reasons[user.id];
     }
   }

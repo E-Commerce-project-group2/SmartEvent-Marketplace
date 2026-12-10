@@ -8,6 +8,9 @@
 </div>
 <p *ngIf="records.loading" role="status">{{ 'ui.loading-users' | t }}</p>
 <p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
+<p *ngIf="notificationFailed" class="notice" role="status">
+  {{ language.lang() === 'ar' ? 'حُفظت حالة الحساب، لكن تعذّر إرسال الإشعار.' : 'The account status was saved, but the notification could not be sent.' }}
+</p>
 <p *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-users-match-these-filters' | t }}</p>
 <div class="records">
   <article class="record" *ngFor="let user of visible">
@@ -20,7 +23,7 @@
     <app-admin-ai-review review="account" [ref]="user.id"
       [facts]="{ role: user.role, status: user.status, emailVerified: user.emailVerified, hasLinkedCompany: !!user.companyId }">
     </app-admin-ai-review>
-    <ng-container *ngIf="user.id !== auth.user()?.id">
+    <ng-container *ngIf="user.role !== 'admin'">
       <div class="actions" *ngIf="user.status !== 'suspended'; else reactivate">
         <label>{{ 'ui.reason-for-suspension' | t }} <input [(ngModel)]="reasons[user.id]" maxlength="250"></label>
         <button class="btn btn-danger" [disabled]="records.saving || !reasons[user.id]?.trim()" (click)="change(user, 'suspended')">{{ 'ui.suspend' | t }}</button>

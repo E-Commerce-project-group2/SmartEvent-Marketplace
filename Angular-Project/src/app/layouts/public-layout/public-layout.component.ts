@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, PRIMARY_OUTLET, Router } from '@angular/router';
 import type { UrlTree } from '@angular/router';
@@ -12,16 +12,17 @@ import { filter, map } from 'rxjs';
 })
 export class PublicLayoutComponent {
   private readonly router = inject(Router);
-  readonly showSiteChrome = toSignal(
+  private readonly path = toSignal(
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd),
-      map(event => this.hasSiteChrome(this.router.parseUrl(event.urlAfterRedirects))),
+      map(event => this.primaryPath(this.router.parseUrl(event.urlAfterRedirects))),
     ),
-    { initialValue: this.hasSiteChrome(this.router.getCurrentNavigation()?.finalUrl ?? this.router.parseUrl(this.router.url)) },
+    { initialValue: this.primaryPath(this.router.getCurrentNavigation()?.finalUrl ?? this.router.parseUrl(this.router.url)) },
   );
+  readonly showSiteChrome = computed(() => this.path() !== 'auth/login' && this.path() !== 'auth/register');
+  readonly expandedFooter = computed(() => ['', 'about', 'contact'].includes(this.path()));
 
-  private hasSiteChrome(url: UrlTree): boolean {
-    const path = url.root.children[PRIMARY_OUTLET]?.segments.map(segment => segment.path).join('/');
-    return path !== 'auth/login' && path !== 'auth/register';
+  private primaryPath(url: UrlTree): string {
+    return url.root.children[PRIMARY_OUTLET]?.segments.map(segment => segment.path).join('/') ?? '';
   }
 }

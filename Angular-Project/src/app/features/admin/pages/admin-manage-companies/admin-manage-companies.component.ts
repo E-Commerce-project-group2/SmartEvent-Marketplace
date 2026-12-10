@@ -6,6 +6,7 @@ import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../core/data/company.service';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { COMPANY_STATUSES } from '../../../../core/data/user-company.models';
 import type { CompanyRecord } from '../../../../core/data/user-company.models';
 import { describeSupplierQuality } from '../../../../core/integration/supplier-quality';
@@ -24,6 +25,8 @@ export class AdminManageCompaniesComponent {
   private readonly notifications = inject(NotificationService);
   correctionSent: Record<string, string> = {};
   private readonly auth = inject(AuthService);
+  readonly language = inject(LanguageService);
+  notificationFailed = false;
   private readonly qualityService = inject(SupplierQualityService);
   readonly quality: Record<string, SupplierQuality | 'loading' | 'error' | undefined> = {};
   readonly describeQuality = describeSupplierQuality;
@@ -88,9 +91,14 @@ export class AdminManageCompaniesComponent {
 
   async change(company: CompanyRecord, status: 'approved' | 'rejected' | 'suspended'): Promise<void> {
     const admin = this.auth.user();
-    if (admin?.role !== 'admin' || company.status === status) return;
+    if (admin?.role !== 'admin' || company.status === status || this.records.saving) return;
     const reason = this.reasons[company.id]?.trim() ?? '';
-    if (await this.records.save(() => this.companies.setStatus(company.id, status, reason, admin.id))) {
+    this.notificationFailed = false;
+    if (await this.records.save(async () => {
+      const { record, notified } = await this.companies.decide(company.id, status, reason, admin.id, company.updatedAt);
+      this.notificationFailed = !notified;
+      return record;
+    })) {
       delete this.reasons[company.id];
     }
   }
