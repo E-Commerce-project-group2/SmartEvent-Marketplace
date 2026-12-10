@@ -95,15 +95,15 @@
       "details": "laminated wood; 180 × 75 × 74 cm"
     },
     "condition": "new",
-    "offerType": "both",
-    "salePrice": 145,
+    "offerType": "rent",
+    "salePrice": null,
     "dailyRentalPrice": 11,
     "weeklyRentalPrice": 60.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 12,
+    "availableQuantity": 12,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -122,10 +122,7 @@
         "alt": "Conference Table"
       }
     ],
-    "sale": {
-      "price": 145,
-      "currency": "JOD"
-    },
+    "sale": null,
     "rental": {
       "lateFeePerDay": 0,
       "weeklyPrice": 60.5,
@@ -140,8 +137,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 12
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -405,14 +402,14 @@
       "details": "1000 W peak; 12-inch driver"
     },
     "condition": "good",
-    "offerType": "both",
-    "salePrice": 390,
+    "offerType": "rent",
+    "salePrice": null,
     "dailyRentalPrice": 28,
     "weeklyRentalPrice": 154,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 16,
-    "availableQuantity": 16,
+    "quantity": 10,
+    "availableQuantity": 10,
     "isAvailable": true,
     "isActive": true,
     "rating": {
@@ -432,10 +429,7 @@
         "alt": "Professional PA Speaker"
       }
     ],
-    "sale": {
-      "price": 390,
-      "currency": "JOD"
-    },
+    "sale": null,
     "rental": {
       "lateFeePerDay": 0,
       "weeklyPrice": 154,
@@ -450,7 +444,7 @@
       ]
     },
     "stock": {
-      "forSale": 6,
+      "forSale": 0,
       "forRent": 10
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
@@ -487,14 +481,14 @@
       "details": "dual-channel UHF; 80 m range"
     },
     "condition": "new",
-    "offerType": "both",
-    "salePrice": 185,
+    "offerType": "rent",
+    "salePrice": null,
     "dailyRentalPrice": 16,
     "weeklyRentalPrice": 88,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 25,
-    "availableQuantity": 25,
+    "quantity": 15,
+    "availableQuantity": 15,
     "isAvailable": true,
     "isActive": true,
     "rating": {
@@ -514,10 +508,7 @@
         "alt": "Wireless Microphone Set"
       }
     ],
-    "sale": {
-      "price": 185,
-      "currency": "JOD"
-    },
+    "sale": null,
     "rental": {
       "lateFeePerDay": 0,
       "weeklyPrice": 88,
@@ -532,7 +523,7 @@
       ]
     },
     "stock": {
-      "forSale": 10,
+      "forSale": 0,
       "forRent": 15
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
@@ -643,7 +634,7 @@
     "description": "Adjustable LED spotlight for stages and displays.",
     "descriptionAr": "كشاف LED قابل للتعديل للمسارح والعروض.",
     "categoryId": "9",
-    "companyId": "1",
+    "companyId": "3",
     "specifications": {
       "details": "150 W; RGBW; DMX control"
     },
@@ -958,14 +949,14 @@
       "details": "200 × 150 cm; 4:3 format"
     },
     "condition": "new",
-    "offerType": "both",
-    "salePrice": 125,
+    "offerType": "rent",
+    "salePrice": null,
     "dailyRentalPrice": 10,
     "weeklyRentalPrice": 55,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 13,
-    "availableQuantity": 13,
+    "quantity": 8,
+    "availableQuantity": 8,
     "isAvailable": true,
     "isActive": true,
     "rating": {
@@ -985,10 +976,7 @@
         "alt": "Projection Screen"
       }
     ],
-    "sale": {
-      "price": 125,
-      "currency": "JOD"
-    },
+    "sale": null,
     "rental": {
       "lateFeePerDay": 0,
       "weeklyPrice": 55,
@@ -1003,7 +991,7 @@
       ]
     },
     "stock": {
-      "forSale": 5,
+      "forSale": 0,
       "forRent": 8
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
@@ -1114,7 +1102,7 @@
     "description": "Portable display for presentations and signage.",
     "descriptionAr": "شاشة متنقلة للعروض التقديمية واللافتات.",
     "categoryId": "10",
-    "companyId": "1",
+    "companyId": "3",
     "specifications": {
       "details": "55-inch; 4K; HDMI"
     },
@@ -1268,14 +1256,14 @@
       "details": "wood; 60 × 50 × 115 cm"
     },
     "condition": "new",
-    "offerType": "both",
-    "salePrice": 240,
+    "offerType": "rent",
+    "salePrice": null,
     "dailyRentalPrice": 18,
     "weeklyRentalPrice": 99,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 10,
-    "availableQuantity": 10,
+    "quantity": 6,
+    "availableQuantity": 6,
     "isAvailable": true,
     "isActive": true,
     "rating": {
@@ -1295,10 +1283,7 @@
         "alt": "Speaker Podium"
       }
     ],
-    "sale": {
-      "price": 240,
-      "currency": "JOD"
-    },
+    "sale": null,
     "rental": {
       "lateFeePerDay": 0,
       "weeklyPrice": 99,
@@ -1313,7 +1298,7 @@
       ]
     },
     "stock": {
-      "forSale": 4,
+      "forSale": 0,
       "forRent": 6
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
@@ -1424,7 +1409,7 @@
     "description": "Three-tier display stand for exhibitions.",
     "descriptionAr": "حامل عرض من ثلاثة مستويات للمعارض.",
     "categoryId": "11",
-    "companyId": "1",
+    "companyId": "3",
     "specifications": {
       "details": "metal; 90 × 45 × 160 cm"
     },
@@ -1462,8 +1447,8 @@
     },
     "rental": null,
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 0
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1499,14 +1484,14 @@
       "details": "steel; 2 × 1.1 m"
     },
     "condition": "new",
-    "offerType": "both",
-    "salePrice": 72,
+    "offerType": "rent",
+    "salePrice": null,
     "dailyRentalPrice": 5,
     "weeklyRentalPrice": 27.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 30,
-    "availableQuantity": 30,
+    "quantity": 20,
+    "availableQuantity": 20,
     "isAvailable": true,
     "isActive": true,
     "rating": {
@@ -1526,10 +1511,7 @@
         "alt": "Crowd Control Barrier"
       }
     ],
-    "sale": {
-      "price": 72,
-      "currency": "JOD"
-    },
+    "sale": null,
     "rental": {
       "lateFeePerDay": 0,
       "weeklyPrice": 27.5,
@@ -1544,7 +1526,7 @@
       ]
     },
     "stock": {
-      "forSale": 10,
+      "forSale": 0,
       "forRent": 20
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
@@ -1702,8 +1684,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 0
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1739,14 +1721,14 @@
       "details": "10 pieces; 35 cm height each"
     },
     "condition": "new",
-    "offerType": "both",
-    "salePrice": 160,
+    "offerType": "rent",
+    "salePrice": null,
     "dailyRentalPrice": 22,
     "weeklyRentalPrice": 121,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 35,
-    "availableQuantity": 35,
+    "quantity": 15,
+    "availableQuantity": 15,
     "isAvailable": true,
     "isActive": true,
     "rating": {
@@ -1766,10 +1748,7 @@
         "alt": "Table Centerpiece Set"
       }
     ],
-    "sale": {
-      "price": 160,
-      "currency": "JOD"
-    },
+    "sale": null,
     "rental": {
       "lateFeePerDay": 0,
       "weeklyPrice": 121,
@@ -1784,7 +1763,7 @@
       ]
     },
     "stock": {
-      "forSale": 20,
+      "forSale": 0,
       "forRent": 15
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
@@ -1816,7 +1795,7 @@
     "description": "Warm decorative lights for venue styling.",
     "descriptionAr": "إضاءة زخرفية دافئة لتنسيق مكان الفعالية.",
     "categoryId": "12",
-    "companyId": "1",
+    "companyId": "3",
     "specifications": {
       "details": "20 m LED string; indoor/outdoor"
     },
@@ -1886,7 +1865,7 @@
     "description": "Coordinated banners, stands, and table accents.",
     "descriptionAr": "لافتات وحوامل وزينة طاولات متناسقة للتخرج.",
     "categoryId": "12",
-    "companyId": "1",
+    "companyId": "3",
     "specifications": {
       "details": "banner 2 × 1 m; 12-piece kit"
     },
@@ -2046,9 +2025,9 @@
     "weeklyRentalPrice": 357.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 5,
+    "availableQuantity": 5,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -2082,8 +2061,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 5
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -2114,20 +2093,20 @@
     "description": "Adjustable tripod for stable photo and video capture.",
     "descriptionAr": "حامل ثلاثي قابل للتعديل لتثبيت التصوير.",
     "categoryId": "13",
-    "companyId": "1",
+    "companyId": "3",
     "specifications": {
       "details": "aluminium; 65–170 cm height"
     },
     "condition": "new",
-    "offerType": "both",
+    "offerType": "sale",
     "salePrice": 58,
-    "dailyRentalPrice": 6,
-    "weeklyRentalPrice": 33,
+    "dailyRentalPrice": null,
+    "weeklyRentalPrice": null,
     "currency": "JOD",
-    "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "rentalTerms": null,
+    "quantity": 5,
+    "availableQuantity": 5,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -2150,22 +2129,10 @@
       "price": 58,
       "currency": "JOD"
     },
-    "rental": {
-      "lateFeePerDay": 0,
-      "weeklyPrice": 33,
-      "minDays": 1,
-      "deposit": 0,
-      "earlyReturnPolicy": "no_refund",
-      "deliveryFee": 0,
-      "dailyPrice": 6,
-      "maxDays": 30,
-      "terms": [
-        "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking."
-      ]
-    },
+    "rental": null,
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 5,
+      "forRent": 0
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -2207,9 +2174,9 @@
     "weeklyRentalPrice": 522.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 5,
+    "availableQuantity": 5,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -2243,8 +2210,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 5
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -2280,14 +2247,14 @@
       "details": "1080p capture; switcher; 2 cameras"
     },
     "condition": "new",
-    "offerType": "both",
-    "salePrice": 920,
+    "offerType": "rent",
+    "salePrice": null,
     "dailyRentalPrice": 75,
     "weeklyRentalPrice": 412.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 8,
-    "availableQuantity": 8,
+    "quantity": 5,
+    "availableQuantity": 5,
     "isAvailable": true,
     "isActive": true,
     "rating": {
@@ -2307,10 +2274,7 @@
         "alt": "Live Streaming Equipment Kit"
       }
     ],
-    "sale": {
-      "price": 920,
-      "currency": "JOD"
-    },
+    "sale": null,
     "rental": {
       "lateFeePerDay": 0,
       "weeklyPrice": 412.5,
@@ -2325,7 +2289,7 @@
       ]
     },
     "stock": {
-      "forSale": 3,
+      "forSale": 0,
       "forRent": 5
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
@@ -2441,14 +2405,14 @@
       "details": "6 kW; petrol; 230 V"
     },
     "condition": "new",
-    "offerType": "both",
-    "salePrice": 720,
+    "offerType": "rent",
+    "salePrice": null,
     "dailyRentalPrice": 45,
     "weeklyRentalPrice": 247.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 11,
-    "availableQuantity": 11,
+    "quantity": 7,
+    "availableQuantity": 7,
     "isAvailable": true,
     "isActive": true,
     "rating": {
@@ -2468,10 +2432,7 @@
         "alt": "Portable Power Generator"
       }
     ],
-    "sale": {
-      "price": 720,
-      "currency": "JOD"
-    },
+    "sale": null,
     "rental": {
       "lateFeePerDay": 0,
       "weeklyPrice": 247.5,
@@ -2486,7 +2447,7 @@
       ]
     },
     "stock": {
-      "forSale": 4,
+      "forSale": 0,
       "forRent": 7
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
@@ -2597,7 +2558,7 @@
     "description": "Outdoor-rated power extension cables.",
     "descriptionAr": "وصلات كهربائية مناسبة للاستخدام الخارجي.",
     "categoryId": "14",
-    "companyId": "1",
+    "companyId": "3",
     "specifications": {
       "details": "4 × 25 m cables; IP44"
     },
@@ -2672,8 +2633,8 @@
       "details": "1 × 1 m panels; anti-slip surface"
     },
     "condition": "new",
-    "offerType": "both",
-    "salePrice": 34,
+    "offerType": "rent",
+    "salePrice": null,
     "dailyRentalPrice": 4,
     "weeklyRentalPrice": 22,
     "currency": "JOD",
@@ -2699,10 +2660,7 @@
         "alt": "Temporary Event Flooring"
       }
     ],
-    "sale": {
-      "price": 34,
-      "currency": "JOD"
-    },
+    "sale": null,
     "rental": {
       "lateFeePerDay": 0,
       "weeklyPrice": 22,
@@ -2717,8 +2675,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 0
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
