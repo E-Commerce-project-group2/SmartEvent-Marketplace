@@ -4,14 +4,12 @@ import type { CalendarRental } from '../integration/equipment-calendar';
 /**
  * Overdue units stay unavailable until they are physically returned and inspected.
  *
- * The shared availability rule (core/integration/equipment-calendar.ts, decision 28) holds an overdue rental only up to today and moves that
- * day forward every day, so for a date in the future the units look free even though the customer still has them. For the pages of Products &
- * Inventory that is not enough: a unit that is out past its end date and has no recorded return (the rental is not yet "returned", which is
- * the company's inspection step in RentalService.updateCompanyStatus) cannot be rented to anyone, on any later date, until it comes back.
- * This function is the shared rule plus that one extra term. Everything else (pending expiry, transit, preparation buffer, back-to-back
- * rentals) is exactly the shared rule, because it calls the shared hold window itself. A rental stops counting here the moment its status
- * becomes returned (or cancelled, rejected), which is when the company records the return and the condition.
- * The shared rule itself is not changed; the one-line patch that would make every page agree is in PROPOSALS.md.
+ * The shared availability rule (core/integration/equipment-calendar.ts, decision 28) now holds an overdue rental
+ * indefinitely too (one rule everywhere, see INTEGRATION-MESSAGES.md), so `overdueUnitsAfterHold` below is now a
+ * no-op in practice (its `date >= window.to` never true once `window.to` is the far-future sentinel) and is kept
+ * only so a caller that reads its own export still gets a defined, correct (zero) answer. `availableKeepingOverdue`
+ * itself still works exactly as before: a rental stops counting the moment its status becomes `returned` (or
+ * `cancelled`, `rejected`), which is when the company records the return and the condition.
  */
 type Rental = Omit<CalendarRental, 'id'> & { id?: string };
 

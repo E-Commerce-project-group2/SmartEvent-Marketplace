@@ -91,8 +91,8 @@ import { availableKeepingOverdue } from '../../../core/services/overdue-hold';
 test('overdue: a unit that is out past its end date stays unavailable on every later date until the return is recorded', () => {
   const out = [rental('e', -6, -2, 3, 'delivered', { delivery: { actualReturnDate: null } })];
   const stock10 = chair({ stock: { forSale: 0, forRent: 10 } } as never);
-  // the shared rule frees the 3 units for a future date (it only holds an overdue rental up to today); the pages do not
-  assert.equal(rentableUnits(10, null, out as never, day(8), day(10), today), 10);
+  // one rule everywhere now (INTEGRATION-MESSAGES.md): the shared rule holds an overdue unit indefinitely too, the same as the pages
+  assert.equal(rentableUnits(10, null, out as never, day(8), day(10), today), 7);
   assert.equal(checkRent(stock10, { startDate: day(8), endDate: day(10), quantity: 1 }, out as never, []).available, 7);
   assert.equal(checkRent(stock10, { startDate: day(60), endDate: day(62), quantity: 8 }, out as never, []).error, 'Only 7 available for these dates.');
   assert.equal(availableKeepingOverdue(10, out as never, day(30), day(32), today), 7);

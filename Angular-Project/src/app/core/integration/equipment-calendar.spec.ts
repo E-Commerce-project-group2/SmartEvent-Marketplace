@@ -22,7 +22,9 @@ test('ED04-1: the hold covers the outbound and return trip dates on the rental, 
 test('ED04-2: a delivered unit not yet returned and inspected stays held after its end date, through today', () => {
   const late = holdWindow(rental({ status: 'delivered', period: { startDate: '2026-12-01', endDate: '2026-12-05' } }), today)!;
   assert.equal(late.overdue, true);
-  assert.equal(late.to, '2026-12-10');
+  // one rule everywhere (INTEGRATION-MESSAGES.md): an overdue unit with no recorded return stays held
+  // indefinitely, the same as Product Details/Compare/the date filter already enforce via overdue-hold.ts
+  assert.equal(late.to, '9999-12-31');
   const back = holdWindow(rental({ status: 'delivered', period: { startDate: '2026-12-01', endDate: '2026-12-05' }, delivery: { actualReturnDate: '2026-12-05' } }), today)!;
   assert.equal(back.overdue, false);
   assert.equal(holdWindow(rental({ status: 'returned', returnCheck: {} }), today), null, 'returned means inspected: nothing held');
