@@ -1261,6 +1261,7 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.tags-separated-by-commas-optional": { en: "Tags (separated by commas, optional)", ar: "الوسوم (مفصولة بفواصل، اختياري)" },
   "ui.offer-and-pricing": { en: "Offer and pricing", ar: "العرض والتسعير" },
   "ui.offer-type": { en: "Offer type", ar: "نوع العرض" },
+  "ui.offer-type-follows-company": { en: "this company's operating mode, not a per-product choice", ar: "طريقة عمل هذه الشركة، وليست خيارًا لكل منتج" },
   "ui.price-advice": { en: "Price advice", ar: "نصيحة السعر" },
   "ui.compares-similar-listings-a-suggestion-not-a": { en: "Compares similar listings. A suggestion, not a rule.", ar: "يقارن عروضًا مشابهة. اقتراح وليس قاعدة." },
   "ui.sale-price-jod": { en: "Sale price (JOD)", ar: "سعر البيع (دينار)" },

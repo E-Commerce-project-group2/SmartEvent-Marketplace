@@ -110,7 +110,9 @@ test('order cargo: two lines of the same product are kept apart and added up', (
 });
 
 // ---------- the form ----------
-const valid = (changes: Partial<ProductDraft> = {}): ProductDraft => ({ ...toDraft(chair()), ...changes });
+// chair() is a legacy 'both' fixture; cargo (weight, size) is checked the same way whatever the offer type is,
+// so these tests fix it to 'sale' and never touch it again, only to stay clear of the unrelated offerType error.
+const valid = (changes: Partial<ProductDraft> = {}): ProductDraft => ({ ...toDraft(chair()), offerType: 'sale', ...changes });
 const errorsOf = (changes: Partial<ProductDraft>) => Object.keys(validateDraft(valid(changes)));
 
 test('form: weight and sizes are optional, so a product without them is still valid', () => {

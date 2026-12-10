@@ -173,11 +173,16 @@
     <fieldset class="form-section">
       <legend>{{ 'ui.offer-and-pricing' | t }}</legend>
       <label class="form-group form-label" for="pf-offer">{{ 'ui.offer-type' | t }}
-        <select id="pf-offer" name="offerType" class="form-select" [(ngModel)]="draft.offerType">
+        <!-- An equipment company sells or rents, not both (Both is no longer a supported offer type). Once the
+             company has a fixed mode, the choice is not shown: the product follows it. -->
+        <select id="pf-offer" name="offerType" class="form-select" [(ngModel)]="draft.offerType" [disabled]="!!companyMode" *ngIf="!companyMode">
           <option value="sale">{{ 'ui.for-sale' | t }}</option>
           <option value="rent">{{ 'ui.for-rent' | t }}</option>
-          <option value="both">{{ 'ui.sale-and-rental' | t }}</option>
         </select>
+        <p class="text-caption text-muted" *ngIf="companyMode">
+          {{ companyMode === 'sale' ? ('ui.for-sale' | t) : ('ui.for-rent' | t) }}
+          — {{ 'ui.offer-type-follows-company' | t }}
+        </p>
       </label>
       <div class="ai-row">
         <button type="button" class="btn btn-secondary" (click)="getPriceAdvice()" [disabled]="pricePanel.busy">{{ 'ui.price-advice' | t }}</button>

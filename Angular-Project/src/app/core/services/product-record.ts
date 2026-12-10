@@ -51,6 +51,14 @@ export interface ProductDraft {
   trackingCount: number | null;
 }
 
+/**
+ * A company's single operating mode, read from `companies.equipmentActivity` (Tareq's field, consumed here, never
+ * written). `undefined` means the company's mode is not yet a single fixed choice (missing on an older row, or still
+ * the legacy `'both'`): until the team's `companies` contract drops `'both'`, those companies keep today's behaviour
+ * and are not forced into one mode here. See docs/OFFER-TYPE-MIGRATION.md.
+ */
+export type CompanyOfferMode = 'sale' | 'rent';
+
 export const MAX_IMAGES = 8;
 /** Statuses an edit keeps as they are: the form cannot publish a suspended, archived or pending product. */
 export const KEPT_STATUSES: readonly ProductStatus[] = ['suspended', 'archived', 'pending'];
@@ -98,9 +106,22 @@ const side = (value: number | null): number => (typeof value === 'number' ? valu
 /** A weight in kg: above 0, up to the limit, at most 3 decimals (grams). */
 const isWeight = (value: number): boolean => Number.isFinite(value) && value > 0 && value <= MAX_WEIGHT_KG && Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6;
 
-/** Returns one message per invalid field. An empty object means the draft can be saved. */
-export function validateDraft(d: ProductDraft): Record<string, string> {
+/**
+ * Returns one message per invalid field. An empty object means the draft can be saved.
+ * `companyMode`, when the company already operates in one fixed mode (sale only or rental only, read from
+ * `companies.equipmentActivity`), requires the product's offer type to match it. A company without a fixed mode yet
+ * is not restricted here (see `CompanyOfferMode`), but `'both'` is refused for every product either way: it is no
+ * longer a supported offer type, whatever the company's own mode is.
+ */
+export function validateDraft(d: ProductDraft, companyMode?: CompanyOfferMode): Record<string, string> {
   const errors: Record<string, string> = {};
+  if (d.offerType === 'both') {
+    errors['offerType'] = 'An equipment company sells or rents, not both. Choose one.';
+  } else if (companyMode && d.offerType !== companyMode) {
+    errors['offerType'] = companyMode === 'sale'
+      ? 'This company sells equipment. Products here are for sale, not for rent.'
+      : 'This company rents equipment. Products here are for rent, not for sale.';
+  }
   const sells = d.offerType !== 'rent';
   const rents = d.offerType !== 'sale';
   if (d.name.trim().length < 3 || d.name.trim().length > 80) errors['name'] = 'Enter a name of 3 to 80 characters.';

@@ -7,7 +7,7 @@ import type { Category } from '../../../../core/models/category.model';
 import type { Product } from '../../../../core/models/product.model';
 import { CategoryService } from '../../../../core/services/category.service';
 import { buildRecord, emptyDraft, MAX_IMAGES, toDraft, validateDraft } from '../../../../core/services/product-record';
-import type { ProductDraft } from '../../../../core/services/product-record';
+import type { CompanyOfferMode, ProductDraft } from '../../../../core/services/product-record';
 import { ProductService } from '../../../../core/services/product.service';
 import { StockService } from '../../../../core/services/stock.service';
 import { cargoGapText, unitCargo } from '../../../../core/services/cargo';
@@ -143,6 +143,16 @@ export class ManageProductsComponent implements OnInit {
     return this.company?.status === 'approved';
   }
 
+  /**
+   * The company's fixed offer type (sale only or rental only), read from `companies.equipmentActivity`.
+   * `undefined` when the company has no fixed mode yet (an older row, or still the legacy `'both'`): the offer-type
+   * choice stays open for that company until the team's `companies` contract drops `'both'` (docs/OFFER-TYPE-MIGRATION.md).
+   */
+  get companyMode(): CompanyOfferMode | undefined {
+    const activity = this.company?.equipmentActivity;
+    return activity === 'sale' || activity === 'rent' ? activity : undefined;
+  }
+
   get visible(): Product[] {
     const text = this.query.trim().toLowerCase();
     // archived products stay out of the default list; the Archived filter shows them
@@ -196,6 +206,8 @@ export class ManageProductsComponent implements OnInit {
     this.resetAi();
     this.editing = null;
     this.draft = emptyDraft();
+    // the company's fixed mode (sale only or rental only) decides the offer type; there is no free choice once it has one
+    if (this.companyMode) this.draft.offerType = this.companyMode;
     this.errors = {};
     this.saveError = '';
     this.staleLatest = null;
@@ -401,11 +413,11 @@ export class ManageProductsComponent implements OnInit {
 
   /** After a failed save, keep the messages in step with what the user types. */
   revalidate(): void {
-    if (Object.keys(this.errors).length) this.errors = validateDraft(this.draft);
+    if (Object.keys(this.errors).length) this.errors = validateDraft(this.draft, this.companyMode);
   }
 
   async save(): Promise<void> {
-    this.errors = validateDraft(this.draft);
+    this.errors = validateDraft(this.draft, this.companyMode);
     if (Object.keys(this.errors).length) return;
     this.saving = true;
     this.saveError = '';
