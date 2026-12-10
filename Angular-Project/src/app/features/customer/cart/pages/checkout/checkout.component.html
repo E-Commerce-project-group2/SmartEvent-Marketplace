@@ -46,11 +46,6 @@
             <option *ngFor="let address of addresses" [value]="address.id">{{ address.label | tr }}</option>
           </select>
         </label>
-        <address *ngIf="selectedAddress as address">
-          {{ address.recipientName }}<br>
-          {{ address.line1 }}, {{ address.city }}<br>
-          {{ address.phone }}
-        </address>
         <p *ngIf="!addresses.length">{{ 'ui.add-a-delivery-address-to-continue' | t }}</p>
         <a *ngIf="!addresses.length" routerLink="/account/addresses">{{ 'ui.manage-addresses' | t }}</a>
 

@@ -1,0 +1,22 @@
+
+.order-status[data-status='placed'],
+.order-status[data-status='confirmed'] {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.order-status[data-status='shipped'] {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.order-status[data-status='delivered'],
+.order-status[data-status='completed'] {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.order-status[data-status='cancelled'] {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
