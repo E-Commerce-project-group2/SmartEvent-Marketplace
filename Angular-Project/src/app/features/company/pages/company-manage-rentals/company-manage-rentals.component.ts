@@ -5,6 +5,7 @@ import type { ShippableRow } from '../../../../core/integration/delivery-cycle.s
 import { quoteLeg } from '../../../../core/integration/delivery-cycle';
 import type { DeliveryContract } from '../../../../core/integration/delivery-cycle';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { conditionChange } from '../../../../core/services/condition';
 import { deliveredShipment, OrderShipmentService } from '../../../customer/cart/order-shipment.service';
 import type { LinkedShipment } from '../../../customer/cart/order-shipment.service';
 import { UserService } from '../../../../core/data/user.service';
@@ -38,6 +39,9 @@ export class CompanyManageRentalsComponent implements OnInit {
   errorMessage = '';
   actionMessage = '';
   conditions = ['Like new', 'Good', 'Fair', 'Damaged'];
+  /** INV-06: what the company records when it hands the equipment over. */
+  handoverConditions = ['New', 'Like new', 'Good', 'Fair'];
+  handoverCondition: Record<string, string> = {};
   returnCondition: Record<string, string> = {};
   returnNotes: Record<string, string> = {};
   damageCharges: Record<string, number | null> = {};
@@ -191,6 +195,11 @@ export class CompanyManageRentalsComponent implements OnInit {
     return this.returnCondition[rental.id] === 'Damaged' ? this.damageCharges[rental.id] ?? 0 : 0;
   }
 
+  /** True when the condition chosen on return is worse than the one recorded at hand-over (a hint for the damage charge). */
+  worseThanHandover(rental: RentalRecord): boolean {
+    return conditionChange(rental.returnCheck?.conditionBefore, this.returnCondition[rental.id]) === 'worse';
+  }
+
   async update(rental: RentalRecord, status: RentalAction): Promise<void> {
     const actor = this.auth.user();
     if (!actor?.companyId || actor.role !== 'company' || this.savingId) return;
@@ -200,7 +209,7 @@ export class CompanyManageRentalsComponent implements OnInit {
     try {
       const updated = await this.rentals.updateCompanyStatus(
         rental.id, actor.companyId, actor.id, status, this.route.snapshot.queryParamMap.get('demo') === '1',
-        this.returnCondition[rental.id], this.returnNotes[rental.id], this.enteredDamage(rental),
+        status === 'delivered' ? this.handoverCondition[rental.id] : this.returnCondition[rental.id], this.returnNotes[rental.id], this.enteredDamage(rental),
       );
       this.rentalsList = this.rentalsList.map(item => item.id === updated.id ? updated : item);
       this.selectedRental = updated;

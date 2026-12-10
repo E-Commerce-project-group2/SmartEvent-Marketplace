@@ -6,12 +6,8 @@
 .danger { color: var(--danger); }
 .two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-4); }
 .three-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 var(--space-4); }
-.photo-row { display: grid; grid-template-columns: 56px 1fr 1fr auto; gap: var(--space-3); align-items: center; margin-bottom: var(--space-3); }
-.photo-preview { width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius-control); background: var(--selected-bg); }
 @media (max-width: 767px) {
   .two-cols, .three-cols { grid-template-columns: 1fr; }
-  .photo-row { grid-template-columns: 56px 1fr; }
-  .photo-row .form-control:nth-of-type(2), .photo-row .btn { grid-column: 1 / -1; }
 }
 
 /* Phones, tablets and small laptops: each table row becomes a card, so the action buttons are never off-screen (the shared table scrolls sideways). */
@@ -45,6 +41,7 @@
 .ai-title { margin: 0 0 var(--space-1); }
 /* a fieldset never gets narrower than its widest child by default; this keeps the form inside the dialog on phones */
 .form-section { min-width: 0; }
+.optional-tool summary { cursor: pointer; color: var(--primary); }
 .ai-block input[type=file] { max-width: 100%; }
 .ai-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); }
 .ai-compare figure { margin: 0; }

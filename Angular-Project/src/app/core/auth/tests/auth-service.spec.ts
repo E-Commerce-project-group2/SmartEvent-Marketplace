@@ -201,8 +201,8 @@ test('customer: optional picture and first address are saved, with exactly one d
   assert.equal(notices.length, 0);
 });
 
-test('equipment company: Sale, Rental and Both are stored as the activity, with equipment business type and specialisations', async () => {
-  for (const activity of ['sale', 'rent', 'both'] as const) {
+test('equipment company: Sale or Rental is stored as the activity, with equipment business type and specialisations', async () => {
+  for (const activity of ['sale', 'rent'] as const) {
     fb.reset();
     const { api, auth } = await boot(FULL_CATALOG);
     const me = await auth.register(companyInput(activity));
@@ -219,6 +219,12 @@ test('equipment company: Sale, Rental and Both are stored as the activity, with 
     assert.equal(co.contact.phone, '+96261234567');
     assert.equal(api.data['users']!.find((u) => u.id === me.id).phone, '+962790000000', 'the owner phone stays on the owner');
   }
+});
+
+test('equipment company: Both is no longer a choice a new registration can make', async () => {
+  const { api, auth } = await boot(FULL_CATALOG);
+  await assert.rejects(auth.register(companyInput('both')), failure('auth/invalid-registration'));
+  assert.equal(api.data['companies']!.length, 0, 'nothing created on a refused registration');
 });
 
 test('a business application notifies the administrators once, and only after everything was created', async () => {
@@ -248,7 +254,7 @@ test('a failing or missing notification never undoes a finished registration', a
 
 test('duplicate submission: a second request while the first runs is refused, and one account exists', async () => {
   const { api, auth } = await boot(FULL_CATALOG);
-  const [first, second] = await Promise.allSettled([auth.register(companyInput('both')), auth.register(companyInput('both'))]);
+  const [first, second] = await Promise.allSettled([auth.register(companyInput('rent')), auth.register(companyInput('rent'))]);
   assert.equal(first.status, 'fulfilled');
   assert.equal(second.status, 'rejected');
   assert.equal((second as PromiseRejectedResult).reason.code, 'auth/registration-in-progress');
@@ -256,7 +262,7 @@ test('duplicate submission: a second request while the first runs is refused, an
   assert.equal(api.data['users']!.length, 1);
   assert.equal(api.data['companies']!.length, 1);
   // after it finished the guard is released: the same email is now a normal conflict, not a second account
-  await assert.rejects(auth.register(companyInput('both')), failure('auth/email-already-in-use'));
+  await assert.rejects(auth.register(companyInput('rent')), failure('auth/email-already-in-use'));
   assert.equal(api.data['companies']!.length, 1);
 });
 
@@ -307,7 +313,7 @@ test('the role and status come from the account type: a customer is active, a bu
   assert.deepEqual([(await c.auth.register(customerInput())).role, c.auth.user()?.status], ['customer', 'active']);
   fb.reset();
   const co = await boot(FULL_CATALOG);
-  assert.deepEqual([(await co.auth.register(companyInput('both'))).role, co.auth.user()?.status], ['company', 'pending']);
+  assert.deepEqual([(await co.auth.register(companyInput('rent'))).role, co.auth.user()?.status], ['company', 'pending']);
   fb.reset();
   const sp = await boot(FULL_CATALOG);
   assert.deepEqual([(await sp.auth.register(providerInput('food-catering'))).role, sp.auth.user()?.status], ['service_provider', 'pending']);

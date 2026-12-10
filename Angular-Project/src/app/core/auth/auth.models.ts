@@ -56,6 +56,8 @@ export function safeReturnUrl(role: UserRole, returnUrl?: string | null): string
   if (hasUnsafeChar(returnUrl)) return null;
   const path = returnUrl.split(/[?#]/)[0].toLowerCase();
   if (path === '/auth' || path.startsWith('/auth/')) return null;
+  // the cart, checkout and payment belong to customers: another role is not sent into a page that would refuse it
+  if ((path === '/cart' || path.startsWith('/cart/')) && role !== 'customer') return null;
   if (path === '/dashboard' || path.startsWith('/dashboard/')) {
     const home = roleHome(role);
     if (home === '/' || (path !== home && !path.startsWith(home + '/'))) return null;

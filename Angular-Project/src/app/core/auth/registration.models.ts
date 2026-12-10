@@ -15,7 +15,9 @@ import type { BusinessType, EquipmentActivity, Governorate } from '../data/user-
 export type PublicAccountType = Exclude<UserRole, 'admin'>;
 export const PUBLIC_ACCOUNT_TYPES: readonly PublicAccountType[] = ['customer', 'company', 'service_provider'];
 
-export const EQUIPMENT_ACTIVITIES: readonly EquipmentActivity[] = ['sale', 'rent', 'both'];
+/** An equipment company picks exactly one mode at registration; 'both' is no longer offered. It stays in EquipmentActivity and
+ * in the labels below only so an existing 'both' company (from before this decision) still displays and edits correctly. */
+export const EQUIPMENT_ACTIVITIES: readonly EquipmentActivity[] = ['sale', 'rent'];
 export const EQUIPMENT_ACTIVITY_LABELS: Record<EquipmentActivity, string> = { sale: 'Sale', rent: 'Rental', both: 'Sale and rental' };
 
 /** One answer to a category-specific question: text, a number, or a list of chosen options. */
@@ -328,7 +330,7 @@ export function validateRegistration(input: RegisterInput, catalog: Registration
   if (input.accountType === 'company') {
     if (b.serviceCategoryId !== undefined) add('company.serviceCategoryId', 'An equipment company has no service category.');
     if (b.serviceScope !== undefined || b.coveredLocations !== undefined || b.categoryAnswers !== undefined) add('company', 'Service provider details do not apply to an equipment company.');
-    if (!b.equipmentActivity || !EQUIPMENT_ACTIVITIES.includes(b.equipmentActivity)) add('company.equipmentActivity', 'Choose Sale, Rental or Both.');
+    if (!b.equipmentActivity || !EQUIPMENT_ACTIVITIES.includes(b.equipmentActivity)) add('company.equipmentActivity', 'Choose Sale or Rental.');
     const want = businessTypesFor('company', null);
     if (b.businessTypes !== undefined && JSON.stringify(b.businessTypes) !== JSON.stringify(want)) add('company.businessTypes', 'An equipment company sells or rents equipment only.');
     const spec = b.specializationCategoryIds ?? [];

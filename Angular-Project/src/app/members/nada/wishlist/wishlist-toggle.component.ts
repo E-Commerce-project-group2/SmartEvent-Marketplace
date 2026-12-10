@@ -10,7 +10,18 @@ import { WishlistService } from '../../../core/services/wishlist.service';
   standalone: true,
   imports: [TranslatePipe, TranslateTextPipe, RouterLink],
   template: `
-    @if (user()) {
+    @if (iconOnly()) {
+      @if (user()) {
+        <button type="button" class="wishlist-heart" [class.active]="saved()" [attr.aria-pressed]="saved()" [attr.aria-label]="(saved() ? 'Remove from wishlist' : 'Save to wishlist') | tr" (click)="toggle()">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.1C.5 8.6 2.3 5 6 5c2 0 3.5 1.1 4.5 2.4C11.5 6.1 13 5 15 5c3.7 0 5.5 3.6 4 6.9-2.5 4.5-10 9.1-10 9.1z" [attr.fill]="saved() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+        @if (error()) { <span class="error" role="alert">{{ error() | tr }}</span> }
+      } @else {
+        <a class="wishlist-heart" routerLink="/auth/login" [attr.aria-label]="'ui.sign-in-to-save' | t">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.1C.5 8.6 2.3 5 6 5c2 0 3.5 1.1 4.5 2.4C11.5 6.1 13 5 15 5c3.7 0 5.5 3.6 4 6.9-2.5 4.5-10 9.1-10 9.1z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </a>
+      }
+    } @else if (user()) {
       <button type="button" class="secondary" [attr.aria-pressed]="saved()" (click)="toggle()">
         {{ (saved() ? 'Remove from wishlist' : 'Save to wishlist') | tr }}
       </button>
@@ -26,6 +37,8 @@ export class WishlistToggleComponent {
   readonly user = inject(AuthService).user;
   readonly type = input.required<SavedItem['type']>();
   readonly refId = input.required<string>();
+  /** Shows a heart icon instead of the "Save to wishlist" text button. Same toggle(), same saved() state. */
+  readonly iconOnly = input(false);
   readonly error = signal('');
   private readonly changes = signal(0);
 

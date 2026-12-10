@@ -54,8 +54,11 @@ export class CartCatalogService {
           this.checkLine(item, items, quantities, products, records, reservations), records.get(item.productId), approvedCompanies,
         ]);
         const supplierName = record && approved.get(record.companyId);
+        // a supplier that is not approved (or was suspended since) blocks the line here, as it blocks the checkout
+        const supplierGone = !!record && !supplierName && checked.status === 'ready';
         return [item.lineId, {
           ...checked,
+          ...(supplierGone ? { status: 'unavailable' as const, message: 'This supplier is not available right now.' } : {}),
           supplier: record && supplierName ? { id: record.companyId, name: supplierName } : undefined,
           rentalTerms: checked.product ? record?.rental ?? undefined : undefined,
         }] as const;

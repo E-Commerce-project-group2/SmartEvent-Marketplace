@@ -1,3 +1,4 @@
+import { bufferOfProduct } from '../../../../core/integration/equipment-calendar';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../core/data/company.service';
@@ -6,7 +7,7 @@ import type { Category } from '../../../../core/models/category.model';
 import type { Product } from '../../../../core/models/product.model';
 import { CategoryService } from '../../../../core/services/category.service';
 import { buildRecord, emptyDraft, MAX_IMAGES, toDraft, validateDraft } from '../../../../core/services/product-record';
-import type { ProductDraft } from '../../../../core/services/product-record';
+import type { CompanyOfferMode, ProductDraft } from '../../../../core/services/product-record';
 import { ProductService } from '../../../../core/services/product.service';
 import { StockService } from '../../../../core/services/stock.service';
 import { cargoGapText, unitCargo } from '../../../../core/services/cargo';
@@ -128,7 +129,8 @@ export class ManageProductsComponent implements OnInit {
       this.products = products;
       this.categories = categories;
       this.company = company;
-      await this.packages.load().catch(() => { this.packages.list = []; });
+      this.packages.error = '';
+      await this.packages.load().catch(() => { this.packages.list = []; this.packages.error = 'Your packages could not be loaded. Reload the page to try again.'; });
     } catch {
       this.error = 'Your products could not be loaded. Please try again.';
     } finally {
@@ -139,6 +141,16 @@ export class ManageProductsComponent implements OnInit {
   /** Only an approved company may sell. (Client-side check; MockAPI cannot enforce it.) */
   get approved(): boolean {
     return this.company?.status === 'approved';
+  }
+
+  /**
+   * The company's fixed offer type (sale only or rental only), read from `companies.equipmentActivity`.
+   * `undefined` when the company has no fixed mode yet (an older row, or still the legacy `'both'`): the offer-type
+   * choice stays open for that company until the team's `companies` contract drops `'both'` (docs/OFFER-TYPE-MIGRATION.md).
+   */
+  get companyMode(): CompanyOfferMode | undefined {
+    const activity = this.company?.equipmentActivity;
+    return activity === 'sale' || activity === 'rent' ? activity : undefined;
   }
 
   get visible(): Product[] {
@@ -194,6 +206,8 @@ export class ManageProductsComponent implements OnInit {
     this.resetAi();
     this.editing = null;
     this.draft = emptyDraft();
+    // the company's fixed mode (sale only or rental only) decides the offer type; there is no free choice once it has one
+    if (this.companyMode) this.draft.offerType = this.companyMode;
     this.errors = {};
     this.saveError = '';
     this.staleLatest = null;
@@ -389,26 +403,29 @@ export class ManageProductsComponent implements OnInit {
     this.revalidate();
   }
 
-  addImage(): void {
-    if (this.draft.images.length < MAX_IMAGES) this.draft.images.push({ url: '', alt: '' });
-  }
-
-  removeImage(index: number): void {
-    this.draft.images.splice(index, 1);
+  /** The photo links, edited by the shared image field (app-image-url-field). */
+  setImages(links: { url: string; alt: string }[]): void {
+    this.draft.images = links.slice(0, MAX_IMAGES);
+    this.revalidate();
   }
 
   /** After a failed save, keep the messages in step with what the user types. */
   revalidate(): void {
-    if (Object.keys(this.errors).length) this.errors = validateDraft(this.draft);
+    if (Object.keys(this.errors).length) this.errors = validateDraft(this.draft, this.companyMode, this.categories.map((category) => category.id));
   }
+  get errorCount(): number { return Object.keys(this.errors).length; }
 
   async save(): Promise<void> {
-    this.errors = validateDraft(this.draft);
+    this.errors = validateDraft(this.draft, this.companyMode, this.categories.map((category) => category.id));
     if (Object.keys(this.errors).length) return;
     this.saving = true;
     this.saveError = '';
     this.staleLatest = null;
     try {
+      const activeCategories = await this.categoriesApi.listProducts();
+      this.categories = activeCategories;
+      this.errors = validateDraft(this.draft, this.companyMode, activeCategories.map((category) => category.id));
+      if (Object.keys(this.errors).length) return;
       // O13: read the product again; never overwrite a newer version silently. The newest copy is the base of the saved record, so
       // what the form does not edit (ratings, units already taken) is kept as it is now, not as it was when the form opened.
       let base: Product | undefined;
@@ -437,7 +454,7 @@ export class ManageProductsComponent implements OnInit {
       const forRent = (record['stock'] as { forRent: number }).forRent;
       if (base && forRent < base.stock.forRent) {
         try {
-          await this.stock.assertRentStock(base.id, forRent); // active rentals still need these units
+          await this.stock.assertRentStock(base.id, forRent, bufferOfProduct(base)); // active rentals still need these units
         } catch (error) {
           this.saveError = error instanceof Error ? error.message : 'The rental stock could not be checked. Please try again.';
           return;
@@ -448,8 +465,9 @@ export class ManageProductsComponent implements OnInit {
       this.toast.success(this.editing ? 'Product saved' : 'Product added');
       this.formOpen = false;
       this.products = await this.productsApi.listByCompany(this.companyId);
-    } catch {
-      this.saveError = 'The product could not be saved. Please try again.';
+    } catch (error) {
+      // a specific message (a business rule, or a network failure) is more useful than a blanket one, same as archive()/restore() below
+      this.saveError = error instanceof Error ? error.message : 'The product could not be saved. Please try again.';
     } finally {
       this.saving = false;
     }

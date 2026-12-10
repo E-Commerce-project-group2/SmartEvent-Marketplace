@@ -62,7 +62,8 @@ export function priceAdvice(input: PriceAdviceInput): PriceAdvice {
   const sells = input.offerType !== 'rent';
 
   if (rents) {
-    const aiPeers = peers.map(toAiProduct);
+    // the comparables are the listings of the same REAL category, so the engine compares them as one group: they share the real id here
+    const aiPeers = peers.map((p) => ({ ...toAiProduct(p), category: input.categoryId }));
     const mine: AiProduct = {
       id: input.productId ?? '', companyId: '', name: '', description: '', category: input.categoryId, image: '', offerType: input.offerType, salePrice: 0,
       rentPricePerDay: input.currentDaily ?? 0, rentPricePerWeek: 0, quantity: 0, rentQuantity: input.stockForRent, deposit: 0, deliveryFee: 0, condition: '',

@@ -287,7 +287,7 @@
       </button>
     </div>
   </form>
-  <p class="alt">{{ 'reg.haveAccount' | t }} <a routerLink="/auth/login">{{ 'nav.signIn' | t }}</a></p>
+  <p class="alt">{{ 'reg.haveAccount' | t }} <a routerLink="/auth/login" [queryParams]="returnUrl ? { returnUrl } : null">{{ 'nav.signIn' | t }}</a></p>
 </app-auth-shell>
 
 <!-- One picture chosen from the computer: preview, choose or change, remove. The picture is kept in the form as text. -->

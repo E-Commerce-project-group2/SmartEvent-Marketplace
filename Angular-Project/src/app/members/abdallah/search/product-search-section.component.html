@@ -46,6 +46,14 @@
       </dl>
     </app-product-card>
   </div>
+  <div class="others" *ngIf="others.length">
+    <h2 class="section-title">{{ 'nav.services' | t }} · {{ 'nav.venues' | t }} · {{ 'nav.catering' | t }} <span class="text-muted">({{ others.length }})</span></h2>
+    <div class="card-grid">
+      <app-product-card *ngFor="let hit of others | slice: 0 : 12" [name]="hit.title" [category]="hit.city" [imageUrl]="hit.image" [link]="hit.link" [price]="hit.price">
+        <span card-badge class="badge">{{ kindKey(hit) | t }}</span>
+      </app-product-card>
+    </div>
+  </div>
   <div class="more" *ngIf="!loading && !error && results.length > shown">
     <button type="button" class="btn btn-secondary" (click)="showMore()">{{ 'ui.show-more' | t }}{{ results.length - shown }} {{ 'ui.left' | t }}</button>
   </div>

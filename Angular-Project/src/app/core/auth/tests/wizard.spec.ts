@@ -3,7 +3,7 @@
 // static stylesheet test and by eye in the browser.
 import '@angular/compiler';
 import { Injector, runInInjectionContext } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ class MemStorage {
 }
 beforeEach(() => Object.defineProperty(globalThis, 'sessionStorage', { value: new MemStorage(), configurable: true, writable: true }));
 
-async function make(catalog: readonly unknown[] = FULL_CATALOG) {
+async function make(catalog: readonly unknown[] = FULL_CATALOG, query: Record<string, string> = {}) {
   const calls: RegisterInput[] = [];
   const nav: string[] = [];
   const hooks = { register: async (_r: RegisterInput): Promise<unknown> => ({ id: 'u1' }) };
@@ -31,6 +31,7 @@ async function make(catalog: readonly unknown[] = FULL_CATALOG) {
     providers: [
       { provide: AuthService, useValue: { register: (r: RegisterInput) => { calls.push(r); return hooks.register(r); } } },
       { provide: Router, useValue: { navigateByUrl: async (u: string) => { nav.push(u); return true; } } },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: (k: string) => query[k] ?? null } } } },
       { provide: CategoryService, useValue: { list: async () => catalog } },
     ],
   });
@@ -180,6 +181,7 @@ test('service provider: when the categories cannot be loaded nothing can be chos
     providers: [
       { provide: AuthService, useValue: {} },
       { provide: Router, useValue: {} },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: () => null } } } },
       { provide: CategoryService, useValue: { list: async () => { throw new Error('down'); } } },
     ],
   });
@@ -333,4 +335,13 @@ test('arriving on a step shows no errors yet: nothing is touched until Continue 
   assert.equal(c.step(), 'details');
   assert.equal(c.details.touched, false);
   assert.equal(c.answers.touched, false);
+});
+
+test('guest shopping: a visitor who registers after "Sign in to check out" is sent to enrollment with the checkout address', async () => {
+  const { c, nav } = await make(FULL_CATALOG, { returnUrl: '/cart/checkout' });
+  c.chooseType('customer'); c.next(); fillAccount(c); c.next(); c.next();
+  c.terms.setValue(true);
+  await c.submit();
+  assert.deepEqual(nav, ['/auth/enroll?returnUrl=%2Fcart%2Fcheckout']);
+  assert.equal(c.returnUrl, '/cart/checkout');
 });

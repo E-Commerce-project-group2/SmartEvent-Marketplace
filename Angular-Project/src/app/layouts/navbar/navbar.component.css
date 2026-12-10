@@ -11,6 +11,11 @@ a:hover { color: var(--gold-hover); text-decoration: underline; }
 a.active { color: var(--gold); }
 a.brand { display: inline-flex; align-items: center; gap: 8px; font: 600 clamp(1.22rem, 2vw, 1.6rem)/1 var(--font-heading); white-space: nowrap; flex: none; }
 .brand-logo { display: block; width: clamp(40px, 4vw, 48px); height: auto; object-fit: contain; filter: brightness(1.12) drop-shadow(0 0 .7px var(--gold-hover)); }
+a.cart-link { display: inline-flex; align-items: center; gap: var(--space-1); }
+.cart-count {
+  min-width: 20px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: var(--caption-size); font-weight: 700; line-height: 1; color: var(--primary); background: var(--gold); border-radius: 999px;
+}
 a.brand:hover { color: var(--on-primary); text-decoration: none; }
 .nav-links { display: flex; align-items: center; gap: clamp(8px, 1vw, 15px); }
 .nav-links a { display: flex; align-items: center; min-height: var(--control-height); white-space: nowrap; }
@@ -56,9 +61,11 @@ a.brand:hover { color: var(--on-primary); text-decoration: none; }
   nav { flex-wrap: wrap; justify-content: flex-start; gap: 4px 14px; }
   .toggle { display: inline-flex; }
   nav:not(.open) > .nav-links, nav:not(.open) > .end { display: none; }
+  /* the cart and its count stay visible on a phone, next to the menu button (it is a direct nav child, not inside .nav-links) */
+  nav:not(.open) > a.cart-link .cart-label { display: none; }
   nav.open > .nav-links { flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
   .nav-links a { white-space: normal; }
-  nav.open > .end { flex: 1 1 100%; flex-wrap: wrap; padding: var(--space-2) 0; border-top: 1px solid var(--primary-hover); }
+  nav.open > .end { flex: 1 1 100%; flex-wrap: wrap; margin-inline-start: 0; padding: var(--space-3) 0; border-top: 1px solid var(--primary-hover); }
   .dropdown { position: static; margin-top: var(--space-2); }
   :host ::ng-deep .notifications .bell .panel { position: fixed; inset-inline: 12px; width: auto; }
 }

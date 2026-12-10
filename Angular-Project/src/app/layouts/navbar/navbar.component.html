@@ -15,9 +15,14 @@
     <a routerLink="/ai" routerLinkActive="active">{{ 'nav.ai' | t }}</a>
     <a routerLink="/about" routerLinkActive="active">{{ 'footer.about' | t }}</a>
     <a routerLink="/contact" routerLinkActive="active">{{ 'footer.contact' | t }}</a>
-    <a *ngIf="profile()?.role === 'customer'" routerLink="/cart" routerLinkActive="active">{{ 'nav.cart' | t }}</a>
     <a *ngIf="profile()?.role === 'customer'" routerLink="/events" routerLinkActive="active">{{ 'nav.events' | t }}</a>
   </div>
+  <!-- Outside .nav-links on purpose: the cart stays visible on a phone, next to the menu button, even while the rest of the menu is collapsed. -->
+  <a *ngIf="showCart()" class="cart-link" routerLink="/cart" routerLinkActive="active" [attr.aria-label]="('nav.cart' | t) + ', ' + cartCount() + ' ' + ('ui.cart-items' | t)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6"/></svg>
+    <span class="cart-label">{{ 'nav.cart' | t }}</span>
+    <span class="cart-count" *ngIf="cartCount() > 0">{{ cartCount() }}</span>
+  </a>
 
   <div class="end" *ngIf="ready()">
     <app-language-switcher></app-language-switcher>

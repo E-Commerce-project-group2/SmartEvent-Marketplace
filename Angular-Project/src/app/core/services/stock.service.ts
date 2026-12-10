@@ -5,6 +5,7 @@ import { NotificationService } from '../data/notification.service';
 import { RentalService } from '../../features/customer/rentals/rental.service';
 import { ProductService } from './product.service';
 import { adjustmentLines, alreadyApplied, appendAdjustments, automaticReason, newRequestId } from './stock-adjustments';
+import { bufferOfProduct } from '../integration/equipment-calendar';
 import { applyStockChange, applyStockCount, LOW_STOCK_LIMIT, lowStockAlerts, rentStockError, todayInAmman } from './stock-rules';
 import type { StockMode } from './stock-rules';
 
@@ -13,6 +14,7 @@ export interface StockChangeInfo {
   byUserId: string;
   reason: string;
   requestId: string;
+  expectedStock?: { forSale: number; forRent: number };
 }
 
 export type { StockMode } from './stock-rules';
@@ -41,8 +43,11 @@ export class StockService {
   async set(id: string, forSale: number, forRent: number, info?: StockChangeInfo): Promise<Product> {
     const current = await this.read(id);
     if (info && alreadyApplied(current.stockAdjustments, info.requestId)) return current;
+    if (info?.expectedStock && (current.stock.forSale !== info.expectedStock.forSale || current.stock.forRent !== info.expectedStock.forRent)) {
+      throw new Error('Stock changed since you opened this form. Reload inventory and review the latest numbers.');
+    }
     const next = applyStockCount({ ...current.stock, quantity: current.quantity, availableQuantity: current.availableQuantity }, forSale, forRent);
-    if (forRent < current.stock.forRent) await this.assertRentStock(id, forRent);
+    if (forRent < current.stock.forRent) await this.assertRentStock(id, forRent, bufferOfProduct(current));
     const lines = adjustmentLines(current.stock, next, { byUserId: info?.byUserId ?? 'system', reason: info?.reason ?? 'Stock counted', requestId: info?.requestId ?? newRequestId('system'), source: 'count', at: new Date().toISOString() });
     const saved = await this.products.update(id, { stock: { forSale: next.forSale, forRent: next.forRent }, quantity: next.quantity, availableQuantity: next.availableQuantity, isAvailable: next.isAvailable, ...(lines.length ? { stockAdjustments: appendAdjustments(current.stockAdjustments, lines) } : {}) });
     await this.alertLowStock(current, saved);
@@ -50,14 +55,14 @@ export class StockService {
   }
 
   /** Throws when `forRent` units would not cover the active rentals of the product (pending, approved, delivered, overdue). */
-  async assertRentStock(id: string, forRent: number): Promise<void> {
+  async assertRentStock(id: string, forRent: number, bufferDays = 0): Promise<void> {
     let reservations;
     try {
       reservations = await this.rentals.getByProduct(id);
     } catch {
       throw new Error('The active rentals could not be checked. Please try again.');
     }
-    const message = rentStockError(forRent, reservations, id, todayInAmman());
+    const message = rentStockError(forRent, reservations, id, todayInAmman(), bufferDays);
     if (message) throw new Error(message);
   }
 

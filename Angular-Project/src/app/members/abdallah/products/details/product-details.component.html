@@ -1,6 +1,6 @@
 <div class="page-container details-page">
   <nav class="breadcrumbs text-caption" [attr.aria-label]="'ui.breadcrumb' | t">
-    <a routerLink="/products">{{ 'nav.products' | t }}</a><span aria-hidden="true">/</span><span *ngIf="product">{{ title }}</span><span *ngIf="packageProduct">{{ packageProduct.name }}</span><span *ngIf="!product && !packageProduct">{{ 'ui.product-details-2' | t }}</span>
+    <a routerLink="/products">{{ 'nav.products' | t }}</a><span aria-hidden="true">/</span><ng-container *ngIf="product"><a [routerLink]="['/products']" [queryParams]="{ category: product.categoryId }">{{ categoryLabel }}</a><span aria-hidden="true">/</span><span>{{ title }}</span></ng-container><span *ngIf="packageProduct">{{ packageProduct.name }}</span><span *ngIf="!product && !packageProduct">{{ 'ui.product-details-2' | t }}</span>
   </nav>
 
   <app-loading *ngIf="loading" [label]="'Loading product details\u2026' | tr"></app-loading>
@@ -35,8 +35,10 @@
           <a [routerLink]="['/companies', company.id]">{{ company.name }}</a>
           <span class="text-muted" *ngIf="product.location.city">{{ product.location.city }}</span>
         </div>
+        <p class="text-caption text-muted">{{ 'Final availability, price, and supplier approval are checked again at checkout.' | tr }}</p>
         <p class="rating text-muted" *ngIf="product.rating.count; else noRating">★ {{ product.rating.avg | number:'1.1-1' }} ({{ product.rating.count }} {{ 'ui.reviews' | t }}</p>
         <ng-template #noRating><p class="rating text-muted">{{ 'ui.no-verified-ratings-yet' | t }}</p></ng-template>
+        <app-add-to-event class="product-event" [eventId]="selectedEventId" (eventIdChange)="selectedEventId = $event"></app-add-to-event>
         <div class="offer-list">
           <div class="offer" *ngIf="product.sale">
             <span>{{ 'ui.buy-for' | t }}</span><strong>{{ product.sale.price | money }}</strong>
@@ -50,6 +52,7 @@
             <ng-template #noBuy><button type="button" class="btn btn-primary" disabled>{{ 'ui.out-of-stock' | t }}</button></ng-template>
           </div>
           <div class="offer" *ngIf="product.rental"><span>{{ 'ui.rent-from' | t }}</span><strong>{{ product.rental.dailyPrice | money }} <small>{{ 'ui.day' | t }}</small></strong><p *ngIf="product.rental.weeklyPrice !== null" class="text-muted">{{ product.rental.weeklyPrice | money }} {{ 'ui.week' | t }}</p>
+            <p *ngIf="weeklyPriceImplausible" class="text-caption text-muted" role="status">{{ 'The weekly price shown gives no discount over the daily rate; confirm with the company.' | tr }}</p>
             <ng-container *ngIf="canRent; else noRent">
               <div class="rent-dates">
                 <label class="form-group form-label" for="rent-start">{{ 'ui.from-2' | t }}
@@ -76,7 +79,8 @@
             <ng-template #noRent><button type="button" class="btn btn-secondary" disabled>{{ 'ui.out-of-stock' | t }}</button></ng-template>
           </div>
         </div>
-        <p class="status-confirmed status-block" *ngIf="cartMessage" role="status">{{ cartMessage | tr }} <a routerLink="/cart">{{ 'ui.view-cart' | t }}</a></p>
+        <p class="status-confirmed status-block" *ngIf="cartMessage" role="status">{{ cartMessage | tr }} <a class="btn btn-secondary" routerLink="/cart">{{ 'ui.view-cart' | t }}</a></p>
+        <p class="text-caption text-muted guest-note" *ngIf="isGuest" role="note">{{ 'ui.guest-add-note' | t }}</p>
         <p class="form-error" *ngIf="cartError" role="alert">{{ cartError | tr }}</p>
         <p class="stock-note" role="status">{{ stockMessage | tr }}</p>
         <p class="text-caption text-muted">{{ 'ui.availability-is-checked-when-you-add-to' | t }}</p>

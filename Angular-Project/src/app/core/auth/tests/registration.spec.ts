@@ -46,10 +46,10 @@ test('a customer cannot carry company data, and a business cannot carry a person
   assert.ok(fields(validateRegistration({ ...companyInput(), address: { line1: '5 Queen Rania St', city: 'Amman', governorate: 'Amman' } }, cat)).includes('avatar'));
 });
 
-test('equipment company: Sale, Rental and Both are the only activities', () => {
-  assert.deepEqual([...EQUIPMENT_ACTIVITIES], ['sale', 'rent', 'both']);
+test('equipment company: Sale or Rental, not Both, are the only activities a new registration can pick', () => {
+  assert.deepEqual([...EQUIPMENT_ACTIVITIES], ['sale', 'rent']);
   for (const a of EQUIPMENT_ACTIVITIES) assert.deepEqual(validateRegistration(companyInput(a), cat), [], a);
-  for (const a of ['lease', 'delivery', '', 'SALE', undefined]) {
+  for (const a of ['both', 'lease', 'delivery', '', 'SALE', undefined]) {
     assert.deepEqual(fields(validateRegistration(companyInput('rent', { equipmentActivity: a }), cat)), ['company.equipmentActivity'], String(a));
   }
 });
@@ -63,10 +63,10 @@ test('equipment company: no service category, no provider details, equipment bus
 });
 
 test('equipment specialisations must be real, active product categories', () => {
-  assert.deepEqual(validateRegistration(companyInput('both', { specializationCategoryIds: ['p1', 'p2'] }), cat), []);
-  assert.deepEqual(validateRegistration(companyInput('both', { specializationCategoryIds: [] }), cat), [], 'optional');
+  assert.deepEqual(validateRegistration(companyInput('rent', { specializationCategoryIds: ['p1', 'p2'] }), cat), []);
+  assert.deepEqual(validateRegistration(companyInput('rent', { specializationCategoryIds: [] }), cat), [], 'optional');
   for (const ids of [['p3'], ['c1'], ['nope'], ['p1', 'p1']]) {
-    assert.deepEqual(fields(validateRegistration(companyInput('both', { specializationCategoryIds: ids }), cat)), ['company.specializationCategoryIds'], ids.join());
+    assert.deepEqual(fields(validateRegistration(companyInput('rent', { specializationCategoryIds: ids }), cat)), ['company.specializationCategoryIds'], ids.join());
   }
 });
 

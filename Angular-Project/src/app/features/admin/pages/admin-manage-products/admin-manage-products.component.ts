@@ -18,7 +18,9 @@ export class AdminManageProductsComponent {
   ngOnInit(): void { void this.load(); }
 
   load(): Promise<void> {
-    return this.records.load(() => this.products.list());
+    // PROD-12: packages are moderated the same way as ordinary products (same status field, same setStatus call);
+    // ProductService.list() leaves them out on purpose everywhere else, so they are added back in here only.
+    return this.records.load(async () => [...(await this.products.list()), ...(await this.products.listPackages())]);
   }
 
   get visible(): Product[] {

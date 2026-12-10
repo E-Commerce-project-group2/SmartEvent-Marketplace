@@ -27,6 +27,8 @@ export class ProductCardComponent {
   @Input() priceSuffix = '';
   /** Router link to the details page, for example ['/products', id]. Leave empty for a card that is not a link. */
   @Input() link: string | unknown[] | null = null;
+  /** Query params carried onto that link, for example { eventId }. Leave null for none. */
+  @Input() linkQueryParams: Record<string, string> | null = null;
   /** Text of the button at the bottom. Leave empty for no button. */
   @Input() actionLabel = '';
   @Output() action = new EventEmitter<void>();
