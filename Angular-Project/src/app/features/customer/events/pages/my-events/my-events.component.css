@@ -130,3 +130,26 @@ textarea { resize: vertical; }
   border-radius: var(--radius-control);
   background: var(--background);
 }
+.event-overview { border-top: 3px solid var(--gold); }
+.overview-totals > div { padding: var(--space-3); background: var(--background); border-radius: var(--radius-control); }
+.event-card { display: flex; flex-direction: column; }
+.event-card .card-heading {
+  align-items: flex-start;
+  background: var(--background);
+  border-radius: var(--radius-control);
+  padding: var(--space-4);
+}
+.event-card .event-meta { margin: 0 0 var(--space-2); font-size: .875rem; }
+.event-card dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.event-card dl > :first-child { grid-column: 1 / -1; }
+.event-card dd { font-weight: 600; }
+.event-card .actions {
+  border-top: 1px solid var(--border-color);
+  padding-top: var(--space-3);
+  margin-top: auto;
+}
+.button:not(.primary):hover:not(:disabled) { background: var(--selected-bg); }
+
+.overview-event { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); border-top: 1px solid var(--border-color); padding-top: var(--space-3); }
+.overview-event h3 { margin: 0; font-size: 1.25rem; }
+.overview-event p { margin: var(--space-1) 0 0; color: var(--text-muted); }

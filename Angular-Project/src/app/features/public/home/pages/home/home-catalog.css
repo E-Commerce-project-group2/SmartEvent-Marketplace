@@ -1,4 +1,29 @@
 .equipment-categories{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.explore-equipment{
+  margin-block-start:clamp(28px,5vw,60px);
+  padding:clamp(18px,3vw,36px);
+  border:1px solid #dcd8cd;
+  border-radius:16px;
+  background:#faf7f1;
+}
+.explore-equipment h3.public-title{font-size:clamp(1.5rem,2.8vw,2.125rem)}
+.explore-equipment .section-heading .public-copy{margin-block-start:8px}
+.explore-equipment .equipment-grid{gap:var(--marketplace-gap,20px)}
+.explore-equipment .equipment-card{
+  border-radius:12px;
+  border-color:#ded3c2;
+  box-shadow:0 8px 24px #111d350b;
+}
+.explore-equipment .equipment-image{min-height:clamp(145px,16vw,195px)}
+.explore-equipment .equipment-details{align-content:center}
+.explore-equipment .equipment-categories .public-action:hover{background:#efe7d7;color:#111d35}
+.explore-equipment-ranking h4{margin:0;font:600 1.15rem var(--font-heading)}
+.explore-equipment-ranking ul{
+  display:flex;flex-wrap:wrap;gap:10px 20px;margin:0;padding:0;list-style:none;
+}
+.explore-equipment-ranking li{display:grid;gap:2px}
+.explore-equipment-ranking a{color:var(--primary);font-weight:650;text-underline-offset:3px}
+.explore-equipment-ranking small{color:var(--text-muted)}
 .search-results,.catalog-cards{margin-top:24px}
 .search-results .public-title{font-size:1.65rem}
 .catalog-link{display:grid;align-content:start;gap:8px;text-decoration:none;color:var(--primary)}

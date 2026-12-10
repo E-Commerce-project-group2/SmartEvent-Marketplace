@@ -29,5 +29,55 @@
 .equipment-grid .equipment-card{border-radius:14px;box-shadow:0 12px 32px #070d1e28}
 .home-band-dark .catalog-cards .public-card{background:#f7f4ed;border-top:2px solid #c6a366}
 .home-band-dark .company-card{border-color:#d6b77e4d}
-.customer-reviews{background:#fff;border-inline-start:2px solid #c6a366}
 .home-contact{background:#f7f4ed;border-top:1px solid #dcd8cd}
+
+:host{
+  --home-card-gap:clamp(16px,2.2vw,28px);
+  --home-group-gap:clamp(26px,4vw,48px);
+}
+.marketplace-section{
+  --marketplace-gap:var(--home-card-gap);
+  padding-block:clamp(44px,6vw,80px);
+}
+.marketplace-section > .section-heading{
+  column-gap:var(--marketplace-gap);
+  row-gap:12px;
+  margin-block-end:var(--marketplace-gap);
+}
+.marketplace-section > .section-heading > div{padding-top:16px}
+.marketplace-section > .section-heading > div::before{
+  inset:0 auto auto;
+  inset-inline-start:0;
+  inline-size:48px;
+}
+.marketplace-section > .section-heading .public-copy{margin-block-start:12px}
+.marketplace-section > :is(.explore-layout,.company-list,.offers-showcase){
+  gap:var(--marketplace-gap);
+}
+.marketplace-section > .equipment-categories{margin-block-end:var(--marketplace-gap)}
+.marketplace-section > :is(.request-strip,.provider-categories,.venue-arrangements){
+  margin-block-start:clamp(24px,3vw,40px);
+}
+.marketplace-section > .catalog-cards{margin-block-start:var(--marketplace-gap)}
+.home-customer-reviews{
+  margin-block-start:var(--home-group-gap);
+  padding-block-start:var(--marketplace-gap);
+  border-block-start:1px solid #c6a36655;
+}
+.home-customer-reviews > h3{margin-block-end:var(--marketplace-gap);font-size:clamp(1.45rem,2.5vw,2rem)}
+.home-review-grid{gap:var(--marketplace-gap)}
+.home-review-grid .review-preview{
+  align-content:start;
+  gap:8px;
+  padding:clamp(16px,2.2vw,24px);
+  border-top:2px solid #c6a366;
+  background:#faf7f1;
+  color:#111d35;
+}
+.home-review-grid .review-preview h4{margin:0;font:600 1.2rem var(--font-heading)}
+.home-review-grid .review-preview a{justify-self:start}
+#home-packages{scroll-margin-block-start:90px}
+.marketplace-band{border-block-start:1px solid #c6a36655}
+.marketplace-band.home-band-dark{
+  background:linear-gradient(155deg,#172640 0%,#111d35 65%,#172640 100%);
+}

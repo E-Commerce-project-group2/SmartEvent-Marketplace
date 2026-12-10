@@ -23,18 +23,22 @@ Call `NotificationService.notifyUser(userId, type, title, message, link, related
 
 Use an existing destination and include the record reference as `relatedRef: { type, refId }` when available. Use the saved server response and await a successful business operation before sending a new alert.
 
+The agreed Event Details scope removes the Team section and email-based collaborator invitations. The project brief covers Event Collaboration & Team Management in Section 8, AI-Powered Features, item 26. The shared `notifyCollaboratorAdded(userId, eventId, eventName)` method remains available for existing callers.
+
 ## Entry points and owner handoffs
 
-- **Marwa.** Call `notifyCollaboratorAdded(user.id, event.id, event.name)` once from the success callback for adding a new member. Role changes and unsuccessful saves skip the call. If an agreed event update or cancellation needs an alert, `notifyEventChange(userId, event.id, event.name, 'updated' | 'cancelled')` uses the same event link. Upcoming event reminders cover the signed-in customer's accessible events for today and tomorrow while their notifications UI is active. MockAPI has no atomic insert-if-missing operation, so concurrent browsers can still race.
-- **Nada and Starter owner.** The contact form binds `ENSEMBLE_CONTACT` to `ContactService` with `useExisting` (CNT-02). The admin inbox is at `/dashboard/admin/contact`. The standalone `NotificationCenterComponent` still needs mounting in the public layout for signed-in customers, with `compact` enabled for the bell. Dashboard users already have the bell in their layout. The admin notification center is at `/dashboard/admin/notifications`.
-- **Dana.** The admin catalog and booking pages use `ServiceCatalogService` and `BookingService`. Admin booking records show the optional linked event ID. The admin catalog uses a scoped client that sends status updates as PUT. Dana's provider booking page now calls `notifyBookingStatus` after a successful status save. The booking endpoint's browser preflight advertises PUT but the owner service still uses PATCH for status updates. That call needs the supported method for the live flow.
-- **Yaqeen.** Admin order and rental monitoring uses `OrderService.getByCustomer` and `RentalService.getByCompany` and shows linked event IDs from both. The seller dashboard and company Financial Reports both use `OrderService.companySalesReport` for sales. The company bell uses the existing due dates for order delivery, rental handover and returns. Customer reminders need the notification UI in the public layout. Payment reminders need a payment due date.
+- **Event rescheduling.** My Events calls `notifyEventChange` after successfully saving a changed date, start time or end time. It notifies the event owner and existing participants once each, excluding the person who made the edit. Upcoming event reminders cover the signed-in customer's accessible events for today and tomorrow while their notifications UI is active.
+- **Nada and Starter owner.** The contact form binds `ENSEMBLE_CONTACT` to `ContactService` with `useExisting` (CNT-02). The admin inbox is at `/dashboard/admin/contact`. The public navigation and dashboard layout mount the compact notification bell for signed-in users. The admin notification center is at `/dashboard/admin/notifications`.
+- **Dana.** The admin catalog and booking pages use `ServiceCatalogService` and `BookingService`. Admin booking records show the optional linked event ID. The provider booking page calls `notifyBookingStatus` after a successful status save. Dana's MockAPI client uses PUT for booking status changes.
+- **Yaqeen.** Admin order and rental monitoring shows linked event IDs from both resources. The seller dashboard and company Financial Reports use recognized sales from the order service. The bell reads order delivery, rental handover and return dates for the signed-in customer or supplier. Payment reminders require a stored payment due date.
 - **Reports.** The default transaction source groups recognized JOD revenue according to the month of payment. Fully refunded, cancelled and rejected records contribute no revenue. Rentals need an approved or fulfilled status. Their revenue is limited to both net mock payment after recorded refunds and the amount excluding the refundable deposit. The most-requested table counts eligible requested units by product ID and labels the scope if only purchase or rental data is available. Service and booking totals use Dana's platform and company lists. `REPORT_ACTIVITY` can supply authoritative projections. Missing sources appear as unavailable.
 - **Public content.** About Us and Contact Us use their built-in copy, including the static FAQ on Contact Us. Contact form messages are sent to the admin inbox.
 
 ## Trigger audit
 
-Account and company decisions call Sara's service after a successful data update. Dana's booking status page and Yaqeen's order and rental flows now call the service. Event changes and collaborator invitations still need Marwa's call site. Delivery and return reminders read order and rental dates while the notification UI is active. Quotation notifications remain part of the postponed quotation phase.
+Account and company decisions call the notification service after saving. Provider booking decisions and order and rental status flows also call it. The supplier RFQ flow sends a notice after a new or revised quote is saved. Delivery and return reminders read order and rental dates while the notification UI is active.
+
+The event timing flow passed a browser check against a local API fixture. A saved date change notified the event owner and viewer once each, excluded the editor, and opened the event from the bell. A failed save and a save with unchanged timing produced no alerts.
 
 ## INT-08 report verification
 
@@ -46,7 +50,7 @@ The admin report matched eleven independently calculated figures from a read-onl
 
 **Provider category dashboard (DASH-05).** Manage categories links to `/dashboard/admin/provider-categories`. Counts use the company’s current assigned category and the existing service bookings feed. Unassigned accounts are listed separately. The Delivery option follows the shared catalogue and shows its setup state until the category has an active record. Contracted shipment totals still depend on the delivery feed.
 
-**Category deletion (CAT-02).** The brief calls for deleting unreferenced categories. The current CategoryService contract supports add, edit, deactivate and reactivate. A guarded delete requires agreement with Abdallah on checking dependent categories, products, services and provider profiles before removing a category.
+**Category deletion (CAT-02).** Manage Categories calls Abdallah's `CategoryService.checkDependencies` to show which records reference the category. When the check passes, the admin can confirm permanent deletion. `deleteCategory` checks the records again before sending DELETE. Categories with references can be deactivated from the same dialog. Failed checks block deletion.
 
 **Transaction oversight.** Orders and rentals links to master orders, delivery, money review, disputes and risks. The disputes page shows its setup state until the shared disputes endpoint is configured.
 

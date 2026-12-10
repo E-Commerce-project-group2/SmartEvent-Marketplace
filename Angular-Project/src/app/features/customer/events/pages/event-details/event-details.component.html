@@ -12,32 +12,35 @@
         <button type="button" (click)="loadEvent()">{{ 'common.retry' | t }}</button>
       }
     } @else if (event) {
-      <header class="event-heading">
-        <h1>{{ event.name }}</h1>
-        <div class="page-actions">
-          <span class="status" [class.confirmed]="event.status === 'confirmed' || event.status === 'completed'"
-            [class.cancelled]="event.status === 'cancelled'">{{ event.status | titlecase }}</span>
+      <header class="event-heading event-masthead">
+        <span class="status masthead-status" [class.confirmed]="event.status === 'confirmed' || event.status === 'completed'"
+          [class.cancelled]="event.status === 'cancelled'">{{ event.status | titlecase }}</span>
+        <div class="masthead-copy">
+          <p class="event-kicker">{{ event.type }}@if (event.date) { · {{ event.date | date:'mediumDate':'UTC' }} }</p>
+          <h1>{{ event.name }}</h1>
+          @if (event.description) { <p class="description">{{ event.description }}</p> }
           @if (eventRole === 'owner') {
-            <a class="btn btn-secondary" routerLink="/events/create" [queryParams]="{ copyFrom: event.id }">{{ 'ui.duplicate-event' | t }}</a>
+            <div class="page-actions">
+              <a class="btn btn-secondary" routerLink="/events/create" [queryParams]="{ copyFrom: event.id }">{{ 'ui.duplicate-event' | t }}</a>
+            </div>
           }
         </div>
       </header>
-      <p class="description">{{ event.description }}</p>
       <nav class="panel workspace-nav" [attr.aria-label]="'ui.event-workspace' | t">
         @if (eventRole === 'owner') {
           <div class="workspace-actions">
-            <a class="btn btn-gold" routerLink="/products" [queryParams]="{ eventId: event.id }">{{ 'ui.browse-products' | t }}</a>
+            <a class="btn btn-secondary" routerLink="/products" [queryParams]="{ eventId: event.id }">{{ 'ui.browse-products' | t }}</a>
             <a class="btn btn-secondary" routerLink="/services" [queryParams]="{ eventId: event.id }">{{ 'ui.browse-services' | t }}</a>
             <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'quotes']">{{ 'ui.request-a-quote' | t }}</a>
           </div>
         }
         <div class="workspace-sections">
-          <a class="btn btn-secondary" [routerLink]="['/events', event.id]" fragment="event-budget" (click)="scrollToSection('event-budget')">{{ 'ui.budget' | t }}</a>
-          <a class="btn btn-secondary" [routerLink]="['/events', event.id]" fragment="event-schedule" (click)="scrollToSection('event-schedule')">{{ 'ui.schedule' | t }}</a>
-          <a class="btn btn-secondary" [routerLink]="['/events', event.id]" fragment="event-report" (click)="report.open = true; scrollToSection('event-report')">{{ 'ui.summary-report' | t }}</a>
+          <a class="btn btn-secondary" [routerLink]="['/events', event.id]" fragment="event-budget" [attr.aria-current]="activeSection === 'event-budget' ? 'location' : null" (click)="scrollToSection('event-budget')">{{ 'ui.budget' | t }}</a>
+          <a class="btn btn-secondary" [routerLink]="['/events', event.id]" fragment="event-schedule" [attr.aria-current]="activeSection === 'event-schedule' ? 'location' : null" (click)="scrollToSection('event-schedule')">{{ 'ui.schedule' | t }}</a>
+          <a class="btn btn-secondary" [routerLink]="['/events', event.id]" fragment="event-report" [attr.aria-current]="activeSection === 'event-report' ? 'location' : null" (click)="report.open = true; scrollToSection('event-report')">{{ 'ui.summary-report' | t }}</a>
         </div>
         <details class="workspace-tools">
-          <summary>{{ 'AI tools' | tr }}</summary>
+          <summary>{{ 'ui.ai-tools' | t }}</summary>
           <div class="workspace-sections">
             <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'design']">{{ 'ui.event-designer' | t }}</a>
             <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'room-scanner']">{{ 'ui.room-scanner' | t }}</a>
@@ -53,36 +56,49 @@
         <app-event-attention [event]="current" [actualSpent]="actualSpent"></app-event-attention>
       }
       <div class="details-grid">
-        <section class="panel">
+        <section class="panel fact-panel" [class.full-panel]="!event.venue.photoUrl">
           <h2>{{ 'ui.event-details' | t }}</h2>
           <dl>
             <div><dt>{{ 'reg.type' | t }}</dt><dd>{{ event.type }}</dd></div>
-            <div><dt>{{ 'ui.date' | t }}</dt><dd>{{ event.date | date:'mediumDate' }}</dd></div>
+            <div><dt>{{ 'ui.date' | t }}</dt><dd>{{ event.date | date:'mediumDate':'UTC' }}</dd></div>
             <div><dt>{{ 'ui.time' | t }}</dt><dd>{{ event.startTime }} – {{ event.endTime }}</dd></div>
             <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ event.attendees }}</dd></div>
+            <div class="venue-fact"><dt>{{ 'ui.venue' | t }}</dt><dd>{{ (bookedVenueAddress || event.venue.address || 'Venue undecided') | tr }}</dd></div>
           </dl>
         </section>
 
-        <section class="panel">
-          <h2>{{ 'ui.venue' | t }}</h2>
-          @if (event.venue.photoUrl) {
+        @if (event.venue.photoUrl) {
+          <section class="panel venue-panel">
             <img class="venue-photo" [src]="event.venue.photoUrl" [alt]="('ui.venue-for' | t) + ' ' + event.name" />
-          }
-          <p>{{ (bookedVenueAddress || event.venue.address || 'Venue undecided') | tr }}</p>
-        </section>
+          </section>
+        }
 
-        <section class="panel">
+        <section class="panel budget-panel">
           <h2 id="event-budget" tabindex="-1">{{ 'ui.budget' | t }}</h2>
-          <p>{{ 'ui.planned-total' | t }} <strong>{{ event.budget.total | number }} {{ event.budget.currency }}</strong></p>
+          <dl class="budget-figures">
+            <div><dt>{{ 'ui.planned-budget' | t }}</dt><dd>{{ event.budget.total | number }} {{ event.budget.currency }}</dd></div>
+            <div><dt>{{ 'ui.actual-spending-2' | t }}</dt><dd>{{ actualSpent === null ? ('Unavailable' | tr) : (actualSpent | number) + ' ' + event.budget.currency }}</dd></div>
+            <div><dt>{{ 'ui.remaining-budget' | t }}</dt><dd>{{ budgetDifference === null ? ('Unavailable' | tr) : (budgetDifference | number) + ' ' + event.budget.currency }}</dd></div>
+          </dl>
           @let spent = actualSpent;
           @if (spent !== null) {
-            <p>{{ 'ui.actual-spending' | t }} <strong>{{ spent | number }} {{ event.budget.currency }}</strong></p>
+            @if (event.budget.total > 0) {
+              <progress class="budget-progress" [attr.aria-label]="'ui.actual-spending-2' | t"
+                [value]="spent" [max]="event.budget.total"></progress>
+            }
             @if (spent > event.budget.total) {
               <p class="message" role="status">{{ 'ui.actual-spending-exceeds-the-planned-budget' | t }}</p>
             }
           } @else {
             <p>{{ 'ui.actual-spending-is-unavailable-until-linked-costs' | t }}</p>
           }
+          <div class="allocation-summary">
+            <h3>{{ 'Planned allocations' | tr }}</h3>
+            <p [class.message]="unallocatedBudget(event.budget) < 0">
+              {{ (unallocatedBudget(event.budget) < 0 ? 'Over-allocated' : 'Left to allocate') | tr }}
+              <strong>{{ (unallocatedBudget(event.budget) < 0 ? -unallocatedBudget(event.budget) : unallocatedBudget(event.budget)) | number }} {{ event.budget.currency }}</strong>
+            </p>
+          </div>
           @if (event.budget.allocations.length) {
             <dl class="allocations">
               @for (allocation of event.budget.allocations; track $index) {
@@ -100,6 +116,7 @@
           @if (budgetDraft; as draft) {
             <form class="budget-form" #budgetForm="ngForm" (ngSubmit)="saveBudget(budgetForm, draft)" novalidate>
               <fieldset [disabled]="savingEvent">
+                <p class="allocation-preview">{{ (unallocatedBudget(draft) < 0 ? 'Over-allocated' : 'Left to allocate') | tr }} <strong>{{ (unallocatedBudget(draft) < 0 ? -unallocatedBudget(draft) : unallocatedBudget(draft)) | number }} {{ draft.currency }}</strong></p>
                 <label>{{ 'ui.planned-total-jod' | t }}
                   <input type="number" name="total" [(ngModel)]="draft.total" min="0" step="0.001" required />
                 </label>
@@ -134,7 +151,7 @@
               <button type="button" class="secondary" (click)="budgetPlannerOpen = false; editBudget(event.budget)">{{ 'ui.edit-budget' | t }}</button>
               <button type="button" class="secondary" [attr.aria-expanded]="budgetPlannerOpen"
                 (click)="budgetPlannerOpen = !budgetPlannerOpen">
-                {{ (budgetPlannerOpen ? 'Hide budget planner' : 'Open budget planner') | tr }}
+                {{ (budgetPlannerOpen ? 'Hide AI budget planner' : 'Plan budget with AI') | tr }}
               </button>
             </div>
             @if (budgetPlannerOpen) {
@@ -146,7 +163,10 @@
       </div>
 
       <section class="panel schedule-panel">
-        <h2 id="event-schedule" tabindex="-1">{{ 'ui.schedule' | t }}</h2>
+        <div class="schedule-heading">
+          <h2 id="event-schedule" tabindex="-1">{{ 'ui.schedule' | t }}</h2>
+          <p class="time-window">{{ 'ui.event-time' | t }} <strong>{{ event.startTime }} – {{ event.endTime }}</strong></p>
+        </div>
         @if (scheduleSaved) {
           <p role="status">{{ 'ui.schedule-saved' | t }}</p>
         }
@@ -154,6 +174,17 @@
           <form class="schedule-form" #scheduleForm="ngForm" (ngSubmit)="saveSchedule(scheduleForm, draft)" novalidate>
             <fieldset [disabled]="savingEvent">
               <legend>{{ 'ui.schedule-items' | t }}</legend>
+              @if (openScheduleTimes(draft); as slots) {
+                @if (slots.length) {
+                  <div class="schedule-slots">
+                    <span>{{ 'Free time in your schedule' | tr }}</span>
+                    @for (slot of slots; track slot.start) {
+                      <button class="secondary" type="button" (click)="addScheduleItem(draft, slot.start)"
+                        [attr.aria-label]="('ui.add-item' | t) + ' ' + slot.start + ' – ' + slot.end">{{ slot.start }} – {{ slot.end }}</button>
+                    }
+                  </div>
+                }
+              }
               @for (item of draft; track item.id; let index = $index) {
                 <div class="schedule-editor-row">
                   <label>{{ 'ui.title-2' | t }} <input [name]="'title-' + item.id" [(ngModel)]="item.title" required /></label>
@@ -164,8 +195,8 @@
                       }
                     </select>
                   </label>
-                  <label>{{ 'ui.start-time' | t }} <input [name]="'start-' + item.id" type="time" [(ngModel)]="item.start" required /></label>
-                  <label>{{ 'ui.end-time' | t }} <input [name]="'end-' + item.id" type="time" [(ngModel)]="item.end" required /></label>
+                  <label>{{ 'ui.start-time' | t }} <input [name]="'start-' + item.id" type="time" [attr.min]="scheduleBounds.start" [attr.max]="scheduleBounds.end" [(ngModel)]="item.start" required /></label>
+                  <label>{{ 'ui.end-time' | t }} <input [name]="'end-' + item.id" type="time" [attr.min]="item.start || scheduleBounds.start" [attr.max]="scheduleBounds.end" [(ngModel)]="item.end" required /></label>
                   <label>{{ 'ui.speaker-optional' | t }} <input [name]="'speaker-' + item.id" [(ngModel)]="item.speaker" /></label>
                   <button class="secondary" type="button" (click)="draft.splice(index, 1)">{{ 'ui.remove-item' | t }}</button>
                 </div>
@@ -181,26 +212,26 @@
             </div>
           </form>
         } @else {
-          @if (event.schedule.length) {
-            <ul class="schedule-list">
-              @for (item of event.schedule; track item.id) {
-                <li>
-                  <strong>{{ item.start }} – {{ item.end }}</strong>
-                  <span>{{ item.title }} · {{ item.kind | titlecase }}
-                    @if (item.speaker) { · {{ item.speaker }} }
-                  </span>
-                </li>
-              }
-            </ul>
-          } @else {
-            <p>{{ 'ui.no-schedule-items-yet' | t }}</p>
-          }
+          <ul class="schedule-list">
+            @for (entry of scheduleTimeline; track entry.id) {
+              <li [class.free-slot]="!entry.item">
+                <strong class="slot-time">{{ entry.start }} – {{ entry.end }}</strong>
+                @if (entry.item; as item) {
+                  <div><strong>{{ item.title }}</strong><p>{{ item.kind | titlecase }}@if (item.speaker) { · {{ item.speaker }} }</p></div>
+                } @else {
+                  <span>{{ 'Unscheduled time' | tr }}</span>
+                }
+              </li>
+            } @empty {
+              <li>{{ 'ui.no-schedule-items-yet' | t }}</li>
+            }
+          </ul>
           @if (canEdit) {
             <div class="page-actions">
               <button class="secondary" type="button" (click)="editSchedule(event.schedule)">{{ 'ui.edit-schedule' | t }}</button>
               <button class="secondary" type="button" [attr.aria-expanded]="scheduleGeneratorOpen"
                 (click)="scheduleGeneratorOpen = !scheduleGeneratorOpen">
-                {{ (scheduleGeneratorOpen ? 'Hide schedule generator' : 'Open schedule generator') | tr }}
+                {{ (scheduleGeneratorOpen ? 'Hide AI schedule planner' : 'Draft schedule with AI') | tr }}
               </button>
             </div>
             @if (scheduleGeneratorOpen) {
@@ -211,7 +242,7 @@
         }
       </section>
 
-      <div class="details-grid">
+      <div class="details-grid records-grid">
         @if (linksLoading) {
           <p role="status">{{ 'ui.loading-linked-records' | t }}</p>
         } @else if (linksError) {
@@ -221,12 +252,15 @@
           </div>
         } @else if (links) {
           <section class="panel linked-card" aria-labelledby="event-products">
-            <h2 id="event-products">{{ 'nav.products' | t }}</h2>
+            <header class="records-heading"><h2 id="event-products">{{ 'nav.products' | t }}</h2><span class="record-count">{{ links.orders.length + links.rentals.length }}</span></header>
+            @let productRecords = linkedProducts;
+            @let productCount = productRecords.length;
             <ul class="linked-list">
-              @for (order of links.orders; track order.id) {
+              @for (record of productRecords.slice(productPage * recordsPerPage, (productPage + 1) * recordsPerPage); track record.key) {
+                @if (record.order; as order) {
                 <li>
                   <div class="record-heading">
-                    <strong>{{ order.items?.[0]?.name || order.name }}</strong><span>{{ order.status | titlecase }}</span>
+                    <strong>{{ order.items?.[0]?.name || order.name }}</strong><span [attr.data-status]="order.status">{{ order.status | titlecase }}</span>
                   </div>
                   <p>{{ 'Purchase' | tr }} · {{ order.name }}
                     @if (order.items?.[0]; as first) { · {{ 'ui.qty' | t }} {{ first.quantity }} }
@@ -235,27 +269,40 @@
                     <p>{{ item.name }} · {{ 'ui.qty' | t }} {{ item.quantity }}</p>
                   }
                 </li>
-              }
-              @for (rental of links.rentals; track rental.id) {
+                }
+                @if (record.rental; as rental) {
                 <li>
-                  <div class="record-heading"><strong>{{ rental.name }}</strong><span>{{ rental.status | titlecase }}</span></div>
+                  <div class="record-heading"><strong>{{ rental.name }}</strong><span [attr.data-status]="rental.status">{{ rental.status | titlecase }}</span></div>
                   <p>{{ 'Rental' | tr }}
                     @if (rental.quantity) { · {{ 'ui.qty' | t }} {{ rental.quantity }} }
                   </p>
                 </li>
               }
+              }
             </ul>
             @if (!links.orders.length && !links.rentals.length) {
-              <p>{{ 'No linked purchases or rentals.' | tr }}</p>
+              <div class="records-empty">
+                <p>{{ 'No linked purchases or rentals.' | tr }}</p>
+                @if (eventRole === 'owner') {
+                  <a class="btn btn-secondary" routerLink="/products" [queryParams]="{ eventId: event.id }">{{ 'ui.browse-products' | t }}</a>
+                }
+              </div>
+            }
+            @if (productCount > recordsPerPage) {
+              <div class="records-pagination">
+                <button type="button" class="btn btn-secondary" [disabled]="productPage === 0" (click)="productPage = productPage - 1">{{ 'Previous' | tr }}</button>
+                <span role="status">{{ productPage * recordsPerPage + 1 }}–{{ (productPage + 1) * recordsPerPage < productCount ? (productPage + 1) * recordsPerPage : productCount }} / {{ productCount }}</span>
+                <button type="button" class="btn btn-secondary" [disabled]="(productPage + 1) * recordsPerPage >= productCount" (click)="productPage = productPage + 1">{{ 'Next' | tr }}</button>
+              </div>
             }
           </section>
 
           <section class="panel linked-card" aria-labelledby="event-services">
-            <h2 id="event-services">{{ 'nav.services' | t }}</h2>
+            <header class="records-heading"><h2 id="event-services">{{ 'nav.services' | t }}</h2><span class="record-count">{{ links.bookings.length }}</span></header>
             <ul class="linked-list">
-              @for (booking of links.bookings; track booking.id) {
+              @for (booking of links.bookings.slice(servicePage * recordsPerPage, (servicePage + 1) * recordsPerPage); track booking.id) {
                 <li>
-                  <div class="record-heading"><strong>{{ booking.name }}</strong><span>{{ booking.status | titlecase }}</span></div>
+                  <div class="record-heading"><strong>{{ booking.name }}</strong><span [attr.data-status]="booking.status">{{ booking.status | titlecase }}</span></div>
                   @if (booking.supplier || booking.scheduledOn) {
                     <p>
                       @if (booking.supplier; as supplier) { {{ supplier.name }} }
@@ -264,16 +311,29 @@
                     </p>
                   }
                 </li>
-              } @empty {
-                <li>{{ 'ui.no-linked-bookings' | t }}</li>
               }
             </ul>
+            @if (!links.bookings.length) {
+              <div class="records-empty">
+                <p>{{ 'ui.no-linked-bookings' | t }}</p>
+                @if (eventRole === 'owner') {
+                  <a class="btn btn-secondary" routerLink="/services" [queryParams]="{ eventId: event.id }">{{ 'ui.browse-services' | t }}</a>
+                }
+              </div>
+            }
+            @if (links.bookings.length > recordsPerPage) {
+              <div class="records-pagination">
+                <button type="button" class="btn btn-secondary" [disabled]="servicePage === 0" (click)="servicePage = servicePage - 1">{{ 'Previous' | tr }}</button>
+                <span role="status">{{ servicePage * recordsPerPage + 1 }}–{{ (servicePage + 1) * recordsPerPage < links.bookings.length ? (servicePage + 1) * recordsPerPage : links.bookings.length }} / {{ links.bookings.length }}</span>
+                <button type="button" class="btn btn-secondary" [disabled]="(servicePage + 1) * recordsPerPage >= links.bookings.length" (click)="servicePage = servicePage + 1">{{ 'Next' | tr }}</button>
+              </div>
+            }
           </section>
         }
       </div>
-      <app-event-money [event]="event" [links]="links"></app-event-money>
+      <app-event-money class="panel schedule-panel budget-ledger" [event]="event" [links]="links"></app-event-money>
 
-      <details #report class="panel schedule-panel">
+      <details #report class="panel schedule-panel event-report">
         <summary id="event-report">{{ 'ui.event-summary-report' | t }}</summary>
         <dl class="report-totals">
           <div><dt>{{ 'ui.planned-budget' | t }}</dt><dd>{{ event.budget.total | number }} {{ event.budget.currency }}</dd></div>
@@ -293,65 +353,64 @@
           <p class="message" role="alert">{{ linksError | tr }}</p>
           <button type="button" (click)="loadLinks(event.id)">{{ 'common.retry' | t }}</button>
         } @else if (links) {
-          <div class="details-grid">
-            <section class="panel">
-              <h2>{{ 'ui.orders' | t }}</h2>
+          <div class="report-grid">
+            <section class="report-section">
+              <header class="records-heading"><h3>{{ 'ui.orders' | t }}</h3><span class="record-count">{{ links.orders.length }}</span></header>
               @for (order of links.orders; track order.id) {
-                <p>{{ order.name }} · {{ order.status | titlecase }}</p>
-                @if (order.delivery; as delivery) {
-                  <p>
-                    {{ delivery.method | titlecase }}
-                    @if (delivery.completedOn) {
-                      · {{ (delivery.method === 'pickup' ? 'Picked up' : 'Delivered') | tr }} {{ delivery.completedOn | date:'mediumDate':'UTC' }}
-                    } @else if (delivery.scheduledOn) {
-                      {{ 'ui.expected-2' | t }} {{ delivery.scheduledOn | date:'mediumDate':'UTC' }}
-                    } @else {
-                      {{ 'ui.date-unavailable' | t }}
-                    }
-                  </p>
-                }
-              } @empty {
-                <p>{{ 'ui.no-linked-orders' | t }}</p>
-              }
-            </section>
-            <section class="panel">
-              <h2>{{ 'ui.equipment-rentals' | t }}</h2>
-              @for (rental of links.rentals; track rental.id) {
-                <p>{{ rental.name }} · {{ rental.status | titlecase }}</p>
-                @if (rental.delivery; as delivery) {
-                  <p>
-                    {{ delivery.method | titlecase }}
-                    @if (delivery.scheduledOn) {
-                      {{ 'ui.scheduled' | t }} {{ delivery.scheduledOn | date:'mediumDate':'UTC' }}
-                    } @else {
-                      {{ 'ui.date-unavailable' | t }}
-                    }
-                  </p>
-                  @if (delivery.returnedOn) {
-                    <p>{{ 'ui.returned' | t }} {{ delivery.returnedOn | date:'mediumDate':'UTC' }}</p>
-                  } @else if (delivery.returnOn) {
-                    <p>{{ 'ui.return-due' | t }} {{ delivery.returnOn | date:'mediumDate':'UTC' }}</p>
+                <article class="report-row">
+                  <div class="record-heading"><strong>{{ order.name }}</strong><span [attr.data-status]="order.status">{{ order.status | titlecase }}</span></div>
+                  @if (order.delivery; as delivery) {
+                    <p>
+                      {{ delivery.method | titlecase }} ·
+                      @if (delivery.completedOn) {
+                        {{ (delivery.method === 'pickup' ? 'Picked up' : 'Delivered') | tr }} {{ delivery.completedOn | date:'mediumDate':'UTC' }}
+                      } @else if (delivery.scheduledOn) {
+                        {{ 'ui.expected-2' | t }} {{ delivery.scheduledOn | date:'mediumDate':'UTC' }}
+                      } @else {
+                        {{ 'ui.date-unavailable' | t }}
+                      }
+                    </p>
                   }
-                }
-              } @empty {
-                <p>{{ 'ui.no-linked-rentals' | t }}</p>
-              }
+                </article>
+              } @empty { <p>{{ 'ui.no-linked-orders' | t }}</p> }
             </section>
-            <section class="panel">
-              <h2>{{ 'ui.bookings' | t }}</h2>
+            <section class="report-section">
+              <header class="records-heading"><h3>{{ 'ui.equipment-rentals' | t }}</h3><span class="record-count">{{ links.rentals.length }}</span></header>
+              @for (rental of links.rentals; track rental.id) {
+                <article class="report-row">
+                  <div class="record-heading"><strong>{{ rental.name }}</strong><span [attr.data-status]="rental.status">{{ rental.status | titlecase }}</span></div>
+                  @if (rental.delivery; as delivery) {
+                    <p>
+                      {{ delivery.method | titlecase }} ·
+                      @if (delivery.scheduledOn) {
+                        {{ 'ui.scheduled' | t }} {{ delivery.scheduledOn | date:'mediumDate':'UTC' }}
+                      } @else {
+                        {{ 'ui.date-unavailable' | t }}
+                      }
+                    </p>
+                    @if (delivery.returnedOn) {
+                      <p>{{ 'ui.returned' | t }} {{ delivery.returnedOn | date:'mediumDate':'UTC' }}</p>
+                    } @else if (delivery.returnOn) {
+                      <p>{{ 'ui.return-due' | t }} {{ delivery.returnOn | date:'mediumDate':'UTC' }}</p>
+                    }
+                  }
+                </article>
+              } @empty { <p>{{ 'ui.no-linked-rentals' | t }}</p> }
+            </section>
+            <section class="report-section">
+              <header class="records-heading"><h3>{{ 'ui.bookings' | t }}</h3><span class="record-count">{{ links.bookings.length }}</span></header>
               @for (booking of links.bookings; track booking.id) {
-                <p>{{ booking.name }} · {{ booking.status | titlecase }}</p>
-              } @empty {
-                <p>{{ 'ui.no-linked-bookings' | t }}</p>
-              }
+                <article class="report-row">
+                  <div class="record-heading"><strong>{{ booking.name }}</strong><span [attr.data-status]="booking.status">{{ booking.status | titlecase }}</span></div>
+                  @if (booking.scheduledOn) { <p>{{ booking.scheduledOn | date:'mediumDate':'UTC' }}</p> }
+                </article>
+              } @empty { <p>{{ 'ui.no-linked-bookings' | t }}</p> }
             </section>
-            <section class="panel">
-              <h2>{{ 'ui.suppliers' | t }}</h2>
+            <section class="report-section">
+              <header class="records-heading"><h3>{{ 'ui.suppliers' | t }}</h3><span class="record-count">{{ suppliers.length }}</span></header>
               @for (supplier of suppliers; track supplier.id) {
-                <p>{{ supplier.name }}</p>
-              } @empty {
-                <p>{{ 'ui.no-supplier-details-available' | t }}</p>
-              }
+                <p class="report-row">{{ supplier.name }}</p>
+              } @empty { <p>{{ 'ui.no-supplier-details-available' | t }}</p> }
             </section>
           </div>
         } @else {
