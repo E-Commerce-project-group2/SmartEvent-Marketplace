@@ -531,7 +531,7 @@ export class AuthService {
           equipmentActivity: isProvider ? null : biz.equipmentActivity ?? null,
           ...(isProvider
             ? { serviceAreas: biz.coveredLocations, serviceScope: biz.serviceScope, categoryProfile: biz.categoryAnswers as Record<string, string | number | string[]> }
-            : { specializationCategoryIds: biz.specializationCategoryIds }),
+            : { specializationCategoryIds: biz.specializationCategoryIds, commercialRegistrationNo: biz.commercialRegistrationNo, taxNumber: biz.taxNumber, gallery: biz.gallery }),
         });
         userRecord = await this.users.update(userRecord.id, { companyId: company.id });
       }

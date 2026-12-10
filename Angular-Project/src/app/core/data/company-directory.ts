@@ -5,7 +5,7 @@
  * Everything here is FRONTEND logic. MockAPI neither validates nor authorizes, so these checks stop mistakes and
  * misuse through this app, not a person who calls the API directly (docs/AUTHORIZATION.md).
  */
-import { SERVICE_CATEGORY_SLUGS, isServiceCategorySlug } from '../auth/authorization.models';
+import { SERVICE_CATEGORY_SLUGS, isServiceCategoryKind, isServiceCategorySlug } from '../auth/authorization.models';
 import type { ServiceCategorySlug } from '../auth/authorization.models';
 import { CATEGORY_FIELDS, CATEGORY_LABELS, EQUIPMENT_ACTIVITY_LABELS, businessTypesFor, isBusinessPhone, isEmail, isImageReference, isJordanMobile, normalizeJordanNumber, validateCategoryAnswers } from '../auth/registration.models';
 import { BUSINESS_TYPES, GOVERNORATES } from './user-company.models';
@@ -36,7 +36,7 @@ export interface CatalogRow {
 /** The agreed slug of the provider's category, from the REAL category row; null when the company has none or the row is gone. */
 export function categorySlugOf(c: Pick<CompanyRecord, 'serviceCategoryId'>, rows: readonly CatalogRow[]): ServiceCategorySlug | null {
   if (!c.serviceCategoryId) return null;
-  const row = rows.find((r) => r.id === c.serviceCategoryId && r.kind === 'service');
+  const row = rows.find((r) => r.id === c.serviceCategoryId && isServiceCategoryKind(r.kind));
   return row && isServiceCategorySlug(row.slug) ? row.slug : null;
 }
 
@@ -52,7 +52,7 @@ export interface CategoryOption {
 
 /** All eight approved categories, each tied to its real row when there is one. Nothing is stood in for a missing row. */
 export function categoryOptions(rows: readonly CatalogRow[]): CategoryOption[] {
-  return SERVICE_CATEGORY_SLUGS.map((slug) => ({ slug, label: CATEGORY_LABELS[slug], id: rows.find((r) => r.slug === slug && r.kind === 'service' && r.isActive)?.id ?? null }));
+  return SERVICE_CATEGORY_SLUGS.map((slug) => ({ slug, label: CATEGORY_LABELS[slug], id: rows.find((r) => r.slug === slug && isServiceCategoryKind(r.kind) && r.isActive)?.id ?? null }));
 }
 
 // ---------- category-specific profile (COMP-09) ----------
