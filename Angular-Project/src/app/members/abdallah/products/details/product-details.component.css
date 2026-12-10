@@ -22,17 +22,20 @@
 
 .purchase-card { display:flex; flex-direction:column; gap:var(--space-3); background:var(--surface); border:1px solid var(--border-color); border-radius:var(--radius-card); padding:var(--space-5); margin-bottom:var(--space-4); }
 .field-label { display:block; color:var(--text-muted); font-size:var(--caption-size); margin-bottom:var(--space-1); }
-.price-row { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-3); }
+.price-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-3); }
+.price-block { text-align:end; }
 .price-block strong { display:block; color:var(--primary); font-size:var(--h3-size); font-weight:700; }
 .price-block strong small { font-size:var(--caption-size); font-weight:400; color:var(--text-muted); }
-.price-divider { width:1px; align-self:stretch; background:var(--border-color); }
+.stock-info { display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap; }
 .stock-pill { display:inline-flex; align-items:center; gap:var(--space-1); padding:var(--space-1) var(--space-3); border-radius:var(--radius-pill); font-size:var(--caption-size); font-weight:600; white-space:nowrap; }
 .stock-pill.in-stock { background:var(--success-bg); color:var(--success); }
 .stock-pill.out-of-stock { background:var(--danger-bg); color:var(--danger); }
 .stock-count { color:var(--text-muted); font-size:var(--caption-size); white-space:nowrap; }
-.weekly-price { margin:0; }
-.qty-event-row { display:flex; flex-wrap:wrap; align-items:end; gap:var(--space-4); }
-.qty-field { display:flex; flex-direction:column; }
+.weekly-price { margin:var(--space-1) 0 0; font-size:var(--caption-size); }
+.qty-event-row { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:var(--space-4); }
+.qty-field { display:flex; flex-direction:column; align-items:flex-end; }
+.total-block strong.total-value { color:var(--primary); font-size:var(--h2-size); }
+.total-block strong.total-value.text-muted { color:var(--text-muted); font-size:var(--body-size); font-weight:600; }
 .stepper { display:flex; align-items:stretch; border:1px solid var(--border-color); border-radius:var(--radius-control); overflow:hidden; height:var(--control-height); }
 .stepper button { width:40px; border:0; background:var(--selected-bg); color:var(--primary); font-size:1.1rem; line-height:1; cursor:pointer; }
 .stepper button:disabled { color:var(--text-muted); cursor:not-allowed; opacity:.5; }

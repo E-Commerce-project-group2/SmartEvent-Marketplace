@@ -458,6 +458,8 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.company-details-are-unavailable": { en: "Company details are unavailable.", ar: "تفاصيل الشركة غير متاحة." },
   "ui.order-products": { en: "Order products", ar: "منتجات الطلب" },
   "ui.unit-price": { en: "Unit price", ar: "سعر الوحدة" },
+  "ui.total-price": { en: "Total price", ar: "السعر الإجمالي" },
+  "ui.select-dates": { en: "Select dates", ar: "اختر التواريخ" },
   "ui.delivery-fee": { en: "Delivery fee", ar: "رسوم التوصيل" },
   "ui.discount": { en: "Discount", ar: "الخصم" },
   "ui.payment-2": { en: "Payment", ar: "الدفع" },

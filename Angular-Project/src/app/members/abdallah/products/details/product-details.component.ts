@@ -172,6 +172,11 @@ export class ProductDetailsComponent {
     return !!this.product && saleUnits(this.product) > 0;
   }
 
+  /** Unit price x quantity: the same multiplication the cart's own lineTotal() does for a buy line (cart.component.ts). */
+  get buyTotal(): number {
+    return (this.product?.sale?.price ?? 0) * Number(this.buyQty);
+  }
+
   /** PROD-01: "Available to rent from … until …" and the days the company keeps back. */
   get periodLines(): string[] {
     return this.product?.rental ? describePeriods(this.product.availability) : [];
