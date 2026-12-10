@@ -5,6 +5,8 @@ interface PdfReport {
   headers: string[];
   rows: string[][];
   rtl: boolean;
+  analysisFirst?: boolean;
+  analysis?: { title: string; headers: string[]; rows: string[][] };
 }
 
 const PAGE = { width: 842, height: 595, margin: 42, scale: 2 };
@@ -32,8 +34,7 @@ export function exportPdf(report: PdfReport): Blob {
   context.textAlign = report.rtl ? 'right' : 'left';
 
   const tableWidth = width - margin * 2;
-  const first = tableWidth * (report.headers.length > 4 ? 0.24 : 0.52);
-  const columnWidths = report.headers.map((_, i) => i === 0 ? first : (tableWidth - first) / (report.headers.length - 1));
+  let columnWidths: number[] = [];
   const pages: Uint8Array[] = [];
   let y = margin;
   let firstRowY = margin;
@@ -54,13 +55,13 @@ export function exportPdf(report: PdfReport): Blob {
     y += rowHeight;
   }
 
-  function startPage() {
+  function startPage(title: string, headers: string[]) {
     const x = report.rtl ? width - margin : margin;
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, width, height);
     context.fillStyle = INK;
     context.font = `bold 24px ${FONT}`;
-    context.fillText(report.title, x, margin, tableWidth);
+    context.fillText(title, x, margin, tableWidth);
     context.fillStyle = MUTED;
     context.font = `12px ${FONT}`;
     const scope = wrap(context, report.scope, tableWidth);
@@ -70,7 +71,7 @@ export function exportPdf(report: PdfReport): Blob {
     context.fillText(report.loadedAt, x, dateY, tableWidth);
     y = dateY + 24;
     context.font = `bold 13px ${FONT}`;
-    const headings = report.headers.map((cell, index) => wrap(context, cell, columnWidths[index] - PAD * 2));
+    const headings = headers.map((cell, index) => wrap(context, cell, columnWidths[index] - PAD * 2));
     drawRow(headings, heightOf(headings), HEADER);
     firstRowY = y;
     context.font = `13px ${FONT}`;
@@ -85,28 +86,41 @@ export function exportPdf(report: PdfReport): Blob {
     pages.push(Uint8Array.from(atob(data), (char) => char.charCodeAt(0)));
   }
 
-  startPage();
-  report.rows.forEach((row, index) => {
-    const cells = row.map((cell, column) => wrap(context, cell, columnWidths[column] - PAD * 2));
-    const lines = Math.max(...cells.map((cell) => cell.length));
-    const background = index % 2 ? STRIPE : '#ffffff';
-    if (y > firstRowY && y + heightOf(cells) > height - margin) {
-      endPage();
-      startPage();
-    }
-
-    for (let firstLine = 0; firstLine < lines;) {
-      const fits = Math.floor((height - margin - y - PAD * 2) / LINE);
-      const count = Math.min(lines - firstLine, fits);
-      drawRow(cells.map((cell) => cell.slice(firstLine, firstLine + count)), count * LINE + PAD * 2, background);
-      firstLine += count;
-      if (firstLine < lines) {
+  function renderTable(title: string, headers: string[], rows: string[][], firstColumnShare: number): void {
+    const first = tableWidth * firstColumnShare;
+    columnWidths = headers.map((_, i) => i === 0 ? first : (tableWidth - first) / (headers.length - 1));
+    startPage(title, headers);
+    rows.forEach((row, index) => {
+      const cells = row.map((cell, column) => wrap(context, cell, columnWidths[column] - PAD * 2));
+      const lines = Math.max(...cells.map((cell) => cell.length));
+      const background = index % 2 ? STRIPE : '#ffffff';
+      if (y > firstRowY && y + heightOf(cells) > height - margin) {
         endPage();
-        startPage();
+        startPage(title, headers);
       }
-    }
-  });
-  endPage();
+
+      for (let firstLine = 0; firstLine < lines;) {
+        const fits = Math.floor((height - margin - y - PAD * 2) / LINE);
+        const count = Math.min(lines - firstLine, fits);
+        drawRow(cells.map((cell) => cell.slice(firstLine, firstLine + count)), count * LINE + PAD * 2, background);
+        firstLine += count;
+        if (firstLine < lines) {
+          endPage();
+          startPage(title, headers);
+        }
+      }
+    });
+    endPage();
+  }
+
+  const sections = [{ title: report.title, headers: report.headers, rows: report.rows, firstColumnShare: report.headers.length > 4 ? 0.24 : 0.52 }];
+  if (report.analysis) {
+    sections.push({ ...report.analysis, firstColumnShare: 0.24 });
+    if (report.analysisFirst) sections.reverse();
+  }
+  for (const section of sections) {
+    renderTable(section.title, section.headers, section.rows, section.firstColumnShare);
+  }
   return imagePdf(pages);
 }
 
