@@ -3,10 +3,8 @@ import type { OnInit } from '@angular/core';
 import type { NgForm } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
-import { NotificationService } from '../../../../../core/data/notification.service';
-import { UserService } from '../../../../../core/data/user.service';
 import { EVENT_BUDGET_CATEGORIES, exceedsPlannedBudget, getEventRole, isValidEventDate, isValidEventTimeRange } from '../../event.helpers';
-import type { EventBudget, EventModel, EventScheduleItem, EventTask, EventTeamMember } from '../../models/event.model';
+import type { EventBudget, EventModel, EventScheduleItem } from '../../models/event.model';
 import type { ScheduleProposal } from '../../components/event-schedule-generator/event-schedule-generator.component';
 import { EVENT_LINKS_SOURCE } from '../../services/event-links';
 import type { EventLinks } from '../../services/event-links';
@@ -21,8 +19,6 @@ import { EventService } from '../../services/event.service';
 export class EventDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
-  private readonly users = inject(UserService);
-  private readonly notifications = inject(NotificationService);
   private readonly eventService = inject(EventService);
 
   private readonly linksSource = inject(EVENT_LINKS_SOURCE, { optional: true });
@@ -43,11 +39,6 @@ export class EventDetailsComponent implements OnInit {
   scheduleError = '';
   scheduleSaved = false;
 
-  tasksDraft: EventTask[] | null = null;
-  tasksSaving = false;
-  tasksError = '';
-  tasksSaved = false;
-
   links: EventLinks | null = null;
 
   get bookedVenueAddress(): string | undefined {
@@ -59,12 +50,11 @@ export class EventDetailsComponent implements OnInit {
   linksError = '';
 
   event: EventModel | null = null;
-  eventRole: EventTeamMember['role'] | null = null;
-  inviteEmail = '';
-  inviteRole: 'editor' | 'viewer' = 'viewer';
-  teamSaving = false;
-  teamError = '';
-  teamMessage = '';
+  eventRole: ReturnType<typeof getEventRole> = null;
+
+  get attentionEvent(): EventModel | null {
+    return this.event && { ...this.event, requirements: [], tasks: [] };
+  }
 
   get canEdit(): boolean {
     return this.eventRole === 'owner' || this.eventRole === 'editor';
@@ -74,17 +64,7 @@ export class EventDetailsComponent implements OnInit {
   canRetry = false;
 
   get savingEvent(): boolean {
-    return this.budgetSaving || this.scheduleSaving || this.tasksSaving || this.teamSaving;
-  }
-
-  get assigneeIds(): string[] {
-    if (!this.event) return [];
-    return [...new Set([this.event.userId, ...this.event.team.map((member) => member.userId)])];
-  }
-
-  assigneeName(userId: string): string {
-    const user = this.auth.user();
-    return user?.id === userId ? user.name || 'You' : 'User ' + userId;
+    return this.budgetSaving || this.scheduleSaving;
   }
 
   /** In-page section links: Router navigation keeps the app loaded (no full reload) and the section is scrolled into view. */
@@ -104,9 +84,6 @@ export class EventDetailsComponent implements OnInit {
     this.budgetDraft = null;
     this.budgetPlannerOpen = false;
     this.scheduleDraft = null;
-    this.tasksDraft = null;
-    this.tasksError = '';
-    this.tasksSaved = false;
     this.scheduleError = '';
     this.scheduleSaved = false;
     this.budgetError = '';
@@ -145,16 +122,6 @@ export class EventDetailsComponent implements OnInit {
         this.errorMessage = this.canRetry ? 'Could not load the event. Please try again.' : 'Event not found.';
       },
     });
-  }
-
-  get readiness(): { completed: number; total: number; percent: number } {
-    const requirements = this.event?.requirements ?? [];
-    const tasks = this.event?.tasks ?? [];
-    const total = requirements.length + tasks.length;
-    const completed = requirements.filter(item => item.status === 'done').length
-      + tasks.filter(task => task.status === 'done').length;
-    const percent = total ? Math.round(completed * 100 / total) : 0;
-    return { completed, total, percent: completed < total ? Math.min(99, percent) : percent };
   }
 
   get actualSpent(): number | null {
@@ -299,124 +266,6 @@ export class EventDetailsComponent implements OnInit {
       error: () => {
         this.scheduleSaving = false;
         this.scheduleError = 'Could not save the schedule. Please try again.';
-      },
-    });
-  }
-
-  editTasks(tasks: EventTask[]): void {
-    this.tasksError = '';
-    this.tasksSaved = false;
-    this.tasksDraft = tasks.map((task) => ({ ...task }));
-  }
-
-  addTask(draft: EventTask[]): void {
-    draft.push({
-      id: crypto.randomUUID(),
-      title: '',
-      assigneeUserId: '',
-      dueDate: '',
-      status: 'open',
-    });
-  }
-
-  saveTasks(form: NgForm, draft: EventTask[]): void {
-    if (!this.event || this.savingEvent || !this.canEdit) return;
-
-    this.tasksError = '';
-    const assigneeIds = this.assigneeIds;
-    if (form.invalid || draft.some((task) =>
-      !task.title.trim() || !assigneeIds.includes(task.assigneeUserId) ||
-      !isValidEventDate(task.dueDate) || (task.status !== 'open' && task.status !== 'done'))) {
-      this.tasksError = 'Enter a title, valid due date, status and assignee from this event for every task.';
-      return;
-    }
-
-    this.tasksSaving = true;
-    const tasks = draft.map((task) => ({ ...task, title: task.title.trim() }));
-    this.eventService.updateEvent({ ...this.event, tasks }).subscribe({
-      next: (event) => {
-        this.event = event;
-        this.tasksDraft = null;
-        this.tasksSaving = false;
-        this.tasksSaved = true;
-      },
-      error: () => {
-        this.tasksSaving = false;
-        this.tasksError = 'Could not save the tasks. Please try again.';
-      },
-    });
-  }
-
-  async inviteCollaborator(form: NgForm): Promise<void> {
-    const event = this.event;
-    if (!event || this.eventRole !== 'owner' || this.savingEvent) return;
-
-    this.teamError = '';
-    this.teamMessage = '';
-    const email = this.inviteEmail.trim();
-    const role = this.inviteRole;
-    if (form.invalid || !email || (role !== 'editor' && role !== 'viewer')) {
-      this.teamError = 'Enter a valid email and select a role.';
-      return;
-    }
-
-    this.teamSaving = true;
-    try {
-      const user = await this.users.findByEmail(email);
-      if (!user || user.role !== 'customer' || user.status !== 'active') {
-        this.teamError = 'No active customer was found with that email.';
-        this.teamSaving = false;
-        return;
-      }
-      if (user.id === event.userId || event.team.some((member) => member.userId === user.id)) {
-        this.teamError = 'This person is already part of the event.';
-        this.teamSaving = false;
-        return;
-      }
-      this.saveTeam([...event.team, { userId: user.id, role }], 'Collaborator added.', user.id);
-    } catch {
-      this.teamSaving = false;
-      this.teamError = 'Could not look up that email. Please try again.';
-    }
-  }
-
-  changeCollaboratorRole(userId: string, role: 'editor' | 'viewer'): void {
-    if (!this.event || this.eventRole !== 'owner' || this.savingEvent || userId === this.event.userId ||
-        !this.event.team.some((member) => member.userId === userId) ||
-        (role !== 'editor' && role !== 'viewer')) return;
-
-    const team = this.event.team.map((member) => member.userId === userId ? { ...member, role } : member);
-    this.saveTeam(team, 'Role updated.');
-  }
-
-  private saveTeam(team: EventTeamMember[], message: string, invitedUserId?: string): void {
-    if (!this.event) return;
-
-    this.teamSaving = true;
-    this.teamError = '';
-    this.teamMessage = '';
-    this.eventService.updateEvent({ ...this.event, team }).subscribe({
-      next: async (savedEvent) => {
-        this.event = savedEvent;
-        this.inviteEmail = '';
-        this.teamMessage = message;
-
-        if (invitedUserId && savedEvent.team.some((member) => member.userId === invitedUserId)) {
-          try {
-            const sent = await this.notifications.notifyCollaboratorAdded(
-              invitedUserId, savedEvent.id, savedEvent.name,
-            );
-            if (!sent) this.teamError = 'Collaborator added, but the invitation notification could not be saved.';
-          } catch {
-            this.teamError = 'Collaborator added, but the invitation notification could not be saved.';
-          }
-        }
-
-        this.teamSaving = false;
-      },
-      error: () => {
-        this.teamSaving = false;
-        this.teamError = 'Could not save the team. Please try again.';
       },
     });
   }

@@ -133,9 +133,12 @@ test('quotes only the extra days and clears the quote when stock is unavailable'
   assert.match(details.extensionMessage, /maximum rental period/);
 });
 
-test('links purchase and rental records to one master order across checkout retries', async () => {
+async function verifyCheckoutRetries(purchaseIds) {
+  const customerId = 'customer-1';
+  const auth = { user: () => ({ id: customerId, role: 'customer' }) };
+  const companies = { listPublic: async () => [...purchaseIds, '3'].map(id => ({ id })) };
   const address = { id: 'address-1' };
-  let items = ['1', '2'].map(id => ({ lineId: id, productId: id, quantity: 1, mode: 'buy' }));
+  let items = purchaseIds.map(id => ({ lineId: id, productId: id, quantity: 1, mode: 'buy' }));
   items.push({
     lineId: '3', productId: '3', quantity: 2, mode: 'rent',
     rental: { startDate: '2099-01-01', endDate: '2099-01-04' },
@@ -156,7 +159,7 @@ test('links purchase and rental records to one master order across checkout retr
       }
       return saved;
     },
-  }, { user: () => ({ id: 'customer-1' }) });
+  }, auth);
   const carts = {
     open: async () => ({ items }),
     get: async () => ({ items }),
@@ -166,7 +169,7 @@ test('links purchase and rental records to one master order across checkout retr
   };
   const products = {
     getById: async id => ({
-      id, companyId: id, status: 'published', name: id, images: [],
+      id, companyId: id, status: 'published', isActive: true, name: id, images: [],
       stock: { forSale: 2, forRent: 4 }, sale: { price: 10 },
       rental: { dailyPrice: 2, minDays: 1, maxDays: 10, deposit: 30, deliveryFee: 5 },
     }),
@@ -199,37 +202,51 @@ test('links purchase and rental records to one master order across checkout retr
     const checkout = new CartCheckoutService(carts, products, users, orderService, {
       getByCustomer: async () => rentals,
       getByProduct: async () => rentals,
-      create: async rental => { rentals.push({ ...rental, id: 'rental-1' }); },
-    }, {}, masterOrders);
-    const quote = await checkout.quote('customer-1');
-    const id = checkout.start('customer-1', address, quote);
-    await assert.rejects(checkout.pay(checkout.get(id, 'customer-1'), 'card'), /Simulated write failure/);
+      create: async rental => {
+        if (failSecondWrite) {
+          failSecondWrite = false;
+          throw new Error('Simulated write failure');
+        }
+        rentals.push({ ...rental, id: 'rental-1' });
+      },
+    }, {}, masterOrders, {}, auth, companies);
+    const quote = await checkout.quote(customerId);
+    const id = checkout.start(customerId, address, quote);
+    await assert.rejects(checkout.pay(checkout.get(id, customerId), 'card'), /Simulated write failure/);
     assert.equal(orders.length, 1);
-    assert.equal(items.length, 3);
+    assert.equal(items.length, purchaseIds.length + 1);
     assert.equal(masterRecords.length, 0);
 
-    await assert.rejects(checkout.pay(checkout.get(id, 'customer-1'), 'card'), /Simulated lost master response/);
-    assert.equal(items.length, 3);
+    await assert.rejects(checkout.pay(checkout.get(id, customerId), 'card'), /Simulated lost master response/);
+    assert.equal(items.length, purchaseIds.length + 1);
 
-    assert.equal(await checkout.pay(checkout.get(id, 'customer-1'), 'card'), '1');
-    assert.equal(await checkout.pay(checkout.get(id, 'customer-1'), 'card'), '1');
-    assert.equal(orders.length, 2);
+    assert.equal(await checkout.pay(checkout.get(id, customerId), 'card'), '1');
+    assert.equal(await checkout.pay(checkout.get(id, customerId), 'card'), '1');
+    assert.deepEqual(orders.map(order => order.companyId).sort(), purchaseIds);
     assert.equal(rentals.length, 1);
     assert.equal(masterRecords.length, 1);
-    const master = await masterOrders.getByCheckoutId(id, 'customer-1');
+    const master = await masterOrders.getByCheckoutId(id, customerId);
     assert.equal(master.id, 'master-1');
     assert.ok([...orders, ...rentals].every(record => record.checkoutId === master.checkoutId));
     assert.ok(orders.every(record => record.status === 'confirmed' && record.payment.transactionRef === 'MOCK-' + id));
     assert.equal(rentals[0].status, 'pending');
     assert.equal(rentals[0].payment, undefined);
     assert.equal(rentals[0].pricing.depositStatus, null);
-    assert.equal(master.totals.total, 20);
+    assert.equal(master.totals.total, purchaseIds.length * 10);
     assert.equal(master.totals.deposit, 0);
     assert.equal(items.length, 0);
   } finally {
     if (oldStorage) Object.defineProperty(globalThis, 'sessionStorage', oldStorage);
     else delete globalThis.sessionStorage;
   }
+}
+
+test('links purchase and rental records to one master order across checkout retries', async () => {
+  await verifyCheckoutRetries(['1', '2']);
+});
+
+test('creates one purchase and one rental under the same master order across retries', async () => {
+  await verifyCheckoutRetries(['1']);
 });
 
 test('matches sale deliveries and both rental legs by the supplier and exact record ID', async () => {
