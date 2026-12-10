@@ -10,5 +10,10 @@
     >
       {{ link.label | tr }}
     </a>
+    <details *ngIf="m.more as additional" class="sidebar-more" routerLinkActive #activeTools="routerLinkActive"
+      [open]="activeTools.isActive">
+      <summary>{{ moreAdminTools }}</summary>
+      <a *ngFor="let link of additional" [routerLink]="link.path" routerLinkActive="active">{{ link.label | t }}</a>
+    </details>
   </nav>
 </aside>

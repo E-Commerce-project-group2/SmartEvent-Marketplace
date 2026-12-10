@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import type { UserRole } from '../../core/auth/auth.models';
+import { LanguageService } from '../../core/i18n/language.service';
 
 interface SidebarLink {
   label: string;
@@ -10,7 +11,7 @@ interface SidebarLink {
 }
 
 /** Links per role. They point to routes that already exist in each dashboard module. */
-const LINKS: Partial<Record<UserRole, { title: string; links: SidebarLink[] }>> = {
+const LINKS: Partial<Record<UserRole, { title: string; links: SidebarLink[]; more?: SidebarLink[] }>> = {
   admin: {
     title: 'Administration',
     links: [
@@ -25,6 +26,22 @@ const LINKS: Partial<Record<UserRole, { title: string; links: SidebarLink[] }>> 
       { label: 'Inventory review', path: '/dashboard/admin/inventory-review' },
       { label: 'Bookings', path: '/dashboard/admin/bookings' },
       { label: 'Reports', path: '/dashboard/admin/reports' },
+    ],
+    more: [
+      { label: 'dash.reviewModeration', path: '/dashboard/admin/reviews' },
+      { label: 'dash.providerCategories', path: '/dashboard/admin/provider-categories' },
+      { label: 'dash.contactMessages', path: '/dashboard/admin/contact' },
+      { label: 'dash.notifications', path: '/dashboard/admin/notifications' },
+      { label: 'dash.publicText', path: '/dashboard/admin/content' },
+      { label: 'dash.masterOrders', path: '/dashboard/admin/master-orders' },
+      { label: 'ui.rfq-admin-title', path: '/dashboard/admin/rfqs' },
+      { label: 'ui.ad-title', path: '/dashboard/admin/delivery' },
+      { label: 'ui.risk-title', path: '/dashboard/admin/risks' },
+      { label: 'ui.money-title', path: '/dashboard/admin/money-review' },
+      { label: 'dash.disputes', path: '/dashboard/admin/disputes' },
+      { label: 'dash.aiStatus', path: '/dashboard/admin/ai-status' },
+      { label: 'dash.aiLog', path: '/dashboard/admin/ai-audit' },
+      { label: 'ui.ak-title', path: '/dashboard/admin/ai-knowledge' },
     ],
   },
   company: {
@@ -70,6 +87,8 @@ const LINKS: Partial<Record<UserRole, { title: string; links: SidebarLink[] }>> 
 })
 export class SidebarComponent {
   readonly user = inject(AuthService).user;
+  private readonly language = inject(LanguageService);
+  get moreAdminTools(): string { return this.language.lang() === 'ar' ? 'أدوات الإدارة' : 'Admin tools'; }
   /** The menu for the signed-in role (null for customers and guests: they have no dashboard). */
   readonly menu = computed(() => {
     const u = this.user();

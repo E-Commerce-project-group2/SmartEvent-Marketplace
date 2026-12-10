@@ -142,6 +142,51 @@ details dl { display: grid; grid-template-columns: minmax(0, auto) 1fr; gap: var
 details dt { font-weight: 600; }
 details dd { margin: 0; }
 
+/* Keep the status treatment consistent across the admin lists. */
+.records > .record {
+  --record-accent: var(--border-color);
+  border-block-start: 3px solid var(--record-accent);
+  gap: var(--space-3);
+}
+
+.records > .record:has(> .record-heading > .record-status[data-status='active']),
+.records > .record:has(> .record-heading > .record-status[data-status='approved']),
+.records > .record:has(> .record-heading > .record-status[data-status='published']),
+.records > .record:has(> .record-heading > .record-status[data-status='confirmed']) {
+  --record-accent: var(--success);
+}
+
+.records > .record:has(> .record-heading > .record-status[data-status='pending']),
+.records > .record:has(> .record-heading > .record-status[data-status='placed']) {
+  --record-accent: var(--gold);
+}
+
+.records > .record:has(> .record-heading > .record-status[data-status='suspended']),
+.records > .record:has(> .record-heading > .record-status[data-status='rejected']),
+.records > .record:has(> .record-heading > .record-status[data-status='cancelled']) {
+  --record-accent: var(--danger);
+}
+
+.records > .record > .record-heading {
+  align-items: center;
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--border-color);
+}
+
+.records > .record > .record-heading h2 {
+  color: var(--primary);
+  font-size: clamp(1.125rem, 2vw, var(--h3-size));
+}
+
+.records > .record > details {
+  margin-block: 0;
+  border: 1px solid var(--border-color);
+}
+
+.records > .record > details[open] > summary {
+  margin-block-end: var(--space-2);
+}
+
 @media (max-width: 599px) {
   .filters, .record { padding: var(--space-4); }
   .filters label:has(input[type='search']) { flex-basis: 100%; }

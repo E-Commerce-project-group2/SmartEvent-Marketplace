@@ -81,3 +81,182 @@ main {
     padding-inline-end: var(--space-4);
   }
 }
+
+/* Give the standard administration pages the same heading treatment. */
+:host ::ng-deep main > app-admin-manage-users > app-page-header > .page-header,
+:host ::ng-deep main > app-admin-manage-products > app-page-header > .page-header,
+:host ::ng-deep main > app-admin-manage-services-venues > app-page-header > .page-header,
+:host ::ng-deep main > app-admin-manage-categories > app-page-header > .page-header,
+:host ::ng-deep main > app-admin-manage-orders-rentals > app-page-header > .page-header,
+:host ::ng-deep main > app-admin-manage-bookings > app-page-header > .page-header,
+:host ::ng-deep main > app-admin-inventory-review > app-page-header > .page-header {
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-color);
+  border-inline-start: var(--space-1) solid var(--gold);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/* Access log presentation inside the dashboard. */
+:host ::ng-deep app-admin-access-log {
+  display: block;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+:host ::ng-deep app-admin-access-log .page-header {
+  min-height: calc(var(--control-height) * 3);
+  margin-block-end: var(--space-4);
+  padding: var(--space-5) clamp(var(--space-4), 3vw, var(--space-7));
+  border-inline-start: var(--space-1) solid var(--gold);
+  border-radius: var(--radius-card);
+  color: var(--on-primary);
+  background: linear-gradient(110deg, var(--primary) 35%, var(--primary-hover));
+}
+
+:host ::ng-deep app-admin-access-log .page-title {
+  color: inherit;
+  font-size: clamp(2rem, 4vw, var(--h2-size));
+}
+
+:host ::ng-deep app-admin-access-log .page-description {
+  margin-block-end: 0;
+  color: var(--selected-bg);
+}
+
+:host ::ng-deep app-admin-access-log > p.text-muted {
+  margin-block: 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: var(--label-size);
+}
+
+:host ::ng-deep app-admin-access-log > label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-color);
+  border-block-end: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--surface);
+  font-size: var(--label-size);
+  font-weight: 600;
+}
+
+:host ::ng-deep app-admin-access-log > label select {
+  flex: 1 1 13rem;
+  max-width: 22rem;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+:host ::ng-deep app-admin-access-log .table {
+  width: 100%;
+  min-width: 43rem;
+  table-layout: fixed;
+  border: 1px solid var(--border-color);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--surface);
+  font-size: var(--label-size);
+  line-height: var(--label-line);
+}
+
+:host ::ng-deep app-admin-access-log .table th,
+:host ::ng-deep app-admin-access-log .table td {
+  padding: var(--space-3) var(--space-2);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+:host ::ng-deep app-admin-access-log .table th {
+  border-block-end: 1px solid var(--border-color);
+  color: var(--primary);
+  background: var(--selected-bg);
+}
+
+:host ::ng-deep app-admin-access-log .table th:first-child { width: 27%; }
+:host ::ng-deep app-admin-access-log .table th:nth-child(2),
+:host ::ng-deep app-admin-access-log .table th:nth-child(3) { width: 18%; }
+:host ::ng-deep app-admin-access-log .table th:nth-child(4) { width: 15%; }
+:host ::ng-deep app-admin-access-log .table th:nth-child(5) { width: 10%; }
+:host ::ng-deep app-admin-access-log .table th:last-child { width: 12%; }
+:host ::ng-deep app-admin-access-log .table th:first-child,
+:host ::ng-deep app-admin-access-log .table td:first-child {
+  padding-inline-start: var(--space-4);
+}
+:host ::ng-deep app-admin-access-log .table th:nth-child(n + 4),
+:host ::ng-deep app-admin-access-log .table td:nth-child(n + 4) {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+:host ::ng-deep app-admin-access-log .table tbody tr + tr td {
+  border-block-start: 1px solid var(--border-color);
+}
+:host ::ng-deep app-admin-access-log .table tbody tr:nth-child(even) {
+  background: var(--background);
+}
+:host ::ng-deep app-admin-access-log .table tbody tr:hover,
+:host ::ng-deep app-admin-access-log .table tbody tr:focus-within {
+  background: var(--selected-bg);
+}
+
+:host ::ng-deep app-admin-access-log .table td:first-child {
+  color: var(--primary);
+  font-weight: 700;
+}
+:host ::ng-deep app-admin-access-log .table td .text-muted {
+  font-size: var(--caption-size);
+  font-weight: 400;
+}
+:host ::ng-deep app-admin-access-log .table td:nth-child(4) {
+  color: var(--success);
+  font-weight: 600;
+}
+:host ::ng-deep app-admin-access-log .table td.text-danger {
+  color: var(--danger);
+  background: var(--danger-bg);
+  font-weight: 700;
+}
+
+:host ::ng-deep app-admin-access-log .table details summary {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  color: var(--primary);
+  background: var(--surface);
+  cursor: pointer;
+}
+:host ::ng-deep app-admin-access-log .table details[open] summary {
+  border-color: var(--primary);
+  color: var(--on-primary);
+  background: var(--primary);
+}
+:host ::ng-deep app-admin-access-log .table details ul {
+  margin-block: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+  font-size: var(--caption-size);
+}
+:host ::ng-deep app-admin-access-log .table details li {
+  padding: var(--space-2);
+  border-inline-start: 2px solid var(--gold);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+:host ::ng-deep app-admin-access-log .table details li + li {
+  margin-block-start: var(--space-2);
+}
