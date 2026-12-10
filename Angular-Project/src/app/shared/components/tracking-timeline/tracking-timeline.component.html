@@ -1,0 +1,11 @@
+<ol class="tracking-timeline">
+  <li *ngFor="let step of steps" [class]="'step-' + step.state">
+    <span class="step-dot"></span>
+    <div>
+      <p class="step-label">{{ step.label | tr }}</p>
+      <p class="step-description" *ngIf="step.description">{{ step.description | tr }}</p>
+      <p class="step-note" *ngIf="step.note">{{ step.note }}</p>
+      <p class="step-at" *ngIf="step.at">{{ step.at | date:'medium' }}</p>
+    </div>
+  </li>
+</ol>

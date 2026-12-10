@@ -17,6 +17,8 @@ import { GOVERNORATES } from '../data/user-company.models';
 import { cargoProblem } from './delivery-trips';
 import { buildShipment, cityGovernorateIndex, contractFor, contractProblem, contractTransition, isEligibleDeliveryProvider, normalizeContract, quoteLeg, resolveGovernorate, shipmentProblem } from './delivery-cycle';
 import type { ContractAction, DeliveryContract, LegQuote, ShipmentSource } from './delivery-cycle';
+import { normalizeDeliveryShipment } from '../../members/dana/delivery/delivery-rules';
+import type { DeliveryShipment } from '../../members/dana/delivery/delivery-rules';
 import { TWO_DECIMAL_CONTRACT_VERSION, buildDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem } from './e-signature/drawn-signature';
 import type { SignatureDrawing } from './e-signature/drawn-signature';
 import { DELIVERIES_URL } from './delivery-api.config';
@@ -307,5 +309,14 @@ export class DeliveryCycleService {
     if (provider) await this.notifications.notifyUser(provider.ownerUserId, 'delivery_due', 'New shipment', `${number}: a ${row.legType} leg is waiting for a driver.`, '/dashboard/service-provider/deliveries').catch(() => false);
     await this.notifications.notifyUser(source.customerId, 'delivery_due', 'Delivery requested', `${row.label}: the supplier requested the ${row.legType === 'delivery' ? 'delivery' : 'return pickup'}.`, row.source.type === 'order' ? `/cart/orders/${row.source.id}` : row.source.type === 'rental' ? `/rentals/order/${row.source.id}` : '/services/my-bookings').catch(() => false);
     return String(saved['id']);
+  }
+
+  /** This supplier's own requested shipments (any status), for the tracking timeline on Hire Delivery - the same
+   * rows shippable() already reads to work out what still needs requesting, just returned in full instead of only
+   * used to filter eligibility. */
+  async myShipments(): Promise<DeliveryShipment[]> {
+    const supplier = this.supplierId();
+    const rows = await this.rows({ recordType: 'shipment', supplierCompanyId: supplier });
+    return rows.map(normalizeDeliveryShipment).filter((s): s is DeliveryShipment => !!s);
   }
 }

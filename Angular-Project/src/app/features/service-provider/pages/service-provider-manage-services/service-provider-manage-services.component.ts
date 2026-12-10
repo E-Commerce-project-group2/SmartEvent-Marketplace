@@ -6,7 +6,7 @@ import { AuthorizationService } from '../../../../core/auth/authorization.servic
 import { DELIVERY_CATEGORY_SLUG } from '../../../../core/auth/authorization.models';
 import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
 import { DanaServiceAiService } from '../../../../members/dana/services/dana-service-ai.service';
-import type { PricingAdvice, ServiceAssistantReply } from '../../../../members/dana/services/dana-service-ai.service';
+import type { PricingAdvice, ServiceAssistantReply, ServicePackageIdeas } from '../../../../members/dana/services/dana-service-ai.service';
 import type { ServicePriceEvidence } from '../../../../core/services/service-price-evidence';
 import { CategoryService } from '../../../../core/services/category.service';
 import type { Category } from '../../../../core/models/category.model';
@@ -71,6 +71,8 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   aiNotice = '';
   aiReply: ServiceAssistantReply | null = null;
   aiReplyServiceId = '';
+  packageIdeas: ServicePackageIdeas['packages'] = [];
+  packageIdeaServiceId = '';
   pricingEvidence: ServicePriceEvidence | null = null;
   pricingAdvice: PricingAdvice | null = null;
   pricingServiceId = '';
@@ -89,6 +91,63 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   searchQuery = '';
   categoryFilter = '';
   statusFilter: 'all' | ServiceRecord['status'] = 'all';
+
+  // ---- AI Service Assistant: one panel, linked to whichever service is selected (approved design) ----
+  selectedServiceId = '';
+  activeAiTab: 'pricing' | 'packages' = 'pricing';
+  showMarketDetail = false;
+  builderEventType = '';
+  builderAttendeeCount: number | null = null;
+
+  get selectedService(): ServiceRecord | undefined { return this.services.find((item) => item.id === this.selectedServiceId); }
+
+  openAiAssistant(item: ServiceRecord): void {
+    this.selectedServiceId = item.id;
+    this.activeAiTab = 'pricing';
+    this.showMarketDetail = false;
+    if (this.pricingServiceId !== item.id) void this.reviewPricing(item);
+  }
+
+  setAiTab(tab: 'pricing' | 'packages'): void { this.activeAiTab = tab; }
+  toggleMarketDetail(): void { this.showMarketDetail = !this.showMarketDetail; }
+
+  /** The real, observed gap between the current price and the comparable median - never a made-up trend. Null
+   * when there is not enough comparable evidence to say anything. */
+  get suggestedPriceDeltaPercent(): number | null {
+    const service = this.selectedService;
+    if (!service || !this.pricingEvidence?.median || !service.pricing.amount) return null;
+    return Math.round(((this.pricingEvidence.median - service.pricing.amount) / service.pricing.amount) * 100);
+  }
+
+  /** Fills the suggested price into the edit form; the provider still reviews and clicks Save changes themselves. */
+  applySuggestedPrice(): void {
+    const service = this.selectedService;
+    if (!service || !this.pricingEvidence?.median) return;
+    this.openEditModal(service);
+    this.draft.amount = Math.round(this.pricingEvidence.median * 100) / 100;
+    this.notice = 'Suggested price filled in - review and save changes to apply it.';
+  }
+
+  async generatePackageIdeas(): Promise<void> {
+    const service = this.selectedService;
+    if (service) await this.suggestPackages(service);
+  }
+
+  async suggestPackages(item: ServiceRecord): Promise<void> {
+    this.aiBusy = true; this.aiNotice = ''; this.packageIdeas = []; this.packageIdeaServiceId = item.id;
+    try { this.packageIdeas = (await this.serviceAi.suggestPackages(item)).packages; if (!this.packageIdeas.length) this.aiNotice = 'There is not enough verified offer detail to suggest packages.'; }
+    catch { this.aiNotice = 'AI is unavailable. You can still add packages manually.'; }
+    finally { this.aiBusy = false; }
+  }
+
+  /** Estimated from the service's own verified price and the attendee count entered here - never invented by AI. */
+  estimatedPackagePrice(): number | null {
+    const service = this.selectedService;
+    if (!service || !service.pricing.amount) return null;
+    return service.pricing.model === 'per_person' && this.builderAttendeeCount && this.builderAttendeeCount > 0
+      ? Math.round(service.pricing.amount * this.builderAttendeeCount * 100) / 100
+      : service.pricing.amount;
+  }
 
   get filteredServices(): ServiceRecord[] {
     const q = this.searchQuery.trim().toLowerCase();
