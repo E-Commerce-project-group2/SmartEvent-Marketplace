@@ -59,12 +59,7 @@
         <button type="button" role="tab" [attr.aria-selected]="detailsTab === 'notes'" (click)="detailsTab = 'notes'">{{ 'Notes &amp; tools' | tr }}</button>
       </div>
 
-      <ol class="tracking-timeline" *ngIf="detailsTab === 'tracking'">
-        <li *ngFor="let step of trackingStages(booking)" [class]="'step-' + step.state">
-          <span class="step-dot"></span>
-          <div><p class="step-label">{{ step.label | tr }}</p></div>
-        </li>
-      </ol>
+      <app-tracking-timeline *ngIf="detailsTab === 'tracking'" [steps]="trackingStages(booking)"></app-tracking-timeline>
 
       <div *ngIf="detailsTab === 'details'" class="booking-details-tab">
         <dl class="details-grid">

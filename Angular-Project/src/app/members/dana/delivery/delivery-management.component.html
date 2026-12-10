@@ -67,13 +67,7 @@
       <p *ngIf="shipment.driver" class="vehicle"><strong>{{ 'ui.driver' | t }}</strong> {{ shipment.driver.name }} · {{ shipment.driver.phone }}</p>
       <p class="fee">{{ 'ui.delivery-fee-2' | t }} {{ shipment.deliveryFee }} {{ shipment.currency }} {{ 'ui.paid-by' | t }} {{ shipment.feePayer | titlecase }}</p>
 
-      <ol *ngIf="shipment.trackingHistory.length" class="tracking-history" [attr.aria-label]="'ui.shipment-history' | t">
-        <li *ngFor="let entry of shipment.trackingHistory">
-          <strong>{{ statusLabel(entry.status) | titlecase }}</strong> · {{ entry.at | date:'short' }}
-          <span *ngIf="entry.note"> · {{ entry.note }}</span>
-          <span *ngIf="entry.location?.city"> · {{ entry.location?.city }}</span>
-        </li>
-      </ol>
+      <app-tracking-timeline [steps]="trackingStepsOf(shipment)"></app-tracking-timeline>
 
       <section *ngIf="nextStatus(shipment) as next" class="update-panel">
         <h3>{{ 'ui.update-this-trip' | t }}</h3>

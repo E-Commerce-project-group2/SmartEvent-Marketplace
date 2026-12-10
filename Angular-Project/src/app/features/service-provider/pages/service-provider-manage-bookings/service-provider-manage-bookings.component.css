@@ -15,15 +15,6 @@
 .tabs button { padding: var(--space-2) var(--space-4); border: none; background: none; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
 .tabs button[aria-selected='true'] { color: var(--primary); border-bottom-color: var(--gold); }
 
-.tracking-timeline { display: grid; gap: var(--space-4); margin: var(--space-4) 0; padding: 0; list-style: none; }
-.tracking-timeline li { display: flex; align-items: flex-start; gap: var(--space-3); position: relative; padding-bottom: var(--space-4); }
-.tracking-timeline li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: 7px; top: 20px; bottom: 0; width: 2px; background: var(--border-color); }
-.step-dot { width: 16px; height: 16px; min-width: 16px; border-radius: 50%; margin-top: 2px; border: 2px solid var(--border-color); background: var(--surface); }
-.step-done .step-dot { background: var(--success); border-color: var(--success); }
-.step-current .step-dot { background: var(--gold); border-color: var(--gold); }
-.step-label { margin: 0; color: var(--text-primary); font-weight: 600; }
-.step-upcoming .step-label { color: var(--text-muted); font-weight: 400; }
-
 .details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-5); margin: var(--space-3) 0; }
 .details-grid dt { color: var(--text-muted); font-size: var(--caption-size); }
 .details-grid dd { margin: 0; color: var(--text-primary); font-weight: 600; }

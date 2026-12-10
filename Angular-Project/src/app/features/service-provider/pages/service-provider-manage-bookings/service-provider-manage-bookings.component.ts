@@ -14,6 +14,8 @@ import { DanaServiceAiService } from '../../../../members/dana/services/dana-ser
 import type { LogisticsAdvice } from '../../../../members/dana/services/dana-service-ai.service';
 import type { BookingRecord, BookingStatus } from '../../../../core/models/booking.model';
 import type { BookingExecutionStatus } from '../../../../core/models/booking.model';
+import { bookingTrackingSteps } from '../../../../core/services/tracking-steps';
+import type { TrackingStep } from '../../../../core/services/tracking-steps';
 
 @Component({
   selector: 'app-service-provider-manage-bookings',
@@ -190,28 +192,9 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
 
   executionLabel(status: string | undefined): string { return status?.replaceAll('_', ' ') ?? 'scheduled'; }
 
-  // ---- Tracking Timeline (presentation only, over the existing status + execution.status - no new states) ----
-  trackingStages(booking: BookingRecord): { label: string; state: 'done' | 'current' | 'upcoming' }[] {
-    const reviewed = booking.status !== 'pending';
-    if (booking.status === 'rejected' || booking.status === 'cancelled') {
-      return [
-        { label: 'Booking request submitted', state: 'done' },
-        { label: 'Request reviewed', state: 'done' },
-        { label: booking.status === 'rejected' ? 'Rejected' : 'Cancelled', state: 'current' },
-      ];
-    }
-    const execStatus = booking.execution?.status;
-    const confirmed = booking.status === 'confirmed' || booking.status === 'completed';
-    const executing = execStatus === 'in_progress' || execStatus === 'awaiting_customer' || execStatus === 'disputed' || execStatus === 'completed';
-    const done = booking.status === 'completed';
-    const stage = (isDone: boolean, isCurrent: boolean): 'done' | 'current' | 'upcoming' => isDone ? 'done' : isCurrent ? 'current' : 'upcoming';
-    return [
-      { label: 'Booking request submitted', state: 'done' },
-      { label: 'Request reviewed', state: stage(reviewed, !reviewed) },
-      { label: 'Booking confirmed', state: stage(confirmed, reviewed && !confirmed) },
-      { label: 'Service execution', state: stage(executing || done, confirmed && !executing && !done) },
-      { label: 'Completed', state: stage(done, executing && !done) },
-    ];
+  // ---- Tracking Timeline: shared with Hire Delivery and Delivery Management, see tracking-steps.ts ----
+  trackingStages(booking: BookingRecord): TrackingStep[] {
+    return bookingTrackingSteps(booking);
   }
 
   async prepareLogisticsChecklist(booking: BookingRecord): Promise<void> {
