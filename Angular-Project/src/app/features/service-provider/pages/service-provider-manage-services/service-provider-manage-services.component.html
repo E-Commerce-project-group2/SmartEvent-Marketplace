@@ -75,6 +75,7 @@
 
   <app-modal [open]="showModal" [title]="(editingId ? 'Edit service' : 'Add service') | tr" size="lg" (closed)="closeModal()">
     <form class="service-form modal-body" (ngSubmit)="save()" id="service-form">
+      <p *ngIf="notice" class="status-block status-info" role="status">{{ notice | tr }}</p>
       <div class="form-grid">
         <label>{{ 'ui.service-category' | t }}<select class="form-select" name="categoryId" [ngModel]="draft.categoryId" (ngModelChange)="categoryChanged($event)" required><option value="">{{ 'ui.choose-a-category' | t }}</option><option *ngFor="let category of categories" [value]="category.id">{{ category | localName }}</option></select><small *ngIf="categoryError" class="form-error" role="alert">{{ categoryError | tr }}</small></label>
         <label>{{ 'ui.service-name' | t }}<input class="form-control" name="name" [(ngModel)]="draft.name" required maxlength="100" /></label>
