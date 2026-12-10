@@ -61,6 +61,8 @@ export class ProductDetailsComponent {
   notFound = false;
   error = '';
   private requestId = 0;
+  /** Preselected from ?eventId= on arrival; AddToEventComponent itself clears it back to null if it isn't one of the signed-in customer's own events. */
+  selectedEventId: string | null = null;
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -84,6 +86,7 @@ export class ProductDetailsComponent {
     this.cartLines = [];
     this.buyQty = this.rentQty = 1;
     this.startDate = this.endDate = '';
+    this.selectedEventId = this.route.snapshot.queryParamMap.get('eventId');
     try {
       if (!id) { this.notFound = true; return; }
       const product = await this.productsApi.getById(id);
@@ -199,7 +202,7 @@ export class ProductDetailsComponent {
       await this.refreshCartLines(); // the cart may have changed in another tab or on another page
       const check = checkBuy(p, Number(this.buyQty), this.cartLines);
       if (check.error) { this.cartError = check.error; return; }
-      await this.addLine({ lineId: buyLineId(p.id), productId: p.id, mode: 'buy', quantity: Number(this.buyQty), rental: null, unitPriceAtAdd: p.sale.price, eventId: null, addedAt: new Date().toISOString() });
+      await this.addLine({ lineId: buyLineId(p.id), productId: p.id, mode: 'buy', quantity: Number(this.buyQty), rental: null, unitPriceAtAdd: p.sale.price, eventId: this.selectedEventId, addedAt: new Date().toISOString() });
     } catch (error) {
       this.cartError = error instanceof Error ? error.message : 'The item could not be added. Please try again.';
     } finally {
@@ -222,7 +225,7 @@ export class ProductDetailsComponent {
       if (check.error) { this.cartError = check.error; return; }
       await this.addLine({
         lineId: rentLineId(p.id, this.startDate, this.endDate), productId: p.id, mode: 'rent', quantity: Number(this.rentQty),
-        rental: { startDate: this.startDate, endDate: this.endDate }, unitPriceAtAdd: p.rental.dailyPrice, eventId: null, addedAt: new Date().toISOString(),
+        rental: { startDate: this.startDate, endDate: this.endDate }, unitPriceAtAdd: p.rental.dailyPrice, eventId: this.selectedEventId, addedAt: new Date().toISOString(),
       });
     } catch (error) {
       this.cartError = error instanceof Error ? error.message : 'The item could not be added. Please try again.';

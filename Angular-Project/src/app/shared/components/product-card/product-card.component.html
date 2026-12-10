@@ -8,7 +8,7 @@
   <div class="card-body product-card-body">
     <p class="product-card-category text-caption" *ngIf="category">{{ category }}</p>
     <h3 class="product-card-name">
-      <a *ngIf="link; else plainName" [routerLink]="link">{{ name }}</a>
+      <a *ngIf="link; else plainName" [routerLink]="link" [queryParams]="linkQueryParams">{{ name }}</a>
       <ng-template #plainName>{{ name }}</ng-template>
     </h3>
     <p class="product-card-price" *ngIf="price !== null">

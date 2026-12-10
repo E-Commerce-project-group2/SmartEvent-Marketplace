@@ -115,15 +115,7 @@
 
       <div class="card-grid" *ngIf="!loading && !error && results.length">
         <app-product-card *ngFor="let product of shown" [name]="title(product)" [category]="categoryName(product.categoryId)"
-          [imageUrl]="imageOf(product)" [link]="['/products', product.id]">
-          <span card-status class="stock-status stock-in" *ngIf="inStock(product)">
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.5l2.5 2.5L16 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            {{ 'ui.in-stock' | t }}
-          </span>
-          <span card-status class="stock-status stock-out" *ngIf="!inStock(product)">
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            {{ 'ui.out-of-stock' | t }}
-          </span>
+          [imageUrl]="imageOf(product)" [link]="['/products', product.id]" [linkQueryParams]="productLinkParams">
           <span card-badge class="badge">{{ offerLabel(product) | tr }}</span>
           <ensemble-wishlist-toggle *ngIf="user()" class="card-wishlist" type="product" [refId]="product.id" [iconOnly]="true"></ensemble-wishlist-toggle>
           <p class="company text-muted">{{ companyName(product.companyId) }}</p>
@@ -133,16 +125,23 @@
             <span *ngIf="!product.rating.count">{{ 'ui.no-ratings-yet' | t }}</span>
             <span *ngIf="product.location.city">· {{ product.location.city }}</span>
           </p>
-          <dl class="offers">
-            <div *ngIf="product.sale && offerType !== 'rent'"><dt>{{ 'ui.buy-for' | t }}</dt><dd>{{ product.sale.price | money }}</dd></div>
-            <div *ngIf="product.rental && offerType !== 'sale'"><dt>{{ 'ui.rent-from' | t }}</dt><dd>{{ product.rental.dailyPrice | money }} <small class="text-muted">{{ 'ui.day' | t }}</small></dd></div>
-          </dl>
+          <div class="price-and-stock">
+            <dl class="offers">
+              <div *ngIf="product.sale && offerType !== 'rent'"><dt>{{ 'ui.buy-for' | t }}</dt><dd>{{ product.sale.price | money }}</dd></div>
+              <div *ngIf="product.rental && offerType !== 'sale'"><dt>{{ 'ui.rent-from' | t }}</dt><dd>{{ product.rental.dailyPrice | money }} <small class="text-muted">{{ 'ui.day' | t }}</small></dd></div>
+            </dl>
+            <span class="stock-badge" [class.stock-in]="inStock(product)" [class.stock-out]="!inStock(product)">
+              <svg *ngIf="inStock(product)" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg *ngIf="!inStock(product)" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6m0 4h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              {{ (inStock(product) ? 'ui.in-stock' : 'ui.out-of-stock') | t }}
+            </span>
+          </div>
           <div class="card-actions">
-            <a class="btn btn-primary details-link" [routerLink]="['/products', product.id]">{{ 'ui.view-details' | t }} <span aria-hidden="true">→</span></a>
-            <label class="compare-check">
-              <input type="checkbox" [checked]="compareIds.includes(product.id)" [disabled]="compareIds.length >= 3 && !compareIds.includes(product.id)" (change)="toggleCompare(product.id)" />
-              {{ 'Compare' | tr }}
-            </label>
+            <a class="btn btn-primary details-link" [routerLink]="['/products', product.id]" [queryParams]="productLinkParams">{{ 'ui.view-details' | t }}</a>
+            <button type="button" class="btn btn-secondary compare-button" [disabled]="compareIds.length >= 3 && !compareIds.includes(product.id)" [attr.aria-pressed]="compareIds.includes(product.id)" (click)="toggleCompare(product.id)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="13" rx="1"/><rect x="14" y="5" width="7" height="13" rx="1"/><path d="M11 9h2m-2 5h2"/></svg>
+              {{ compareIds.includes(product.id) ? ('✓ Added' | tr) : ('Compare' | tr) }}
+            </button>
           </div>
         </app-product-card>
       </div>

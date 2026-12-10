@@ -47,11 +47,11 @@
 .results app-product-card ::ng-deep .product-card-category { margin-bottom: var(--space-1); font-size: 12px; font-weight: 400; }
 .results app-product-card ::ng-deep .product-card-name { margin-bottom: var(--space-1); font-size: 16px; font-weight: 600; }
 
-/* Stock status: a full-width bar above the image (first child in the shared card, before .product-card-image),
-   in the same position on every card. */
-.stock-status { display: flex; align-items: center; justify-content: center; gap: var(--space-1); height: 36px; font-size: 14px; font-weight: 600; }
-.stock-status.stock-in { background: var(--success-bg); color: var(--success); }
-.stock-status.stock-out { background: var(--danger-bg); color: var(--danger); }
+/* Keep stock beside the price, while the offer and heart stay on the image. */
+.price-and-stock { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); margin-top: auto; padding-top: var(--space-3); }
+.stock-badge { display: inline-flex; align-items: center; gap: var(--space-1); width: fit-content; min-height: 26px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill); font-size: var(--caption-size); font-weight: 700; white-space: nowrap; }
+.stock-badge.stock-in { background: var(--success-bg); color: var(--success); }
+.stock-badge.stock-out { background: var(--danger-bg); color: var(--danger); }
 
 /* Heart: top-right overlay on the image, its own corner so it never competes with the offer/stock badges top-left. */
 .results app-product-card ::ng-deep .product-card { position: relative; }
@@ -63,15 +63,14 @@
 .company { font-size: 13px; font-weight: 400; }
 .company, .meta { margin: 0 0 var(--space-1); }
 .meta { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.offers { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: auto 0 0; padding-top: var(--space-3); }
+.offers { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; }
 .offers div { display: flex; flex-direction: column; }
 .offers dt { font-size: var(--caption-size); line-height: var(--caption-line); color: var(--text-muted); }
 .offers dd { margin: 0; font-size: 18px; font-weight: 700; }
 .card-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
 .card-actions .details-link:hover { background: var(--primary-hover); }
-.card-actions .details-link, .compare-check { font-size: 13px; font-weight: 600; }
-.compare-check { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; white-space: nowrap; color: var(--text-primary); cursor: pointer; }
-.compare-check input { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+.card-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); flex: 1 1 0; min-width: 0; height: 40px; min-height: 40px; padding: 0 var(--space-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.compare-button[aria-pressed="true"] { border-color: var(--primary); background: var(--selected-bg); }
 .more { display: flex; justify-content: center; margin-top: var(--space-5); }
 .compare-bar { position:sticky; bottom:var(--space-3); z-index:5; display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-3); padding:var(--space-3) var(--space-4); margin-top:var(--space-4); }
 .compare-bar span { margin-inline-end:auto; }
@@ -96,11 +95,7 @@
   .offer-switch button { padding-inline: var(--space-1); }
   .toolbar { flex-direction: column; align-items: stretch; gap: 0; }
   .sort { min-width: 0; }
-  .card-grid, .results .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
-}
-
-@media (max-width: 400px) {
-  .card-grid, .results .card-grid { grid-template-columns: 1fr; }
+  .card-grid, .results .card-grid { grid-template-columns: 1fr; gap: var(--space-3); }
 }
 .ai-search { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
 .optional-search { margin-top: var(--space-3); }

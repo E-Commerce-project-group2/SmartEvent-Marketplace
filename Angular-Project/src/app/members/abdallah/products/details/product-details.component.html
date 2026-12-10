@@ -38,6 +38,7 @@
         <p class="text-caption text-muted">{{ 'Final availability, price, and supplier approval are checked again at checkout.' | tr }}</p>
         <p class="rating text-muted" *ngIf="product.rating.count; else noRating">★ {{ product.rating.avg | number:'1.1-1' }} ({{ product.rating.count }} {{ 'ui.reviews' | t }}</p>
         <ng-template #noRating><p class="rating text-muted">{{ 'ui.no-verified-ratings-yet' | t }}</p></ng-template>
+        <app-add-to-event class="product-event" [eventId]="selectedEventId" (eventIdChange)="selectedEventId = $event"></app-add-to-event>
         <div class="offer-list">
           <div class="offer" *ngIf="product.sale">
             <span>{{ 'ui.buy-for' | t }}</span><strong>{{ product.sale.price | money }}</strong>

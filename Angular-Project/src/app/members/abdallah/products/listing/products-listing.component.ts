@@ -60,6 +60,8 @@ export class ProductsListingComponent implements OnInit {
   aiSearchOpen = false;
 
   query = '';
+  /** Carried through from ?eventId= so Product Details can preselect it; not a filter, so apply()/filterProducts() never sees it. */
+  eventId = '';
   categoryId = '';
   companyId = '';
   location = '';
@@ -106,6 +108,7 @@ export class ProductsListingComponent implements OnInit {
   ngOnInit(): void {
     const q = this.route.snapshot.queryParamMap;
     this.query = q.get('q') ?? '';
+    this.eventId = q.get('eventId') ?? '';
     this.categoryId = q.get('category') ?? '';
     this.offerType = ['sale', 'rent'].includes(q.get('offer') ?? '') ? (q.get('offer') as string) : '';
     this.companyId = q.get('company') ?? '';
@@ -126,7 +129,7 @@ export class ProductsListingComponent implements OnInit {
   private syncUrl(): void {
     void this.router.navigate([], {
       queryParams: {
-        q: this.query || null, category: this.categoryId || null, offer: this.offerType || null,
+        q: this.query || null, eventId: this.eventId || null, category: this.categoryId || null, offer: this.offerType || null,
         company: this.companyId || null, location: this.location || null, condition: this.condition || null,
         minPrice: this.minPrice ?? null, maxPrice: this.maxPrice ?? null, rating: this.minRating || null,
         availability: this.availability || null, sort: this.sort !== 'newest' ? this.sort : null,
@@ -297,6 +300,11 @@ export class ProductsListingComponent implements OnInit {
 
   get shown(): Product[] {
     return this.results.slice(0, this.limit);
+  }
+
+  /** Carries ?eventId= onto a product's details link, so Product Details can preselect it. Null drops the param instead of writing it empty. */
+  get productLinkParams(): Record<string, string> | null {
+    return this.eventId ? { eventId: this.eventId } : null;
   }
 
   /** Number of filters the shopper has set (not counting the sort). */
