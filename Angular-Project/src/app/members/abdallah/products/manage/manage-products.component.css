@@ -45,6 +45,7 @@
 .ai-title { margin: 0 0 var(--space-1); }
 /* a fieldset never gets narrower than its widest child by default; this keeps the form inside the dialog on phones */
 .form-section { min-width: 0; }
+.optional-tool summary { cursor: pointer; color: var(--primary); }
 .ai-block input[type=file] { max-width: 100%; }
 .ai-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); }
 .ai-compare figure { margin: 0; }

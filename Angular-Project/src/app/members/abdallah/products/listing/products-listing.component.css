@@ -39,6 +39,9 @@
   .card-grid { grid-template-columns: 1fr; }
 }
 .ai-search { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
+.optional-search { margin-top: var(--space-3); }
+.optional-search summary { cursor: pointer; color: var(--primary); font-weight: 600; }
+.optional-search[open] { margin-bottom: var(--space-3); }
 .photo-label { margin-top: var(--space-3); }
 .ai-match { margin: 0; color: var(--primary); }
 .package-section { margin-top: var(--space-6); }

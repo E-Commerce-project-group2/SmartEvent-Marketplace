@@ -19,6 +19,17 @@ test('form: an empty new product reports the required fields', () => {
   assert.deepEqual(Object.keys(validateDraft(emptyDraft())).sort(), ['categoryId', 'description', 'name', 'salePrice']);
 });
 
+test('form: a category must still be an active equipment category', () => {
+  const draft = valid({ offerType: 'sale' });
+  assert.equal(validateDraft(draft, undefined, [draft.categoryId]).categoryId, undefined);
+  assert.match(validateDraft(draft, undefined, ['another-category']).categoryId, /no longer available/);
+});
+
+test('form: image links cannot be duplicated', () => {
+  const images = [{ url: 'https://example.com/chair.jpg', alt: 'Chair' }, { url: 'https://example.com/chair.jpg', alt: 'Chair' }];
+  assert.match(validateDraft(valid({ offerType: 'sale', images })).images, /twice/);
+});
+
 test('form: prices are above 0, within the limit, with at most 3 decimals', () => {
   for (const bad of [0, -1, NaN, MAX_PRICE + 1, 1.2345]) assert.ok(errorsOf({ salePrice: bad }).includes('salePrice'), String(bad));
   for (const bad of [0, -1, 2.5555]) assert.ok(errorsOf({ dailyPrice: bad }).includes('dailyPrice'), String(bad));
@@ -56,6 +67,12 @@ test('form: deposit and delivery fee cannot be negative', () => {
   assert.deepEqual(errorsOf({ offerType: 'rent', deposit: -1 }), ['deposit']);
   assert.deepEqual(errorsOf({ offerType: 'rent', deliveryFee: -0.5 }), ['deliveryFee']);
   assert.deepEqual(errorsOf({ offerType: 'rent', deposit: 30, deliveryFee: 5 }), []);
+});
+
+test('form: deposit and delivery fee use JOD fils precision', () => {
+  assert.ok(errorsOf({ offerType: 'rent', deposit: 1.2345 }).includes('deposit'));
+  assert.ok(errorsOf({ offerType: 'rent', deliveryFee: 2.5555 }).includes('deliveryFee'));
+  assert.deepEqual(errorsOf({ offerType: 'rent', deposit: 1.234, deliveryFee: 2.555 }), []);
 });
 
 test('form: rental fields are not checked for a sale-only product and sale fields not for a rental-only product', () => {

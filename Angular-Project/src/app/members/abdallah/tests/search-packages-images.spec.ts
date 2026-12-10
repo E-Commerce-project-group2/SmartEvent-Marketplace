@@ -10,10 +10,19 @@ import { ProductService } from '../../../core/services/product.service';
 import { CompanyService } from '../../../core/data/company.service';
 import { ServiceCatalogService } from '../../../core/services/service-catalog.service';
 import { imageLinksError, isImageUrl, tidyImageLinks } from '../../../core/services/image-links';
+import { priceRangeError } from '../../../core/services/product-search';
+
 import { buildPackageRecord, emptyPackageDraft, packageOfferType, packageToDraft, validatePackage } from '../products/package-record';
 import { PackageEditor } from '../products/package-editor';
 import type { Product } from '../../../core/models/product.model';
 import { chair } from './fixtures';
+
+test('listing: price bounds reject negatives and reversed ranges', () => {
+  assert.equal(priceRangeError(null, null), '');
+  assert.equal(priceRangeError(10, 20), '');
+  assert.match(priceRangeError(-1, null), /0 or more/);
+  assert.match(priceRangeError(20, 10), /Minimum price/);
+});
 
 const hit = (over: Partial<SearchHit>): SearchHit => ({ kind: 'service', id: '1', title: 'A', subtitle: '', city: 'Amman', price: 10, rating: 4, popularity: 3, link: ['/x'], image: '', ...over });
 

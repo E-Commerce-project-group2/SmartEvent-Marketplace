@@ -413,16 +413,21 @@ export class ManageProductsComponent implements OnInit {
 
   /** After a failed save, keep the messages in step with what the user types. */
   revalidate(): void {
-    if (Object.keys(this.errors).length) this.errors = validateDraft(this.draft, this.companyMode);
+    if (Object.keys(this.errors).length) this.errors = validateDraft(this.draft, this.companyMode, this.categories.map((category) => category.id));
   }
+  get errorCount(): number { return Object.keys(this.errors).length; }
 
   async save(): Promise<void> {
-    this.errors = validateDraft(this.draft, this.companyMode);
+    this.errors = validateDraft(this.draft, this.companyMode, this.categories.map((category) => category.id));
     if (Object.keys(this.errors).length) return;
     this.saving = true;
     this.saveError = '';
     this.staleLatest = null;
     try {
+      const activeCategories = await this.categoriesApi.listProducts();
+      this.categories = activeCategories;
+      this.errors = validateDraft(this.draft, this.companyMode, activeCategories.map((category) => category.id));
+      if (Object.keys(this.errors).length) return;
       // O13: read the product again; never overwrite a newer version silently. The newest copy is the base of the saved record, so
       // what the form does not edit (ratings, units already taken) is kept as it is now, not as it was when the form opened.
       let base: Product | undefined;

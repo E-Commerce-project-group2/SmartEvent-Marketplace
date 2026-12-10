@@ -3,7 +3,7 @@ import { MAX_SIDE_CM, MAX_WEIGHT_KG } from './cargo';
 import { cleanPeriods, periodsErrors, readPeriods } from './availability-periods';
 import { adjustmentLines, appendAdjustments } from './stock-adjustments';
 import { trackingError } from './unit-codes';
-import { isImageUrl } from './image-links';
+import { imageLinksError } from './image-links';
 
 /** What the Manage Products form edits. Plain values only, so the form stays simple. */
 export interface ProductDraft {
@@ -96,10 +96,10 @@ export function toDraft(p: Product): ProductDraft {
   };
 }
 
-const isUrl = isImageUrl;
 const isCount = (value: number): boolean => Number.isInteger(value) && value >= 0;
 /** A JOD price: above 0, up to the limit, at most 3 decimals (fils). */
 const isPrice = (value: number | null): boolean => value != null && Number.isFinite(value) && value > 0 && value <= MAX_PRICE && Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6;
+const isMoneyAmount = (value: number): boolean => Number.isFinite(value) && value >= 0 && value <= MAX_PRICE && Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6;
 
 /** A number from an input; an empty number input gives null, which means not entered. */
 const side = (value: number | null): number => (typeof value === 'number' ? value : 0);
@@ -113,7 +113,7 @@ const isWeight = (value: number): boolean => Number.isFinite(value) && value > 0
  * is not restricted here (see `CompanyOfferMode`), but `'both'` is refused for every product either way: it is no
  * longer a supported offer type, whatever the company's own mode is.
  */
-export function validateDraft(d: ProductDraft, companyMode?: CompanyOfferMode): Record<string, string> {
+export function validateDraft(d: ProductDraft, companyMode?: CompanyOfferMode, activeCategoryIds?: readonly string[]): Record<string, string> {
   const errors: Record<string, string> = {};
   if (d.offerType === 'both') {
     errors['offerType'] = 'An equipment company sells or rents, not both. Choose one.';
@@ -128,6 +128,7 @@ export function validateDraft(d: ProductDraft, companyMode?: CompanyOfferMode): 
   if (d.description.trim().length < 10 || d.description.trim().length > 2000) errors['description'] = 'Describe the product in 10 to 2000 characters.';
   if (d.nameAr.trim().length > 80) errors['nameAr'] = 'The Arabic name can have at most 80 characters.';
   if (!d.categoryId) errors['categoryId'] = 'Choose a category.';
+  else if (activeCategoryIds && !activeCategoryIds.includes(d.categoryId)) errors['categoryId'] = 'This category is no longer available. Choose an active equipment category.';
   if (sells && !isPrice(d.salePrice)) errors['salePrice'] = `Enter a sale price above 0 and up to ${MAX_PRICE}, with at most 3 decimals.`;
   if (rents && !isPrice(d.dailyPrice)) errors['dailyPrice'] = `Enter a daily rental price above 0 and up to ${MAX_PRICE}, with at most 3 decimals.`;
   if (rents && d.weeklyPrice != null) {
@@ -136,14 +137,14 @@ export function validateDraft(d: ProductDraft, companyMode?: CompanyOfferMode): 
   }
   if (rents && (!isCount(d.minDays) || d.minDays < 1)) errors['minDays'] = 'The minimum rental is at least 1 day.';
   if (rents && (!isCount(d.maxDays) || d.maxDays < d.minDays || d.maxDays > MAX_RENTAL_DAYS)) errors['maxDays'] = `The maximum must be a whole number from the minimum up to ${MAX_RENTAL_DAYS} days.`;
-  if (rents && !(d.deposit >= 0 && d.deposit <= MAX_PRICE)) errors['deposit'] = 'The deposit must be 0 or more.';
-  if (rents && !(d.deliveryFee >= 0 && d.deliveryFee <= MAX_PRICE)) errors['deliveryFee'] = 'The delivery fee must be 0 or more.';
+  if (rents && !isMoneyAmount(d.deposit)) errors['deposit'] = 'Enter a deposit from 0 to 100000 JOD, with at most 3 decimals.';
+  if (rents && !isMoneyAmount(d.deliveryFee)) errors['deliveryFee'] = 'Enter a delivery fee from 0 to 100000 JOD, with at most 3 decimals.';
   if (rents && !(d.lateFeePerDay >= 0 && d.lateFeePerDay <= MAX_PRICE && Math.abs(d.lateFeePerDay * 1000 - Math.round(d.lateFeePerDay * 1000)) < 1e-6)) errors['lateFeePerDay'] = 'The late fee per day must be 0 or more, with at most 3 decimals.';
   if (rents && d.earlyReturnPolicy !== 'no_refund' && d.earlyReturnPolicy !== 'prorated') errors['earlyReturnPolicy'] = 'Choose an early-return policy.';
   if (sells && !(isCount(d.stockForSale) && d.stockForSale <= MAX_STOCK)) errors['stockForSale'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
   if (rents && !(isCount(d.stockForRent) && d.stockForRent <= MAX_STOCK)) errors['stockForRent'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
-  if (d.images.length > MAX_IMAGES) errors['images'] = `Use at most ${MAX_IMAGES} photos.`;
-  else if (d.images.some((image) => !isUrl(image.url))) errors['images'] = 'Every photo needs a valid link that starts with http:// or https://.';
+  const imageProblem = imageLinksError(d.images, MAX_IMAGES);
+  if (imageProblem) errors['images'] = imageProblem;
   const sides = [d.width, d.depth, d.height].map(side);
   if (sides.some((n) => n < 0 || n > MAX_SIDE_CM || !Number.isFinite(n))) errors['size'] = `Each size must be between 0 and ${MAX_SIDE_CM} cm.`;
   else if (sides.some((n) => n > 0) && sides.some((n) => n <= 0)) errors['size'] = 'Enter all three sizes (width, length, height), or leave all of them empty.';

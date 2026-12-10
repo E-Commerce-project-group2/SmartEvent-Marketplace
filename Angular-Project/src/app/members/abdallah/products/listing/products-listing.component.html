@@ -16,6 +16,8 @@
       <div class="form-group">
         <label class="form-label" for="product-search">{{ 'home.search' | t }}</label>
         <input id="product-search" class="form-control" type="search" [(ngModel)]="query" (ngModelChange)="onQueryChange()" (keydown.enter)="aiOn && runAiSearch()" [placeholder]="'ui.chairs-lighting-stages' | t" />
+        <details class="optional-search">
+          <summary>{{ 'ui.search-by-meaning-ai' | t }}</summary>
         <div class="ai-search">
           <label class="form-check"><input type="checkbox" [checked]="aiOn" [disabled]="aiBusy" (change)="toggleAi($event)" /> {{ 'ui.search-by-meaning-ai' | t }}</label>
           <button type="button" class="btn btn-secondary" *ngIf="aiOn" (click)="runAiSearch()" [disabled]="aiBusy || !query.trim()">{{ 'home.search' | t }}</button>
@@ -27,6 +29,7 @@
         <p class="form-hint" *ngIf="aiSeen" role="status">{{ 'ui.ai-saw' | t }} {{ aiSeen }}</p>
         <p class="form-hint" *ngIf="aiNotice" role="status">{{ aiNotice | tr }}</p>
         <button type="button" class="btn btn-link" *ngIf="aiScores" (click)="clearAi()">{{ 'ui.back-to-the-normal-search' | t }}</button>
+        </details>
       </div>
       <div class="form-group">
         <label class="form-label" for="product-category">{{ 'reg.category' | t }}</label>
@@ -53,6 +56,7 @@
           <input id="max-price" class="form-control" type="number" min="0" inputmode="decimal" [(ngModel)]="maxPrice" (ngModelChange)="apply()" />
         </div>
       </div>
+      <p class="form-error" *ngIf="priceError" role="alert">{{ priceError | tr }}</p>
       <p class="form-hint price-hint" *ngIf="offerType === ''">{{ 'ui.rental-prices-are-per-day' | t }}</p>
       <div class="form-group">
         <label class="form-label" for="product-availability">{{ 'ui.availability' | t }}</label>
@@ -90,7 +94,7 @@
       </div>
       <div class="form-group">
         <label class="form-label" for="product-date">{{ 'ui.event-date' | t }}</label>
-        <input id="product-date" class="form-control" type="date" [(ngModel)]="selectedDate" (ngModelChange)="changeDate()" />
+        <input id="product-date" class="form-control" type="date" [min]="today" [(ngModel)]="selectedDate" (ngModelChange)="changeDate()" />
         <p class="form-hint" *ngIf="selectedDate && !dateError">{{ 'ui.showing-products-that-can-be-rented-on' | t }}</p>
         <p class="form-error" *ngIf="dateError" role="alert">{{ dateError | tr }}</p>
       </div>

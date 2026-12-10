@@ -7,7 +7,7 @@ import { ProductService } from '../../../../core/services/product.service';
 import { CompanyService } from '../../../../core/data/company.service';
 import type { Category } from '../../../../core/models/category.model';
 import type { Product, ProductCondition, ProductOfferType } from '../../../../core/models/product.model';
-import { filterProducts, ofApprovedCompanies } from '../../../../core/services/product-search';
+import { filterProducts, ofApprovedCompanies, priceRangeError } from '../../../../core/services/product-search';
 import { RentalService } from '../../../../features/customer/rentals/rental.service';
 import { AiService } from '../../../../core/ai/services/ai.service';
 import { prepareImage } from '../../../../core/ai/utils/media';
@@ -15,6 +15,7 @@ import { checkAvailability } from '../../ai/ai-availability';
 import { aiErrorMessage } from '../../ai/ai-suggestions';
 import { searchByMeaning, searchByPhoto } from '../../ai/semantic-search';
 import { rentableOnDate } from '../product-rules';
+import { todayInAmman } from '../../../../core/services/stock-rules';
 import type { RentalReservation } from '../product-rules';
 import type { ProductSort } from '../../../../core/services/product-search';
 
@@ -62,12 +63,14 @@ export class ProductsListingComponent implements OnInit {
   condition = '';
   minPrice: number | null = null;
   maxPrice: number | null = null;
+  priceError = '';
   minRating = 0;
   /** '' = all products, 'in-stock' = only products that can be bought or rented now. */
   availability = '';
   /** Event date filter: only products that can be rented on this day. Rentals are read once, when a date is first chosen. */
   selectedDate = '';
   dateError = '';
+  get today(): string { return todayInAmman(); }
   private reservations: (RentalReservation & { productId: string })[] | null = null;
   sort = 'newest';
   compareIds: string[] = [];
@@ -129,7 +132,7 @@ export class ProductsListingComponent implements OnInit {
   /** Reads the rentals of the companies in the list (once), then applies the date with the other filters. */
   async changeDate(): Promise<void> {
     this.dateError = '';
-    if (this.selectedDate && this.reservations === null) {
+    if (this.selectedDate) {
       try {
         const lists = await Promise.all(this.companies.map((company) => this.rentalsApi.getByCompany(company.id)));
         this.reservations = lists.flat();
@@ -142,6 +145,8 @@ export class ProductsListingComponent implements OnInit {
   }
 
   apply(): void {
+    this.priceError = priceRangeError(this.minPrice, this.maxPrice);
+    if (this.priceError) return;
     const date = this.selectedDate;
     const scores = this.aiScores;
     const found = filterProducts(this.products, {

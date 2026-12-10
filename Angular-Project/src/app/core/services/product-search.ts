@@ -19,6 +19,12 @@ export interface ProductSearchQuery {
   sort?: ProductSort;
 }
 
+export function priceRangeError(min: number | null, max: number | null): string {
+  if ((min !== null && (!Number.isFinite(min) || min < 0)) || (max !== null && (!Number.isFinite(max) || max < 0))) return 'Enter prices of 0 or more.';
+  if (min !== null && max !== null && min > max) return 'Minimum price cannot be higher than maximum price.';
+  return '';
+}
+
 export function filterProducts(products: readonly Product[], query: ProductSearchQuery = {}): Product[] {
   const text = query.text?.trim().toLocaleLowerCase() ?? '';
   const location = query.location?.trim().toLocaleLowerCase() ?? '';
