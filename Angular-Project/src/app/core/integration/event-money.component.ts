@@ -88,7 +88,7 @@ export class EventMoneyComponent implements OnChanges {
         budgetJod: this.event.budget.total,
         orders: orders.map((o) => ({ label: `Order ${o.orderNumber}`, status: o.status, payment: o.payment as never })),
         rentals: rentals.map((r) => ({ label: `Rental ${r.rentalNumber}`, status: r.status, payment: r.payment as never })),
-        bookings: bookings.map((b) => ({ label: b.serviceSnapshot?.name || `Booking ${b.bookingNumber}`, status: b.status, pricing: b.pricing })),
+        bookings: bookings.map((b) => ({ label: b.serviceSnapshot?.name || `Booking ${b.bookingNumber}`, status: b.status, pricing: b.pricing, payment: b.payment ?? null })),
         acceptedQuotes: requests.filter((q) => q.status === 'awarded' && q.acceptedQuoteId).flatMap((q) => {
           const accepted = q.quotes.find((x) => x.id === q.acceptedQuoteId);
           return accepted ? [{ label: `Quotation ${accepted.id}`, currency: accepted.currency, items: accepted.items }] : [];

@@ -1,7 +1,8 @@
 /**
  * AI-EVT-04: the event's money, split into the five kinds the brief names. Pure TypeScript, no AI: every number comes from a saved record.
- * - paid: what was paid through the (mock) checkout for orders and rentals, minus refunds;
- * - confirmed: bookings the provider confirmed (decision 10: bookings are request only, paid outside the platform), so still outstanding;
+ * - paid: what was paid through the (mock) checkout for orders and rentals, and the recorded payment of a booking (decision 10:
+ *   the actual amount, service plus any charged delivery fee), minus refunds;
+ * - confirmed: bookings the provider confirmed that have no recorded payment yet, so still outstanding;
  * - quoted: accepted (awarded) RFQ quotations not yet turned into a transaction;
  * - estimated: booking requests still pending (the provider may change the price).
  */
@@ -26,7 +27,8 @@ export interface LedgerInput {
   budgetJod: number;
   orders: { label: string; status: string; payment?: PaymentLike | null }[];
   rentals: { label: string; status: string; payment?: PaymentLike | null }[];
-  bookings: { label: string; status: string; pricing?: { total: number; currency: string } }[];
+  /** `payment`: the saved booking payment (decision 10). Once recorded, the booking counts under paid only, never also under confirmed. */
+  bookings: { label: string; status: string; pricing?: { total: number; currency: string }; payment?: PaymentLike | null }[];
   /** Awarded quotations: the accepted quote's lines. */
   acceptedQuotes: { label: string; currency: string; items: { subtotal: number }[] }[];
 }
@@ -39,7 +41,7 @@ export interface BudgetLedger {
   confirmed: number;
   quoted: number;
   estimated: number;
-  /** confirmed bookings are not paid through the platform */
+  /** confirmed bookings with no recorded payment */
   outstanding: number;
   /** budget - paid - confirmed - quoted */
   remaining: number;
@@ -68,6 +70,13 @@ export function buildBudgetLedger(input: LedgerInput): BudgetLedger {
     else if (amount > 0) add('paid', t.label, amount);
   }
   for (const b of input.bookings) {
+    // a recorded payment is counted once, under paid, with the amount actually charged (delivery included, refunds subtracted)
+    if (b.payment && ['paid', 'partially_refunded', 'refunded'].includes(b.payment.status)) {
+      const amount = paidAmount(b.payment);
+      if (amount === undefined) unknown.push(b.label);
+      else if (amount > 0) add('paid', b.label, amount);
+      continue;
+    }
     if (closed(b.status)) continue;
     const price = b.pricing?.currency === 'JOD' && Number.isFinite(b.pricing.total) ? b.pricing.total : undefined;
     if (price === undefined) { unknown.push(b.label); continue; }
