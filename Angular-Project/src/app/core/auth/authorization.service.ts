@@ -5,7 +5,7 @@ import { UserService } from '../data/user.service';
 import { CategoryService } from '../services/category.service';
 import { AuthService } from './auth.service';
 import { effectiveAccountStatus } from './account-lifecycle';
-import { ANONYMOUS_CONTEXT, buildAiPermissionContext, effectivePermissions, hasCategory, hasPermission, hasRole, isServiceCategorySlug, ownsCompany } from './authorization.models';
+import { ANONYMOUS_CONTEXT, buildAiPermissionContext, effectivePermissions, hasCategory, hasPermission, hasRole, isServiceCategoryKind, isServiceCategorySlug, ownsCompany } from './authorization.models';
 import type { AiPermissionContext, AuthorizationContext, Permission, ServiceCategorySlug } from './authorization.models';
 import type { UserRole } from './auth.models';
 
@@ -73,10 +73,20 @@ export class AuthorizationService {
     };
   }
 
+  /**
+   * A transient failure to read the categories list (a slow or unreachable shared API, not a confirmed "no category")
+   * resolves to null, the same as having no category - it does not throw and take context() or hasCategory() down
+   * with it. Those callers (and route guards built on them) already have their own rule for what an unresolved
+   * category means; this is what makes that rule reachable instead of an uncaught rejection.
+   */
   private async slugOf(categoryId: string | null): Promise<ServiceCategorySlug | null> {
     if (!categoryId) return null;
-    const row = (await this.categories.list()).find((c) => c.id === categoryId && c.kind === 'service' && c.isActive);
-    return row && isServiceCategorySlug(row.slug) ? row.slug : null;
+    try {
+      const row = (await this.categories.list()).find((c) => c.id === categoryId && isServiceCategoryKind(c.kind) && c.isActive);
+      return row && isServiceCategorySlug(row.slug) ? row.slug : null;
+    } catch {
+      return null;
+    }
   }
 
   async can(permission: Permission): Promise<boolean> {

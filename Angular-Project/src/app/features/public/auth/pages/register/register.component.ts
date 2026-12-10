@@ -13,6 +13,9 @@ import {
   isBusinessPhone,
   isImageReference,
   normalizeJordanNumber,
+  COMMERCIAL_REG_RULE,
+  MAX_GALLERY_PHOTOS,
+  TAX_NUMBER_RULE,
   sanitizeDraft,
   serviceRowFor,
   validateRegistration,
@@ -157,7 +160,11 @@ export class RegisterComponent implements OnInit, OnDestroy {
   readonly equipment = new FormGroup({
     activity: new FormControl<EquipmentActivity | null>(null, { validators: [Validators.required] }),
     categoryIds: new FormControl<string[]>([], { nonNullable: true, validators: [Validators.maxLength(10)] }),
+    registrationNo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(COMMERCIAL_REG_RULE)] }),
+    taxNumber: new FormControl('', { nonNullable: true, validators: [Validators.pattern(TAX_NUMBER_RULE)] }),
+    gallery: new FormControl<string[]>([], { nonNullable: true, validators: [Validators.maxLength(MAX_GALLERY_PHOTOS)] }),
   });
+  readonly maxGalleryPhotos = MAX_GALLERY_PHOTOS;
   readonly category = new FormControl<string | null>(null, { validators: [Validators.required] });
   readonly answers = new FormGroup<Record<string, AnswerControl>>({});
   readonly details = new FormGroup({
@@ -360,6 +367,37 @@ export class RegisterComponent implements OnInit, OnDestroy {
     control.markAsDirty();
   }
 
+  /** Product photos chosen from the computer (several at once), each shrunk like the logo, up to MAX_GALLERY_PHOTOS. */
+  async addGalleryPhotos(input: HTMLInputElement): Promise<void> {
+    const control = this.equipment.controls.gallery;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (!files.length) return;
+    const room = MAX_GALLERY_PHOTOS - control.value.length;
+    this.uploading.set('gallery');
+    this.pictureError.update((e) => ({ ...e, gallery: files.length > room ? `You can add up to ${MAX_GALLERY_PHOTOS} product photos.` : '' }));
+    try {
+      for (const file of files.slice(0, Math.max(0, room))) {
+        try {
+          control.setValue([...control.value, await imageFileToDataUrl(file, 'gallery')]);
+        } catch (err) {
+          this.pictureError.update((e) => ({ ...e, gallery: err instanceof Error ? err.message : 'Could not read the image.' }));
+        }
+      }
+    } finally {
+      control.markAsTouched();
+      control.markAsDirty();
+      this.uploading.set(null);
+    }
+  }
+
+  removeGalleryPhoto(index: number): void {
+    const control = this.equipment.controls.gallery;
+    control.setValue(control.value.filter((_, i) => i !== index));
+    this.pictureError.update((e) => ({ ...e, gallery: '' }));
+    control.markAsDirty();
+  }
+
   /** The text shown under a field. Empty until the person has touched it. */
   msg(c: AbstractControl | null | undefined, label: string): string {
     if (!c || !c.touched || !c.errors) return '';
@@ -406,7 +444,13 @@ export class RegisterComponent implements OnInit, OnDestroy {
     };
     if (type === 'company') {
       const e = this.equipment.getRawValue();
-      return { ...base, company: { ...company, equipmentActivity: e.activity ?? undefined, specializationCategoryIds: e.categoryIds } };
+      return {
+        ...base,
+        company: {
+          ...company, equipmentActivity: e.activity ?? undefined, specializationCategoryIds: e.categoryIds,
+          commercialRegistrationNo: e.registrationNo.trim(), taxNumber: e.taxNumber.trim(), gallery: e.gallery,
+        },
+      };
     }
     const d = this.details.getRawValue();
     const cleaned: CategoryAnswers = {};
@@ -466,7 +510,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
 
   private goToFirstProblem(field: string): void {
     const f = field.split('.');
-    const target: StepId = f[0] === 'company' ? (f[1] === 'serviceCategoryId' ? 'category' : f[1] === 'equipmentActivity' || f[1] === 'specializationCategoryIds' ? 'equipment' : ['serviceScope', 'coveredLocations', 'categoryAnswers'].includes(f[1] ?? '') ? 'details' : 'business')
+    const target: StepId = f[0] === 'company' ? (f[1] === 'serviceCategoryId' ? 'category' : ['equipmentActivity', 'specializationCategoryIds', 'commercialRegistrationNo', 'taxNumber', 'gallery'].includes(f[1] ?? '') ? 'equipment' : ['serviceScope', 'coveredLocations', 'categoryAnswers'].includes(f[1] ?? '') ? 'details' : 'business')
       : f[0] === 'avatar' || f[0] === 'address' ? 'extras' : f[0] === 'accountType' ? 'type' : 'account';
     if (this.steps().some((s) => s.id === target)) this.go(target);
   }

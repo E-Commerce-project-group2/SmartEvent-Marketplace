@@ -171,3 +171,31 @@ test('categoryExcludedGuard: signed-out visitors are sent to sign in, the same a
   const r = await runExcluded(categoryExcludedGuard(['delivery']), { isLoggedIn: () => false }, 'food-catering');
   assert.equal(r.url, '/auth/login');
 });
+
+// ---- Regression (manual testing, 2026-12-10): an unreachable or slow category API must not look like a
+// confirmed answer in either direction - categoryGuard keeps its fail-closed rule, categoryExcludedGuard keeps
+// its "unresolved lets through" rule, instead of an uncaught rejection breaking navigation entirely. ----
+
+test('categoryGuard: a hasCategory() failure (the category API is unreachable) fails closed, the same as a confirmed mismatch', async () => {
+  const injector = Injector.create({
+    providers: [
+      { provide: AuthService, useValue: base },
+      { provide: Router, useValue: router },
+      { provide: AuthorizationService, useValue: { hasCategory: async () => { throw new Error('network'); } } },
+    ],
+  });
+  const r = await runInInjectionContext(injector, () => categoryGuard(['delivery'])({} as any, { url: '/dashboard/service-provider/deliveries' } as any));
+  assert.equal((r as any).url, '/auth/forbidden');
+});
+
+test('categoryExcludedGuard: a context() failure (the category API is unreachable) is let through, the same as an unresolved category', async () => {
+  const injector = Injector.create({
+    providers: [
+      { provide: AuthService, useValue: base },
+      { provide: Router, useValue: router },
+      { provide: AuthorizationService, useValue: { context: async () => { throw new Error('network'); } } },
+    ],
+  });
+  const r = await runInInjectionContext(injector, () => categoryExcludedGuard(['delivery'])({} as any, { url: '/dashboard/service-provider/delivery' } as any));
+  assert.equal(r, true);
+});

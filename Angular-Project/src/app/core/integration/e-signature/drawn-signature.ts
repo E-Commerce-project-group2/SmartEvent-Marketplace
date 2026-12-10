@@ -86,3 +86,15 @@ export async function drawnSignatureMatches(sig: DrawnSignature, text: string): 
   return [CONTRACT_TEXT_VERSION, TWO_DECIMAL_CONTRACT_VERSION].includes(sig.version) &&
     text.startsWith(`Delivery contract (${sig.version})\n`) && sig.textDigest === (await sha256Hex(text));
 }
+
+/**
+ * The same comparison as drawnSignatureMatches(), broken out into why it failed: a signature from an earlier
+ * CONTRACT_TEXT_VERSION ('outdated-version') never matches the current template even when nothing about the
+ * supplier's and provider's agreed terms changed - that is legacy data from before a template revision, not evidence
+ * of edited terms. Only 'changed' (same version, different digest) means the terms themselves differ from what was
+ * signed. Display-only: the accept/sign flow keeps using drawnSignatureMatches(), which must stay exact.
+ */
+export async function checkDrawnSignature(sig: DrawnSignature, text: string): Promise<'match' | 'outdated-version' | 'changed'> {
+  if (sig.version !== CONTRACT_TEXT_VERSION) return 'outdated-version';
+  return sig.textDigest === (await sha256Hex(text)) ? 'match' : 'changed';
+}

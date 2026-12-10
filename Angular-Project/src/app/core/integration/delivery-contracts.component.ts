@@ -8,6 +8,9 @@ import { quoteLeg, visibleContractsByCompany } from './delivery-cycle';
 import type { DeliveryContract, LegQuote } from './delivery-cycle';
 import { DeliveryCycleService } from './delivery-cycle.service';
 import type { ShippableRow } from './delivery-cycle.service';
+import { shipmentTrackingSteps } from '../services/tracking-steps';
+import type { TrackingStep } from '../services/tracking-steps';
+import type { DeliveryShipment } from '../../members/dana/delivery/delivery-rules';
 import { TWO_DECIMAL_CONTRACT_VERSION, deliveryContractText } from './e-signature/drawn-signature';
 import type { SignatureDrawing } from './e-signature/drawn-signature';
 import { SignaturePadComponent } from './e-signature/signature-pad.component';
@@ -148,6 +151,18 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
           </ng-container>
         </li>
       </ul>
+
+      <h2>{{ 'My requested shipments' | tr }}</h2>
+      <p class="text-muted" *ngIf="!loading && !shipmentGroups.length">{{ 'No shipments have been requested yet.' | tr }}</p>
+      <ul class="shipment-list">
+        <li *ngFor="let group of shipmentGroups" class="card card-body">
+          <h3>{{ group.label }}</h3>
+          <div *ngFor="let leg of group.legs">
+            <h4>{{ ('del.leg.' + leg.shipment.legType) | t }}</h4>
+            <app-tracking-timeline [steps]="trackingStepsOf(leg.shipment)"></app-tracking-timeline>
+          </div>
+        </li>
+      </ul>
       </ng-container>
       <p class="text-muted">{{ 'del.limits' | t }}</p>
     </section>
@@ -176,6 +191,7 @@ export class DeliveryContractsComponent implements OnInit {
   contracts: DeliveryContract[] = [];
   providers: CompanyRecord[] = [];
   rows: ShippableRow[] = [];
+  shipments: DeliveryShipment[] = [];
   providerId = '';
   areas = new Set<string>();
   fee: number | null = null;
@@ -196,7 +212,11 @@ export class DeliveryContractsComponent implements OnInit {
     this.loading = true;
     this.error = '';
     try {
-      [this.contracts, this.providers, this.rows] = await Promise.all([this.cycle.contracts(), this.cycle.providers(), this.isProvider ? this.cycle.shippable() : Promise.resolve([])]);
+      [this.contracts, this.providers, this.rows, this.shipments] = await Promise.all([
+        this.cycle.contracts(), this.cycle.providers(),
+        this.isProvider ? this.cycle.shippable() : Promise.resolve([]),
+        this.isProvider ? this.cycle.myShipments() : Promise.resolve([]),
+      ]);
     } catch (e) {
       this.error = e instanceof Error ? e.message : 'Delivery data could not be read.';
     } finally {
@@ -205,6 +225,20 @@ export class DeliveryContractsComponent implements OnInit {
   }
 
   providerName(id: string): string { return this.providers.find((p) => p.id === id)?.name ?? `#${id}`; }
+
+  /** Grouped by order/rental/booking, so a rental's outbound delivery and return pickup show as two separate
+   * tracking journeys under one heading instead of one flattened list. */
+  get shipmentGroups(): { label: string; legs: { shipment: DeliveryShipment }[] }[] {
+    const groups = new Map<string, DeliveryShipment[]>();
+    for (const s of this.shipments) {
+      const key = s.orderId ? `order-${s.orderId}` : s.rentalId ? `rental-${s.rentalId}` : s.bookingId ? `booking-${s.bookingId}` : `shipment-${s.id}`;
+      groups.set(key, [...(groups.get(key) ?? []), s]);
+    }
+    return [...groups.values()].map((legs) => ({ label: legs[0].shipmentNumber?.replace(/-[DR]$/, '') || legs[0].id, legs: legs.map((shipment) => ({ shipment })) }));
+  }
+
+  trackingStepsOf(shipment: DeliveryShipment): TrackingStep[] { return shipmentTrackingSteps(shipment); }
+
   get visibleContracts(): DeliveryContract[] {
     return visibleContractsByCompany(this.contracts, contract => contract.deliveryProviderCompanyId);
   }

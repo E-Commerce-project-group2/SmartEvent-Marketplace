@@ -2,11 +2,11 @@ import { prepareImage } from '../ai/utils/media';
 import { MAX_IMAGE_DATA_LENGTH, isAcceptableImageFile } from './registration.models';
 
 /**
- * Pictures chosen from the computer at registration (profile picture, logo, cover). MockAPI stores text only, so the file
+ * Pictures chosen from the computer at registration (profile picture, logo, cover, product photos). MockAPI stores text only, so the file
  * is shrunk in the browser (JPEG, no metadata such as location) and kept in the same text field as a data address
  * ("data:image/jpeg;base64,..."). That address is saved with the account and shown like any image link.
  */
-export const IMAGE_MAX_SIDE = { avatar: 320, logo: 320, cover: 800 } as const;
+export const IMAGE_MAX_SIDE = { avatar: 320, logo: 320, cover: 800, gallery: 480 } as const;
 export type UploadKind = keyof typeof IMAGE_MAX_SIDE;
 
 export async function imageFileToDataUrl(file: File, kind: UploadKind): Promise<string> {

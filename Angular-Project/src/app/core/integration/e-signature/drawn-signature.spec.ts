@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { normalizeContract } from '../delivery-cycle';
-import { MAX_SIGNATURE_LENGTH, buildDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem, normalizeDrawnSignature } from './drawn-signature';
+import { MAX_SIGNATURE_LENGTH, buildDrawnSignature, checkDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem, normalizeDrawnSignature } from './drawn-signature';
 
 const terms = { supplierCompanyId: '1', deliveryProviderCompanyId: '11', serviceAreas: ['Amman', 'Zarqa'], feePerLeg: 5, feePayer: 'customer' as const };
 const png = 'data:image/png;base64,iVBORw0KGgo=';
@@ -30,6 +30,19 @@ test('SIG-3 a signature matches its terms and detects changed terms', async () =
   assert.equal(sig.method, 'drawn');
   assert.equal(sig.signedName, 'Omar Haddad');
   assert.equal(await drawnSignatureMatches(sig, deliveryContractText(terms)), true);
+  assert.equal(await drawnSignatureMatches(sig, deliveryContractText({ ...terms, feePerLeg: 6 })), false);
+});
+
+// Regression (manual testing, 2026-12-10): an active, correctly signed contract showed "the terms changed after
+// signing" - found to be a signature left over from an earlier CONTRACT_TEXT_VERSION, not edited terms. checkDrawnSignature()
+// tells the two apart for display; drawnSignatureMatches() (SIG-3, above) must keep treating both as "no match" -
+// it still gates the provider's accept/sign action and must stay exact.
+test('SIG-6 checkDrawnSignature distinguishes an outdated template version from terms actually edited after signing', async () => {
+  const sig = await buildDrawnSignature(deliveryContractText(terms), png, 'Omar Haddad', '11', '2026-12-09T10:00:00Z');
+  assert.equal(await checkDrawnSignature(sig, deliveryContractText(terms)), 'match');
+  assert.equal(await checkDrawnSignature(sig, deliveryContractText({ ...terms, feePerLeg: 6 })), 'changed');
+  assert.equal(await checkDrawnSignature({ ...sig, version: 'delivery-contract-v2' }, deliveryContractText(terms)), 'outdated-version');
+  // the terms-changed case must still fail drawnSignatureMatches() - that check gates the real accept/sign action
   assert.equal(await drawnSignatureMatches(sig, deliveryContractText({ ...terms, feePerLeg: 6 })), false);
 });
 

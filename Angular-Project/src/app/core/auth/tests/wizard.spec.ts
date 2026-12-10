@@ -145,6 +145,12 @@ test('equipment company: needs Sale or Rental (Both is no longer offered, AUTH-0
   assert.deepEqual([...EQUIPMENT_ACTIVITIES], ['sale', 'rent']);
   c.equipment.patchValue({ activity: 'rent' });
   c.next();
+  assert.equal(c.step(), 'equipment', 'the commercial registration number is required');
+  c.equipment.patchValue({ registrationNo: 'CR-200451', taxNumber: 'abc' });
+  c.next();
+  assert.equal(c.step(), 'equipment', 'a tax number, when given, is digits only');
+  c.equipment.patchValue({ taxNumber: '', gallery: ['data:image/jpeg;base64,AAAA'] });
+  c.next();
   assert.equal(c.step(), 'review');
   c.terms.setValue(true);
   await c.submit();
@@ -152,6 +158,9 @@ test('equipment company: needs Sale or Rental (Both is no longer offered, AUTH-0
   assert.equal(req.accountType, 'company');
   assert.equal(req.company?.equipmentActivity, 'rent');
   assert.deepEqual(req.company?.specializationCategoryIds, ['p2']);
+  assert.equal(req.company?.commercialRegistrationNo, 'CR-200451');
+  assert.equal(req.company?.taxNumber, '');
+  assert.deepEqual(req.company?.gallery, ['data:image/jpeg;base64,AAAA']);
   assert.equal(req.company?.serviceCategoryId, undefined);
   assert.deepEqual(Object.keys(req).sort(), ['accountType', 'company', 'email', 'name', 'password', 'phone']);
   assert.ok(!Object.keys(req.company!).some((k) => ['status', 'ownerUserId', 'ownerFirebaseUid', 'role', 'featured', 'rating', 'serviceScope'].includes(k)));

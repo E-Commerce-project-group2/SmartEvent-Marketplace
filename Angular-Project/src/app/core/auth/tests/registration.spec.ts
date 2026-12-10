@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SERVICE_CATEGORY_SLUGS } from '../authorization.models';
 import {
-  CATEGORY_FIELDS, EQUIPMENT_ACTIVITIES, PUBLIC_ACCOUNT_TYPES, availableCategoryCount, businessTypesFor, isAcceptableImageFile, MAX_IMAGE_DATA_LENGTH,
+  CATEGORY_FIELDS, EQUIPMENT_ACTIVITIES, MAX_GALLERY_PHOTOS, PUBLIC_ACCOUNT_TYPES, availableCategoryCount, businessTypesFor, isAcceptableImageFile, MAX_IMAGE_DATA_LENGTH,
   isBusinessPhone, isEmail, isImageReference, isStrongPassword, normalizeJordanNumber, registrationErrorCode, sanitizeDraft, validateRegistration,
 } from '../registration.models';
 import { BIZ, FULL_CATALOG, WITHOUT_DELIVERY, companyInput, customerInput, providerInput } from './support';
@@ -204,4 +204,34 @@ test('drafts never contain a password, at any depth', () => {
   assert.ok(!/Secret123|password|confirm|token|abc/i.test(text.replace('"step"', '')), text);
   assert.equal((draft as any).account.name, 'A');
   assert.equal((draft as any).account.nested[0].ok, 1);
+});
+
+test('equipment company licence and product photos: registration number required, tax number digits, up to 4 photos; not for providers', () => {
+  const c = { categories: FULL_CATALOG };
+  const pic = 'data:image/jpeg;base64,AAAA';
+  assert.deepEqual(validateRegistration(companyInput('rent', { taxNumber: '1234567', gallery: [pic, pic] }), c), []);
+  assert.deepEqual(validateRegistration(companyInput('sale', { taxNumber: '' }), c), [], 'tax number may be empty');
+  for (const bad of [undefined, '', 'ab', 'CR 12', 'x'.repeat(31)]) {
+    assert.deepEqual(fields(validateRegistration(companyInput('rent', { commercialRegistrationNo: bad }), c)), ['company.commercialRegistrationNo'], String(bad));
+  }
+  for (const bad of ['12345', 'TX123456', 12345678]) {
+    assert.deepEqual(fields(validateRegistration(companyInput('rent', { taxNumber: bad }), c)), ['company.taxNumber'], String(bad));
+  }
+  const tooMany = Array.from({ length: MAX_GALLERY_PHOTOS + 1 }, () => pic);
+  for (const bad of [tooMany, [''], ['not a picture'], 'x']) {
+    assert.deepEqual(fields(validateRegistration(companyInput('rent', { gallery: bad }), c)), ['company.gallery'], JSON.stringify(bad).slice(0, 40));
+  }
+  for (const extra of [{ commercialRegistrationNo: 'CR-1' }, { taxNumber: '1234567' }, { gallery: [pic] }]) {
+    assert.ok(fields(validateRegistration(providerInput('photography-media', FULL_CATALOG, extra), c)).includes('company'), Object.keys(extra)[0]);
+  }
+});
+
+test('Venue & Space Booking (kind venue) and Food & Catering (kind catering) are real service categories a provider can pick', () => {
+  const c = { categories: FULL_CATALOG };
+  assert.equal(availableCategoryCount(c), SERVICE_CATEGORY_SLUGS.length, 'all eight categories are selectable');
+  for (const slug of ['venue-space-booking', 'food-catering'] as const) {
+    assert.deepEqual(validateRegistration(providerInput(slug), c), [], slug);
+  }
+  const productOnly = { categories: FULL_CATALOG.map((r) => (r.slug === 'food-catering' ? { ...r, kind: 'product' } : r)) };
+  assert.deepEqual(fields(validateRegistration(providerInput('food-catering', productOnly.categories), productOnly)), ['company.serviceCategoryId'], 'a product row is never a service category');
 });
