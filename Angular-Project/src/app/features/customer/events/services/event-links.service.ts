@@ -71,9 +71,7 @@ export class EventLinksService implements EventLinksSource {
         name: booking.serviceSnapshot?.name || booking.bookingNumber,
         status: booking.status,
         scheduledOn: this.deliveryDay(booking.schedule?.date),
-        spendJod: ['confirmed', 'completed'].includes(booking.status)
-          ? (booking.pricing?.currency === 'JOD' ? booking.pricing.total : undefined)
-          : 0,
+        spendJod: booking.payment || booking.paymentId ? this.paidAmount(booking.payment) : 0,
         supplier: suppliers.get(booking.companyId),
         venueAddress: booking.serviceType === 'venue' && ['confirmed', 'completed'].includes(booking.status)
           ? booking.location?.address
