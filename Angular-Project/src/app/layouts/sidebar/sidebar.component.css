@@ -122,6 +122,19 @@ nav a.active {
   background: currentColor;
 }
 
+@media (min-width: 1024px) and (max-height: 800px) {
+  .sidebar:has(.admin-nav) {
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  .admin-nav { gap: 2px; }
+  .admin-nav :is(.sidebar-title, .sidebar-section, .sidebar-more) { margin-block-start: 0; }
+  .admin-nav .sidebar-title { margin-block-end: 0; }
+  .admin-nav a, .admin-nav .sidebar-more a { min-height: 2.125rem; }
+  .admin-nav .sidebar-more summary { padding-block: var(--space-2); }
+}
+
 /* Mobile and tablet: the menu sits above the page and wraps */
 @media (max-width: 1023px) {
   .sidebar {
