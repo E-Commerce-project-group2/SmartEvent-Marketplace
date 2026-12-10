@@ -129,7 +129,6 @@ export class CompanyRefundsComponent implements OnInit {
       </ul>
       <p class="text-muted">{{ row.st.next | tr }}</p>
       <p *ngIf="row.rental.returnCheck?.notes"><strong>{{ 'ui.deposit-company-note' | t }}</strong> {{ row.rental.returnCheck?.notes }}</p>
-      <a *ngIf="row.st.canDispute" routerLink="/account/disputes" class="btn btn-secondary">{{ 'ui.deposit-dispute' | t }}</a>
     </article>
     <section>
       <h2>{{ 'ui.refund-policy' | t }}</h2>
