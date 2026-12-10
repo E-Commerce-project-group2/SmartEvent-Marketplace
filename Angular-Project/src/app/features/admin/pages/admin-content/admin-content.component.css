@@ -3,3 +3,5 @@ fieldset {
 }
 fieldset label { margin-block-end: var(--space-3); }
 textarea { min-height: 5rem; resize: vertical; }
+.content-preview > div { margin-block: var(--space-3); }
+.content-preview p { white-space: pre-wrap; overflow-wrap: anywhere; }
