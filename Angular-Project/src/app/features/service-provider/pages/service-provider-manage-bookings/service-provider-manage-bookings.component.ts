@@ -47,8 +47,19 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const companyId = this.auth.user()?.companyId;
     if (!companyId) { this.bookings = []; this.notice = 'Your provider account is not linked to a company profile yet.'; return; }
-    this.bookings = await this.bookingService.listByCompany(companyId);
-    this.isDeliveryProvider = (await this.authz.context()).serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
+    try {
+      this.bookings = await this.bookingService.listByCompany(companyId);
+    } catch {
+      this.bookings = [];
+      this.notice = 'Your bookings could not be loaded. Please try again.';
+      return;
+    }
+    // Best-effort only: a failure here must not undo the bookings load above, so it stays separate.
+    try {
+      this.isDeliveryProvider = (await this.authz.context()).serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
+    } catch {
+      this.isDeliveryProvider = false;
+    }
   }
 
   get filtered(): BookingRecord[] {
