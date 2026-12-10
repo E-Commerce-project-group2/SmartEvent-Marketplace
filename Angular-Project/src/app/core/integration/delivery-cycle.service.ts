@@ -15,12 +15,13 @@ import { CategoryService } from '../services/category.service';
 import { UserService } from '../data/user.service';
 import { GOVERNORATES } from '../data/user-company.models';
 import { cargoProblem } from './delivery-trips';
-import { buildShipment, contractFor, contractProblem, contractTransition, governorateOfCity, isEligibleDeliveryProvider, normalizeContract, quoteLeg, shipmentProblem } from './delivery-cycle';
+import { buildShipment, cityGovernorateIndex, contractFor, contractProblem, contractTransition, isEligibleDeliveryProvider, normalizeContract, quoteLeg, resolveGovernorate, shipmentProblem } from './delivery-cycle';
 import type { ContractAction, DeliveryContract, LegQuote, ShipmentSource } from './delivery-cycle';
 import { buildDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem } from './e-signature/drawn-signature';
 import type { SignatureDrawing } from './e-signature/drawn-signature';
+import { DELIVERIES_URL } from './delivery-api.config';
 
-export const DELIVERIES_URL = 'https://6b1945d8024dcaf4a4c20a42.mockapi.io/deliveries';
+export { DELIVERIES_URL } from './delivery-api.config';
 
 export interface ShippableRow { source: ShipmentSource; label: string; legType: 'delivery' | 'return'; governorate: string; quote: LegQuote; problem: string }
 
@@ -155,9 +156,22 @@ export class DeliveryCycleService {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
+  /**
+   * Service-level defense in depth, on top of the route guards (core/auth/auth.guards.ts): the acting company must
+   * still be approved and in the Delivery category right now, not merely role + companyId as providerId() checks -
+   * never assumed, the same fail-closed rule categoryGuard uses. Catches a company whose category or approval
+   * changed after a contract was proposed to it.
+   */
+  private async assertIsDeliveryProvider(companyId: string): Promise<void> {
+    const [company, deliveryId] = await Promise.all([this.companies.getById(companyId), this.deliveryCategoryId()]);
+    if (!isEligibleDeliveryProvider(company as never, deliveryId)) throw new Error('Your company is not an approved Delivery provider.');
+  }
+
   /** Provider: accept (drawn signature required) or decline a proposal, or end an active contract (reason required). */
   async providerAct(contract: DeliveryContract, action: 'accept' | 'decline' | 'end', reason = '', drawing: SignatureDrawing | null = null, consent = false): Promise<void> {
-    if (contract.deliveryProviderCompanyId !== this.providerId()) throw new Error('This contract is not addressed to your company.');
+    const me = this.providerId();
+    if (contract.deliveryProviderCompanyId !== me) throw new Error('This contract is not addressed to your company.');
+    await this.assertIsDeliveryProvider(me);
     const fresh = await this.freshContract(contract.id);
     if (action !== 'accept') return this.applyTransition(fresh, 'provider', action, reason, fresh.supplierCompanyId);
     const problem = drawnSignatureProblem(drawing?.image ?? '', drawing?.points ?? 0, consent);
@@ -227,7 +241,12 @@ export class DeliveryCycleService {
   /** DFD SP21: confirmed service bookings of this provider. Only logistics fields go to the carrier: name, phone, address, city. */
   private async shippableBookings(supplier: string): Promise<ShippableRow[]> {
     await this.assertCanSupply();
-    const [bookings, contracts, shipments] = await Promise.all([this.bookings.listByCompany(supplier), this.contracts(), this.rows({ recordType: 'shipment', supplierCompanyId: supplier })]);
+    const [bookings, contracts, shipments, companies] = await Promise.all([
+      this.bookings.listByCompany(supplier), this.contracts(), this.rows({ recordType: 'shipment', supplierCompanyId: supplier }), this.companies.listAll(),
+    ]);
+    // Existing location data already in the project (every company address is governorate-validated at registration),
+    // used only to resolve a free-text booking city - never the requesting supplier's own governorate as a guess.
+    const knownCities = cityGovernorateIndex(companies.map((c) => c.address));
     const rows: ShippableRow[] = [];
     for (const b of bookings.filter((x) => x.status === 'confirmed')) {
       const customer = await this.users.getById(String(b.customerId)).catch(() => null);
@@ -235,9 +254,9 @@ export class DeliveryCycleService {
         type: 'booking', id: String(b.id), supplierCompanyId: String(b.companyId), customerId: String(b.customerId), status: b.status,
         dropoff: { name: customer?.name ?? '', phone: customer?.phone ?? '', address: b.location?.address ?? '', city: b.location?.city ?? '' },
       };
-      const governorate = governorateOfCity(b.location?.city, GOVERNORATES);
+      const governorate = resolveGovernorate(b.location?.city, GOVERNORATES, knownCities);
       const contract = governorate ? contractFor(contracts, supplier, governorate) : null;
-      const problem = governorate ? shipmentProblem(source, 'delivery', contract, shipments) : 'The booking city is not a governorate name, so no contract can be matched. Ask the customer to correct the location.';
+      const problem = governorate ? shipmentProblem(source, 'delivery', contract, shipments) : 'The delivery location\'s governorate could not be determined. Ask the customer to confirm a known city or governorate.';
       rows.push({ source, label: b.bookingNumber || b.id, legType: 'delivery', governorate, quote: quoteLeg(contract), problem });
     }
     return rows;
@@ -248,7 +267,9 @@ export class DeliveryCycleService {
     const cargoError = cargoProblem(weightKg, volumeM3);
     if (cargoError) throw new Error(cargoError);
     await this.assertCanSupply();
-    const [contracts, shipments, me] = await Promise.all([this.contracts(), this.rows({ recordType: 'shipment', supplierCompanyId: supplier }), this.companies.getById(supplier)]);
+    const [contracts, shipments, me, allCompanies] = await Promise.all([
+      this.contracts(), this.rows({ recordType: 'shipment', supplierCompanyId: supplier }), this.companies.getById(supplier), this.companies.listAll(),
+    ]);
     // re-read the transaction: its status may have changed since the list was shown
     const fresh = row.source.type === 'order'
       ? (await this.orders.getByCompany(supplier)).find((o) => String(o.id) === row.source.id)
@@ -262,7 +283,7 @@ export class DeliveryCycleService {
     }
     const address = 'delivery' in fresh ? fresh.delivery?.address as Address | undefined : undefined;
     const governorate = 'location' in fresh
-      ? governorateOfCity(fresh.location?.city, GOVERNORATES)
+      ? resolveGovernorate(fresh.location?.city, GOVERNORATES, cityGovernorateIndex(allCompanies.map((c) => c.address)))
       : address?.governorate ?? '';
     if (governorate !== row.governorate) throw new Error('The delivery address changed. Refresh and choose a carrier again.');
     if (address) {

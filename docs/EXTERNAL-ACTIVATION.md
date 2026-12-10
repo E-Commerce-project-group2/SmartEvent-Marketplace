@@ -65,11 +65,11 @@ The browser cannot tell which modality the device used; the UI says "device unlo
 
 ## 6. Delivery provider (DEL-01, DEL-02, CART-08, REV-09)
 
-The `Delivery` category exists (`categories` id 15). No approved company in that category exists. A real provider must register as a service provider in the Delivery category and be approved by an administrator (no account is fabricated). Then:
+The `Delivery` category exists (`categories` id 15). Two approved companies now exist in it: Swift Event Logistics (id 11) and North Route Delivery (id 12), each with live contracts and shipments. Steps to extend or re-verify this:
 
-1. Run `node scripts/migrate-delivery-setup.mjs` (dry run) and check that it lists the provider and no blocker.
-2. The supplier creates a contract covering Amman at `/dashboard/company/delivery` (fee and fee payer, or fee left empty to be quoted).
-3. **Verify**: a customer checkout to an Amman address shows the delivery quote; the supplier requests the outbound shipment; the provider moves it to delivered at `/dashboard/service-provider/deliveries`; a rental gets a return leg; the customer can leave a verified delivery review (REV-09).
+1. Run `node scripts/migrate-delivery-setup.mjs` (dry run) and check that it lists the providers and no blocker.
+2. A supplier creates a contract covering a governorate at `/dashboard/company/delivery` (fee and fee payer, or fee left empty to be quoted).
+3. **Verify**: a customer checkout to an address in a covered governorate shows the delivery quote; the supplier requests the outbound shipment; the provider moves it to delivered at `/dashboard/service-provider/deliveries`; a rental gets a return leg; the customer can leave a verified delivery review (REV-09). A full signed-in pass of this checkout-to-delivered flow has not been run yet - the two providers' existing contracts/shipments were created directly, not walked through the UI end to end.
 
 ## 7. FAQ store (Decision 18, AD51)
 

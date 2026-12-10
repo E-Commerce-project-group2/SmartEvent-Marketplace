@@ -1,5 +1,7 @@
 import { Component, Input, inject } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
+import { AuthorizationService } from '../../../core/auth/authorization.service';
+import { DELIVERY_CATEGORY_SLUG } from '../../../core/auth/authorization.models';
 import { CompanyService } from '../../../core/data/company.service';
 import { ReportService } from '../../../core/services/report.service';
 import type { DashboardReport } from '../../../core/services/report.service';
@@ -16,9 +18,12 @@ import { ReportSummaryComponent } from './report-summary.component';
 export class SellerDashboardComponent {
   @Input({ required: true }) title!: string;
   private readonly auth = inject(AuthService);
+  private readonly authz = inject(AuthorizationService);
   private readonly companies = inject(CompanyService);
   private readonly reports = inject(ReportService);
   report: DashboardReport | null = null;
+  /** true once confirmed this is a Delivery-category provider's own dashboard (never for an equipment company). */
+  isDelivery = false;
   loading = true;
   error = '';
 
@@ -28,6 +33,7 @@ export class SellerDashboardComponent {
     const user = this.auth.user();
     this.loading = true;
     this.error = '';
+    this.isDelivery = false;
     try {
       if (!user) {
         this.report = null;
@@ -40,8 +46,10 @@ export class SellerDashboardComponent {
         this.error = 'Your account has no linked company.';
         return;
       }
-      const report = await this.reports.company(companyId);
-      if (this.auth.user()?.id === user.id) this.report = report;
+      const isDelivery = user.role === 'service_provider' &&
+        (await this.authz.context({ fresh: true })).serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
+      const report = isDelivery ? await this.reports.delivery(companyId) : await this.reports.company(companyId);
+      if (this.auth.user()?.id === user.id) { this.report = report; this.isDelivery = isDelivery; }
     } catch {
       this.error = 'Could not load dashboard figures. Try again.';
     } finally {

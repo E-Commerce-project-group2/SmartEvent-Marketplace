@@ -115,7 +115,7 @@
 | ~~`COMP-05`~~ (done) | Tareq | Company Profile: contacts, location, products for sale and rent, services, packages, gallery, past work, reviews slot (stub). Needs `COMP-04`, `PROD-01`, `SERV-01` (page 5) | L |
 | `COMP-06` | Tareq | Company Profile Management: edit name, logo, description, contacts, location, gallery and portfolio (page 50) | M |
 | `COMP-09` | Tareq | Dynamic business profile: the category-specific answers given at registration are shown on the public profile and editable by the owner, for all eight categories and for equipment activity. Unit-tested; the signed-in edit page was not run against a real owner account yet (Phase 08) | M |
-| `COMP-10` | Tareq | Delivery Partner Directory (`/companies/delivery-partners`): approved providers of the independent Delivery category only. Built and tested; **blocked on `CAT-03`** (Abdallah): the Delivery category row does not exist, so the page shows its "not available yet" state (Phase 08) | S |
+| ~~`COMP-10`~~ (unblocked) | Tareq | Delivery Partner Directory (`/companies/delivery-partners`): approved providers of the independent Delivery category only. Built and tested; `CAT-03` (Abdallah) is done - the Delivery category row exists (id 15) and two companies are approved in it (Swift Event Logistics, North Route Delivery), so the page now lists real providers instead of its "not available yet" state | S |
 | ~~`SRCH-03`~~ (done) | Tareq | Add companies to Advanced Search as a provider for `SearchService`. Needs `PROD-02` | S |
 | `PROD-03` | Abdallah | Products Listing grid (photo, name, company, price, offer type, rating, availability) with filters by category, price, location, company, sale or rent, rating, date. Needs `PROD-02` (page 6) | L |
 | `PROD-04` | Abdallah | Product Details: photos, description, company, condition, specifications, sale and rental prices, stock, rental terms, availability dates, similar products, with slots for reviews and comments (stubs), wishlist toggle (stub), add to cart and the rent panel. Needs `PROD-01`, `CART-02` (page 7) | L |
@@ -327,8 +327,8 @@ One status per task, from what was actually run. "Not Fully Verified" means buil
 | `AUTH-06` | Route guards, Access Denied, Waiting for Approval | Implemented but Not Fully Verified | Logged-out redirects checked in the browser; role-by-role browser pass needs test accounts. |
 | `AUTH-07` | Reset password | Implemented but Not Fully Verified | No real reset email sent. |
 | `AUTH-08` | Role-aware navigation | Implemented but Not Fully Verified | Menu rules unit-tested; per-role browser view needs test accounts. |
-| `AUTH-09` | Category-specific registration | Partially Implemented | Seven categories work; Delivery needs CAT-03 (Abdallah). |
-| `AUTH-10` | Category access guard | Blocked by External Dependency | `categoryGuard` exists and is tested; it can only be applied to category routes owned by other members. |
+| `AUTH-09` | Category-specific registration | Completed and Verified | All eight categories work; CAT-03 (Abdallah) is done, and two Delivery-category companies are registered and approved live. |
+| `AUTH-10` | Category access guard | Partially Implemented | `categoryGuard` exists and is tested; now applied to the Delivery category's own routes (service-provider.module.ts, local commit, not yet pushed); other members' category routes still need it added. |
 | `AUTH-11` | Dynamic role routing | Partially Implemented | Role dashboards work; category-specific dashboards need other members' routes. |
 | `COMP-01` | `companies` contract and `CompanyService` | Completed and Verified | None. |
 | `COMP-02` | Company approval API | Implemented but Not Fully Verified | Admin screens belong to Sara and were not checked. |
@@ -338,7 +338,7 @@ One status per task, from what was actually run. "Not Fully Verified" means buil
 | `COMP-07` | Company status enforcement | Implemented but Not Fully Verified | Own lists and AI enforce it; other owners' pages must call the helper. |
 | `COMP-08` | Company search | Completed and Verified | None. |
 | `COMP-09` | Dynamic business profile | Implemented but Not Fully Verified | Unit-tested for all eight categories; owner edit page not run signed in. |
-| `COMP-10` | Delivery Partner Directory | Blocked by External Dependency | CAT-03: the Delivery category row does not exist. |
+| `COMP-10` | Delivery Partner Directory | Completed and Verified | CAT-03 is done; live-checked, the page lists the two approved Delivery providers. |
 | `SRCH-03` | Companies in Advanced Search | Completed and Verified | `searchProvider` ready; Abdallah's `SearchService` does not call it yet (his file). |
 | `ACC-02` | My Profile | Implemented but Not Fully Verified | Logged-in browser pass not run. |
 | `ACC-03` | My Addresses | Implemented but Not Fully Verified | Logged-in browser pass not run; unit-tested. |
@@ -380,7 +380,7 @@ Decisions 7, 10, 18, 28, 29, the delivery fee payer and the REV-10 quality score
 | `ADM-08` / `CNT-02` FAQ (Decision 18, AD51) | Sara, Nada | Blocked by External Dependency | The `faq` MockAPI collection must be created (EXTERNAL-ACTIVATION §7). |
 | `CAL-01` / `RENT-03` availability with buffers (Decision 28, ED04) | Yaqeen, Abdallah, Dana | Implemented but Not Fully Verified | Unit-tested (ED04, D28). |
 | Mixed packages (Decision 29, C14) | Abdallah, Yaqeen | Partially Implemented | Mixed checkout and package customization work; a stored combined equipment+service package is not built. |
-| Delivery fee payer (`DEL-01`, `CART-08`) | Tariq (`core/integration`) | Implemented but Not Fully Verified | No approved Delivery provider exists yet (EXTERNAL-ACTIVATION §6). |
+| Delivery fee payer (`DEL-01`, `CART-08`) | Tariq (`core/integration`) | Implemented but Not Fully Verified | Two approved Delivery providers now exist (Swift Event Logistics, North Route Delivery) with live contracts and shipments (EXTERNAL-ACTIVATION §6); a full signed-in checkout pass showing the delivery quote has not been run. |
 | `REV-10` supplier quality (O44) | Tariq (`core/integration`), Sara (admin page) | Implemented but Not Fully Verified | Shows "Insufficient data" until the `disputes` collection exists. |
 | Access log (AD10) | Tariq | Implemented but Not Fully Verified | Unit-tested; real sign-ins not run. |
 | Provider feasibility (SP33), concept exchange (SP38) | Dana | Implemented but Not Fully Verified | Unit-tested; not run signed in. |
