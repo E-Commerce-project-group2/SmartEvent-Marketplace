@@ -6,7 +6,7 @@
 //
 // Pure functions, no Angular and no API calls, so they can be tested in plain Node.
 import type { UserRole } from './auth.models';
-import { DELIVERY_CATEGORY_SLUG, SERVICE_CATEGORY_SLUGS, isServiceCategorySlug } from './authorization.models';
+import { DELIVERY_CATEGORY_SLUG, SERVICE_CATEGORY_SLUGS, isServiceCategoryKind, isServiceCategorySlug } from './authorization.models';
 import type { ServiceCategorySlug } from './authorization.models';
 import { GOVERNORATES } from '../data/user-company.models';
 import type { BusinessType, EquipmentActivity, Governorate } from '../data/user-company.models';
@@ -48,6 +48,11 @@ export interface RegistrationBusiness {
   equipmentActivity?: EquipmentActivity;
   /** Equipment company: product categories (categories.id of kind product). Optional. */
   specializationCategoryIds?: string[];
+  /** Equipment company: trade licence numbers, checked by the administrator before approval. Registration no. is required. */
+  commercialRegistrationNo?: string;
+  taxNumber?: string;
+  /** Equipment company: up to MAX_GALLERY_PHOTOS product photos, shown on the public profile and to the reviewing admin. */
+  gallery?: string[];
   /** Service provider: exactly one categories.id. */
   serviceCategoryId?: string;
   serviceScope?: string;
@@ -170,7 +175,7 @@ export interface RegistrationCatalog {
   categories: readonly CatalogCategory[];
 }
 
-export const isActiveServiceRow = (c: CatalogCategory): boolean => c.kind === 'service' && c.isActive && isServiceCategorySlug(c.slug);
+export const isActiveServiceRow = (c: CatalogCategory): boolean => isServiceCategoryKind(c.kind) && c.isActive && isServiceCategorySlug(c.slug);
 
 /** The service category row for a slug, or null while the API has none (Delivery before CAT-03). */
 export const serviceRowFor = (catalog: RegistrationCatalog, slug: ServiceCategorySlug): CatalogCategory | null =>
@@ -184,6 +189,12 @@ const JO_LANDLINE = /^(?:[+]962|00962|0)[2-6][0-9]{7}$/;
 const IMAGE_URL = /^https?:[/][/][^ ]+$/;
 /** Largest uploaded picture kept in a text field, in characters (about 150 KB), so one MockAPI row stays light. */
 export const MAX_IMAGE_DATA_LENGTH = 200_000;
+/** Product photos an equipment company may add at sign-up. Kept small: every photo is text inside one MockAPI row. */
+export const MAX_GALLERY_PHOTOS = 4;
+/** Commercial (trade) registration number: letters, digits and dashes, 3 to 30. */
+export const COMMERCIAL_REG_RULE = /^[A-Za-z0-9-]{3,30}$/;
+/** Tax number: digits only, 6 to 15. Optional ('' = not given). */
+export const TAX_NUMBER_RULE = /^[0-9]{6,15}$/;
 const IMAGE_DATA = /^data:image[/](?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const NORMALISED = /^[+]9627[789][0-9]{7}$/;
 
@@ -314,7 +325,7 @@ export function validateRegistration(input: RegisterInput, catalog: Registration
     return out;
   }
   const braw = b as unknown as Record<string, unknown>;
-  const allowedBusiness = new Set(['name', 'businessTypes', 'email', 'phone', 'governorate', 'city', 'address', 'description', 'logo', 'cover', 'equipmentActivity', 'specializationCategoryIds', 'serviceCategoryId', 'serviceScope', 'coveredLocations', 'categoryAnswers']);
+  const allowedBusiness = new Set(['name', 'businessTypes', 'email', 'phone', 'governorate', 'city', 'address', 'description', 'logo', 'cover', 'equipmentActivity', 'specializationCategoryIds', 'commercialRegistrationNo', 'taxNumber', 'gallery', 'serviceCategoryId', 'serviceScope', 'coveredLocations', 'categoryAnswers']);
   for (const key of Object.keys(braw)) if (!allowedBusiness.has(key)) add(`company.${key}`, 'This field cannot be submitted.');
 
   if (!len(b.name, 2, 80)) add('company.name', 'Enter the business name (2 to 80 characters).');
@@ -336,11 +347,15 @@ export function validateRegistration(input: RegisterInput, catalog: Registration
     const spec = b.specializationCategoryIds ?? [];
     const productIds = new Set(catalog.categories.filter((c) => c.kind === 'product' && c.isActive).map((c) => c.id));
     if (!Array.isArray(spec) || spec.length > 10 || new Set(spec).size !== spec.length || spec.some((id) => !productIds.has(id))) add('company.specializationCategoryIds', 'Choose equipment categories from the list (up to 10).');
+    if (typeof b.commercialRegistrationNo !== 'string' || !COMMERCIAL_REG_RULE.test(b.commercialRegistrationNo.trim())) add('company.commercialRegistrationNo', 'Enter the commercial registration number (3 to 30 letters, digits or dashes).');
+    if (b.taxNumber !== undefined && (typeof b.taxNumber !== 'string' || (b.taxNumber !== '' && !TAX_NUMBER_RULE.test(b.taxNumber)))) add('company.taxNumber', 'Enter the tax number using 6 to 15 digits, or leave it empty.');
+    const gallery = b.gallery ?? [];
+    if (!Array.isArray(gallery) || gallery.length > MAX_GALLERY_PHOTOS || gallery.some((g) => typeof g !== 'string' || g === '' || !isImageReference(g))) add('company.gallery', `Add up to ${MAX_GALLERY_PHOTOS} JPG, PNG or WEBP product photos.`);
     return out;
   }
 
   // ----- service provider -----
-  if (b.equipmentActivity !== undefined || b.specializationCategoryIds !== undefined) add('company', 'Equipment details do not apply to a service provider.');
+  if (b.equipmentActivity !== undefined || b.specializationCategoryIds !== undefined || b.commercialRegistrationNo !== undefined || b.taxNumber !== undefined || b.gallery !== undefined) add('company', 'Equipment details do not apply to a service provider.');
   const row = typeof b.serviceCategoryId === 'string' ? catalog.categories.find((c) => c.id === b.serviceCategoryId) : undefined;
   if (!b.serviceCategoryId) {
     add('company.serviceCategoryId', 'Choose exactly one service category.');

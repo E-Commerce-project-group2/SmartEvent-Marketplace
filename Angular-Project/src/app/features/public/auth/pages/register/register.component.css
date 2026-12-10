@@ -51,3 +51,6 @@
 .upload-btn { position: relative; cursor: pointer; }
 .upload-btn.disabled { opacity: .6; pointer-events: none; }
 .upload-btn:focus-within { outline: 2px solid var(--focus-ring, var(--primary)); outline-offset: 2px; }
+.gallery-grid { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-start; }
+.gallery-item { display: grid; gap: 2px; justify-items: center; }
+.gallery-item img { width: 88px; height: 88px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border-color); }
