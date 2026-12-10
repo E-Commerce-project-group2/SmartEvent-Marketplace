@@ -129,6 +129,11 @@ export class ProductDetailsComponent {
   get title(): string { return this.product ? pickText(this.product.name, this.product.nameAr, isArabicPage()) : ''; }
   get blurb(): string { return this.product ? pickText(this.product.description, this.product.descriptionAr, isArabicPage()) : ''; }
   get categoryLabel(): string { return pickText(this.categoryName, this.categoryNameAr, isArabicPage()); }
+  /** A weekly price that gives no discount over 7 daily prices is a listing worth a second look (validateDraft refuses this on save, but an older record could still have it). */
+  get weeklyPriceImplausible(): boolean {
+    const rental = this.product?.rental;
+    return !!rental && rental.weeklyPrice != null && rental.weeklyPrice >= rental.dailyPrice * 7;
+  }
   get stockMessage(): string {
     const p = this.product;
     if (!p) return '';

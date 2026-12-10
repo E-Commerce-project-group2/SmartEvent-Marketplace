@@ -1,6 +1,6 @@
 <div class="page-container details-page">
   <nav class="breadcrumbs text-caption" [attr.aria-label]="'ui.breadcrumb' | t">
-    <a routerLink="/products">{{ 'nav.products' | t }}</a><span aria-hidden="true">/</span><span *ngIf="product">{{ title }}</span><span *ngIf="packageProduct">{{ packageProduct.name }}</span><span *ngIf="!product && !packageProduct">{{ 'ui.product-details-2' | t }}</span>
+    <a routerLink="/products">{{ 'nav.products' | t }}</a><span aria-hidden="true">/</span><ng-container *ngIf="product"><a [routerLink]="['/products']" [queryParams]="{ category: product.categoryId }">{{ categoryLabel }}</a><span aria-hidden="true">/</span><span>{{ title }}</span></ng-container><span *ngIf="packageProduct">{{ packageProduct.name }}</span><span *ngIf="!product && !packageProduct">{{ 'ui.product-details-2' | t }}</span>
   </nav>
 
   <app-loading *ngIf="loading" [label]="'Loading product details\u2026' | tr"></app-loading>
@@ -51,6 +51,7 @@
             <ng-template #noBuy><button type="button" class="btn btn-primary" disabled>{{ 'ui.out-of-stock' | t }}</button></ng-template>
           </div>
           <div class="offer" *ngIf="product.rental"><span>{{ 'ui.rent-from' | t }}</span><strong>{{ product.rental.dailyPrice | money }} <small>{{ 'ui.day' | t }}</small></strong><p *ngIf="product.rental.weeklyPrice !== null" class="text-muted">{{ product.rental.weeklyPrice | money }} {{ 'ui.week' | t }}</p>
+            <p *ngIf="weeklyPriceImplausible" class="text-caption text-muted" role="status">{{ 'The weekly price shown gives no discount over the daily rate; confirm with the company.' | tr }}</p>
             <ng-container *ngIf="canRent; else noRent">
               <div class="rent-dates">
                 <label class="form-group form-label" for="rent-start">{{ 'ui.from-2' | t }}
