@@ -1,7 +1,9 @@
 <section class="create-event">
   <div class="event-content">
     <a class="back-link" routerLink="/events">{{ 'ui.back-to-my-events' | t }}</a>
-    <h1>{{ (sourceId ? 'Duplicate Event' : 'Create Event') | tr }}</h1>
+    <header class="event-masthead">
+      <h1>{{ (sourceId ? 'Duplicate Event' : 'Create Event') | tr }}</h1>
+    </header>
 
     @if (sourceLoading) {
       <p role="status">{{ 'ui.loading-event-to-duplicate' | t }}</p>

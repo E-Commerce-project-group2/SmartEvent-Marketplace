@@ -17,7 +17,7 @@ import { QuoteRequestService } from '../../services/quote-request.service';
   selector: 'app-event-quotes',
   standalone: false,
   templateUrl: './event-quotes.component.html',
-  styleUrls: ['./event-quotes.component.css'],
+  styleUrls: ['./event-quotes.component.css', '../event-page-theme.css'],
 })
 export class EventQuotesComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -35,6 +35,8 @@ export class EventQuotesComponent implements OnInit {
   suppliers: CompanyRecord[] = [];
   draftItems: { name: string; quantity: number | null }[] = [{ name: '', quantity: 1 }];
   selectedSuppliers: Record<string, boolean> = {};
+  supplierSearch = '';
+  requestError = '';
   expiresAt = '';
   loading = false;
   saving = false;
@@ -108,6 +110,15 @@ export class EventQuotesComponent implements OnInit {
         listing.name.trim().toLowerCase().includes(name) || listing.category.toLowerCase() === name),
     ));
   }
+  get visibleSuppliers(): CompanyRecord[] {
+    const query = this.supplierSearch.trim().toLowerCase();
+    return this.suppliers.filter(supplier => supplier.name.toLowerCase().includes(query));
+  }
+
+  get selectedSupplierCount(): number {
+    return this.suppliers.filter(supplier => this.selectedSuppliers[supplier.id]).length;
+  }
+
   supplierName(id: string): string {
     return this.suppliers.find(supplier => supplier.id === id)?.name ?? 'Supplier #' + id;
   }
@@ -117,21 +128,22 @@ export class EventQuotesComponent implements OnInit {
     const user = this.auth.user();
     if (!event || user?.role !== 'customer' || event.userId !== user.id || this.saving) return;
     this.error = '';
+    this.requestError = '';
     this.message = '';
     const items = this.draftItems.map(item => ({ name: item.name.trim(), quantity: item.quantity ?? 0 }));
     if (!items.length || items.some(item => !item.name || item.name.length > 120 ||
         !Number.isSafeInteger(item.quantity) || item.quantity < 1)) {
-      this.error = 'Enter an item name and a positive whole quantity for every item.';
+      this.requestError = 'Enter an item name and a positive whole quantity for every item.';
       return;
     }
     const supplierIds = this.suppliers.filter(supplier => this.selectedSuppliers[supplier.id]).map(supplier => supplier.id);
     const expiry = new Date(this.expiresAt);
     if (!supplierIds.length) {
-      this.error = 'Select at least one supplier.';
+      this.requestError = 'Select at least one supplier.';
       return;
     }
     if (!(expiry.getTime() > Date.now())) {
-      this.error = 'Enter a future expiry for the quote request.';
+      this.requestError = 'Enter a future expiry for the quote request.';
       return;
     }
 
@@ -153,10 +165,11 @@ export class EventQuotesComponent implements OnInit {
       this.requests = [request, ...this.requests];
       this.draftItems = [{ name: '', quantity: 1 }];
       this.selectedSuppliers = {};
+      this.supplierSearch = '';
       this.expiresAt = '';
       this.message = 'Quote request saved.';
     } catch {
-      this.error = 'Could not save the quote request. Refresh the list before trying again.';
+      this.requestError = 'Could not save the quote request. Refresh the list before trying again.';
     } finally {
       this.saving = false;
     }

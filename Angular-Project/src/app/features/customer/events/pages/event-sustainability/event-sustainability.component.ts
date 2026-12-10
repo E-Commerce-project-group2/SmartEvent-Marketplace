@@ -14,7 +14,7 @@ import { EventService } from '../../services/event.service';
   selector: 'app-event-sustainability',
   standalone: false,
   templateUrl: './event-sustainability.component.html',
-  styleUrls: ['./event-sustainability.component.css'],
+  styleUrls: ['./event-sustainability.component.css', '../event-page-theme.css'],
 })
 export class EventSustainabilityComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);

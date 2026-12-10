@@ -11,7 +11,7 @@ import { EventService } from '../../services/event.service';
   selector: 'app-create-event',
   standalone: false,
   templateUrl: './create-event.component.html',
-  styleUrls: ['./create-event.component.css'],
+  styleUrls: ['./create-event.component.css', '../event-page-theme.css'],
 })
 export class CreateEventComponent implements OnInit {
   private readonly eventService = inject(EventService);

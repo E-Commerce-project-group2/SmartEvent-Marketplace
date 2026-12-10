@@ -1,6 +1,6 @@
 <section class="rfq-page">
   <a [routerLink]="['/events', eventId]">{{ 'ui.back-to-event-details' | t }}</a>
-  <header class="rfq-heading">
+  <header class="rfq-heading event-masthead">
     <div>
       <h1>{{ 'ui.quote-requests' | t }}</h1>
       @if (event) { <p>{{ event.name }}</p> }
@@ -17,7 +17,7 @@
     <p class="notice success" role="status">{{ message | tr }}</p>
   }
 
-  @if (event) {
+  @if (event && !loading) {
     <form class="rfq-panel request-form" (ngSubmit)="sendRequest()" novalidate>
       <h2>{{ 'ui.request-a-quote' | t }}</h2>
       <div class="request-grid">
@@ -41,6 +41,12 @@
 
         <fieldset [disabled]="loading || saving">
           <legend>{{ 'ui.suppliers' | t }}</legend>
+          @if (suppliers.length) {
+            <label class="supplier-search">
+              {{ 'Search suppliers' | tr }}
+              <input type="search" name="supplierSearch" [(ngModel)]="supplierSearch" />
+            </label>
+          }
           @if (catalogError) {
             <p role="status">{{ catalogError | tr }}</p>
           }
@@ -48,27 +54,35 @@
           @if (matches.length) {
             <p>{{ 'ui.matches-from-the-published-catalog-suppliers-confirm' | t }}</p>
           }
-          @for (supplier of suppliers; track supplier.id) {
-            <label class="rfq-option">
-              <input type="checkbox" [name]="'supplier-' + supplier.id" [(ngModel)]="selectedSuppliers[supplier.id]" />
-              <span>{{ supplier.name }}</span>
-              @if (matches.includes(supplier)) {
-                <span class="match">{{ 'ui.catalog-match' | t }}</span>
-              }
-            </label>
-          } @empty {
-            <p>{{ 'ui.no-approved-suppliers-available' | t }}</p>
-          }
+          <div class="supplier-list">
+            @for (supplier of visibleSuppliers; track supplier.id) {
+              <label class="rfq-option">
+                <input type="checkbox" [name]="'supplier-' + supplier.id" [(ngModel)]="selectedSuppliers[supplier.id]" />
+                <span>{{ supplier.name }}</span>
+                @if (matches.includes(supplier)) {
+                  <span class="match">{{ 'ui.catalog-match' | t }}</span>
+                }
+              </label>
+            } @empty {
+              <p>{{ (suppliers.length ? 'No suppliers match your search.' : 'No approved suppliers available.') | tr }}</p>
+            }
+          </div>
         </fieldset>
 
       </div>
+      @if (requestError) {
+        <p class="notice error" role="alert">{{ requestError | tr }}</p>
+      }
       <div class="request-footer">
         <div>
           <label for="quote-expiry">{{ 'ui.request-expiry' | t }}</label>
           <input id="quote-expiry" type="datetime-local" name="expiry" [(ngModel)]="expiresAt"
             [disabled]="loading || saving" required />
         </div>
-        <button class="btn btn-primary" type="submit" [disabled]="loading || saving">{{ 'ui.send-quote-request' | t }}</button>
+        <div class="request-submit">
+          <p>{{ 'ui.suppliers' | t }} · {{ selectedSupplierCount }}</p>
+          <button class="btn btn-primary" type="submit" [disabled]="loading || saving">{{ 'ui.send-quote-request' | t }}</button>
+        </div>
       </div>
     </form>
 

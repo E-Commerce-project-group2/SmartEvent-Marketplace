@@ -15,7 +15,7 @@ import { EventService } from '../../services/event.service';
   selector: 'app-event-venue-layout',
   standalone: false,
   templateUrl: './event-venue-layout.component.html',
-  styleUrls: ['./event-venue-layout.component.css'],
+  styleUrls: ['./event-venue-layout.component.css', '../event-page-theme.css'],
 })
 export class EventVenueLayoutComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);

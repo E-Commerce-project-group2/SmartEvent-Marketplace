@@ -1,0 +1,48 @@
+.event-masthead {
+  box-sizing: border-box;
+  margin-block: var(--space-4) var(--space-5);
+  padding: clamp(1.5rem, 5vw, 3rem);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-card);
+  background:
+    linear-gradient(100deg, #111d35 20%, #111d35ed 55%, #111d358a),
+    url('/ensemble-public/gala-editorial.webp') center 42% / cover;
+  color: var(--on-primary);
+}
+.event-masthead :is(h1, p, .description) { color: inherit; }
+.event-masthead h1 {
+  margin: 0;
+  max-width: 21ch;
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.event-masthead .description { max-width: 55ch; margin: var(--space-3) 0 0; }
+:is(.event-details > div, .event-content, .designer, .feasibility, .risk-page, .scanner, .sustainability, .venue-layout, .rfq-page) > a:first-child {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-control);
+  background: var(--primary);
+  color: var(--on-primary);
+  text-decoration: none;
+}
+:is(.event-details > div, .event-content, .designer, .feasibility, .risk-page, .scanner, .sustainability, .venue-layout, .rfq-page) > a:first-child:hover {
+  background: var(--gold);
+  color: var(--primary);
+}
+.btn.btn-secondary:not(:disabled), .event-details button:not(:disabled), .my-events .button:not(:disabled):not(.delete) {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.btn.btn-secondary:is(:hover, :focus-visible, [aria-current]):not(:disabled),
+.event-details button:is(:hover, :focus-visible):not(:disabled),
+.my-events .button:is(:hover, :focus-visible):not(:disabled):not(.delete) {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--primary);
+}
+.event-masthead .btn.btn-secondary:not(:hover, :focus-visible) { border-color: var(--gold); }
