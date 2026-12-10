@@ -4,6 +4,7 @@
 </app-page-header>
 <p *ngIf="records.loading" role="status">{{ 'reg.loadingCategories' | t }}</p>
 <p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
+<p *ngIf="deletedName" class="notice" role="status">{{ 'ui.category-deleted' | t }} <bdi>{{ deletedName }}</bdi></p>
 <form *ngIf="editing" class="record" (ngSubmit)="save()">
   <h2>{{ (editId ? 'Edit category' : 'New category') | tr }}</h2>
   <div class="filters">
@@ -37,6 +38,40 @@
     <div class="actions">
       <button class="btn btn-primary" [disabled]="records.saving" (click)="edit(category)">{{ 'reg.edit' | t }}</button>
       <button class="btn btn-secondary" [disabled]="records.saving" (click)="toggle(category)">{{ (category.isActive ? 'Deactivate' : 'Reactivate') | tr }}</button>
+      <button type="button" class="btn btn-secondary" [disabled]="records.loading || records.saving || deleteBusy"
+        (click)="openDelete(category)">{{ 'ui.delete' | t }}</button>
     </div>
   </article>
 </div>
+
+<app-modal [open]="!!deleteTarget" [title]="'ui.category-delete-title' | t" size="sm"
+  [closeOnBackdrop]="false" (closed)="closeDelete()">
+  <p><strong><bdi>{{ deleteTarget?.name }}</bdi></strong></p>
+  <p *ngIf="deleteBusy" role="status">{{ 'ui.category-delete-checking' | t }}</p>
+  <p *ngIf="deleteError" role="alert" class="error">{{ deleteError | t }}</p>
+  <ng-container *ngIf="!deleteBusy && deleteCheck as check">
+    <p *ngIf="!check.ok" class="error" role="alert">{{ 'ui.category-delete-check-failed' | t }}</p>
+    <ng-container *ngIf="check.ok">
+      <p *ngIf="!check.dependencies.length">{{ 'ui.category-delete-confirm' | t }}</p>
+      <ng-container *ngIf="check.dependencies.length">
+        <p>{{ 'ui.category-delete-blocked' | t }}</p>
+        <ul>
+          <li *ngFor="let dependency of check.dependencies">
+            {{ dependencyLabels[dependency.type] | t }} ({{ dependency.count | number }})
+          </li>
+        </ul>
+        <p *ngIf="deleteTarget?.isActive">{{ 'ui.category-delete-deactivate-instead' | t }}</p>
+      </ng-container>
+    </ng-container>
+  </ng-container>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-secondary" [disabled]="deleteBusy || records.saving"
+      (click)="closeDelete()">{{ 'common.cancel' | t }}</button>
+    <button type="button" class="btn btn-secondary" *ngIf="!deleteBusy && !deleteCheck?.ok"
+      (click)="checkDelete()">{{ 'ui.retry' | t }}</button>
+    <button type="button" class="btn btn-secondary" *ngIf="deleteCheck?.dependencies?.length && deleteTarget?.isActive"
+      [disabled]="deleteBusy || records.saving" (click)="deactivateInstead()">{{ 'Deactivate' | tr }}</button>
+    <button type="button" class="btn btn-danger" *ngIf="deleteCheck?.ok && !deleteCheck?.dependencies?.length"
+      [disabled]="deleteBusy || records.saving" (click)="confirmDelete()">{{ 'ui.delete' | t }}</button>
+  </ng-container>
+</app-modal>
