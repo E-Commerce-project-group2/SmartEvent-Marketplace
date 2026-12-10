@@ -6,6 +6,22 @@
     </button>
   </app-page-header>
 
+  <section class="catalog-intro" aria-label="Find equipment">
+    <div class="catalog-search">
+      <label class="sr-only" for="product-search">{{ 'home.search' | t }}</label>
+      <input id="product-search" class="form-control" type="search" [(ngModel)]="query" (ngModelChange)="onQueryChange()" (keydown.enter)="aiOn && runAiSearch()" [placeholder]="'ui.chairs-lighting-stages' | t" />
+    </div>
+    <div class="offer-switch" role="group" [attr.aria-label]="'ui.offer' | t">
+      <button type="button" [class.active]="offerType === ''" [attr.aria-pressed]="offerType === ''" (click)="offerType = ''; apply()">{{ 'ui.all-products' | t }}</button>
+      <button type="button" [class.active]="offerType === 'sale'" [attr.aria-pressed]="offerType === 'sale'" (click)="offerType = 'sale'; apply()">{{ 'ui.for-sale' | t }}</button>
+      <button type="button" [class.active]="offerType === 'rent'" [attr.aria-pressed]="offerType === 'rent'" (click)="offerType = 'rent'; apply()">{{ 'ui.for-rent' | t }}</button>
+    </div>
+  </section>
+  <nav class="category-shortcuts" aria-label="Product categories">
+    <button type="button" [class.active]="!categoryId" [attr.aria-current]="!categoryId ? 'true' : null" (click)="categoryId = ''; apply()">{{ 'ui.all-categories' | t }}</button>
+    <button type="button" *ngFor="let category of categories" [class.active]="categoryId === category.id" [attr.aria-current]="categoryId === category.id ? 'true' : null" (click)="categoryId = category.id; apply()">{{ category | localName }}</button>
+  </nav>
+
   <div class="catalog">
     <aside id="product-filters" class="card card-body filters" [class.open]="filtersOpen" [attr.aria-label]="'ui.product-filters' | t">
       <div class="filters-head">
@@ -14,8 +30,6 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="product-search">{{ 'home.search' | t }}</label>
-        <input id="product-search" class="form-control" type="search" [(ngModel)]="query" (ngModelChange)="onQueryChange()" (keydown.enter)="aiOn && runAiSearch()" [placeholder]="'ui.chairs-lighting-stages' | t" />
         <details class="optional-search">
           <summary>{{ 'ui.search-by-meaning-ai' | t }}</summary>
         <div class="ai-search">
@@ -149,6 +163,7 @@
             {{ (inStock(product) ? 'In stock' : 'Currently unavailable') | tr }}
           </p>
           <ensemble-wishlist-toggle *ngIf="user()" type="product" [refId]="product.id"></ensemble-wishlist-toggle>
+          <a class="btn btn-secondary details-link" [routerLink]="['/products', product.id]">{{ 'ui.view-details' | t }}</a>
           <button type="button" class="btn btn-link compare-select" [disabled]="compareIds.length >= 3 && !compareIds.includes(product.id)" [attr.aria-pressed]="compareIds.includes(product.id)" (click)="toggleCompare(product.id)">{{ compareIds.includes(product.id) ? ('✓ Added to compare' | tr) : ('+ Add to compare' | tr) }}</button>
         </app-product-card>
       </div>

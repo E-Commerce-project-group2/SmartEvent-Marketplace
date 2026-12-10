@@ -1,5 +1,15 @@
 /* Page layout only. Cards, form fields, buttons, badges and statuses come from the global classes in src/styles,
    and the product card, page header, loading and empty state are the shared components. */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.catalog-intro { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-5); margin-bottom: var(--space-4); background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--radius-card); }
+.catalog-search { flex: 1; min-width: 0; }
+.catalog-search .form-control { width: 100%; }
+.offer-switch { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
+.offer-switch button, .category-shortcuts button { min-height: var(--control-height); padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius-control); color: var(--text-primary); background: transparent; font: inherit; cursor: pointer; }
+.offer-switch button.active, .category-shortcuts button.active { background: var(--primary); color: var(--on-primary); }
+.offer-switch button:focus-visible, .category-shortcuts button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.category-shortcuts { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-3); margin-bottom: var(--space-4); }
+.category-shortcuts button { flex: none; border: 1px solid var(--border-color); border-radius: var(--radius-pill); background: var(--surface); }
 .catalog { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 .filters { position: sticky; top: var(--space-4); }
 .filters-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
@@ -13,6 +23,9 @@
 .sort { margin: 0; min-width: 200px; }
 
 .card-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.results .card-grid { gap: var(--space-4); }
+.results app-product-card { min-width: 0; }
+.details-link { display: flex; justify-content: center; margin-top: var(--space-4); }
 .company, .meta { margin: 0 0 var(--space-1); }
 .meta { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .offers { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 0; }
@@ -26,6 +39,7 @@
 .compare-bar span { margin-inline-end:auto; }
 
 @media (max-width: 1023px) {
+  .catalog-intro { flex-direction: column; align-items: stretch; }
   .catalog { grid-template-columns: 1fr; }
   .filters { position: static; display: none; }
   .filters.open { display: block; }
@@ -34,6 +48,9 @@
 }
 
 @media (max-width: 560px) {
+  .catalog-intro { padding: var(--space-4); }
+  .offer-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .offer-switch button { padding-inline: var(--space-1); }
   .toolbar { flex-direction: column; align-items: stretch; gap: 0; }
   .sort { min-width: 0; }
   .card-grid { grid-template-columns: 1fr; }
