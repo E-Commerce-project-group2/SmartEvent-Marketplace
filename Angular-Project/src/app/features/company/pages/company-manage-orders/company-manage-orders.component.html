@@ -49,6 +49,9 @@
         <button type="button" class="btn btn-secondary" (click)="loadShipments()">{{ 'common.retry' | t }}</button>
       </p>
       <p *ngIf="!loadingShipments && !shipmentError && !shipments.length">{{ 'ui.no-shipments-linked-yet' | t }}</p>
+      <button *ngIf="!loadingShipments && !shipmentError" type="button" class="btn btn-secondary" (click)="loadShipments()">
+        {{ 'Refresh shipments' | tr }}
+      </button>
       <ul *ngIf="shipments.length">
         <li *ngFor="let shipment of shipments">
           {{ (shipment.legType === 'return' ? 'Return' : 'Delivery') | tr }}
@@ -91,9 +94,15 @@
   <ng-container modal-footer>
     <button type="button" class="btn btn-secondary" [disabled]="saving" (click)="close()">{{ 'ui.close' | t }}</button>
     <ng-container *ngIf="selectedOrder as order">
+      <p *ngIf="order.delivery.method === 'delivery' && order.status === 'confirmed' && !carrierPickedUp()">
+        {{ 'Waiting for the delivery provider to pick up the order.' | tr }}
+      </p>
+      <p *ngIf="order.delivery.method === 'delivery' && order.status === 'shipped' && !carrierConfirmed()">
+        {{ 'Waiting for the delivery provider to confirm delivery.' | tr }}
+      </p>
       <button *ngFor="let action of actions(order)" type="button" class="btn"
         [ngClass]="action === 'cancelled' ? 'btn-danger' : 'btn-primary'" [disabled]="saving"
-        (click)="update(order, action)">{{ labels[action] }}</button>
+        (click)="update(order, action)">{{ (action === 'delivered' && order.delivery.method === 'delivery' ? 'Update order from shipment' : labels[action]) | tr }}</button>
     </ng-container>
   </ng-container>
 </app-modal>
