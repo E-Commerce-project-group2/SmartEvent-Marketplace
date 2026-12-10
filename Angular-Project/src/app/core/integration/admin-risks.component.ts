@@ -22,29 +22,31 @@ import type { RiskItem, RiskLevel } from './platform-risk';
     <p class="status-block status-pending" *ngFor="let w of partial" role="alert">{{ w | tr }}</p>
 
     <ng-container *ngIf="!loading && !error">
-      <dl class="stats">
-        <dt>{{ 'ui.risk-high' | t }}</dt><dd>{{ counts.high }}</dd>
-        <dt>{{ 'ui.risk-medium' | t }}</dt><dd>{{ counts.medium }}</dd>
-        <dt>{{ 'ui.risk-low' | t }}</dt><dd>{{ counts.low }}</dd>
+      <dl class="tool-stats">
+        <div><dt>{{ 'ui.risk-high' | t }}</dt><dd>{{ counts.high }}</dd></div>
+        <div><dt>{{ 'ui.risk-medium' | t }}</dt><dd>{{ counts.medium }}</dd></div>
+        <div><dt>{{ 'ui.risk-low' | t }}</dt><dd>{{ counts.low }}</dd></div>
       </dl>
 
-      <label>{{ 'ui.risk-filter' | t }}
-        <select [(ngModel)]="level" name="level">
-          <option value="all">{{ 'ui.risk-all' | t }}</option>
-          <option value="high">{{ 'ui.risk-high' | t }}</option>
-          <option value="medium">{{ 'ui.risk-medium' | t }}</option>
-          <option value="low">{{ 'ui.risk-low' | t }}</option>
-        </select>
-      </label>
+      <div class="tool-filter">
+        <label>{{ 'ui.risk-filter' | t }}
+          <select [(ngModel)]="level" name="level">
+            <option value="all">{{ 'ui.risk-all' | t }}</option>
+            <option value="high">{{ 'ui.risk-high' | t }}</option>
+            <option value="medium">{{ 'ui.risk-medium' | t }}</option>
+            <option value="low">{{ 'ui.risk-low' | t }}</option>
+          </select>
+        </label>
+      </div>
 
-      <p class="text-muted" *ngIf="!shown.length">{{ 'ui.risk-none' | t }}</p>
+      <p class="tool-empty" *ngIf="!shown.length">{{ 'ui.risk-none' | t }}</p>
       <article class="card card-body" *ngFor="let r of shown">
         <h3>{{ ('ui.risk-' + r.level) | t }} · {{ $any(r.kind) | tr }} {{ r.label }}<span *ngIf="r.date"> · {{ r.date }}</span></h3>
         <p>{{ r.reason | tr }}</p>
         <p><strong>{{ 'ui.risk-proposed' | t }}</strong> {{ r.action | tr }}</p>
       </article>
 
-      <section *ngIf="risks.length">
+      <section class="tool-panel" *ngIf="risks.length">
         <h2>{{ 'ui.risk-ai-title' | t }}</h2>
         <button type="button" class="btn btn-secondary" (click)="explain()" [disabled]="asking">{{ 'ui.risk-ai-ask' | t }}</button>
         <p class="text-muted" *ngIf="aiError" role="status">{{ aiError | tr }}</p>

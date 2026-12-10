@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { ReportService } from '../../../../core/services/report.service';
 import type { DashboardReport } from '../../../../core/services/report.service';
 
@@ -10,10 +11,19 @@ import type { DashboardReport } from '../../../../core/services/report.service';
 })
 export class AdminHomeComponent {
   private readonly reports = inject(ReportService);
+  private readonly language = inject(LanguageService);
+  private readonly dateFormat = {
+    en: new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }),
+    ar: new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }),
+  };
   report: DashboardReport | null = null;
   asOf = '';
   loading = true;
   error = '';
+
+  get reportLoadedAt(): string {
+    return this.asOf ? this.dateFormat[this.language.lang()].format(new Date(this.asOf)) : '';
+  }
 
   ngOnInit(): void { void this.load(); }
 

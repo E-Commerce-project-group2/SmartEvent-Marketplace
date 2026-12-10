@@ -1,0 +1,100 @@
+:host ::ng-deep .admin-tools-workspace {
+  & > * > app-page-header > .page-header {
+    align-items: center;
+    padding: clamp(1.125rem, 3.5vw, 2.25rem);
+    border-inline-start: var(--space-1) solid var(--gold);
+    border-radius: var(--radius-card);
+    background: linear-gradient(115deg, var(--primary), var(--primary-hover));
+  }
+
+  & > * > app-page-header :is(.page-title, .page-description) {
+    color: var(--on-primary);
+    overflow-wrap: anywhere;
+  }
+
+  & > * > app-page-header .page-description { max-width: 65ch; }
+
+  & > * > app-page-header .page-actions .btn {
+    background: var(--gold);
+    color: var(--primary);
+    border-color: var(--gold);
+  }
+
+  & > * > app-page-header .page-actions .btn:hover:enabled {
+    background: var(--warning-bg);
+  }
+
+  & > :not(router-outlet) {
+    display: block;
+    min-width: 0;
+  }
+
+  & :is(.tool-filter, .tool-form) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-3);
+    margin-block: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+
+  & :is(.tool-filter, .tool-form) label {
+    display: grid;
+    flex: 1 1 14rem;
+    gap: var(--space-1);
+    min-width: 0;
+    font-weight: 600;
+  }
+
+  & .tool-form .form-control { width: 100%; }
+
+  & .tool-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--space-3);
+    margin-block: var(--space-4) var(--space-5);
+  }
+
+  & .tool-stats div {
+    padding: var(--space-4);
+    border: 1px solid var(--border-color);
+    border-block-start: 3px solid var(--gold);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+
+  & .tool-stats dt { color: var(--text-muted); font-size: var(--label-size); }
+
+  & .tool-stats dd {
+    margin: var(--space-1) 0 0;
+    font: 600 var(--h3-size)/var(--h3-line) var(--font-heading);
+    color: var(--primary);
+    overflow-wrap: anywhere;
+  }
+
+  & .table-container { margin-block-end: var(--space-5); }
+  & .data-table tr:nth-child(even):not(:hover) { background: var(--background); }
+
+  & > * > :is(.card, .record, .notice, .tool-empty, section.tool-panel),
+  & .records > .record {
+    margin-block-end: var(--space-3);
+    overflow-wrap: anywhere;
+  }
+
+  & .tool-panel, & .tool-empty {
+    padding: var(--space-4);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+
+  & .tool-panel h2 { margin-block-start: 0; }
+  & .tool-empty { color: var(--text-muted); }
+  & :is(.records, .category-detail) .message { border-inline-start: 3px solid var(--gold); }
+  & app-admin-ai-status .records {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  }
+}
