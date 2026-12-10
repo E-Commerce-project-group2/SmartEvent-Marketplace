@@ -117,8 +117,9 @@
         <app-product-card *ngFor="let product of shown" [name]="title(product)" [category]="categoryName(product.categoryId)"
           [imageUrl]="imageOf(product)" [link]="['/products', product.id]">
           <span card-badge class="badge">{{ offerLabel(product) | tr }}</span>
-          <span card-badge class="badge badge-warning" *ngIf="!inStock(product)">{{ 'ui.out-of-stock' | t }}</span>
-          <p class="company text-muted text-caption">{{ companyName(product.companyId) }}</p>
+          <span card-badge class="badge" [class.badge-success]="inStock(product)" [class.badge-danger]="!inStock(product)">{{ (inStock(product) ? 'ui.in-stock' : 'ui.out-of-stock') | t }}</span>
+          <ensemble-wishlist-toggle *ngIf="user()" class="card-wishlist" type="product" [refId]="product.id" [iconOnly]="true"></ensemble-wishlist-toggle>
+          <p class="company text-muted">{{ companyName(product.companyId) }}</p>
           <p class="text-caption ai-match" *ngIf="aiPercent(product) !== null">{{ 'ui.ai-match' | t }} {{ aiPercent(product) }}%</p>
           <p class="meta text-muted text-caption">
             <span *ngIf="product.rating.count">★ {{ product.rating.avg | number: '1.1-1' }} ({{ product.rating.count }})</span>
@@ -129,13 +130,12 @@
             <div *ngIf="product.sale && offerType !== 'rent'"><dt>{{ 'ui.buy-for' | t }}</dt><dd>{{ product.sale.price | money }}</dd></div>
             <div *ngIf="product.rental && offerType !== 'sale'"><dt>{{ 'ui.rent-from' | t }}</dt><dd>{{ product.rental.dailyPrice | money }} <small class="text-muted">{{ 'ui.day' | t }}</small></dd></div>
           </dl>
-          <p class="availability text-caption" [class.status-confirmed]="inStock(product)" [class.status-error]="!inStock(product)">
-            {{ (inStock(product) ? 'In stock' : 'Currently unavailable') | tr }}
-          </p>
-          <ensemble-wishlist-toggle *ngIf="user()" type="product" [refId]="product.id"></ensemble-wishlist-toggle>
           <div class="card-actions">
             <a class="btn btn-primary details-link" [routerLink]="['/products', product.id]">{{ 'ui.view-details' | t }} <span aria-hidden="true">→</span></a>
-            <button type="button" class="compare-select" [disabled]="compareIds.length >= 3 && !compareIds.includes(product.id)" [attr.aria-pressed]="compareIds.includes(product.id)" (click)="toggleCompare(product.id)">{{ compareIds.includes(product.id) ? ('✓ Added to compare' | tr) : ('+ Add to compare' | tr) }}</button>
+            <label class="compare-check">
+              <input type="checkbox" [checked]="compareIds.includes(product.id)" [disabled]="compareIds.length >= 3 && !compareIds.includes(product.id)" (change)="toggleCompare(product.id)" />
+              {{ 'Compare' | tr }}
+            </label>
           </div>
         </app-product-card>
       </div>
