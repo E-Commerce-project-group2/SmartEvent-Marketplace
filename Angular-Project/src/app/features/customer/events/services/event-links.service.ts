@@ -39,6 +39,9 @@ export class EventLinksService implements EventLinksSource {
         id: order.id,
         name: order.orderNumber,
         status: order.status,
+        items: (order.items ?? [])
+          .filter(item => item.nameSnapshot?.trim() && Number.isInteger(item.quantity) && item.quantity > 0)
+          .map(item => ({ name: item.nameSnapshot, quantity: item.quantity })),
         spendJod: this.paidAmount(order.payment),
         delivery: order.delivery?.method ? {
           method: order.delivery.method,
@@ -51,6 +54,7 @@ export class EventLinksService implements EventLinksSource {
         id: rental.id,
         name: rental.productSnapshot?.name || rental.rentalNumber,
         status: rental.status,
+        quantity: Number.isInteger(rental.quantity) && rental.quantity > 0 ? rental.quantity : undefined,
         spendJod: this.paidAmount(rental.payment),
         delivery: rental.delivery?.method ? {
           method: rental.delivery.method,
@@ -64,6 +68,7 @@ export class EventLinksService implements EventLinksSource {
         id: booking.id,
         name: booking.serviceSnapshot?.name || booking.bookingNumber,
         status: booking.status,
+        scheduledOn: this.deliveryDay(booking.schedule?.date),
         spendJod: ['confirmed', 'completed'].includes(booking.status)
           ? (booking.pricing?.currency === 'JOD' ? booking.pricing.total : undefined)
           : 0,

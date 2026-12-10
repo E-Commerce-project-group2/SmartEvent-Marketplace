@@ -38,8 +38,6 @@
           <dl class="overview-totals">
             <div><dt>{{ 'ui.planned-budget' | t }}</dt><dd>{{ overview.budget.total | number }} {{ overview.budget.currency }}</dd></div>
             <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ overview.attendees }}</dd></div>
-            <div><dt>{{ 'ui.requirements' | t }}</dt><dd>{{ overview.requirements.length }}</dd></div>
-            <div><dt>{{ 'ui.tasks' | t }}</dt><dd>{{ overview.tasks.length }}</dd></div>
           </dl>
         </section>
       }
@@ -84,9 +82,6 @@
                   <div><dt>{{ 'ui.planned-budget-jod' | t }}</dt><dd>{{ review.original.budget.total | number }} → {{ event.budget.total | number }}</dd></div>
                 }
               </dl>
-              @if (review.original.attendees !== event.attendees && event.requirements.length) {
-                <p>{{ 'ui.review-quantities-for-the' | t }} {{ event.requirements.length }} {{ 'ui.existing-requirements-for-the-new-headcount' | t }}</p>
-              }
               @if (review.bookings.length) {
                 <h3>{{ 'ui.confirmed-bookings' | t }}</h3>
                 <ul>
