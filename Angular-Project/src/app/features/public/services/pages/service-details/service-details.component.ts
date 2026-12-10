@@ -4,6 +4,7 @@ import { CompanyService } from '../../../../../core/data/company.service';
 import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
 import type { ServiceRecord } from '../../../../../core/models/service.model';
 import type { CompanyRecord } from '../../../../../core/data/user-company.models';
+import { optionalEventQueryParams, readOptionalEventId } from '../../services-event-links';
 
 @Component({
   selector: 'app-service-details',
@@ -17,9 +18,11 @@ export class ServiceDetailsComponent implements OnInit {
   private readonly companies = inject(CompanyService);
   service: ServiceRecord | null = null;
   provider: CompanyRecord | null = null;
+  eventId: string | null = null;
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
+    this.eventId = readOptionalEventId(this.route.snapshot.queryParamMap.get('eventId'));
     if (id) {
       this.service = await this.catalog.getById(id);
       if (this.service) {
@@ -27,6 +30,10 @@ export class ServiceDetailsComponent implements OnInit {
         this.provider = provider?.status === 'approved' ? provider : null;
       }
     }
+  }
+
+  get eventQueryParams(): { eventId: string } | null {
+    return optionalEventQueryParams(this.eventId);
   }
 
   imageFallback(): string {

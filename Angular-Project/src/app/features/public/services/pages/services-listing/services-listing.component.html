@@ -15,7 +15,7 @@
       <div class="catalog-card__body">
         <div class="meta"><span>{{ item.coverage.cities.join(',  ') }}</span><span *ngIf="item.rating.count">★ {{ item.rating.avg }} ({{ item.rating.count }})</span></div>
         <h2>{{ item.name }}</h2><p>{{ item.description }}</p><strong>{{ priceLabel(item) | tr }}</strong>
-        <a [routerLink]="['/services', item.id]">{{ 'ui.view-details' | t }} <span aria-hidden="true">←</span></a>
+        <a [routerLink]="['/services', item.id]" [queryParams]="eventQueryParams">{{ 'ui.view-details' | t }} <span aria-hidden="true">←</span></a>
       </div>
     </article>
   </section>
