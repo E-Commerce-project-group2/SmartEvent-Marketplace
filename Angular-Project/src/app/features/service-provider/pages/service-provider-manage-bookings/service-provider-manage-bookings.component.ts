@@ -4,6 +4,8 @@ import type { FeasibilityCheck } from '../../../../core/integration/provider-fea
 import { paymentStage } from '../../../../core/integration/service-payment';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { AuthorizationService } from '../../../../core/auth/authorization.service';
+import { DELIVERY_CATEGORY_SLUG } from '../../../../core/auth/authorization.models';
 import { BookingService } from '../../../../core/services/booking.service';
 import { BookingAvailabilityService } from '../../../../core/services/booking-availability.service';
 import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
@@ -21,6 +23,7 @@ import type { BookingExecutionStatus } from '../../../../core/models/booking.mod
 })
 export class ServiceProviderManageBookingsComponent implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly authz = inject(AuthorizationService);
   private readonly bookingService = inject(BookingService);
   private readonly bookingAvailability = inject(BookingAvailabilityService);
   private readonly catalog = inject(ServiceCatalogService);
@@ -39,10 +42,13 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   logisticsAdvice: Record<string, LogisticsAdvice> = {};
   logisticsError: Record<string, string> = {};
 
+  isDeliveryProvider = false;
+
   async ngOnInit(): Promise<void> {
     const companyId = this.auth.user()?.companyId;
     if (!companyId) { this.bookings = []; this.notice = 'Your provider account is not linked to a company profile yet.'; return; }
     this.bookings = await this.bookingService.listByCompany(companyId);
+    this.isDeliveryProvider = (await this.authz.context()).serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
   }
 
   get filtered(): BookingRecord[] {

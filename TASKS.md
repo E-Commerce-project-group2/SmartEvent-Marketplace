@@ -339,7 +339,7 @@ One status per task, from what was actually run. "Not Fully Verified" means buil
 | `COMP-08` | Company search | Completed and Verified | None. |
 | `COMP-09` | Dynamic business profile | Implemented but Not Fully Verified | Unit-tested for all eight categories; owner edit page not run signed in. |
 | `COMP-10` | Delivery Partner Directory | Completed and Verified | CAT-03 is done; live-checked, the page lists the two approved Delivery providers. |
-| `SRCH-03` | Companies in Advanced Search | Completed and Verified | `searchProvider` ready; Abdallah's `SearchService` does not call it yet (his file). |
+| `SRCH-03` | Companies in Advanced Search | Completed and Verified | `searchProvider` ready and called from `SearchService.searchAll()` (confirmed in code, `da90719`). |
 | `ACC-02` | My Profile | Implemented but Not Fully Verified | Logged-in browser pass not run. |
 | `ACC-03` | My Addresses | Implemented but Not Fully Verified | Logged-in browser pass not run; unit-tested. |
 | `ACC-04` | Change password and email | Implemented but Not Fully Verified | Real Firebase re-authentication and change not run. |
