@@ -16,6 +16,8 @@ export interface ProductSearchQuery {
   minRating?: number;
   /** Only products with units available. */
   inStockOnly?: boolean;
+  /** Only products with no units available right now (the same hasUnits rule, inverted). */
+  outOfStockOnly?: boolean;
   sort?: ProductSort;
 }
 
@@ -39,7 +41,9 @@ export function filterProducts(products: readonly Product[], query: ProductSearc
     if (query.categoryId && product.categoryId !== query.categoryId) return false;
     if (query.companyId && product.companyId !== query.companyId) return false;
     if (query.condition && product.condition !== query.condition) return false;
-    if (query.inStockOnly && !hasUnits(product, query.offerType === 'sale' || query.offerType === 'rent' ? query.offerType : '')) return false;
+    const stockMode = query.offerType === 'sale' || query.offerType === 'rent' ? query.offerType : '';
+    if (query.inStockOnly && !hasUnits(product, stockMode)) return false;
+    if (query.outOfStockOnly && hasUnits(product, stockMode)) return false;
     if (query.minRating && (product.rating?.avg ?? 0) < query.minRating) return false;
     if (query.offerType === 'sale' && !product.sale) return false;
     if (query.offerType === 'rent' && !product.rental) return false;

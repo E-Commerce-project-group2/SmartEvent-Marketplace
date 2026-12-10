@@ -1205,6 +1205,7 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.max-price-jod": { en: "Max price (JOD)", ar: "أعلى سعر (دينار)" },
   "ui.rental-prices-are-per-day": { en: "Rental prices are per day.", ar: "أسعار الإيجار لليوم." },
   "ui.in-stock-only": { en: "In stock only", ar: "المتوفر فقط" },
+  "ui.out-of-stock-only": { en: "Out of stock only", ar: "غير المتوفر فقط" },
   "ui.any-condition": { en: "Any condition", ar: "أي حالة" },
   "ui.minimum-rating": { en: "Minimum rating", ar: "أدنى تقييم" },
   "ui.any-rating": { en: "Any rating", ar: "أي تقييم" },

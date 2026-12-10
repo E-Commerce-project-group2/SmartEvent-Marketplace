@@ -50,6 +50,7 @@
         <select id="product-availability" class="form-select" [(ngModel)]="availability" (ngModelChange)="apply()">
           <option value="">{{ 'ui.all-products' | t }}</option>
           <option value="in-stock">{{ 'ui.in-stock-only' | t }}</option>
+          <option value="out-of-stock">{{ 'ui.out-of-stock-only' | t }}</option>
         </select>
       </div>
       <div class="price-row">

@@ -114,7 +114,7 @@ export class ProductsListingComponent implements OnInit {
     this.maxPrice = q.has('maxPrice') && Number.isFinite(maxPrice) ? maxPrice : null;
     const minRating = Number(q.get('rating'));
     this.minRating = [0, 3, 4, 4.5].includes(minRating) ? minRating : 0;
-    this.availability = q.get('availability') === 'in-stock' ? 'in-stock' : '';
+    this.availability = ['in-stock', 'out-of-stock'].includes(q.get('availability') ?? '') ? (q.get('availability') as string) : '';
     this.sort = (['newest', 'name', 'price-low', 'price-high', 'rating', 'popular'] as const).includes(q.get('sort') as never) ? (q.get('sort') as string) : 'newest';
     void this.load();
   }
@@ -177,7 +177,7 @@ export class ProductsListingComponent implements OnInit {
     const found = filterProducts(this.products, {
       text: scores ? '' : this.query, categoryId: this.categoryId, companyId: this.companyId, location: this.location, offerType: this.offerType as ProductOfferType | '',
       condition: this.condition as ProductCondition | '', minPrice: this.minPrice, maxPrice: this.maxPrice, minRating: this.minRating,
-      inStockOnly: this.availability === 'in-stock', sort: this.sort as ProductSort,
+      inStockOnly: this.availability === 'in-stock', outOfStockOnly: this.availability === 'out-of-stock', sort: this.sort as ProductSort,
     });
     const dated = date && this.reservations ? found.filter((product) => rentableOnDate(product, date, this.reservations!.filter((r) => r.productId === product.id))) : found;
     // with an AI search the products that matched by meaning stay, best match first; every other filter still applies

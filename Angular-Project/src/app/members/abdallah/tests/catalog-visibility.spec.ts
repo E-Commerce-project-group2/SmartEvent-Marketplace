@@ -49,3 +49,12 @@ test('catalog: filters narrow the list and an empty result is an empty list, not
   assert.deepEqual(filterProducts(products, { text: 'nothing like this' }), []);
   assert.deepEqual(filterProducts([], { text: 'chair' }), []);
 });
+
+test('catalog: Availability filters on the same hasUnits rule the listing badge uses, in stock and out of stock are exact opposites', () => {
+  const inStock = chair({ id: '1', stock: { forSale: 5, forRent: 0 } });
+  const outOfStock = chair({ id: '2', stock: { forSale: 0, forRent: 0 } });
+  const products = [inStock, outOfStock];
+  assert.deepEqual(filterProducts(products, { inStockOnly: true }).map((p) => p.id), ['1']);
+  assert.deepEqual(filterProducts(products, { outOfStockOnly: true }).map((p) => p.id), ['2']);
+  assert.deepEqual(filterProducts(products, {}).map((p) => p.id), ['1', '2'], 'neither flag set: both show');
+});
