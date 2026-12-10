@@ -73,6 +73,29 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   pricingServiceId = '';
   draft = this.emptyDraft();
 
+  // ---- Card grid + modal (UI state only; save/validation logic below is unchanged) ----
+  showModal = false;
+  searchQuery = '';
+  categoryFilter = '';
+  statusFilter: 'all' | ServiceRecord['status'] = 'all';
+
+  get filteredServices(): ServiceRecord[] {
+    const q = this.searchQuery.trim().toLowerCase();
+    return this.services.filter((item) =>
+      (!q || item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q)) &&
+      (!this.categoryFilter || item.categoryId === this.categoryFilter) &&
+      (this.statusFilter === 'all' || item.status === this.statusFilter));
+  }
+
+  get publishedCount(): number { return this.services.filter((item) => item.status === 'published').length; }
+  get suspendedCount(): number { return this.services.filter((item) => item.status === 'suspended').length; }
+
+  categoryNameOf(categoryId: string): string { return this.categories.find((item) => item.id === categoryId)?.name ?? ''; }
+
+  openAddModal(): void { this.cancelEdit(); this.showModal = true; }
+  openEditModal(item: ServiceRecord): void { this.edit(item); this.showModal = true; }
+  closeModal(): void { this.showModal = false; this.cancelEdit(); }
+
   async ngOnInit(): Promise<void> { await Promise.all([this.loadOwnServices(), this.loadCategories()]); }
 
   get categoryFields(): readonly ServiceCategoryField[] {
@@ -133,6 +156,7 @@ export class ServiceProviderManageServicesComponent implements OnInit {
     else await this.catalog.create(record);
     await this.loadOwnServices();
     this.notice = this.editingId ? 'Service updated successfully.' : 'Service added successfully.';
+    this.showModal = false;
     this.cancelEdit();
   }
 

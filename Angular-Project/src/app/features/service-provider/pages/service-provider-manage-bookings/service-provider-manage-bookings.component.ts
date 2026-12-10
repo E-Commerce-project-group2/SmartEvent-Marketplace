@@ -30,6 +30,9 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   filter: BookingStatus | 'all' = 'all';
   busyId = '';
   notice = '';
+  searchQuery = '';
+  selectedId = '';
+  detailsTab: 'tracking' | 'details' | 'notes' = 'tracking';
   executionNotes: Record<string, string> = {};
   executionEvidence: Record<string, string> = {};
   logisticsBusyId = '';
@@ -43,8 +46,15 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   }
 
   get filtered(): BookingRecord[] {
-    return this.bookings.filter((item) => this.filter === 'all' || item.status === this.filter);
+    const q = this.searchQuery.trim().toLowerCase();
+    return this.bookings.filter((item) => (this.filter === 'all' || item.status === this.filter) &&
+      (!q || item.serviceSnapshot.name.toLowerCase().includes(q) || item.bookingNumber.toLowerCase().includes(q)));
   }
+
+  get selected(): BookingRecord | undefined { return this.bookings.find((item) => item.id === this.selectedId); }
+  countOf(status: BookingStatus | 'all'): number { return status === 'all' ? this.bookings.length : this.bookings.filter((item) => item.status === status).length; }
+  openDetails(booking: BookingRecord): void { this.selectedId = booking.id; this.detailsTab = 'tracking'; }
+  closeDetails(): void { this.selectedId = ''; }
 
   // ---- SP33: feasibility from the request's needed fields only; Decision 10: payment state ----
   readonly stage = paymentStage;
@@ -162,6 +172,30 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   }
 
   executionLabel(status: string | undefined): string { return status?.replaceAll('_', ' ') ?? 'scheduled'; }
+
+  // ---- Tracking Timeline (presentation only, over the existing status + execution.status - no new states) ----
+  trackingStages(booking: BookingRecord): { label: string; state: 'done' | 'current' | 'upcoming' }[] {
+    const reviewed = booking.status !== 'pending';
+    if (booking.status === 'rejected' || booking.status === 'cancelled') {
+      return [
+        { label: 'Booking request submitted', state: 'done' },
+        { label: 'Request reviewed', state: 'done' },
+        { label: booking.status === 'rejected' ? 'Rejected' : 'Cancelled', state: 'current' },
+      ];
+    }
+    const execStatus = booking.execution?.status;
+    const confirmed = booking.status === 'confirmed' || booking.status === 'completed';
+    const executing = execStatus === 'in_progress' || execStatus === 'awaiting_customer' || execStatus === 'disputed' || execStatus === 'completed';
+    const done = booking.status === 'completed';
+    const stage = (isDone: boolean, isCurrent: boolean): 'done' | 'current' | 'upcoming' => isDone ? 'done' : isCurrent ? 'current' : 'upcoming';
+    return [
+      { label: 'Booking request submitted', state: 'done' },
+      { label: 'Request reviewed', state: stage(reviewed, !reviewed) },
+      { label: 'Booking confirmed', state: stage(confirmed, reviewed && !confirmed) },
+      { label: 'Service execution', state: stage(executing || done, confirmed && !executing && !done) },
+      { label: 'Completed', state: stage(done, executing && !done) },
+    ];
+  }
 
   async prepareLogisticsChecklist(booking: BookingRecord): Promise<void> {
     this.logisticsBusyId = booking.id;

@@ -1,122 +1,165 @@
-<main class="manage-page" lang="en">
-  <header class="page-heading"><p class="eyebrow">{{ 'ui.service-provider' | t }}</p><h1>{{ 'ui.manage-services' | t }}</h1><p>{{ 'ui.add-offers-and-manage-pricing-details-and' | t }}</p></header>
-  <p *ngIf="notice" class="notice" role="status">{{ notice | tr }}</p>
-  <p *ngIf="aiNotice" class="notice" role="status">{{ aiNotice | tr }}</p>
-  <form class="service-form" (ngSubmit)="save()">
-    <h2>{{ (editingId ? 'Edit service' : 'Add a service') | tr }}</h2>
-    <div class="form-grid">
-      <label>{{ 'ui.service-category' | t }}<select name="categoryId" [ngModel]="draft.categoryId" (ngModelChange)="categoryChanged($event)" required><option value="">{{ 'ui.choose-a-category' | t }}</option><option *ngFor="let category of categories" [value]="category.id">{{ category | localName }}</option></select><small *ngIf="categoryError" class="field-error" role="alert">{{ categoryError | tr }}</small></label>
-      <label>{{ 'ui.service-name' | t }}<input name="name" [(ngModel)]="draft.name" required maxlength="100" /></label>
-      <label>{{ 'reg.city' | t }}<input name="city" [(ngModel)]="draft.city" required maxlength="80" /></label>
-      <label class="wide">{{ 'Coverage notes' | tr }}<textarea name="coverageNotes" [(ngModel)]="draft.coverageNotes" rows="2" maxlength="400"></textarea></label>
-      <label>{{ 'ui.price' | t }}<input name="amount" type="number" min="1" [(ngModel)]="draft.amount" required /></label>
-      <label>{{ 'ui.pricing-model' | t }}<select name="pricingModel" [(ngModel)]="draft.pricingModel"><option value="fixed">{{ 'ui.fixed-price' | t }}</option><option value="per_hour">{{ 'ui.per-hour-2' | t }}</option><option value="per_person">{{ 'ui.per-person' | t }}</option></select></label>
-      <label *ngIf="draft.serviceType === 'venue'">{{ 'ui.venue-address' | t }}<input name="address" [(ngModel)]="draft.address" required maxlength="160" /></label>
-      <label *ngIf="draft.serviceType === 'venue'">{{ 'ui.verified-area-m' | t }}<input name="areaM2" type="number" min="1" [(ngModel)]="draft.areaM2" /></label>
-      <label *ngIf="draft.serviceType !== 'service'">{{ 'ui.minimum-guests' | t }}<input name="minCapacity" type="number" min="1" [(ngModel)]="draft.minCapacity" required /></label>
-      <label *ngIf="draft.serviceType !== 'service'">{{ 'ui.maximum-guests' | t }}<input name="maxCapacity" type="number" min="1" [(ngModel)]="draft.maxCapacity" required /></label>
-      <label *ngIf="draft.serviceType === 'venue'" class="wide">{{ 'ui.amenities-separated-by-commas' | t }}<input name="amenities" [(ngModel)]="draft.amenities" maxlength="800" /></label>
-      <label *ngIf="draft.serviceType === 'venue'" class="wide">{{ 'ui.venue-rules-one-per-line' | t }}<textarea name="venueRules" [(ngModel)]="draft.venueRules" rows="3" maxlength="800"></textarea></label>
-      <label *ngIf="draft.serviceType === 'venue'" class="wide">{{ 'Event types (comma separated)' | tr }}<input name="venueEventTypes" [(ngModel)]="draft.venueEventTypes" maxlength="400" /></label>
-      <label *ngIf="draft.serviceType === 'venue'" class="wide">{{ 'Venue services (comma separated)' | tr }}<input name="venueServices" [(ngModel)]="draft.venueServices" maxlength="400" /></label>
-      <label *ngIf="draft.serviceType === 'venue'" class="wide">{{ 'Available equipment (comma separated)' | tr }}<input name="venueEquipment" [(ngModel)]="draft.venueEquipment" maxlength="400" /></label>
-      <label>{{ 'ui.booking-lead-time-days' | t }}<input name="leadTimeDays" type="number" min="0" [(ngModel)]="draft.leadTimeDays" /></label>
-      <label>{{ 'ui.available-from' | t }}<input name="openingFrom" type="time" [(ngModel)]="draft.openingFrom" /></label>
-      <label>{{ 'ui.available-until' | t }}<input name="openingTo" type="time" [(ngModel)]="draft.openingTo" /></label>
-      <label class="wide">{{ 'ui.blocked-dates-yyyy-mm-dd-comma-separated' | t }}<input name="blockedDates" [(ngModel)]="draft.blockedDates" placeholder="2027-03-20, 2027-03-21" /></label>
-      <label class="wide">{{ 'reg.description' | t }}<textarea name="description" [(ngModel)]="draft.description" rows="3" maxlength="600"></textarea></label>
-    </div>
-    <section class="packages-editor" aria-labelledby="images-title">
-      <div class="packages-heading"><div><h3 id="images-title">{{ 'Service images' | tr }}</h3><p>{{ 'Add image URLs for this offer. Existing images stay in the form when editing.' | tr }}</p></div><button class="secondary-button" type="button" (click)="addImage()">{{ 'Add image' | tr }}</button></div>
-      <article class="package-draft" *ngFor="let image of draft.images; let i = index"><div class="form-grid">
-        <label class="wide">{{ 'Image URL (HTTPS)' | tr }}<input [name]="'serviceImageUrl' + i" type="url" [(ngModel)]="image.url" maxlength="500" placeholder="https://" /></label>
-        <label class="wide">{{ 'Image description for accessibility' | tr }}<input [name]="'serviceImageAlt' + i" [(ngModel)]="image.alt" maxlength="200" /></label>
-      </div><button class="secondary-button" type="button" (click)="removeImage(i)">{{ 'Remove image' | tr }}</button></article>
-    </section>
-    <section *ngIf="categoryFields.length" class="category-details" aria-labelledby="category-details-title">
-      <h3 id="category-details-title">{{ selectedCategoryName }} {{ 'ui.details-2' | t }}</h3>
-      <p>{{ 'ui.enter-facts-you-have-verified-the-form' | t }}</p>
-      <div class="form-grid">
-        <ng-container *ngFor="let field of categoryFields">
-          <label *ngIf="field.type === 'list'" class="wide">{{ field.label | tr }}<textarea [name]="'detail-' + field.key" [(ngModel)]="draft.providerDetails[field.key]" [required]="field.required" rows="2" [placeholder]="'ui.separate-entries-with-commas-or-new-lines' | t"></textarea></label>
-          <label *ngIf="field.type === 'text'">{{ field.label | tr }}<input [name]="'detail-' + field.key" type="text" [(ngModel)]="draft.providerDetails[field.key]" [required]="field.required" maxlength="300" /></label>
-          <label *ngIf="field.type === 'number'">{{ field.label | tr }}<input [name]="'detail-' + field.key" type="number" min="1" [(ngModel)]="draft.providerDetails[field.key]" [required]="field.required" /></label>
-          <label *ngIf="field.type === 'boolean'" class="check-field"><input [name]="'detail-' + field.key" type="checkbox" [(ngModel)]="draft.providerDetails[field.key]" />{{ field.label | tr }}</label>
-        </ng-container>
-      </div>
-    </section>
-    <section *ngIf="draft.serviceType === 'catering'" class="menu-editor" aria-labelledby="menu-title">
-      <div class="packages-heading"><div><h3 id="menu-title">{{ 'ui.catering-menu' | t }}</h3><p>{{ 'ui.list-menu-items-and-confirmed-dietary-details' | t }}</p></div><button class="secondary-button" type="button" (click)="addMenuItem()">{{ 'ui.add-menu-item' | t }}</button></div>
-      <article class="package-draft" *ngFor="let item of draft.cateringMenus; let i = index">
-        <div class="form-grid">
-          <label>{{ 'ui.item-name' | t }}<input [name]="'menuName' + i" [(ngModel)]="item.name" maxlength="100" /></label>
-          <label>{{ 'ui.section' | t }}<input [name]="'menuSection' + i" [(ngModel)]="item.section" maxlength="60" /></label>
-          <label>{{ 'ui.price-per-person-jod' | t }}<input [name]="'menuPrice' + i" type="number" min="0" step="0.01" [(ngModel)]="item.pricePerPerson" /></label>
-          <label>{{ 'ui.confirmed-dietary-and-allergen-notes' | t }}<input [name]="'menuDietary' + i" [(ngModel)]="item.dietary" required maxlength="300" [placeholder]="'ui.vegetarian-contains-nuts-or-unknown' | t" /></label>
-        </div>
-        <button class="secondary-button" type="button" (click)="removeMenuItem(i)">{{ 'ui.remove-menu-item' | t }}</button>
-      </article>
-      <label class="check-field"><input name="staffIncluded" type="checkbox" [(ngModel)]="draft.staffIncluded" />{{ 'ui.staff-included' | t }}</label>
-    </section>
-    <section class="packages-editor" aria-labelledby="packages-title">
-      <div class="packages-heading"><div><h3 id="packages-title">{{ 'ui.service-packages' | t }}</h3><p>{{ 'ui.create-more-than-one-option-package-changes' | t }}</p></div><button class="secondary-button" type="button" (click)="addPackage()">{{ 'ui.add-package' | t }}</button></div>
-      <article class="package-draft" *ngFor="let item of draft.packages; let i = index">
-        <div class="form-grid">
-          <label>{{ 'ui.package-name' | t }}<input [name]="'packageName' + i" [(ngModel)]="item.name" required maxlength="100" /></label>
-          <label>{{ 'ui.package-price-jod' | t }}<input [name]="'packagePrice' + i" type="number" min="0" step="0.01" [(ngModel)]="item.price" required /></label>
-          <label class="wide">{{ 'ui.included-items-separated-by-commas-or-new' | t }}<textarea [name]="'packageIncludes' + i" [(ngModel)]="item.includes" rows="2" maxlength="800"></textarea></label>
-        </div>
-        <button class="secondary-button" type="button" (click)="removePackage(i)">{{ 'ui.remove-package' | t }}</button>
-      </article>
-      <p *ngIf="!draft.packages.length" class="packages-empty">{{ 'ui.no-packages-added' | t }}</p>
-    </section>
-    <section class="portfolio-editor" aria-labelledby="portfolio-title">
-      <div class="packages-heading"><div><h3 id="portfolio-title">{{ 'ui.work-portfolio' | t }}</h3><p>{{ 'ui.share-only-work-you-have-permission-to' | t }}</p></div><button class="secondary-button" type="button" (click)="addPortfolioItem()">{{ 'ui.add-work-sample' | t }}</button></div>
-      <article class="package-draft" *ngFor="let item of draft.portfolio; let i = index">
-        <div class="form-grid">
-          <label>{{ 'ui.title-2' | t }}<input [name]="'portfolioTitle' + i" [(ngModel)]="item.title" maxlength="120" /></label>
-          <label>{{ 'ui.sample-type' | t }}<select [name]="'portfolioKind' + i" [(ngModel)]="item.kind"><option value="completed_work">{{ 'ui.completed-work' | t }}</option><option value="concept">{{ 'ui.concept' | t }}</option></select></label>
-          <label class="wide">{{ 'ui.image-url-https' | t }}<input [name]="'portfolioImage' + i" type="url" [(ngModel)]="item.imageUrl" [placeholder]="'ui.https' | t" maxlength="500" /></label>
-          <label class="wide">{{ 'ui.image-description-for-accessibility' | t }}<input [name]="'portfolioAlt' + i" [(ngModel)]="item.altText" maxlength="200" /></label>
-          <label class="wide">{{ 'reg.description' | t }}<textarea [name]="'portfolioDescription' + i" [(ngModel)]="item.description" rows="2" maxlength="600"></textarea></label>
-          <label class="check-field wide"><input [name]="'portfolioPermission' + i" type="checkbox" [(ngModel)]="item.permissionConfirmed" />{{ 'ui.i-have-permission-to-publish-this-work' | t }}</label>
-        </div>
-        <button class="secondary-button" type="button" (click)="removePortfolioItem(i)">{{ 'ui.remove-work-sample' | t }}</button>
-      </article>
-      <p *ngIf="!draft.portfolio.length" class="packages-empty">{{ 'ui.no-work-samples-added' | t }}</p>
-    </section>
-    <div class="form-actions"><button class="primary-button" type="submit">{{ (editingId ? 'Save changes' : 'Add service') | tr }}</button><button *ngIf="editingId" class="secondary-button" type="button" (click)="cancelEdit()">{{ 'ui.cancel-edit' | t }}</button></div>
+<main class="page-container" lang="en">
+  <app-page-header [title]="'ui.manage-services' | t" [description]="'ui.add-offers-and-manage-pricing-details-and' | t">
+    <button page-actions type="button" class="btn btn-gold" (click)="openAddModal()">+ {{ 'Add service' | tr }}</button>
+  </app-page-header>
+  <p *ngIf="notice" class="status-block status-info" role="status">{{ notice | tr }}</p>
+  <p *ngIf="aiNotice" class="status-block status-info" role="status">{{ aiNotice | tr }}</p>
+
+  <div class="grid stats-row">
+    <div class="col-4 card card-body stat-tile"><p class="text-muted">{{ 'Total services' | tr }}</p><p class="stat-value">{{ services.length }}</p></div>
+    <div class="col-4 card card-body stat-tile"><p class="text-muted">{{ 'ui.published' | t }}</p><p class="stat-value">{{ publishedCount }}</p></div>
+    <div class="col-4 card card-body stat-tile"><p class="text-muted">{{ 'ui.suspended' | t }}</p><p class="stat-value">{{ suspendedCount }}</p></div>
+  </div>
+
+  <form class="filter-bar" role="search">
+    <input type="search" class="form-control" [(ngModel)]="searchQuery" name="q" [placeholder]="'Search by name or keyword' | tr" [attr.aria-label]="'Search services' | tr" />
+    <select class="form-select" [(ngModel)]="categoryFilter" name="categoryFilterField" [attr.aria-label]="'ui.service-category' | t">
+      <option value="">{{ 'All categories' | tr }}</option>
+      <option *ngFor="let category of categories" [value]="category.id">{{ category | localName }}</option>
+    </select>
+    <select class="form-select" [(ngModel)]="statusFilter" name="statusFilterField" [attr.aria-label]="'ui.status' | t">
+      <option value="all">{{ 'All statuses' | tr }}</option>
+      <option value="published">{{ 'ui.published' | t }}</option>
+      <option value="suspended">{{ 'ui.suspended' | t }}</option>
+    </select>
   </form>
-  <section class="service-list"><h2>{{ 'ui.your-offers' | t }}</h2>
-    <article class="service-row" *ngFor="let item of services">
-      <div><p class="eyebrow">{{ typeLabel(item.serviceType) | tr }} · {{ item.coverage.cities.join(',  ') }}</p><h3>{{ item.name }}</h3><p>{{ item.pricing.amount }} {{ item.pricing.currency }} · {{ item.pricing.model }}</p></div>
-      <span class="status" [attr.data-status]="item.status">{{ (item.status === 'published' ? 'Published' : 'Suspended') | tr }}</span>
-      <div class="row-actions"><button type="button" class="secondary-button" (click)="edit(item)">{{ 'reg.edit' | t }}</button><button type="button" class="secondary-button" (click)="toggleStatus(item)">{{ (item.status === 'published' ? 'Suspend' : 'Republish') | tr }}</button></div>
-      <section class="provider-ai-tools" [attr.aria-label]="'ui.ai-provider-tools' | t">
-        <h4>{{ 'ui.ai-assistance-review-suggestions-before-use' | t }}</h4>
-        <label>{{ 'ui.ask-about-this-offer' | t }}<input [name]="'serviceQuestion-' + item.id" [(ngModel)]="aiQuestion" maxlength="800" [placeholder]="'ui.use-only-the-details-in-this-offer' | t" /></label>
-        <div class="row-actions">
-          <button type="button" class="secondary-button" [disabled]="aiBusy || !aiQuestion.trim()" (click)="askServiceQuestion(item)">{{ 'ui.ask' | t }}</button>
-          <button type="button" class="secondary-button" [disabled]="aiBusy" (click)="suggestPackages(item)">{{ 'ui.suggest-package-drafts' | t }}</button>
-          <button type="button" class="secondary-button" [disabled]="aiBusy" (click)="reviewPricing(item)">{{ 'ui.review-comparable-prices' | t }}</button>
+
+  <p *ngIf="!filteredServices.length" class="text-muted">{{ (services.length ? 'No services match these filters.' : 'ui.no-offers-yet') | tr }}</p>
+  <div class="card-grid" *ngIf="filteredServices.length">
+    <article class="card service-card" *ngFor="let item of filteredServices">
+      <div class="service-card-image" [style.backgroundImage]="item.images.length ? 'url(' + item.images[0].url + ')' : null">
+        <span class="badge" *ngIf="!item.images.length">{{ typeLabel(item.serviceType) | tr }}</span>
+      </div>
+      <div class="card-body">
+        <div class="service-card-heading">
+          <span class="badge">{{ categoryNameOf(item.categoryId) || (typeLabel(item.serviceType) | tr) }}</span>
+          <span [class]="item.status === 'published' ? 'status-confirmed' : 'status-pending'">{{ (item.status === 'published' ? 'ui.published' : 'ui.suspended') | t }}</span>
         </div>
-        <article *ngIf="aiReplyServiceId === item.id && aiReply" class="ai-result" aria-live="polite">
-          <h5>{{ 'ui.draft-answer' | t }}</h5><p>{{ aiReply.answer }}</p>
-          <p *ngIf="aiReply.verifiedFacts.length"><strong>{{ 'ui.offer-facts-used' | t }}</strong> {{ aiReply.verifiedFacts.join(' · ') }}</p>
-          <p *ngIf="aiReply.unknowns.length"><strong>{{ 'ui.needs-provider-confirmation' | t }}</strong> {{ aiReply.unknowns.join(' · ') }}</p>
-        </article>
-        <article *ngIf="packageIdeaServiceId === item.id && packageIdeas.length" class="ai-result">
-          <h5>{{ 'ui.editable-package-drafts-prices-are-intentionally-blank' | t }}</h5>
-          <div *ngFor="let idea of packageIdeas" class="ai-suggestion"><p><strong>{{ idea.name }}</strong> · {{ idea.includes.join(', ') }}</p><button type="button" class="secondary-button" (click)="applyPackageIdea(idea)">{{ 'ui.add-to-form-draft' | t }}</button></div>
-        </article>
-        <article *ngIf="pricingServiceId === item.id && pricingEvidence" class="ai-result" aria-live="polite">
-          <h5>{{ 'ui.published-comparable-listing-evidence' | t }}</h5>
-          <p>{{ pricingEvidence.count }} {{ 'ui.listings-min' | t }} {{ pricingEvidence.min }} {{ 'ui.median' | t }} {{ pricingEvidence.median }} {{ 'ui.max' | t }} {{ pricingEvidence.max }} {{ item.pricing.currency }}</p>
-          <p *ngIf="pricingAdvice">{{ pricingAdvice.rationale }}</p>
-          <p *ngFor="let limit of pricingAdvice?.limitations">{{ limit }}</p>
-          <p><small>{{ 'ui.these-are-observed-listing-prices-not-a' | t }}</small></p>
-        </article>
-      </section>
+        <h3 class="service-card-name">{{ item.name }}</h3>
+        <p class="text-muted service-card-desc">{{ item.description }}</p>
+        <p class="service-card-price">{{ item.pricing.amount }} {{ item.pricing.currency }} <span class="text-muted">· {{ item.pricing.model }}</span></p>
+        <div class="card-footer">
+          <button type="button" class="btn btn-secondary" (click)="openEditModal(item)">{{ 'reg.edit' | t }}</button>
+          <button type="button" class="btn btn-secondary" (click)="toggleStatus(item)">{{ (item.status === 'published' ? 'Suspend' : 'Republish') | tr }}</button>
+        </div>
+        <details class="ai-tools-toggle">
+          <summary>{{ 'ui.ai-assistance-review-suggestions-before-use' | t }}</summary>
+          <section class="provider-ai-tools" [attr.aria-label]="'ui.ai-provider-tools' | t">
+            <label>{{ 'ui.ask-about-this-offer' | t }}<input class="form-control" [name]="'serviceQuestion-' + item.id" [(ngModel)]="aiQuestion" maxlength="800" [placeholder]="'ui.use-only-the-details-in-this-offer' | t" /></label>
+            <div class="row-actions">
+              <button type="button" class="btn btn-secondary" [disabled]="aiBusy || !aiQuestion.trim()" (click)="askServiceQuestion(item)">{{ 'ui.ask' | t }}</button>
+              <button type="button" class="btn btn-secondary" [disabled]="aiBusy" (click)="suggestPackages(item)">{{ 'ui.suggest-package-drafts' | t }}</button>
+              <button type="button" class="btn btn-secondary" [disabled]="aiBusy" (click)="reviewPricing(item)">{{ 'ui.review-comparable-prices' | t }}</button>
+            </div>
+            <article *ngIf="aiReplyServiceId === item.id && aiReply" class="ai-result" aria-live="polite">
+              <h5>{{ 'ui.draft-answer' | t }}</h5><p>{{ aiReply.answer }}</p>
+              <p *ngIf="aiReply.verifiedFacts.length"><strong>{{ 'ui.offer-facts-used' | t }}</strong> {{ aiReply.verifiedFacts.join(' · ') }}</p>
+              <p *ngIf="aiReply.unknowns.length"><strong>{{ 'ui.needs-provider-confirmation' | t }}</strong> {{ aiReply.unknowns.join(' · ') }}</p>
+            </article>
+            <article *ngIf="packageIdeaServiceId === item.id && packageIdeas.length" class="ai-result">
+              <h5>{{ 'ui.editable-package-drafts-prices-are-intentionally-blank' | t }}</h5>
+              <div *ngFor="let idea of packageIdeas" class="ai-suggestion"><p><strong>{{ idea.name }}</strong> · {{ idea.includes.join(', ') }}</p><button type="button" class="btn btn-secondary" (click)="applyPackageIdea(idea)">{{ 'ui.add-to-form-draft' | t }}</button></div>
+            </article>
+            <article *ngIf="pricingServiceId === item.id && pricingEvidence" class="ai-result" aria-live="polite">
+              <h5>{{ 'ui.published-comparable-listing-evidence' | t }}</h5>
+              <p>{{ pricingEvidence.count }} {{ 'ui.listings-min' | t }} {{ pricingEvidence.min }} {{ 'ui.median' | t }} {{ pricingEvidence.median }} {{ 'ui.max' | t }} {{ pricingEvidence.max }} {{ item.pricing.currency }}</p>
+              <p *ngIf="pricingAdvice">{{ pricingAdvice.rationale }}</p>
+              <p *ngFor="let limit of pricingAdvice?.limitations">{{ limit }}</p>
+              <p><small>{{ 'ui.these-are-observed-listing-prices-not-a' | t }}</small></p>
+            </article>
+          </section>
+        </details>
+      </div>
     </article>
-  </section>
+  </div>
+
+  <app-modal [open]="showModal" [title]="(editingId ? 'Edit service' : 'Add service') | tr" size="lg" (closed)="closeModal()">
+    <form class="service-form modal-body" (ngSubmit)="save()" id="service-form">
+      <div class="form-grid">
+        <label>{{ 'ui.service-category' | t }}<select class="form-select" name="categoryId" [ngModel]="draft.categoryId" (ngModelChange)="categoryChanged($event)" required><option value="">{{ 'ui.choose-a-category' | t }}</option><option *ngFor="let category of categories" [value]="category.id">{{ category | localName }}</option></select><small *ngIf="categoryError" class="form-error" role="alert">{{ categoryError | tr }}</small></label>
+        <label>{{ 'ui.service-name' | t }}<input class="form-control" name="name" [(ngModel)]="draft.name" required maxlength="100" /></label>
+        <label>{{ 'reg.city' | t }}<input class="form-control" name="city" [(ngModel)]="draft.city" required maxlength="80" /></label>
+        <label class="wide">{{ 'Coverage notes' | tr }}<textarea class="form-control" name="coverageNotes" [(ngModel)]="draft.coverageNotes" rows="2" maxlength="400"></textarea></label>
+        <label>{{ 'ui.price' | t }}<input class="form-control" name="amount" type="number" min="1" [(ngModel)]="draft.amount" required /></label>
+        <label>{{ 'ui.pricing-model' | t }}<select class="form-select" name="pricingModel" [(ngModel)]="draft.pricingModel"><option value="fixed">{{ 'ui.fixed-price' | t }}</option><option value="per_hour">{{ 'ui.per-hour-2' | t }}</option><option value="per_person">{{ 'ui.per-person' | t }}</option></select></label>
+        <label *ngIf="draft.serviceType === 'venue'">{{ 'ui.venue-address' | t }}<input class="form-control" name="address" [(ngModel)]="draft.address" required maxlength="160" /></label>
+        <label *ngIf="draft.serviceType === 'venue'">{{ 'ui.verified-area-m' | t }}<input class="form-control" name="areaM2" type="number" min="1" [(ngModel)]="draft.areaM2" /></label>
+        <label *ngIf="draft.serviceType !== 'service'">{{ 'ui.minimum-guests' | t }}<input class="form-control" name="minCapacity" type="number" min="1" [(ngModel)]="draft.minCapacity" required /></label>
+        <label *ngIf="draft.serviceType !== 'service'">{{ 'ui.maximum-guests' | t }}<input class="form-control" name="maxCapacity" type="number" min="1" [(ngModel)]="draft.maxCapacity" required /></label>
+        <label *ngIf="draft.serviceType === 'venue'" class="wide">{{ 'ui.amenities-separated-by-commas' | t }}<input class="form-control" name="amenities" [(ngModel)]="draft.amenities" maxlength="800" /></label>
+        <label *ngIf="draft.serviceType === 'venue'" class="wide">{{ 'ui.venue-rules-one-per-line' | t }}<textarea class="form-control" name="venueRules" [(ngModel)]="draft.venueRules" rows="3" maxlength="800"></textarea></label>
+        <label *ngIf="draft.serviceType === 'venue'" class="wide">{{ 'Event types (comma separated)' | tr }}<input class="form-control" name="venueEventTypes" [(ngModel)]="draft.venueEventTypes" maxlength="400" /></label>
+        <label *ngIf="draft.serviceType === 'venue'" class="wide">{{ 'Venue services (comma separated)' | tr }}<input class="form-control" name="venueServices" [(ngModel)]="draft.venueServices" maxlength="400" /></label>
+        <label *ngIf="draft.serviceType === 'venue'" class="wide">{{ 'Available equipment (comma separated)' | tr }}<input class="form-control" name="venueEquipment" [(ngModel)]="draft.venueEquipment" maxlength="400" /></label>
+        <label>{{ 'ui.booking-lead-time-days' | t }}<input class="form-control" name="leadTimeDays" type="number" min="0" [(ngModel)]="draft.leadTimeDays" /></label>
+        <label>{{ 'ui.available-from' | t }}<input class="form-control" name="openingFrom" type="time" [(ngModel)]="draft.openingFrom" /></label>
+        <label>{{ 'ui.available-until' | t }}<input class="form-control" name="openingTo" type="time" [(ngModel)]="draft.openingTo" /></label>
+        <label class="wide">{{ 'ui.blocked-dates-yyyy-mm-dd-comma-separated' | t }}<input class="form-control" name="blockedDates" [(ngModel)]="draft.blockedDates" placeholder="2027-03-20, 2027-03-21" /></label>
+        <label class="wide">{{ 'reg.description' | t }}<textarea class="form-control" name="description" [(ngModel)]="draft.description" rows="3" maxlength="600"></textarea></label>
+      </div>
+      <section class="packages-editor" aria-labelledby="images-title">
+        <div class="packages-heading"><div><h3 id="images-title">{{ 'Service images' | tr }}</h3><p>{{ 'Add image URLs for this offer. Existing images stay in the form when editing.' | tr }}</p></div><button class="btn btn-secondary" type="button" (click)="addImage()">{{ 'Add image' | tr }}</button></div>
+        <article class="package-draft" *ngFor="let image of draft.images; let i = index"><div class="form-grid">
+          <label class="wide">{{ 'Image URL (HTTPS)' | tr }}<input class="form-control" [name]="'serviceImageUrl' + i" type="url" [(ngModel)]="image.url" maxlength="500" placeholder="https://" /></label>
+          <label class="wide">{{ 'Image description for accessibility' | tr }}<input class="form-control" [name]="'serviceImageAlt' + i" [(ngModel)]="image.alt" maxlength="200" /></label>
+        </div><button class="btn btn-secondary" type="button" (click)="removeImage(i)">{{ 'Remove image' | tr }}</button></article>
+      </section>
+      <section *ngIf="categoryFields.length" class="category-details" aria-labelledby="category-details-title">
+        <h3 id="category-details-title">{{ selectedCategoryName }} {{ 'ui.details-2' | t }}</h3>
+        <p>{{ 'ui.enter-facts-you-have-verified-the-form' | t }}</p>
+        <div class="form-grid">
+          <ng-container *ngFor="let field of categoryFields">
+            <label *ngIf="field.type === 'list'" class="wide">{{ field.label | tr }}<textarea class="form-control" [name]="'detail-' + field.key" [(ngModel)]="draft.providerDetails[field.key]" [required]="field.required" rows="2" [placeholder]="'ui.separate-entries-with-commas-or-new-lines' | t"></textarea></label>
+            <label *ngIf="field.type === 'text'">{{ field.label | tr }}<input class="form-control" [name]="'detail-' + field.key" type="text" [(ngModel)]="draft.providerDetails[field.key]" [required]="field.required" maxlength="300" /></label>
+            <label *ngIf="field.type === 'number'">{{ field.label | tr }}<input class="form-control" [name]="'detail-' + field.key" type="number" min="1" [(ngModel)]="draft.providerDetails[field.key]" [required]="field.required" /></label>
+            <label *ngIf="field.type === 'boolean'" class="form-check"><input [name]="'detail-' + field.key" type="checkbox" [(ngModel)]="draft.providerDetails[field.key]" />{{ field.label | tr }}</label>
+          </ng-container>
+        </div>
+      </section>
+      <section *ngIf="draft.serviceType === 'catering'" class="menu-editor" aria-labelledby="menu-title">
+        <div class="packages-heading"><div><h3 id="menu-title">{{ 'ui.catering-menu' | t }}</h3><p>{{ 'ui.list-menu-items-and-confirmed-dietary-details' | t }}</p></div><button class="btn btn-secondary" type="button" (click)="addMenuItem()">{{ 'ui.add-menu-item' | t }}</button></div>
+        <article class="package-draft" *ngFor="let item of draft.cateringMenus; let i = index">
+          <div class="form-grid">
+            <label>{{ 'ui.item-name' | t }}<input class="form-control" [name]="'menuName' + i" [(ngModel)]="item.name" maxlength="100" /></label>
+            <label>{{ 'ui.section' | t }}<input class="form-control" [name]="'menuSection' + i" [(ngModel)]="item.section" maxlength="60" /></label>
+            <label>{{ 'ui.price-per-person-jod' | t }}<input class="form-control" [name]="'menuPrice' + i" type="number" min="0" step="0.01" [(ngModel)]="item.pricePerPerson" /></label>
+            <label>{{ 'ui.confirmed-dietary-and-allergen-notes' | t }}<input class="form-control" [name]="'menuDietary' + i" [(ngModel)]="item.dietary" required maxlength="300" [placeholder]="'ui.vegetarian-contains-nuts-or-unknown' | t" /></label>
+          </div>
+          <button class="btn btn-secondary" type="button" (click)="removeMenuItem(i)">{{ 'ui.remove-menu-item' | t }}</button>
+        </article>
+        <label class="form-check"><input name="staffIncluded" type="checkbox" [(ngModel)]="draft.staffIncluded" />{{ 'ui.staff-included' | t }}</label>
+      </section>
+      <section class="packages-editor" aria-labelledby="packages-title">
+        <div class="packages-heading"><div><h3 id="packages-title">{{ 'ui.service-packages' | t }}</h3><p>{{ 'ui.create-more-than-one-option-package-changes' | t }}</p></div><button class="btn btn-secondary" type="button" (click)="addPackage()">{{ 'ui.add-package' | t }}</button></div>
+        <article class="package-draft" *ngFor="let item of draft.packages; let i = index">
+          <div class="form-grid">
+            <label>{{ 'ui.package-name' | t }}<input class="form-control" [name]="'packageName' + i" [(ngModel)]="item.name" required maxlength="100" /></label>
+            <label>{{ 'ui.package-price-jod' | t }}<input class="form-control" [name]="'packagePrice' + i" type="number" min="0" step="0.01" [(ngModel)]="item.price" required /></label>
+            <label class="wide">{{ 'ui.included-items-separated-by-commas-or-new' | t }}<textarea class="form-control" [name]="'packageIncludes' + i" [(ngModel)]="item.includes" rows="2" maxlength="800"></textarea></label>
+          </div>
+          <button class="btn btn-secondary" type="button" (click)="removePackage(i)">{{ 'ui.remove-package' | t }}</button>
+        </article>
+        <p *ngIf="!draft.packages.length" class="text-muted">{{ 'ui.no-packages-added' | t }}</p>
+      </section>
+      <section class="portfolio-editor" aria-labelledby="portfolio-title">
+        <div class="packages-heading"><div><h3 id="portfolio-title">{{ 'ui.work-portfolio' | t }}</h3><p>{{ 'ui.share-only-work-you-have-permission-to' | t }}</p></div><button class="btn btn-secondary" type="button" (click)="addPortfolioItem()">{{ 'ui.add-work-sample' | t }}</button></div>
+        <article class="package-draft" *ngFor="let item of draft.portfolio; let i = index">
+          <div class="form-grid">
+            <label>{{ 'ui.title-2' | t }}<input class="form-control" [name]="'portfolioTitle' + i" [(ngModel)]="item.title" maxlength="120" /></label>
+            <label>{{ 'ui.sample-type' | t }}<select class="form-select" [name]="'portfolioKind' + i" [(ngModel)]="item.kind"><option value="completed_work">{{ 'ui.completed-work' | t }}</option><option value="concept">{{ 'ui.concept' | t }}</option></select></label>
+            <label class="wide">{{ 'ui.image-url-https' | t }}<input class="form-control" [name]="'portfolioImage' + i" type="url" [(ngModel)]="item.imageUrl" [placeholder]="'ui.https' | t" maxlength="500" /></label>
+            <label class="wide">{{ 'ui.image-description-for-accessibility' | t }}<input class="form-control" [name]="'portfolioAlt' + i" [(ngModel)]="item.altText" maxlength="200" /></label>
+            <label class="wide">{{ 'reg.description' | t }}<textarea class="form-control" [name]="'portfolioDescription' + i" [(ngModel)]="item.description" rows="2" maxlength="600"></textarea></label>
+            <label class="form-check wide"><input [name]="'portfolioPermission' + i" type="checkbox" [(ngModel)]="item.permissionConfirmed" />{{ 'ui.i-have-permission-to-publish-this-work' | t }}</label>
+          </div>
+          <button class="btn btn-secondary" type="button" (click)="removePortfolioItem(i)">{{ 'ui.remove-work-sample' | t }}</button>
+        </article>
+        <p *ngIf="!draft.portfolio.length" class="text-muted">{{ 'ui.no-work-samples-added' | t }}</p>
+      </section>
+    </form>
+    <ng-container modal-footer>
+      <button type="submit" form="service-form" class="btn btn-gold">{{ (editingId ? 'Save changes' : 'Add service') | tr }}</button>
+      <button type="button" class="btn btn-secondary" (click)="closeModal()">{{ 'ui.cancel-edit' | t }}</button>
+    </ng-container>
+  </app-modal>
 </main>
