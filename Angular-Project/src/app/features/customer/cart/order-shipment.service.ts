@@ -25,6 +25,8 @@ export interface LinkedShipment {
   legType: 'delivery' | 'return';
   status: string;
   deliveredAt?: string | null;
+  pickedUpAt?: string | null;
+  scheduledPickupAt?: string | null;
 }
 
 export function deliveredShipment(shipments: LinkedShipment[], leg: LinkedShipment['legType']): LinkedShipment | undefined {

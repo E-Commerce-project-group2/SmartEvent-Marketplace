@@ -7,6 +7,23 @@ export function returnDateInJordan(now = new Date()): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(now);
 }
 
+export function carrierReturnDates(
+  rental: RentalRecord,
+  shipment: { deliveredAt?: string | null; pickedUpAt?: string | null; scheduledPickupAt?: string | null },
+  now = new Date(),
+) {
+  const dateOf = (timestamp?: string | null): string | null =>
+    timestamp && Number.isFinite(Date.parse(timestamp)) ? returnDateInJordan(new Date(timestamp)) : null;
+  const due = rental.delivery.returnDate ?? rental.period.endDate;
+  const pickup = dateOf(shipment.pickedUpAt);
+  const scheduled = dateOf(shipment.scheduledPickupAt);
+  return {
+    actualReturnDate: dateOf(shipment.deliveredAt) ?? returnDateInJordan(now),
+    // A missing scan or a carrier appointment after the due date cannot establish customer lateness.
+    settlementDate: !pickup || (pickup > due && scheduled && scheduled > due) ? due : pickup,
+  };
+}
+
 export function calculateReturnSettlement(rental: RentalRecord, actualReturnDate: string, damageCharge: number) {
   const due = rental.delivery.returnDate ?? rental.period.endDate;
   const difference = rentalDays(due, actualReturnDate);
