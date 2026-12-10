@@ -10,10 +10,10 @@ export class AdminTransactionsService {
   private readonly users = inject(UserService);
   private readonly companies = inject(CompanyService);
 
-  async list(): Promise<AdminOperationRow[]> {
+  async list(kind?: 'order' | 'rental'): Promise<AdminOperationRow[]> {
     const [orders, rentals, users, companies] = await Promise.all([
-      this.data.adminOrders(),
-      this.data.adminRentals(),
+      kind === 'rental' ? Promise.resolve([]) : this.data.adminOrders(),
+      kind === 'order' ? Promise.resolve([]) : this.data.adminRentals(),
       this.users.list().catch(() => []),
       this.companies.listAll().catch(() => []),
     ]);

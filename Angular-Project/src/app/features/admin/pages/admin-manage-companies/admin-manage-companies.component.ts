@@ -17,7 +17,7 @@ import { AdminRecords } from '../../admin-records';
   selector: 'app-admin-manage-companies',
   standalone: false,
   templateUrl: './admin-manage-companies.component.html',
-  styleUrls: ['../../admin-page.css'],
+  styleUrls: ['../../admin-page.css', './admin-manage-companies.component.css'],
 })
 export class AdminManageCompaniesComponent {
   private readonly companies = inject(CompanyService);

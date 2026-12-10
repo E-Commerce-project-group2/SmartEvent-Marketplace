@@ -58,6 +58,22 @@ nav a.active {
   color: var(--gold);
 }
 
+.sidebar-more {
+  min-width: 0;
+  color: var(--on-primary);
+}
+
+.sidebar-more summary {
+  padding: var(--space-3);
+  color: var(--gold);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sidebar-more a {
+  padding-inline-start: var(--space-5);
+}
+
 /* Mobile and tablet: the menu sits above the page and wraps */
 @media (max-width: 1023px) {
   .sidebar {

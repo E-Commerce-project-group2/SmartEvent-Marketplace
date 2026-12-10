@@ -1,8 +1,104 @@
-<app-page-header [title]="'dash.reports' | t">
-  <button page-actions type="button" class="btn" (click)="load()" [disabled]="loading">{{ 'dash.refresh' | t }}</button>
-  <button page-actions type="button" class="btn btn-primary" (click)="downloadCsv()" [disabled]="loading || !report">{{ 'ui.download-csv' | t }}</button>
+<app-page-header [title]="'dash.reports' | t" [description]="copy.introduction">
+  <button page-actions type="button" class="btn btn-secondary" (click)="load()" [disabled]="loading">{{ 'dash.refresh' | t }}</button>
 </app-page-header>
+
+<section class="report-panel" aria-labelledby="report-picker-title">
+  <h2 id="report-picker-title">{{ copy.choose }}</h2>
+  <form class="report-controls" (ngSubmit)="openReport()">
+    <label>{{ copy.type }}
+      <select name="report" [(ngModel)]="selected" [disabled]="loading">
+        <optgroup [label]="copy.summary">
+          <option value="revenue">{{ 'dash.revenueMonth' | t }}</option>
+          <option value="breakdown">{{ 'dash.breakdown' | t }}</option>
+          <option value="accounts">{{ copy.accounts }}</option>
+          <option value="products">{{ copy.products }}</option>
+        </optgroup>
+        <optgroup [label]="copy.records">
+          <option *ngFor="let type of recordTypes" [ngValue]="type">{{ recordTitle(type) }}</option>
+        </optgroup>
+      </select>
+    </label>
+    <button type="submit" class="btn btn-primary" [disabled]="loading">{{ copy.open }}</button>
+  </form>
+</section>
+
 <p *ngIf="loading" role="status">{{ 'ui.loading-report' | t }}</p>
-<p *ngIf="error" class="error" role="alert">{{ error | tr }}</p>
-<app-report-summary *ngIf="report as data" [report]="data"></app-report-summary>
-<app-admin-ai-review *ngIf="!loading && report as data" review="reports" [report]="data" [asOf]="asOf"></app-admin-ai-review>
+<p *ngIf="error" class="error" role="alert">{{ copy.loadError }}</p>
+
+<ng-container *ngIf="!loading && hasReport">
+  <details class="report-panel report-filter">
+    <summary>
+      <span>{{ copy.filters }}</span>
+      <small dir="auto">{{ scope }}</small>
+    </summary>
+    <form class="report-controls" (ngSubmit)="applyFilters()">
+      <label *ngIf="active !== 'revenue'">{{ copy.search }} <input type="search" name="query" [(ngModel)]="filters.query"></label>
+      <ng-container *ngIf="active === 'revenue'">
+        <label>{{ copy.from }} <input type="month" name="from-month" [(ngModel)]="filters.from"></label>
+        <label>{{ copy.to }} <input type="month" name="to-month" [(ngModel)]="filters.to"></label>
+      </ng-container>
+      <ng-container *ngIf="dated">
+        <label>{{ 'ui.from-date' | t }} <input type="date" name="from-date" [(ngModel)]="filters.from"></label>
+        <label>{{ 'ui.to-date' | t }} <input type="date" name="to-date" [(ngModel)]="filters.to"></label>
+      </ng-container>
+      <label *ngIf="statuses.length">{{ 'ui.status' | t }}
+        <select name="status" [(ngModel)]="filters.status">
+          <option value="">{{ 'ui.all-statuses' | t }}</option>
+          <option *ngFor="let status of statuses" [value]="status">{{ status | tr }}</option>
+        </select>
+      </label>
+      <label *ngIf="typed && kinds.length">{{ 'reg.type' | t }}
+        <select name="kind" [(ngModel)]="filters.kind">
+          <option value="">{{ 'ui.all-types' | t }}</option>
+          <option *ngFor="let kind of kinds" [value]="kind">{{ kind | tr }}</option>
+        </select>
+      </label>
+      <button type="submit" class="btn btn-primary">{{ copy.apply }}</button>
+      <button type="button" class="btn btn-secondary" (click)="clearFilters()">{{ 'ui.clear-filters' | t }}</button>
+    </form>
+    <p *ngIf="invalidDates" class="error" role="alert">{{ 'ui.the-start-date-must-be-on-or' | t }}</p>
+  </details>
+
+  <section class="report-panel" aria-labelledby="report-results-title">
+    <header class="report-results-heading">
+      <div>
+        <h2 id="report-results-title">{{ copy.results }}</h2>
+        <p role="status">{{ title }} <span aria-hidden="true">·</span> {{ rows.length | number }} {{ copy.matchingRows }}</p>
+      </div>
+      <details *ngIf="rows.length" class="report-export">
+        <summary>{{ copy.export }}</summary>
+        <div class="export-options">
+          <button type="button" class="btn btn-primary" (click)="downloadReport('xlsx')">{{ copy.excel }}</button>
+          <button type="button" class="btn btn-secondary" (click)="downloadReport('pdf')">{{ copy.pdf }}</button>
+          <button type="button" class="btn btn-secondary" (click)="downloadCsv()">{{ 'ui.download-csv' | t }}</button>
+        </div>
+      </details>
+    </header>
+
+    <p *ngIf="exportError" class="error" role="alert">{{ copy.exportError }}</p>
+    <div class="table-container" *ngIf="rows.length; else noResults">
+      <table class="data-table report-results" [class.detailed-results]="operational" aria-labelledby="report-results-title">
+        <thead>
+          <tr>
+            <th scope="col">{{ config.rowHeading | t }}</th>
+            <th scope="col" *ngFor="let column of config.columns">{{ column.title | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of rows">
+            <th scope="row">{{ row.label | tr }}</th>
+            <td *ngFor="let column of config.columns; index as i" [class.number-cell]="numeric(row.values[i]) !== null">
+              {{ row.values[i] === null ? ('Unavailable' | tr) : numeric(row.values[i]) === null ? (row.values[i] | tr)
+                : column.unit === 'JOD' ? (numeric(row.values[i]) | currency:'JOD') : (numeric(row.values[i]) | number) }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #noResults>
+      <p class="report-empty">{{ (productsUnavailable ? 'dash.noIds' : 'ui.no-records-match-these-filters') | t }}</p>
+    </ng-template>
+  </section>
+
+  <app-admin-ai-review *ngIf="sources.length" [review]="reviewType" [sources]="sources" [asOf]="asOf"></app-admin-ai-review>
+</ng-container>

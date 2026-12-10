@@ -1,7 +1,15 @@
 <dl class="metrics">
   <div class="metric" *ngFor="let item of report.metrics" [class.metric-unavailable]="item.value === null">
     <dt>{{ item.label | tr }}</dt>
-    <dd>{{ item.value === null ? ('Unavailable' | tr) : (item.currency ? (item.value | currency:item.currency) : (item.value | number)) }}</dd>
+    <dd *ngIf="item.value === null; else availableMetric">{{ 'Unavailable' | tr }}</dd>
+    <ng-template #availableMetric>
+      <dd *ngIf="item.currency; else countMetric">
+        <bdi class="metric-amount" dir="ltr">
+          <span>{{ item.value | number:'1.3-3' }}</span><span class="metric-currency">{{ item.currency }}</span>
+        </bdi>
+      </dd>
+      <ng-template #countMetric><dd>{{ item.value | number }}</dd></ng-template>
+    </ng-template>
   </div>
 </dl>
 <div class="report-tables">

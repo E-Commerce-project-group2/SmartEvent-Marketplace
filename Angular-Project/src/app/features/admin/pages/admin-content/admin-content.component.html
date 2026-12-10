@@ -1,7 +1,5 @@
 <app-page-header [title]="'ui.manage-public-page-text' | t"></app-page-header>
-<p class="notice" *ngIf="!connected">{{ 'ui.editing-public-page-text-requires-the-shared' | t }}
-  <!-- ADM-08: the FAQ half is managed (draft, publish, archive) on the AI knowledge page; static page text storage is still an open decision (18). -->
-  <a routerLink="../ai-knowledge">{{ 'ui.ak-title' | t }} ↗</a></p>
+<p class="notice" *ngIf="!connected">{{ 'ui.editing-public-page-text-requires-the-shared' | t }}</p>
 <p *ngIf="busy && !draft" role="status">{{ 'ui.loading-page-text' | t }}</p>
 <p *ngIf="error" class="error" role="alert">{{ error | tr }}</p>
 <button *ngIf="connected && !busy && !draft" type="button" class="btn" (click)="load()">{{ 'ui.retry' | t }}</button>
