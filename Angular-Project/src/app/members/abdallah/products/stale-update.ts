@@ -19,7 +19,7 @@ const LABELS: Record<keyof ProductDraft, string> = {
   name: 'name', nameAr: 'Arabic name', description: 'description', descriptionAr: 'Arabic description', categoryId: 'category',
   offerType: 'offer type', status: 'visibility', condition: 'condition', conditionNote: 'condition note', salePrice: 'sale price',
   dailyPrice: 'daily price', weeklyPrice: 'weekly price', minDays: 'minimum days', maxDays: 'maximum days', deposit: 'deposit',
-  deliveryFee: 'delivery fee', rentalTerms: 'rental terms', stockForSale: 'sale stock', stockForRent: 'rental stock', images: 'photos',
+  deliveryFee: 'delivery fee', lateFeePerDay: 'late fee', earlyReturnPolicy: 'early-return policy', rentalTerms: 'rental terms', stockForSale: 'sale stock', stockForRent: 'rental stock', images: 'photos',
   brand: 'brand', material: 'material', color: 'color', width: 'width', depth: 'length', height: 'height', weightKg: 'weight', city: 'city', tags: 'tags',
   availFrom: 'first rental day', availTo: 'last rental day', blocked: 'blocked days', bufferDays: 'preparation days', trackingPrefix: 'unit code prefix', trackingCount: 'tracked units',
 };

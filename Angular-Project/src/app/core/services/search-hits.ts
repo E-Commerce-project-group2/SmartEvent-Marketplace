@@ -1,4 +1,6 @@
+import type { CompanySearchHit } from '../data/company-directory';
 import type { Product } from '../models/product.model';
+import type { ServiceRecord } from '../models/service.model';
 
 /**
  * SRCH-01: what Advanced Search shows for products, services, venues, catering and companies, in one shape, so one sort works across
@@ -39,6 +41,32 @@ export function productHit(p: Product): SearchHit {
     city: p.location?.city ?? '', price: prices.length ? Math.min(...prices) : null, rating: p.rating?.avg ?? 0, popularity: p.rating?.count ?? 0,
     link: ['/products', p.id], image: p.images?.[0]?.url ?? '',
   };
+}
+
+/** A company from Tariq's read-only search provider (CompanyService.searchProvider). It has no price; its rating and review count are its own. */
+export function companyHit(c: CompanySearchHit): SearchHit {
+  return {
+    kind: 'company', id: c.id, title: c.name, subtitle: c.tagline || (c.companyType === 'service_provider' ? 'Service provider' : 'Equipment company'),
+    city: c.city, price: null, rating: c.rating, popularity: c.reviewCount, link: c.link.split('/').filter(Boolean), image: c.logo,
+  };
+}
+
+const SERVICE_ROUTE: Record<ServiceRecord['serviceType'], string> = { service: 'services', venue: 'venues', catering: 'catering' };
+
+/** A published service, venue or catering listing. The price people compare is the starting price: the amount, or the price per person for catering. */
+export function serviceHit(s: ServiceRecord): SearchHit {
+  const price = s.serviceType === 'catering' && s.catering ? s.catering.pricePerPerson : s.pricing?.amount;
+  return {
+    kind: s.serviceType, id: s.id, title: s.name, subtitle: s.serviceType === 'venue' ? 'Venue' : s.serviceType === 'catering' ? 'Catering' : 'Service',
+    city: s.venue?.city ?? s.coverage?.cities?.[0] ?? '', price: typeof price === 'number' && price > 0 ? price : null,
+    rating: s.rating?.avg ?? 0, popularity: s.rating?.count ?? 0, link: ['/' + SERVICE_ROUTE[s.serviceType], s.id], image: s.images?.[0]?.url ?? '',
+  };
+}
+
+/** Plain text match on the fields a shopper types into the search box. An empty text matches everything. */
+export function matchesText(hit: Pick<SearchHit, 'title' | 'subtitle'>, extra: string, text: string | undefined): boolean {
+  const needle = (text ?? '').trim().toLocaleLowerCase();
+  return !needle || `${hit.title} ${hit.subtitle} ${extra}`.toLocaleLowerCase().includes(needle);
 }
 
 const priceOf = (hit: SearchHit, missing: number): number => hit.price ?? missing;

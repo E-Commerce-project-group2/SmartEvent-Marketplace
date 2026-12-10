@@ -1,12 +1,13 @@
+import { hasUnits } from '../../../../core/services/offer-stock';
 import { Component, OnInit, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CategoryService } from '../../../../core/services/category.service';
 import { ProductService } from '../../../../core/services/product.service';
 import { CompanyService } from '../../../../core/data/company.service';
 import type { Category } from '../../../../core/models/category.model';
 import type { Product, ProductCondition, ProductOfferType } from '../../../../core/models/product.model';
-import { filterProducts, ofApprovedCompanies } from '../../../../core/services/product-search';
+import { filterProducts, ofApprovedCompanies, priceRangeError } from '../../../../core/services/product-search';
 import { RentalService } from '../../../../features/customer/rentals/rental.service';
 import { AiService } from '../../../../core/ai/services/ai.service';
 import { prepareImage } from '../../../../core/ai/utils/media';
@@ -14,6 +15,7 @@ import { checkAvailability } from '../../ai/ai-availability';
 import { aiErrorMessage } from '../../ai/ai-suggestions';
 import { searchByMeaning, searchByPhoto } from '../../ai/semantic-search';
 import { rentableOnDate } from '../product-rules';
+import { todayInAmman } from '../../../../core/services/stock-rules';
 import type { RentalReservation } from '../product-rules';
 import type { ProductSort } from '../../../../core/services/product-search';
 
@@ -29,12 +31,15 @@ export class ProductsListingComponent implements OnInit {
   private readonly categoriesApi = inject(CategoryService);
   private readonly companiesApi = inject(CompanyService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly rentalsApi = inject(RentalService);
   private readonly ai = inject(AiService);
   /** Signed-in shoppers get Nada's wishlist toggle on every card. */
   readonly user = inject(AuthService).user;
 
-  readonly pageSize = 12;
+  readonly pageSizeOptions = [9, 18, 27];
+  pageSize = 9;
+  page = 1;
   readonly conditions: { value: ProductCondition; label: string }[] = [
     { value: 'new', label: 'New' },
     { value: 'like_new', label: 'Like new' },
@@ -47,13 +52,17 @@ export class ProductsListingComponent implements OnInit {
   companies: { id: string; name: string }[] = [];
   /** Filtered and sorted products. Recomputed by apply() whenever a filter or the sort changes. */
   results: Product[] = [];
-  limit = this.pageSize;
   loading = true;
   error = '';
   /** Phones: the filter panel is collapsed until the Filters button is pressed. */
   filtersOpen = false;
 
+  /** The page's own AI search (semantic text + photo), moved out of the sidebar into one dialog instead of living in both places. */
+  aiSearchOpen = false;
+
   query = '';
+  /** Carried through from ?eventId= so Product Details can preselect it; not a filter, so apply()/filterProducts() never sees it. */
+  eventId = '';
   categoryId = '';
   companyId = '';
   location = '';
@@ -61,12 +70,14 @@ export class ProductsListingComponent implements OnInit {
   condition = '';
   minPrice: number | null = null;
   maxPrice: number | null = null;
+  priceError = '';
   minRating = 0;
   /** '' = all products, 'in-stock' = only products that can be bought or rented now. */
   availability = '';
   /** Event date filter: only products that can be rented on this day. Rentals are read once, when a date is first chosen. */
   selectedDate = '';
   dateError = '';
+  get today(): string { return todayInAmman(); }
   private reservations: (RentalReservation & { productId: string })[] | null = null;
   sort = 'newest';
   compareIds: string[] = [];
@@ -98,9 +109,34 @@ export class ProductsListingComponent implements OnInit {
   ngOnInit(): void {
     const q = this.route.snapshot.queryParamMap;
     this.query = q.get('q') ?? '';
+    this.eventId = q.get('eventId') ?? '';
     this.categoryId = q.get('category') ?? '';
     this.offerType = ['sale', 'rent'].includes(q.get('offer') ?? '') ? (q.get('offer') as string) : '';
+    this.companyId = q.get('company') ?? '';
+    this.location = q.get('location') ?? '';
+    this.condition = (['new', 'like_new', 'good', 'fair'] as const).includes(q.get('condition') as never) ? (q.get('condition') as string) : '';
+    const minPrice = Number(q.get('minPrice'));
+    this.minPrice = q.has('minPrice') && Number.isFinite(minPrice) ? minPrice : null;
+    const maxPrice = Number(q.get('maxPrice'));
+    this.maxPrice = q.has('maxPrice') && Number.isFinite(maxPrice) ? maxPrice : null;
+    const minRating = Number(q.get('rating'));
+    this.minRating = [0, 3, 4, 4.5].includes(minRating) ? minRating : 0;
+    this.availability = ['in-stock', 'out-of-stock'].includes(q.get('availability') ?? '') ? (q.get('availability') as string) : '';
+    this.sort = (['newest', 'name', 'price-low', 'price-high', 'rating', 'popular'] as const).includes(q.get('sort') as never) ? (q.get('sort') as string) : 'newest';
     void this.load();
+  }
+
+  /** Keeps every filter and the sort in the URL, so reloading or going back restores exactly what was showing. */
+  private syncUrl(): void {
+    void this.router.navigate([], {
+      queryParams: {
+        q: this.query || null, eventId: this.eventId || null, category: this.categoryId || null, offer: this.offerType || null,
+        company: this.companyId || null, location: this.location || null, condition: this.condition || null,
+        minPrice: this.minPrice ?? null, maxPrice: this.maxPrice ?? null, rating: this.minRating || null,
+        availability: this.availability || null, sort: this.sort !== 'newest' ? this.sort : null,
+      },
+      replaceUrl: true,
+    });
   }
 
   async load(): Promise<void> {
@@ -128,7 +164,7 @@ export class ProductsListingComponent implements OnInit {
   /** Reads the rentals of the companies in the list (once), then applies the date with the other filters. */
   async changeDate(): Promise<void> {
     this.dateError = '';
-    if (this.selectedDate && this.reservations === null) {
+    if (this.selectedDate) {
       try {
         const lists = await Promise.all(this.companies.map((company) => this.rentalsApi.getByCompany(company.id)));
         this.reservations = lists.flat();
@@ -141,17 +177,20 @@ export class ProductsListingComponent implements OnInit {
   }
 
   apply(): void {
+    this.priceError = priceRangeError(this.minPrice, this.maxPrice);
+    if (this.priceError) return;
     const date = this.selectedDate;
     const scores = this.aiScores;
     const found = filterProducts(this.products, {
       text: scores ? '' : this.query, categoryId: this.categoryId, companyId: this.companyId, location: this.location, offerType: this.offerType as ProductOfferType | '',
       condition: this.condition as ProductCondition | '', minPrice: this.minPrice, maxPrice: this.maxPrice, minRating: this.minRating,
-      inStockOnly: this.availability === 'in-stock', sort: this.sort as ProductSort,
+      inStockOnly: this.availability === 'in-stock', outOfStockOnly: this.availability === 'out-of-stock', sort: this.sort as ProductSort,
     });
     const dated = date && this.reservations ? found.filter((product) => rentableOnDate(product, date, this.reservations!.filter((r) => r.productId === product.id))) : found;
     // with an AI search the products that matched by meaning stay, best match first; every other filter still applies
     this.results = scores ? dated.filter((p) => scores.has(p.id)).sort((a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0)) : dated;
-    this.limit = this.pageSize;
+    this.page = 1; // a new search, filter or sort always starts back at the first page
+    this.syncUrl();
   }
 
   /** Typing in the search box: while AI search is on, the old ranking no longer matches the text, so the normal search shows until Search is pressed. */
@@ -260,18 +299,50 @@ export class ProductsListingComponent implements OnInit {
     }
   }
 
+  /** Filtering and sorting (apply()) runs first; this only slices the already-ordered results.length into the current page. */
   get shown(): Product[] {
-    return this.results.slice(0, this.limit);
+    const start = (this.page - 1) * this.pageSize;
+    return this.results.slice(start, start + this.pageSize);
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.results.length / this.pageSize));
+  }
+
+  get pageNumbers(): number[] {
+    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
+  }
+
+  get showingFrom(): number {
+    return this.results.length === 0 ? 0 : (this.page - 1) * this.pageSize + 1;
+  }
+
+  get showingTo(): number {
+    return Math.min(this.page * this.pageSize, this.results.length);
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.page) return;
+    this.page = page;
+  }
+
+  previousPage(): void { this.goToPage(this.page - 1); }
+  nextPage(): void { this.goToPage(this.page + 1); }
+
+  changePageSize(size: number): void {
+    this.pageSize = size;
+    this.page = 1;
+  }
+
+  /** Carries ?eventId= onto a product's details link, so Product Details can preselect it. Null drops the param instead of writing it empty. */
+  get productLinkParams(): Record<string, string> | null {
+    return this.eventId ? { eventId: this.eventId } : null;
   }
 
   /** Number of filters the shopper has set (not counting the sort). */
   get activeFilters(): number {
     return [this.query.trim(), this.categoryId, this.companyId, this.location.trim(), this.offerType, this.condition, this.availability, this.selectedDate, this.minPrice, this.maxPrice, this.minRating || '']
       .filter((v) => v !== '' && v !== null).length;
-  }
-
-  showMore(): void {
-    this.limit += this.pageSize;
   }
 
   clear(): void {
@@ -281,6 +352,8 @@ export class ProductsListingComponent implements OnInit {
     this.sort = 'newest';
     this.clearAi();
     this.aiOn = false;
+    this.reservations = null;
+    this.apply();
   }
 
   /** Name in the language of the page: Arabic when the page is Arabic and the record has an Arabic name. */
@@ -297,9 +370,9 @@ export class ProductsListingComponent implements OnInit {
     return c ? (this.arabic && c.nameAr ? c.nameAr : c.name) : 'Equipment';
   }
 
-  /** A product can be bought or rented only when the company has units available. Stock is read, never changed. */
+  /** A product can be bought or rented only when the company has units in a pool it offers (core/services/offer-stock.ts). Stock is read, never changed. */
   inStock(p: Product): boolean {
-    return p.isAvailable && p.availableQuantity > 0;
+    return hasUnits(p, this.offerType === 'sale' || this.offerType === 'rent' ? this.offerType : '');
   }
 
   companyName(id: string): string {

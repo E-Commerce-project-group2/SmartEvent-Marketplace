@@ -12,16 +12,6 @@ import { checkPackageBuy, checkPackageRent, packageCargo, packageCartLines } fro
 import type { PackageItem } from '../package-rules';
 import type { RentalReservation } from '../product-rules';
 
-const GUEST_CART_KEY = 'ensemble.guest-cart';
-function guestCartLines(): CartLine[] {
-  try {
-    const data: unknown = JSON.parse(localStorage.getItem(GUEST_CART_KEY) ?? '[]');
-    return Array.isArray(data) ? (data as CartLine[]) : [];
-  } catch {
-    return [];
-  }
-}
-
 /**
  * PROD-12: the page body of an equipment package (Product Details shows it when the record is a package). The price, the
  * availability and the delivery weight are worked out from the component products by package-rules.ts, exactly as the cart and
@@ -100,6 +90,9 @@ export class PackageDetailsComponent implements OnChanges {
 
   get cargo() { return packageCargo(this.items, this.components, Math.max(1, Number(this.count) || 1)); }
 
+  /** Not signed in: the package still goes in the cart (kept in this browser); sign in is asked at checkout. */
+  get isGuest(): boolean { return !this.auth.user(); }
+
   async addBuy(): Promise<void> {
     await this.add('buy');
   }
@@ -110,8 +103,10 @@ export class PackageDetailsComponent implements OnChanges {
 
   private async add(mode: 'buy' | 'rent'): Promise<void> {
     if (this.busy) return;
-    this.busy = true;
     this.message = this.failure = '';
+    const account = this.auth.user();
+    if (account && account.role !== 'customer') { this.failure = 'Only customer accounts can add items to a cart. Sign in with a customer account.'; return; }
+    this.busy = true;
     try {
       await this.refreshCart(); // the cart may have changed in another tab
       const count = Number(this.count);
@@ -141,6 +136,6 @@ export class PackageDetailsComponent implements OnChanges {
 
   private async refreshCart(): Promise<void> {
     const user = this.auth.user();
-    this.cartLines = user ? (await this.cart.get(user.id))?.items ?? [] : guestCartLines();
+    this.cartLines = user ? (await this.cart.get(user.id))?.items ?? [] : this.cart.guestItems();
   }
 }

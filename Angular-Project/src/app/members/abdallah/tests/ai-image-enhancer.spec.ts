@@ -16,7 +16,8 @@ const fakeAi = (behaviour: 'ok' | 'down' | 'cancelled' = 'ok') => ({
     calls.push({ workflow: request.workflow, image: request.image, prompt: request.prompt });
     if (behaviour === 'down') throw new AiError('unavailable', 'ComfyUI is not reachable. Start it and try again.');
     if (behaviour === 'cancelled') throw new AiError('cancelled', 'Cancelled.');
-    return { url: 'blob:enhanced', seed: 1, requestId: 'r' };
+    // the engine's ImageResult grew (generated, label, workflow, basedOnUpload, elapsedMs); the enhancer reads only url, seed and requestId
+    return { url: 'blob:enhanced', seed: 1, requestId: 'r', generated: true, label: 'Enhanced', workflow: request.workflow, basedOnUpload: true, elapsedMs: 1 } as never;
   },
 });
 

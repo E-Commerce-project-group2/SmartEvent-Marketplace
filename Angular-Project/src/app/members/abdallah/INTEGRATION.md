@@ -133,3 +133,15 @@ The new `kind` value and the 15th row are a **proposal** until the team approves
 - **`SEARCH_PROVIDERS` and `SearchService.searchAll`** (`SRCH-01`): providers for services and companies register with `{ provide: SEARCH_PROVIDERS, multi: true, useClass: … }`.
 - **`CategoryService.listProviderCategories()`** (`CAT-03`). `Category.kind` is unchanged: Delivery stays a service category.
 - **Wiring touched outside my folders:** `marketplace.module.ts` (declares `PackageDetailsComponent`, imports `SafeImageComponent`, both mine). No other module, route or shared file changed.
+
+## Re-evaluation pass (10 Dec 2026)
+
+- **One stock rule for my pages:** `core/services/offer-stock.ts` (`saleUnits`, `rentUnits`, `hasUnits`, `stockSummary`). Listing, search, `inStockOnly`, Compare and Details read the two pools, never `isAvailable` / `availableQuantity`.
+- **Inventory follows the availability rule:** `unitsReserved(rentals, id, today)`, `peakRentalDemand(rentals, id, from, bufferDays)` and `rentStockError(..., bufferDays)` use `holdWindow` from `core/integration/equipment-calendar.ts`. Rental stock is still never decremented.
+- **AI products:** `aiCategoryOf(product)` maps a real product to the engine's category words; the real id stays on the product.
+- **Delivery slug:** `DELIVERY_CATEGORY_SLUG = 'delivery'`.
+- **Search:** `SearchService.searchAll` also returns published services of approved companies and companies (Tariq's provider) unless a provider of that kind is registered.
+- **For Yaqeen:** `freeUnitCodes(...)` in `core/services/unit-codes.ts` returns the codes to offer at hand-over.
+
+## Guest shopping flow
+Done directly on `feature/abdallah` with the owners' approval for this flow only: cart, navbar, auth return address, checkout checks. See `GUEST-SHOPPING-FLOW.md`. Product and package details read the guest cart through `CartService.guestItems()`.

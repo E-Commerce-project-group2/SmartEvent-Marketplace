@@ -1,3 +1,4 @@
+import { stockSummary } from '../../../../core/services/offer-stock';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -8,6 +9,9 @@ import { unitCargo } from '../../../../core/services/cargo';
 import { isArabicPage, pickText } from '../../../../core/services/product-text';
 import { todayInAmman } from '../../../../core/services/stock-rules';
 import { AvailabilityService } from '../../../../features/customer/rentals/availability.service';
+import { RentalService } from '../../../../features/customer/rentals/rental.service';
+import { bufferOfProduct } from '../../../../core/integration/equipment-calendar';
+import { availableKeepingOverdue } from '../../../../core/services/overdue-hold';
 import { rentalColumn, requestError } from '../compare-rental';
 import type { RentalColumn } from '../compare-rental';
 
@@ -21,6 +25,7 @@ export class CompareProductsComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly availability = inject(AvailabilityService);
+  private readonly rentalsApi = inject(RentalService);
 
   products: Product[] = [];
   companies = new Map<string, string>();
@@ -99,7 +104,9 @@ export class CompareProductsComponent {
         if (quick.error) return [product.id, quick] as const;
         let available: number | null = null;
         try {
-          available = await this.availability.availableUnits(product.id, request.startDate, request.endDate);
+          const [units, rentals] = await Promise.all([this.availability.availableUnits(product.id, request.startDate, request.endDate), this.rentalsApi.getByProduct(product.id)]);
+          // the shared availability, and units that are out past their end date and not yet returned stay unavailable (core/services/overdue-hold.ts)
+          available = Math.min(units, availableKeepingOverdue(product.stock.forRent, rentals as never, request.startDate, request.endDate, todayInAmman(), bufferOfProduct(product)));
         } catch {
           available = null; // shown as "could not be checked", never as free
         }
@@ -130,7 +137,6 @@ export class CompareProductsComponent {
     return kg === null ? 'Not specified' : `${kg} kg`;
   }
   stock(p: Product): string {
-    if (!p.isAvailable || p.availableQuantity <= 0 || (p.stock.forSale <= 0 && p.stock.forRent <= 0)) return 'No verified units available';
-    return `Reported: ${p.stock.forSale} for sale, ${p.stock.forRent} for rent. Confirm with company.`;
+    return stockSummary(p); // the same pool rule as the listing, search and Details
   }
 }

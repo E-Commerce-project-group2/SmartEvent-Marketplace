@@ -183,13 +183,13 @@
   },
   {
     "createdAt": "2026-12-09T00:00:00.0000000Z",
-    "name": "Delivery & Logistics Services",
-    "nameAr": "خدمات التوصيل واللوجستيات",
+    "name": "Delivery",
+    "nameAr": "التوصيل",
     "kind": "service",
-    "slug": "delivery-logistics",
+    "slug": "delivery",
     "icon": "route",
     "parentId": null,
-    "description": "Contracted delivery and return of equipment orders for suppliers. | توصيل وإرجاع طلبات المعدات المتعاقد عليها للموردين.",
+    "description": "Independent delivery providers: outbound delivery and return shipments for rented and purchased equipment.",
     "sortOrder": 8,
     "isActive": true,
     "id": "15"

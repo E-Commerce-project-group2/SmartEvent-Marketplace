@@ -1,6 +1,7 @@
 <section class="page-container">
   <app-page-header [title]="'ui.checkout-2' | t"></app-page-header>
   <p><a routerLink="/cart">{{ 'ui.back-to-shopping-cart' | t }}</a></p>
+  <p *ngIf="mergeNotice" class="status-confirmed" role="status">{{ 'ui.guest-merge-added' | t }} <a routerLink="/cart">{{ 'ui.view-cart' | t }}</a></p>
   <app-loading *ngIf="loading" [label]="'Checking cart prices and stock...' | tr"></app-loading>
   <p *ngIf="errorMessage" class="form-error" role="alert">{{ errorMessage | tr }}</p>
 

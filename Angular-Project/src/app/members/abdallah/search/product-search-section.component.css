@@ -5,3 +5,4 @@
 .offers dt { font-size: var(--caption-size); line-height: var(--caption-line); color: var(--text-muted); }
 .offers dd { margin: 0; font-weight: 600; }
 .more { display: flex; justify-content: center; margin-top: var(--space-5); }
+.others { margin-top: var(--space-6); }

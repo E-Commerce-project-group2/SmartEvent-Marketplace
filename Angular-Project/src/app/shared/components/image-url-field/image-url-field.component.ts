@@ -4,12 +4,12 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MAX_IMAGE_LINKS, imageLinksError } from '../../../core/services/image-links';
 import type { ImageLink } from '../../../core/services/image-links';
-import { SafeImageComponent } from './safe-image.component';
+import { SafeImageComponent } from '../safe-image/safe-image.component';
 
 /**
  * IMG-01: an editable list of photo links with a preview, the shared validation and the shared form-error style. It edits a copy
- * and emits the whole list on every change, so the page keeps the one source of truth. Proposed for `shared/` (Starter owner);
- * Manage Products adopts it once it is imported by the module that declares that page (see PROPOSALS.md).
+ * and emits the whole list on every change, so the page keeps the one source of truth. Standalone: a module that declares a page using
+ * it imports it (CompanyModule does, for Manage Products).
  */
 @Component({
   selector: 'app-image-url-field',
@@ -27,7 +27,7 @@ import { SafeImageComponent } from './safe-image.component';
       <button type="button" class="btn btn-link" (click)="remove(i)" [attr.aria-label]="('Remove photo ' | tr) + (i + 1)">{{ 'ui.remove' | t }}</button>
     </div>
     <button type="button" class="btn btn-secondary" (click)="add()" [disabled]="links.length >= max">{{ 'ui.add-a-photo-link' | t }}</button>
-    <p class="form-error" *ngIf="error" role="alert">{{ error | tr }}</p>
+    <p class="form-error" *ngIf="showErrors && error" role="alert">{{ error | tr }}</p>
   `,
   styles: [`
     .row { display: grid; grid-template-columns: 72px minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; margin-bottom: var(--space-3); }
@@ -39,6 +39,8 @@ export class ImageUrlFieldComponent {
   @Input() links: ImageLink[] = [];
   @Input() max = MAX_IMAGE_LINKS;
   @Input() idPrefix = 'img';
+  /** False when the page shows its own error for the photos (Manage Products does). */
+  @Input() showErrors = true;
   @Output() linksChange = new EventEmitter<ImageLink[]>();
 
   get error(): string {

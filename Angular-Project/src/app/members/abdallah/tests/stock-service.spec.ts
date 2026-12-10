@@ -64,6 +64,14 @@ test('StockService.set: rental stock cannot drop below what active rentals need,
   assert.equal(store.product.quantity, 17);
 });
 
+test('StockService.set: stale inventory form does not overwrite a newer stock count', async () => {
+  const { service, store } = setup(chair());
+  await service.set('1', 8, 10);
+  await assert.rejects(service.set('1', 7, 10, { byUserId: 'owner', reason: 'Counted again', requestId: 'count-2', expectedStock: { forSale: 10, forRent: 10 } }), /Stock changed/);
+  assert.equal(store.writes, 1);
+  assert.equal(store.product.stock.forSale, 8);
+});
+
 test('StockService.set: raising stock or lowering sale stock never needs the rentals', async () => {
   const { service, store } = setup(chair(), new Error('rentals are down'));
   await service.set('1', 2, 12);

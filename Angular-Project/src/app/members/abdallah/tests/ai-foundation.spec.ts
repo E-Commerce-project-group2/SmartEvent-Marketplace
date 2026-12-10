@@ -9,7 +9,9 @@ import { priceEvidence } from '../../../core/ai/utils/maths';
 import { emptyDraft, toDraft } from '../../../core/services/product-record';
 import type { ProductDraft } from '../../../core/services/product-record';
 import { availabilityFor, checkAvailability } from '../ai/ai-availability';
-import { publicProducts, toAiProduct, toAiReservations } from '../ai/ai-product-adapter';
+import { aiCategoryOf, publicProducts, toAiProduct, toAiReservations } from '../ai/ai-product-adapter';
+import { readFileSync } from 'node:fs';
+import type { Product } from '../../../core/models/product.model';
 import { aiErrorMessage, applySuggestion, currentText, makeSuggestion, normalizeTags, SUGGESTION_FIELDS, SuggestionPanel } from '../ai/ai-suggestions';
 import type { Suggestion } from '../ai/ai-suggestions';
 import { chair, day, reservation } from './fixtures';
@@ -43,7 +45,7 @@ test('availability: a failing health check is "not available", never an exceptio
 // ---------- adapter ----------
 test('adapter: the real product becomes the engine shape, with 0 or empty where there is no data', () => {
   const ai = toAiProduct(chair());
-  assert.deepEqual([ai.id, ai.category, ai.salePrice, ai.rentPricePerDay, ai.rentPricePerWeek, ai.quantity, ai.rentQuantity], ['1', '8', 32, 2.5, 13.75, 10, 10]);
+  assert.deepEqual([ai.id, ai.category, ai.salePrice, ai.rentPricePerDay, ai.rentPricePerWeek, ai.quantity, ai.rentQuantity], ['1', 'Chairs', 32, 2.5, 13.75, 10, 10]);
   const saleOnly = toAiProduct(chair({ rental: null, offerType: 'sale', stock: { forSale: 4, forRent: 0 } }));
   assert.deepEqual([saleOnly.rentPricePerDay, saleOnly.rentPricePerWeek, saleOnly.deposit, saleOnly.rentQuantity], [0, 0, 0, 0]);
   assert.equal(ai.image, '');
@@ -54,7 +56,31 @@ test('adapter: the engine own catalog adapter finds nothing in our products, whi
   const viaEngine = toProduct(chair() as unknown as Record<string, unknown>);
   assert.equal(viaEngine.rentPricePerDay, 0); // it looks for rentPricePerDay, our field is rental.dailyPrice
   assert.equal(toAiProduct(chair()).rentPricePerDay, 2.5);
-  assert.ok(!(PRODUCT_CATEGORIES as readonly string[]).includes(toAiProduct(chair()).category)); // category is the real id, not a generic word
+  assert.ok((PRODUCT_CATEGORIES as readonly string[]).includes(toAiProduct(chair()).category)); // category is one of the engine's own words, so its forms can match it
+});
+
+test('adapter: every one of the 35 real products gets an engine category word, and the words are the sensible ones', () => {
+  const rows = JSON.parse(readFileSync('../docs/sample-data/products.json', 'utf8')) as Product[];
+  assert.equal(rows.length, 35);
+  const word = (name: string) => aiCategoryOf(rows.find((r) => r.name === name) as Product);
+  for (const r of rows) assert.ok((PRODUCT_CATEGORIES as readonly string[]).includes(aiCategoryOf(r)), r.name);
+  const expected: Record<string, string> = {
+    'Banquet Chair': 'Chairs', 'Lounge Sofa Set': 'Chairs', 'Conference Table': 'Tables', 'Round Dining Table': 'Tables', 'Reception Desk': 'Tables',
+    'Professional PA Speaker': 'Sound', 'Wireless Microphone Set': 'Sound', 'Digital Audio Mixer': 'Sound', 'LED Stage Spotlight': 'Lighting', 'Moving Head Light': 'Lighting',
+    '4K Projector': 'Screens', 'LED Video Wall Panel': 'Screens', 'Modular Stage Platform': 'Stages', 'Exhibition Booth': 'Stages',
+    'Wedding Arch': 'Decoration', 'Floral Backdrop': 'Decoration', 'Decorative Lighting Set': 'Decoration',
+    'DSLR Camera Kit': 'Other', 'Photo Booth': 'Other', 'Outdoor Event Tent': 'Tents', 'Portable Power Generator': 'Other',
+  };
+  for (const [name, category] of Object.entries(expected)) assert.equal(word(name), category, name);
+  assert.equal(aiCategoryOf({ categoryId: '99', name: 'Unknown thing', tags: [] }), 'Other', 'an id the map does not know');
+  assert.equal(aiCategoryOf({ categoryId: '12', name: 'Garden tent with lights', tags: [] }), 'Tents', 'a tent is a tent in any category');
+});
+
+test('adapter: the forms compare the product with the model word, and now find it (room scanner, shopping list, peers)', () => {
+  const catalog = [chair(), chair({ id: '2', name: 'Round Dining Table' })].map(toAiProduct);
+  // the same comparison features/ai/forms/vision.ts and shopping.ts make: p.category === need.category
+  assert.deepEqual(catalog.filter((p) => p.category === 'Chairs').map((p) => p.name), ['Banquet Chair']);
+  assert.deepEqual(catalog.filter((p) => p.category === 'Tables').map((p) => p.name), ['Round Dining Table'], 'a table is not a chair');
 });
 
 test('adapter: only published, active products are comparable listings', () => {

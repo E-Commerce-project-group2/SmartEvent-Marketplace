@@ -91,7 +91,10 @@ export function holdWindow(rental: CalendarRental, today: string, bufferDays = 0
   let overdue = false;
   if (OUT_STATUSES.includes(rental.status) && !ok(rental.delivery?.actualReturnDate) && ok(today) && day(today) >= to) {
     overdue = true;
-    to = addDays(today, 1);
+    // one rule everywhere (see INTEGRATION-MESSAGES.md): a unit with no recorded return stays held on every later
+    // date, not just today, the same as overdue-hold.ts already enforces for Product Details, Compare and the date
+    // filter. The checkout now agrees instead of still selling what those pages already call unavailable.
+    to = '9999-12-31';
   }
   const span = (a: string, b: string) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / DAY));
   const buffer = Number.isInteger(bufferDays) && bufferDays > 0 ? bufferDays : 0;

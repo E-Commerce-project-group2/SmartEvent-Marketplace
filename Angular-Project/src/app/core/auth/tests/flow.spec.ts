@@ -88,3 +88,45 @@ test('stale authorization: administrator and business routes close when the API 
   assert.equal(await run(roleGuard(['customer']), stale), true);
   assert.equal(await run(roleGuard(['company']), { verifiedRecently: () => true }), true);
 });
+
+// ---- guest shopping: the cart is open to everyone, checkout is for a signed-in customer, and the page asked for is kept ----
+
+async function runAt(guard: any, auth: Record<string, unknown>, url: string, queryParams: Record<string, string> = {}): Promise<any> {
+  const injector = Injector.create({
+    providers: [
+      { provide: AuthService, useValue: { ...base, ...auth } },
+      { provide: Router, useValue: router },
+    ],
+  });
+  const route = { queryParamMap: { get: (key: string) => queryParams[key] ?? null } };
+  return runInInjectionContext(injector, () => guard(route, { url }));
+}
+
+test('checkout and payment: a guest is sent to sign in and returns to the page asked for', async () => {
+  for (const url of ['/cart/checkout', '/cart/payment?cartCheckout=abc']) {
+    const r = await runAt(roleGuard(['customer']), { isLoggedIn: () => false, hasRole: () => false }, url);
+    assert.equal(r.url, '/auth/login');
+    assert.deepEqual(r.queryParams, { returnUrl: url });
+  }
+});
+
+test('checkout and payment: a customer gets in, another role gets the forbidden page', async () => {
+  assert.equal(await runAt(roleGuard(['customer']), {}, '/cart/checkout'), true);
+  assert.equal((await runAt(roleGuard(['customer']), { hasRole: () => false }, '/cart/checkout')).url, '/auth/forbidden');
+});
+
+test('a new account that must finish enrollment keeps the page it asked for', async () => {
+  const guards = [authGuard, roleGuard(['customer'])];
+  for (const g of guards) {
+    const r = await runAt(g, { needsEnrollment: () => true }, '/cart/checkout');
+    assert.equal(r.url, '/auth/enroll');
+    assert.deepEqual(r.queryParams, { returnUrl: '/cart/checkout' });
+  }
+});
+
+test('the enrollment page sends a signed-out visitor to sign in without losing the return address', async () => {
+  const r = await runAt(enrollGuard, { isLoggedIn: () => false }, '/auth/enroll', { returnUrl: '/cart/checkout' });
+  assert.equal(r.url, '/auth/login');
+  assert.deepEqual(r.queryParams, { returnUrl: '/cart/checkout' });
+  assert.deepEqual((await runAt(enrollGuard, { isLoggedIn: () => false }, '/auth/enroll')).queryParams ?? {}, {});
+});

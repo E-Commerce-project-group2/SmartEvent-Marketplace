@@ -12,6 +12,7 @@ import { landingUrl } from '../auth.models';
 import type { AppUser } from '../auth.models';
 import { AuthService } from '../auth.service';
 import { BiometricService } from '../biometric.service';
+import { CartService } from '../../services/cart.service';
 import { SERVICE_CATEGORY_SLUGS } from '../authorization.models';
 import { FULL_CATALOG, build, company, sessionOf, user } from './support';
 
@@ -213,11 +214,19 @@ function navbar(me: Partial<AppUser> | null, opts: { effective?: AppUser['status
       { provide: AuthService, useValue: auth },
       { provide: Router, useValue: { events: new Subject() } },
       { provide: BiometricService, useValue: { canLock: () => false } },
+      { provide: CartService, useValue: { count: signal(3) } },
     ],
   });
   return runInInjectionContext(injector, () => new NavbarComponent());
 }
 const urls = (c: NavbarComponent) => c.menu().map((m) => m.url);
+
+test('navigation: the cart (with its item count) is shown to guests and customers only', () => {
+  assert.equal(navbar(null).showCart(), true, 'a guest has a cart');
+  assert.equal(navbar({ role: 'customer' }).showCart(), true);
+  for (const role of ['admin', 'company', 'service_provider'] as const) assert.equal(navbar({ role }).showCart(), false, role);
+  assert.equal(navbar(null).cartCount(), 3);
+});
 
 test('navigation: each role sees its own links and nothing of another role', () => {
   assert.deepEqual(navbar(null).menu(), []);
