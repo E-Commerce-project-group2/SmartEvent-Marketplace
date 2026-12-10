@@ -197,11 +197,8 @@ export class ServiceProviderManageServicesComponent implements OnInit {
       this.showModal = false;
       this.cancelEdit();
       this.notice = wasEditing ? 'Service updated successfully.' : 'Service added successfully.';
-      try {
-        await this.loadOwnServices();
-      } catch {
-        this.notice = 'The service was saved, but the offers list could not refresh. Refresh the page to see it.';
-      }
+      // loadOwnServices never throws: it keeps the previous list on a failed read and reports it here
+      if (!(await this.loadOwnServices())) this.notice = 'The service was saved, but the offers list could not refresh. Refresh the page to see it.';
     } catch (error) {
       this.saveError = error instanceof ApiError ? this.saveFailureMessage(error)
         : error instanceof Error ? error.message
@@ -351,27 +348,47 @@ export class ServiceProviderManageServicesComponent implements OnInit {
     };
   }
 
-  private async loadOwnServices(): Promise<void> {
+  /** True when the list was read; false when there is no company or the read failed (the previous list stays on screen). */
+  private async loadOwnServices(): Promise<boolean> {
     const companyId = this.auth.user()?.companyId;
     if (!companyId) {
       this.services = [];
       this.notice = 'Your provider account is not linked to a company profile yet.';
-      return;
+      return false;
     }
-    this.services = await this.catalog.listByCompany(companyId);
+    try {
+      this.services = await this.catalog.listByCompany(companyId);
+      return true;
+    } catch {
+      // A failed read must read as "could not load", never silently as "you have no services" - a prior, successful
+      // list is kept on screen instead of being replaced by an empty one from this failed refresh.
+      this.notice = 'Could not load your services. Please try again.';
+      return false;
+    }
   }
 
   private async loadCategories(): Promise<void> {
     try {
-      const ctx = await this.authz.context();
-      const isDeliveryProvider = ctx.serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
       this.categories = (await this.categoryService.list())
-        .filter((item) => item.isActive && item.kind !== 'product' && (isDeliveryProvider || item.slug !== DELIVERY_CATEGORY_SLUG))
+        .filter((item) => item.isActive && item.kind !== 'product')
         .sort((a, b) => a.sortOrder - b.sortOrder);
       if (!this.categories.length) this.categoryError = 'No active service categories are available yet.';
     } catch {
       this.categories = [];
       this.categoryError = 'Service categories could not be loaded. Check that the shared category API is available.';
+      return;
+    }
+    // Excluding Delivery is a separate, best-effort check: if it cannot be confirmed (any failure resolving the
+    // account's own category), default to excluding it rather than let that failure empty the whole category list -
+    // the category list itself loaded fine above and must not be thrown away because of this unrelated lookup.
+    if (!(await this.isOwnCategoryDelivery())) this.categories = this.categories.filter((item) => item.slug !== DELIVERY_CATEGORY_SLUG);
+  }
+
+  private async isOwnCategoryDelivery(): Promise<boolean> {
+    try {
+      return (await this.authz.context()).serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
+    } catch {
+      return false;
     }
   }
 
