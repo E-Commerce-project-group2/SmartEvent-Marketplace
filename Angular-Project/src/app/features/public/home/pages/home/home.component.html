@@ -8,8 +8,11 @@
         <a class="hero-explore" href="#explore">{{ 'about.cta' | t }} <span aria-hidden="true">↓</span></a>
       </div>
     </div>
-    <div class="hero-portrait">
+    <div class="hero-portrait" aria-hidden="true">
       <img src="/ensemble-public/reception.webp" fetchpriority="high" alt="">
+      <div class="hero-hall-light"></div>
+      <div class="hero-curtain hero-curtain-left"></div>
+      <div class="hero-curtain hero-curtain-right"></div>
     </div>
   </div>
 </section>
@@ -33,16 +36,41 @@
       </div>
     </section>
   }
-  <section class="public-section home-section" id="explore">
+  <section class="public-section home-section marketplace-section" id="explore">
     <div class="section-heading" data-reveal><div><h2 class="public-title">{{ 'about.cta' | t }}</h2><p class="public-copy">{{ 'home.startWith' | t }}</p></div></div>
     <div class="explore-layout">
       @for (category of categories; track category.path; let index = $index) {
         <a class="public-card explore-card" [routerLink]="category.path" data-reveal [style.--delay]="(index * 60) + 'ms'">
-          <div class="tile-media"><img class="card-image" [src]="category.image" alt="" loading="lazy" width="768" height="512"></div>
+          <div class="tile-media" data-gold-light><img class="card-image" [src]="category.image" alt="" loading="lazy" width="768" height="512"></div>
           <div class="public-card-body"><div><h3>{{ category.name }}</h3><p>{{ category.description }}</p></div><span aria-hidden="true">↗</span></div>
         </a>
       }
     </div>
+    <section class="venue-arrangements" id="venue-arrangements" aria-labelledby="venue-arrangements-title">
+      <div class="venue-arrangements-copy">
+        <h3 id="venue-arrangements-title">One venue, three ways to host</h3>
+        <div class="venue-arrangements-choices" role="group" aria-label="Venue arrangement">
+          @for (arrangement of venueArrangements; track arrangement.name; let index = $index) {
+            <button type="button" [attr.aria-pressed]="venueArrangement() === index" (click)="chooseVenueArrangement(index)">
+              {{ arrangement.name }}
+            </button>
+          }
+        </div>
+        <p [attr.aria-live]="venueTourPaused() ? 'polite' : 'off'">{{ venueArrangements[venueArrangement()].description }}</p>
+        <div class="venue-arrangements-actions">
+          <a class="venue-arrangements-link" routerLink="/venues">{{ 'nav.venues' | t }} <span aria-hidden="true">↗</span></a>
+          <button class="venue-tour-toggle" type="button" (click)="venueTourPaused.set(!venueTourPaused())">
+            {{ venueTourPaused() ? 'Play preview' : 'Pause preview' }}
+          </button>
+        </div>
+      </div>
+      <div class="venue-arrangements-scene" data-gold-light aria-hidden="true">
+        @for (arrangement of venueArrangements; track arrangement.name; let index = $index) {
+          <div class="venue-arrangements-image" [class.is-current]="venueArrangement() === index"
+            [style.background-position-x]="arrangement.position"></div>
+        }
+      </div>
+    </section>
     @if (providerCategories().length) {
       <nav class="provider-categories" [attr.aria-label]="'ui.service-provider-categories' | t">
         <h3 class="public-title">{{ 'home.exploreProviders' | t }}</h3>
@@ -55,8 +83,8 @@
     }
   </section>
 </div>
-<section class="home-band home-band-dark" aria-labelledby="equipment-title">
-  <div class="public-wrap public-section home-section">
+<section class="home-band home-band-dark marketplace-band" aria-labelledby="equipment-title">
+  <div class="public-wrap public-section home-section marketplace-section">
     <div class="section-heading" data-reveal>
       <div><h2 class="public-title" id="equipment-title">{{ 'home.equipmentWay' | t }}</h2><p class="public-copy">{{ 'home.buyOrRent' | t }}</p></div>
       <a routerLink="/products">{{ 'home.viewAll' | t }} <span aria-hidden="true">→</span></a>
@@ -72,7 +100,7 @@
       @if (equipment().length) {
         @for (product of equipment(); track product.id) {
           <a class="public-card equipment-card" [routerLink]="['/products', product.id]">
-            <div class="equipment-image">
+            <div class="equipment-image" data-gold-light>
               @if (editorialImage(product); as image) {
                 <img [src]="image" alt="" loading="lazy"><span>{{ 'ui.styled-example' | t }}</span>
               } @else if (product.images.length) {
@@ -112,13 +140,13 @@
     </div>
   </div>
 </section>
-<section class="home-band" aria-labelledby="packages-title">
-  <div class="public-wrap public-section home-section">
+<section class="home-band marketplace-band" aria-labelledby="packages-title">
+  <div class="public-wrap public-section home-section marketplace-section">
     <div class="section-heading" data-reveal>
       <div><h2 class="public-title" id="packages-title">{{ 'ui.home-packages-title' | t }}</h2><p class="public-copy">{{ 'ui.home-packages-copy' | t }}</p></div>
     </div>
     <div class="offers-showcase">
-      <div class="package-feature" data-reveal>
+      <div class="package-feature" data-reveal data-gold-edge>
         <img src="/ensemble-public/gala-editorial.webp" alt="" loading="lazy">
         <div class="package-copy">
           <h3>{{ 'ui.home-provider-packages' | t }}</h3>
@@ -185,12 +213,28 @@
     </div>
   </div>
 </section>
+<section class="public-section table-setup" id="table-story-title" aria-labelledby="table-setup-heading" data-table-story
+  [class.table-setup-complete]="tableStage() === tableFrames.length - 1">
+  <div class="public-wrap table-setup-layout">
+    <div class="table-setup-copy">
+      <h2 class="public-title" id="table-setup-heading">Set the scene</h2>
+      <p class="table-setup-count">{{ tableStage() + 1 }} / {{ tableFrames.length }}</p>
+      <h3>{{ tableFrames[tableStage()].title }}</h3>
+      <p class="public-copy">{{ tableFrames[tableStage()].detail }}</p>
+    </div>
+    <div class="table-story-stage" aria-hidden="true">
+      @for (frame of tableFrames; track frame.position; let index = $index) {
+        <div class="table-story-frame" [class.is-current]="tableStage() === index" [style.background-position]="frame.position"></div>
+      }
+    </div>
+  </div>
+</section>
 <section class="public-section journey home-band home-band-dark" id="event-journey" aria-labelledby="journey-title">
   <div class="public-wrap journey-grid">
     <div data-reveal><h2 class="public-title" id="journey-title">{{ 'home.inAction' | t }}</h2><p>{{ 'home.followCustomer' | t }}</p>
       <details class="transcript"><summary>{{ 'ui.read-the-english-transcript' | t }}</summary><ol>@for (line of journeyTranscript; track line) { <li>{{ line }}</li> }</ol></details>
     </div>
-    <div class="journey-frame" data-reveal style="--delay:100ms"><video controls playsinline preload="none" poster="/ensemble-public/ensemble-showcase-poster.webp" [attr.aria-label]="'ui.the-ensemble-event-journey-in-english' | t">
+    <div class="journey-frame" data-reveal data-gold-edge style="--delay:100ms"><video controls playsinline preload="none" poster="/ensemble-public/ensemble-showcase-poster.webp" [attr.aria-label]="'ui.the-ensemble-event-journey-in-english' | t">
       <source src="/ensemble-public/ensemble-showcase.mp4" type="video/mp4">
       <track kind="captions" src="/ensemble-public/ensemble-showcase.en.vtt" srclang="en" label="English" default>
       {{ 'ui.your-browser-cannot-play-the-video-the' | t }}
@@ -198,7 +242,7 @@
   </div>
 </section>
 <section class="home-contact home-band" aria-labelledby="home-contact-title">
-  <div class="public-wrap home-contact-inner" data-reveal>
+  <div class="public-wrap home-contact-inner" data-reveal data-gold-edge>
     <h2 class="public-title" id="home-contact-title">{{ 'ui.home-need-help' | t }}</h2>
     <a class="public-action outline" routerLink="/contact">{{ 'ui.home-contact-us' | t }} <span aria-hidden="true">↗</span></a>
   </div>

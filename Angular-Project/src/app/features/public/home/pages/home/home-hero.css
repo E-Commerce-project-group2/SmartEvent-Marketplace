@@ -10,6 +10,7 @@
 .hero-explore:hover{color:var(--gold-hover)}
 .hero-portrait{position:absolute;inset:0;z-index:-2;pointer-events:none}
 .hero-portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 55%}
+.hero-hall-light,.hero-curtain{display:none}
 .home-search{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;position:relative;margin:-19px auto 0;padding:12px;border:1px solid #dcd8cd;border-radius:12px;background:#fff;box-shadow:0 12px 30px #111d3514}
 .search-field{min-width:0;padding-inline:8px}
 .search-label{display:block;color:#111d35;font-size:.85rem;font-weight:650}
@@ -28,11 +29,89 @@
 .explore-layout p{margin:4px 0 0;color:#5b6270;font-size:.9rem}
 .explore-layout .public-card-body span{color:#805a20}
 .explore-layout .explore-card:hover{border-color:#a5814e}
+.venue-arrangements{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+  scroll-margin-block-start:6rem;
+  margin-block-start:clamp(24px,4vw,48px);overflow:hidden;border-radius:16px;background:#111d35;color:#f7f4ed;
+}
+.venue-arrangements-copy{align-self:center;padding:clamp(20px,4vw,48px)}
+.venue-arrangements-copy h3{margin:0 0 1rem;color:inherit;font-size:clamp(1.55rem,3vw,2.3rem)}
+.venue-arrangements-copy p{min-block-size:3em;margin:1rem 0 .5rem;color:#e6eaf1}
+.venue-arrangements-choices{display:flex;flex-wrap:wrap;gap:8px}
+.venue-arrangements-choices button{
+  min-height:44px;padding:8px 12px;border:1px solid #c6a366;border-radius:8px;
+  background:transparent;color:inherit;font:inherit;cursor:pointer;
+}
+.venue-arrangements-choices button[aria-pressed=true]{background:#e3bd80;color:#111d35}
+.venue-arrangements button:focus-visible,.venue-arrangements-link:focus-visible{outline:2px solid #f7f4ed;outline-offset:4px}
+.venue-arrangements-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px}
+.venue-tour-toggle{
+  min-height:44px;padding:0 4px;background:transparent;border:0;color:#e6eaf1;
+  font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:4px;
+}
+.venue-arrangements-link{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;color:#e3bd80;text-underline-offset:4px}
+.venue-arrangements-scene{position:relative;min-height:290px;background:#182033}
+.venue-arrangements-image{
+  position:absolute;inset:0;background:url('/ensemble-public/venue-arrangements.jpg') center center/300% auto no-repeat;
+  opacity:0;
+}
+.venue-arrangements-image.is-current{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  .venue-arrangements-image{transform:scale(1.025);transition:opacity .65s ease,transform 4.8s ease-out}
+  .venue-arrangements-image.is-current{transform:scale(1.07)}
+}
+@media(prefers-reduced-motion:reduce){.venue-tour-toggle{display:none}}
 @media(prefers-reduced-motion:no-preference){
   .hero-portrait img{animation:portrait-arrival 1.8s cubic-bezier(.22,.68,.26,1) both}
   @keyframes portrait-arrival{from{transform:scale(1.045)}to{transform:scale(1)}}
+  @supports (animation-timeline:scroll(root block)) and (animation-range:0px 240px){
+    .hero-portrait img{
+      animation:hall-lights linear both;
+      animation-timeline:scroll(root block);
+      animation-range:0px 240px;
+    }
+    .hero-hall-light{
+      display:block;position:absolute;inset:0;
+      background:radial-gradient(ellipse at 64% 12%,#ffd58b65,transparent 22%),
+        radial-gradient(ellipse at 77% 51%,#e6a76038,transparent 44%);
+      mix-blend-mode:screen;
+      animation:chandelier-lights linear both;
+      animation-timeline:scroll(root block);
+      animation-range:56px 240px;
+    }
+    .hero-curtain{
+      display:block;position:absolute;inset-block:0;
+      background:linear-gradient(180deg,#20304838,#060d1e70),
+        repeating-linear-gradient(93deg,#080e1e 0%,#15243b 7%,#273449 11%,#101b2e 16%,#080e1e 21%);
+      box-shadow:0 0 30px #060d1e80;
+    }
+    .hero-curtain-left{
+      left:32%;width:23%;transform-origin:left center;
+      border-radius:0 3% 12% 0;
+      animation:curtain-left linear both;
+      animation-timeline:scroll(root block);
+      animation-range:0px 200px;
+    }
+    .hero-curtain-right{
+      right:0;width:22%;transform-origin:right center;
+      border-radius:3% 0 0 12%;
+      animation:curtain-right linear both;
+      animation-timeline:scroll(root block);
+      animation-range:0px 200px;
+    }
+    @keyframes hall-lights{from{filter:brightness(.73) saturate(.84)}to{filter:brightness(1) saturate(1)}}
+    @keyframes chandelier-lights{from{opacity:0}to{opacity:.85}}
+    @keyframes curtain-left{to{transform:translateX(-100%) scaleX(.5);opacity:0}}
+    @keyframes curtain-right{to{transform:translateX(100%) scaleX(.5);opacity:0}}
+    @media(max-width:760px){
+      .hero-curtain-left{left:0;width:22%}
+      .hero-curtain-right{width:19%}
+    }
+  }
 }
 @media(max-width:760px){
+  .venue-arrangements{grid-template-columns:1fr}
+  .venue-arrangements-scene{min-height:0;aspect-ratio:4/3}
   .explore-layout{grid-template-columns:1fr}
   .hero-layout{align-items:flex-end;min-height:540px;padding-block:150px 55px}
   .hero-portrait img{object-position:63% center}

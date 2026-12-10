@@ -31,3 +31,33 @@
 .home-band-dark .company-card{border-color:#d6b77e4d}
 .customer-reviews{background:#fff;border-inline-start:2px solid #c6a366}
 .home-contact{background:#f7f4ed;border-top:1px solid #dcd8cd}
+
+.marketplace-section{
+  --marketplace-gap:clamp(16px,2.3vw,28px);
+  padding-block:clamp(44px,6vw,80px);
+}
+.marketplace-section > .section-heading{
+  column-gap:var(--marketplace-gap);
+  row-gap:12px;
+  margin-block-end:var(--marketplace-gap);
+}
+.marketplace-section > .section-heading > div{padding-top:16px}
+.marketplace-section > .section-heading > div::before{
+  inset:0 auto auto;
+  inset-inline-start:0;
+  inline-size:48px;
+}
+.marketplace-section > .section-heading .public-copy{margin-block-start:12px}
+.marketplace-section > :is(.explore-layout,.equipment-grid,.catalog-cards,.offers-showcase){
+  gap:var(--marketplace-gap);
+}
+.marketplace-section > .equipment-categories{margin-block-end:var(--marketplace-gap)}
+.marketplace-section > :is(.request-strip,.provider-categories,.venue-arrangements){
+  margin-block-start:clamp(24px,3vw,40px);
+}
+.marketplace-section > .catalog-cards{margin-block-start:var(--marketplace-gap)}
+.marketplace-section .offers-showcase > .offers-list{align-self:start}
+.marketplace-band{border-block-start:1px solid #c6a36655}
+.marketplace-band.home-band-dark{
+  background:linear-gradient(155deg,#172640 0%,#111d35 65%,#172640 100%);
+}

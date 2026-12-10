@@ -45,6 +45,30 @@ export class HomeComponent implements OnInit, AfterViewInit {
   readonly providerCategories = signal<HomeProviderCategory[]>([]);
   readonly featured = signal<CompanyRecord[]>([]);
   readonly equipment = signal<Product[]>([]);
+  readonly tableFrames = [
+    { position: 'left top', title: 'Start with a blank table', detail: 'Midnight linen sets the palette.' },
+    { position: 'center top', title: 'Make room for guests', detail: 'Gold chairs frame the table.' },
+    { position: 'right top', title: 'Lay the foundation', detail: 'An ivory runner and gold chargers mark each place.' },
+    { position: 'left center', title: 'Set each place', detail: 'Ivory dinner plates sit neatly on the chargers.' },
+    { position: 'center center', title: 'Add the finishing folds', detail: 'Folded napkins and gold cutlery complete each place setting.' },
+    { position: 'right center', title: 'Bring out the glassware', detail: 'Crystal glasses catch the light around the table.' },
+    { position: 'left bottom', title: 'Dress the centre', detail: 'Ivory flowers soften the navy and gold palette.' },
+    { position: 'center bottom', title: 'Set the candles', detail: 'Tall candleholders add height to the tablescape.' },
+    { position: 'right bottom', title: 'Light the table', detail: 'Candlelight brings the setting together, ready for guests.' },
+  ];
+  readonly tableStage = signal(0);
+  readonly venueArrangements = [
+    { name: 'Conference', position: 'left', description: 'Theatre seating keeps every guest facing the stage.' },
+    { name: 'Formal dinner', position: 'center', description: 'Round tables create space for conversation and table service.' },
+    { name: 'Exhibition', position: 'right', description: 'Open aisles let guests move between displays at their own pace.' },
+  ];
+  readonly venueArrangement = signal(0);
+  readonly venueTourPaused = signal(false);
+
+  chooseVenueArrangement(index: number): void {
+    this.venueTourPaused.set(true);
+    this.venueArrangement.set(index);
+  }
   readonly categories = [
     { name: 'Venues', description: 'Find a space for your gathering.', path: '/venues', image: '/ensemble-public/venue.webp' },
     { name: 'Equipment', description: 'Buy or rent event essentials.', path: '/products', image: '/ensemble-public/equipment.webp' },
@@ -52,13 +76,13 @@ export class HomeComponent implements OnInit, AfterViewInit {
     { name: 'Catering', description: 'Explore menus and hospitality.', path: '/catering', image: '/ensemble-public/catering.webp' },
   ];
   readonly journeyTranscript = [
-    'Every event begins with a plan. Start with your date, guest count, and location.',
-    'Find a venue with the space and atmosphere your event needs.',
-    'Rent chairs for your event dates, or buy equipment you want to keep.',
-    'Book an individual service, or bring the details together with a provider package.',
-    'Review the delivery fee and refundable deposit. Supplier requests stay pending until approved.',
-    'Once confirmed, the room takes shape. Chairs are set, sound is checked, and catering is ready.',
-    'From the first detail to the moment the doors open. Ensemble. Where every event comes together.',
+    'Every great event on Ensemble starts with a blank space—and the right details: the date, the guest count, and the place.',
+    'Explore curated venues and open the space that fits your vision.',
+    'Rent banquet chairs across exact event dates, or buy equipment outright as a separate choice.',
+    'Compare individual services against a full provider package, and lock in the team that covers both catering and production.',
+    'Review delivery, refundable deposits, and every item together—knowing any supplier request awaiting approval stays clearly pending.',
+    'Once confirmed, the plan comes to life: chairs are set, sound is tested, and catering is ready.',
+    'From an empty room to guests arriving—Ensemble brings venues, equipment, and people together in one place.',
   ];
   query = '';
   searchScope: SearchScope = 'all';
@@ -186,6 +210,8 @@ export class HomeComponent implements OnInit, AfterViewInit {
     if (!win || !('IntersectionObserver' in win) || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     this.zone.runOutsideAngular(() => {
+      this.initializeTableStory(root, win);
+      this.initializeVenueTour(root, win);
       const observer = new IntersectionObserver((entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
@@ -193,9 +219,63 @@ export class HomeComponent implements OnInit, AfterViewInit {
           observer.unobserve(entry.target);
         }
       }, { threshold: 0.12 });
-      for (const element of root.querySelectorAll('[data-reveal]')) observer.observe(element);
+      for (const element of root.querySelectorAll('[data-reveal], [data-gold-light], [data-gold-edge]')) {
+        observer.observe(element);
+      }
       root.classList.add('motion-ready');
       this.destroy.onDestroy(() => observer.disconnect());
+    });
+  }
+
+  private initializeVenueTour(root: HTMLElement, win: Window): void {
+    const tour = root.querySelector('#venue-arrangements');
+    if (!tour) return;
+
+    let timer = 0;
+    const observer = new IntersectionObserver(([entry]) => {
+      win.clearInterval(timer);
+      if (!entry.isIntersecting || entry.intersectionRatio < 0.35) return;
+      timer = win.setInterval(() => {
+        if (this.venueTourPaused() || root.ownerDocument.hidden ||
+            win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        this.zone.run(() => this.venueArrangement.update(index => (index + 1) % this.venueArrangements.length));
+      }, 5000);
+    }, { threshold: 0.35 });
+    observer.observe(tour);
+    this.destroy.onDestroy(() => {
+      observer.disconnect();
+      win.clearInterval(timer);
+    });
+  }
+
+  private initializeTableStory(root: HTMLElement, win: Window): void {
+    const story = root.querySelector<HTMLElement>('[data-table-story]');
+    if (!story) return;
+
+    const layout = story.querySelector<HTMLElement>('.table-setup-layout');
+    if (!layout) return;
+
+    let pendingFrame = 0;
+    const update = () => {
+      pendingFrame = 0;
+      const stickyTop = parseFloat(win.getComputedStyle(layout).top);
+      const travel = Math.max(1, story.offsetHeight - layout.offsetHeight);
+      const progress = (stickyTop - story.getBoundingClientRect().top) / travel;
+      const lastStage = this.tableFrames.length - 1;
+      const next = Math.max(0, Math.min(lastStage, Math.floor(progress * this.tableFrames.length)));
+      if (next !== this.tableStage()) this.zone.run(() => this.tableStage.set(next));
+    };
+    const requestUpdate = () => {
+      if (!pendingFrame) pendingFrame = win.requestAnimationFrame(update);
+    };
+
+    update();
+    win.addEventListener('scroll', requestUpdate, { passive: true });
+    win.addEventListener('resize', requestUpdate);
+    this.destroy.onDestroy(() => {
+      win.removeEventListener('scroll', requestUpdate);
+      win.removeEventListener('resize', requestUpdate);
+      win.cancelAnimationFrame(pendingFrame);
     });
   }
 }
