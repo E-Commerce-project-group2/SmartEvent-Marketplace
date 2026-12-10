@@ -18,7 +18,13 @@
     <div class="detail-grid">
       <section class="gallery" [attr.aria-label]="'ui.product-photos' | t">
         <div class="main-photo">
+          <button type="button" class="gallery-nav prev" *ngIf="product.images.length > 1" [attr.aria-label]="'ui.previous-photo' | t" (click)="previousImage()">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
           <app-safe-image [src]="imageUrl" [alt]="imageAlt" [eager]="true"></app-safe-image>
+          <button type="button" class="gallery-nav next" *ngIf="product.images.length > 1" [attr.aria-label]="'ui.next-photo' | t" (click)="nextImage()">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
         </div>
         <div class="thumbnails" *ngIf="product.images.length > 1">
           <button type="button" *ngFor="let image of product.images; let i = index" [class.selected]="i === selectedImage" [attr.aria-label]="('Show photo ' | tr) + (i + 1)" [attr.aria-pressed]="i === selectedImage" (click)="selectImage(i)">
@@ -28,68 +34,116 @@
       </section>
 
       <section class="summary" [attr.aria-label]="'ui.product-summary' | t">
-        <p class="text-caption category">{{ categoryLabel }}</p>
+        <p class="text-caption category badge">{{ categoryLabel }}</p>
         <h1>{{ title }}</h1>
-        <p class="text-muted">{{ blurb }}</p>
+        <p class="text-muted blurb">{{ blurb }}</p>
         <div class="identity-row">
           <a [routerLink]="['/companies', company.id]">{{ company.name }}</a>
           <span class="text-muted" *ngIf="product.location.city">{{ product.location.city }}</span>
         </div>
-        <p class="text-caption text-muted">{{ 'Final availability, price, and supplier approval are checked again at checkout.' | tr }}</p>
         <p class="rating text-muted" *ngIf="product.rating.count; else noRating">★ {{ product.rating.avg | number:'1.1-1' }} ({{ product.rating.count }} {{ 'ui.reviews' | t }}</p>
         <ng-template #noRating><p class="rating text-muted">{{ 'ui.no-verified-ratings-yet' | t }}</p></ng-template>
-        <app-add-to-event class="product-event" [eventId]="selectedEventId" (eventIdChange)="selectedEventId = $event"></app-add-to-event>
-        <div class="offer-list">
-          <div class="offer" *ngIf="product.sale">
-            <span>{{ 'ui.buy-for' | t }}</span><strong>{{ product.sale.price | money }}</strong>
-            <ng-container *ngIf="canBuy; else noBuy">
-              <label class="form-group form-label" for="buy-qty">{{ 'ui.quantity' | t }}
-                <input id="buy-qty" class="form-control" type="number" min="1" [max]="buyCheck?.remaining ?? product.stock.forSale" [(ngModel)]="buyQty" />
-              </label>
-              <p class="text-caption text-muted" *ngIf="buyCheck?.inCart" role="status">{{ buyCheck?.inCart }} {{ 'ui.already-in-your-cart' | t }} {{ buyCheck?.remaining }} {{ 'ui.more-can-be-added' | t }}</p>
-              <button type="button" class="btn btn-primary" (click)="addBuy()" [disabled]="busy">{{ 'ui.add-to-cart' | t }}</button>
-            </ng-container>
-            <ng-template #noBuy><button type="button" class="btn btn-primary" disabled>{{ 'ui.out-of-stock' | t }}</button></ng-template>
+
+        <div class="purchase-card" *ngIf="product.sale">
+          <div class="price-row">
+            <div class="price-block"><span class="field-label">{{ 'ui.price' | t }}</span><strong>{{ product.sale.price | money }}</strong></div>
+            <span class="price-divider" aria-hidden="true"></span>
+            <span class="stock-pill" [class.in-stock]="canBuy" [class.out-of-stock]="!canBuy">
+              <svg *ngIf="canBuy" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.5l2.5 2.5L16 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg *ngIf="!canBuy" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              {{ (canBuy ? 'ui.in-stock' : 'ui.out-of-stock') | t }}
+            </span>
+            <span class="stock-count" *ngIf="canBuy">{{ 'ui.stock-for-sale' | t }}: <strong>{{ product.stock.forSale }}</strong></span>
           </div>
-          <div class="offer" *ngIf="product.rental"><span>{{ 'ui.rent-from' | t }}</span><strong>{{ product.rental.dailyPrice | money }} <small>{{ 'ui.day' | t }}</small></strong><p *ngIf="product.rental.weeklyPrice !== null" class="text-muted">{{ product.rental.weeklyPrice | money }} {{ 'ui.week' | t }}</p>
-            <p *ngIf="weeklyPriceImplausible" class="text-caption text-muted" role="status">{{ 'The weekly price shown gives no discount over the daily rate; confirm with the company.' | tr }}</p>
-            <ng-container *ngIf="canRent; else noRent">
-              <div class="rent-dates">
-                <label class="form-group form-label" for="rent-start">{{ 'ui.from-2' | t }}
-                  <input id="rent-start" class="form-control" type="date" [min]="today" [(ngModel)]="startDate" />
-                </label>
-                <label class="form-group form-label" for="rent-end">{{ 'ui.until' | t }}
-                  <input id="rent-end" class="form-control" type="date" [min]="startDate || today" [(ngModel)]="endDate" />
-                </label>
-                <label class="form-group form-label" for="rent-qty">{{ 'ui.quantity' | t }}
-                  <input id="rent-qty" class="form-control" type="number" min="1" [max]="product.stock.forRent" [(ngModel)]="rentQty" />
-                </label>
+          <ng-container *ngIf="canBuy">
+            <div class="qty-event-row">
+              <div class="qty-field">
+                <span class="field-label">{{ 'ui.quantity' | t }}</span>
+                <div class="stepper">
+                  <button type="button" (click)="stepBuyQty(-1)" [disabled]="buyQty <= 1" [attr.aria-label]="'ui.decrease-quantity' | t">−</button>
+                  <input id="buy-qty" type="number" min="1" [max]="buyCheck?.remaining ?? product.stock.forSale" [(ngModel)]="buyQty" [attr.aria-label]="'ui.quantity' | t" />
+                  <button type="button" (click)="stepBuyQty(1)" [disabled]="buyQty >= (buyCheck?.remaining ?? product.stock.forSale)" [attr.aria-label]="'ui.increase-quantity' | t">+</button>
+                </div>
               </div>
-              <p class="form-error rent-note" *ngIf="rentNote && !cartError" role="status">{{ rentNote }}</p>
-              <dl class="rent-quote" *ngIf="rentCheck?.cost as cost" [attr.aria-label]="'ui.rental-price' | t">
-                <div><dt>{{ rentDays }} {{ rentDays === 1 ? 'day' : 'days' }} × {{ rentQty }} {{ +rentQty === 1 ? 'unit' : 'units' }}</dt><dd>{{ cost.subtotal | money }}</dd></div>
-                <div *ngIf="cost.deliveryFee"><dt>{{ 'del.title' | t }}</dt><dd>{{ cost.deliveryFee | money }}</dd></div>
-                <div *ngIf="cost.deposit"><dt>{{ 'ui.deposit' | t }}</dt><dd>{{ cost.deposit | money }}</dd></div>
-                <div class="total"><dt>{{ 'ui.total-at-checkout' | t }}</dt><dd>{{ cost.total | money }}</dd></div>
-              </dl>
-              <p class="text-caption text-muted" *ngIf="rentCheck?.cost">{{ rentCheck?.available }} {{ rentCheck?.available === 1 ? 'unit' : 'units' }} {{ 'ui.free-on-these-dates' | t }}</p>
-              <p class="text-caption text-muted">{{ 'ui.rental-from' | t }} {{ product.rental.minDays }} {{ 'ui.to' | t }} {{ product.rental.maxDays }} {{ 'ui.days-3' | t }}</p>
-              <button type="button" class="btn btn-secondary" (click)="addRent()" [disabled]="busy">{{ 'ui.add-rental-to-cart' | t }}</button>
-            </ng-container>
-            <ng-template #noRent><button type="button" class="btn btn-secondary" disabled>{{ 'ui.out-of-stock' | t }}</button></ng-template>
+              <app-add-to-event class="event-field" [eventId]="selectedEventId" (eventIdChange)="selectedEventId = $event"></app-add-to-event>
+            </div>
+            <p class="text-caption text-muted" *ngIf="buyCheck?.inCart" role="status">{{ buyCheck?.inCart }} {{ 'ui.already-in-your-cart' | t }} {{ buyCheck?.remaining }} {{ 'ui.more-can-be-added' | t }}</p>
+          </ng-container>
+          <div class="action-row">
+            <button type="button" class="btn btn-primary" (click)="addBuy()" [disabled]="busy || !canBuy">{{ (canBuy ? 'ui.add-to-cart' : 'ui.out-of-stock') | t }}</button>
           </div>
         </div>
+
+        <div class="purchase-card" *ngIf="product.rental">
+          <div class="price-row">
+            <div class="price-block"><span class="field-label">{{ 'ui.rent-from' | t }}</span><strong>{{ product.rental.dailyPrice | money }} <small>{{ 'ui.day' | t }}</small></strong></div>
+            <span class="price-divider" aria-hidden="true"></span>
+            <span class="stock-pill" [class.in-stock]="canRent" [class.out-of-stock]="!canRent">
+              <svg *ngIf="canRent" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.5l2.5 2.5L16 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg *ngIf="!canRent" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              {{ (canRent ? 'ui.in-stock' : 'ui.out-of-stock') | t }}
+            </span>
+            <span class="stock-count" *ngIf="canRent">{{ 'ui.stock-for-rent' | t }}: <strong>{{ product.stock.forRent }}</strong></span>
+          </div>
+          <p *ngIf="product.rental.weeklyPrice !== null" class="text-muted weekly-price">{{ product.rental.weeklyPrice | money }} {{ 'ui.week' | t }}</p>
+          <p *ngIf="weeklyPriceImplausible" class="text-caption text-muted" role="status">{{ 'The weekly price shown gives no discount over the daily rate; confirm with the company.' | tr }}</p>
+          <ng-container *ngIf="canRent">
+            <div class="rent-dates">
+              <label class="field-label" for="rent-start">{{ 'ui.from-2' | t }}
+                <input id="rent-start" class="form-control" type="date" [min]="today" [(ngModel)]="startDate" />
+              </label>
+              <label class="field-label" for="rent-end">{{ 'ui.until' | t }}
+                <input id="rent-end" class="form-control" type="date" [min]="startDate || today" [(ngModel)]="endDate" />
+              </label>
+            </div>
+            <div class="qty-event-row">
+              <div class="qty-field">
+                <span class="field-label">{{ 'ui.quantity' | t }}</span>
+                <div class="stepper">
+                  <button type="button" (click)="stepRentQty(-1)" [disabled]="rentQty <= 1" [attr.aria-label]="'ui.decrease-quantity' | t">−</button>
+                  <input id="rent-qty" type="number" min="1" [max]="product.stock.forRent" [(ngModel)]="rentQty" [attr.aria-label]="'ui.quantity' | t" />
+                  <button type="button" (click)="stepRentQty(1)" [disabled]="rentQty >= product.stock.forRent" [attr.aria-label]="'ui.increase-quantity' | t">+</button>
+                </div>
+              </div>
+              <app-add-to-event class="event-field" *ngIf="!product.sale" [eventId]="selectedEventId" (eventIdChange)="selectedEventId = $event"></app-add-to-event>
+            </div>
+            <p class="form-error rent-note" *ngIf="rentNote && !cartError" role="status">{{ rentNote }}</p>
+            <dl class="rent-quote" *ngIf="rentCheck?.cost as cost" [attr.aria-label]="'ui.rental-price' | t">
+              <div><dt>{{ rentDays }} {{ rentDays === 1 ? 'day' : 'days' }} × {{ rentQty }} {{ +rentQty === 1 ? 'unit' : 'units' }}</dt><dd>{{ cost.subtotal | money }}</dd></div>
+              <div *ngIf="cost.deliveryFee"><dt>{{ 'del.title' | t }}</dt><dd>{{ cost.deliveryFee | money }}</dd></div>
+              <div *ngIf="cost.deposit"><dt>{{ 'ui.deposit' | t }}</dt><dd>{{ cost.deposit | money }}</dd></div>
+              <div class="total"><dt>{{ 'ui.total-at-checkout' | t }}</dt><dd>{{ cost.total | money }}</dd></div>
+            </dl>
+            <p class="text-caption text-muted" *ngIf="rentCheck?.cost">{{ rentCheck?.available }} {{ rentCheck?.available === 1 ? 'unit' : 'units' }} {{ 'ui.free-on-these-dates' | t }}</p>
+            <p class="text-caption text-muted">{{ 'ui.rental-from' | t }} {{ product.rental.minDays }} {{ 'ui.to' | t }} {{ product.rental.maxDays }} {{ 'ui.days-3' | t }}</p>
+          </ng-container>
+          <div class="action-row">
+            <button type="button" class="btn btn-primary" (click)="addRent()" [disabled]="busy || !canRent">{{ (canRent ? 'ui.add-rental-to-cart' : 'ui.out-of-stock') | t }}</button>
+          </div>
+        </div>
+
         <p class="status-confirmed status-block" *ngIf="cartMessage" role="status">{{ cartMessage | tr }} <a class="btn btn-secondary" routerLink="/cart">{{ 'ui.view-cart' | t }}</a></p>
         <p class="text-caption text-muted guest-note" *ngIf="isGuest" role="note">{{ 'ui.guest-add-note' | t }}</p>
         <p class="form-error" *ngIf="cartError" role="alert">{{ cartError | tr }}</p>
         <p class="stock-note" role="status">{{ stockMessage | tr }}</p>
-        <p class="text-caption text-muted">{{ 'ui.availability-is-checked-when-you-add-to' | t }}</p>
-        <ensemble-wishlist-toggle type="product" [refId]="product.id"></ensemble-wishlist-toggle>
-        <a class="btn btn-secondary" [routerLink]="['/products/compare']" [queryParams]="{ ids: product.id }">{{ 'ui.compare-this-product' | t }}</a>
+
+        <div class="secondary-actions">
+          <ensemble-wishlist-toggle class="wishlist-btn" type="product" [refId]="product.id"></ensemble-wishlist-toggle>
+          <a class="btn btn-secondary compare-btn" [routerLink]="['/products/compare']" [queryParams]="{ ids: product.id }">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="13" rx="1"/><rect x="14" y="5" width="7" height="13" rx="1"/><path d="M11 9h2m-2 5h2"/></svg>
+            {{ 'ui.compare-this-product' | t }}
+          </a>
+        </div>
       </section>
     </div>
 
-    <div class="information-grid">
+    <div class="tabs" role="tablist" [attr.aria-label]="'ui.specifications' | t">
+      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'specs'" [class.active]="activeTab === 'specs'" (click)="activeTab = 'specs'">{{ 'ui.specifications' | t }}</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'reviews'" [class.active]="activeTab === 'reviews'" (click)="activeTab = 'reviews'">{{ 'ui.reviews-2' | t }} ({{ product.rating.count }})</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'comments'" [class.active]="activeTab === 'comments'" (click)="activeTab = 'comments'">{{ 'ui.comments' | t }}</button>
+    </div>
+
+    <div class="information-grid" *ngIf="activeTab === 'specs'">
       <section class="card card-body details-card"><h2>{{ 'ui.specifications' | t }}</h2><dl>
         <div><dt>{{ 'ui.condition' | t }}</dt><dd>{{ conditionLabel | titlecase }}</dd></div>
         <div *ngIf="product.specifications.details"><dt>{{ 'ui.details' | t }}</dt><dd>{{ product.specifications.details }}</dd></div>
@@ -97,19 +151,16 @@
         <div *ngIf="dimensions"><dt>{{ 'ui.size-w-l-h-one-unit' | t }}</dt><dd>{{ dimensions }}</dd></div>
         <div *ngIf="cargo.weight"><dt>{{ 'ui.weight-one-unit' | t }}</dt><dd>{{ cargo.weight }}</dd></div>
       </dl></section>
-      <section class="card card-body details-card"><h2>{{ 'ui.rental-terms' | t }}</h2>
-        <ng-container *ngIf="product.rental; else noRental">
-          <p *ngFor="let term of product.rental.terms">{{ term }}</p>
-          <p *ngFor="let line of periodLines" class="period-line"><strong>{{ line }}</strong></p>
-          <p class="text-caption text-muted">{{ 'ui.final-deposit-delivery-return-terms-and-availability' | t }}</p>
-        </ng-container>
-        <ng-template #noRental><p class="text-muted">{{ 'ui.this-product-is-offered-for-sale-only' | t }}</p></ng-template>
+      <section class="card card-body details-card" *ngIf="product.rental"><h2>{{ 'ui.rental-terms' | t }}</h2>
+        <p *ngFor="let term of product.rental.terms">{{ term }}</p>
+        <p *ngFor="let line of periodLines" class="period-line"><strong>{{ line }}</strong></p>
+        <p class="text-caption text-muted">{{ 'ui.final-deposit-delivery-return-terms-and-availability' | t }}</p>
       </section>
     </div>
 
-    <ensemble-review-panel [target]="{ targetType: 'product', targetId: product.id, companyId: product.companyId }"></ensemble-review-panel>
+    <ensemble-review-panel *ngIf="activeTab === 'reviews'" [target]="{ targetType: 'product', targetId: product.id, companyId: product.companyId }"></ensemble-review-panel>
     <!-- PROD-04 comments slot (members/nada/INTEGRATION.md). It shows nothing until the root providers register ENSEMBLE_COMMENTS. -->
-    <ensemble-comment-thread [target]="{ type: 'product', id: product.id }"></ensemble-comment-thread>
+    <ensemble-comment-thread *ngIf="activeTab === 'comments'" [target]="{ type: 'product', id: product.id }"></ensemble-comment-thread>
 
     <section class="similar-section" *ngIf="similar.length"><h2>{{ 'ui.similar-products' | t }}</h2><div class="similar-grid">
       <app-product-card *ngFor="let item of similar" [name]="item.name" [category]="categoryName" [imageUrl]="similarImage(item)" [link]="['/products', item.id]" [price]="item.sale?.price ?? item.rental?.dailyPrice ?? null" [priceSuffix]="item.sale ? '' : '/ day'"></app-product-card>

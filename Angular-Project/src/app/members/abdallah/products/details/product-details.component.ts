@@ -63,6 +63,8 @@ export class ProductDetailsComponent {
   private requestId = 0;
   /** Preselected from ?eventId= on arrival; AddToEventComponent itself clears it back to null if it isn't one of the signed-in customer's own events. */
   selectedEventId: string | null = null;
+  /** Visual only: which information tab is open. */
+  activeTab: 'specs' | 'reviews' | 'comments' = 'specs';
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -87,6 +89,7 @@ export class ProductDetailsComponent {
     this.buyQty = this.rentQty = 1;
     this.startDate = this.endDate = '';
     this.selectedEventId = this.route.snapshot.queryParamMap.get('eventId');
+    this.activeTab = 'specs';
     try {
       if (!id) { this.notFound = true; return; }
       const product = await this.productsApi.getById(id);
@@ -114,6 +117,24 @@ export class ProductDetailsComponent {
   }
 
   selectImage(index: number): void { this.selectedImage = index; this.imageFailed = false; }
+  previousImage(): void {
+    const count = this.product?.images.length ?? 0;
+    if (count > 1) this.selectImage((this.selectedImage - 1 + count) % count);
+  }
+  nextImage(): void {
+    const count = this.product?.images.length ?? 0;
+    if (count > 1) this.selectImage((this.selectedImage + 1) % count);
+  }
+
+  /** Quantity steppers: stay within 1 and the same ceiling the number input already enforces. */
+  stepBuyQty(delta: number): void {
+    const max = this.buyCheck?.remaining ?? this.product?.stock.forSale ?? 1;
+    this.buyQty = Math.min(Math.max(1, Number(this.buyQty) + delta), Math.max(1, max));
+  }
+  stepRentQty(delta: number): void {
+    const max = this.product?.stock.forRent ?? 1;
+    this.rentQty = Math.min(Math.max(1, Number(this.rentQty) + delta), Math.max(1, max));
+  }
   retry(): void { void this.load(this.route.snapshot.paramMap.get('id') ?? ''); }
   get imageUrl(): string { return this.product?.images[this.selectedImage]?.url ?? ''; }
   get imageAlt(): string { return this.product?.images[this.selectedImage]?.alt || this.product?.name || 'Product photo'; }
