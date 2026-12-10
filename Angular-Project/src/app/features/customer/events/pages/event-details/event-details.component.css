@@ -79,7 +79,6 @@ button:hover { background: var(--primary-hover); }
 button:disabled { background: var(--disabled-bg); color: var(--text-muted); cursor: default; }
 
 .schedule-panel { margin-top: var(--space-5); }
-.readiness-progress { width: 100%; accent-color: var(--success); }
 .schedule-list { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
 .schedule-list li {
   display: flex;
@@ -106,3 +105,5 @@ button:disabled { background: var(--disabled-bg); color: var(--text-muted); curs
 
 summary { color: var(--primary); font-family: var(--font-heading); font-size: 1.5rem; cursor: pointer; }
 .report-totals { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); margin-top: var(--space-4); }
+
+.linked-list { list-style: none; padding: 0; margin: 0; overflow-wrap: anywhere; }

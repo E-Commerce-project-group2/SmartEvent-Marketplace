@@ -9,6 +9,9 @@ export interface EventLinkedRecord {
   // Confirmed amount counted toward actual spending. Omit if it is unavailable.
   spendJod?: number;
   venueAddress?: string;
+  items?: { name: string; quantity: number }[];
+  quantity?: number;
+  scheduledOn?: string;
   delivery?: {
     method: string;
     scheduledOn?: string;
