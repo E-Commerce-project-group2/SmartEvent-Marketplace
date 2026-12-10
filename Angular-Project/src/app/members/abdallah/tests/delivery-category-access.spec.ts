@@ -52,11 +52,19 @@ test('sidebar config: Hire delivery is hiddenFromDelivery, not deliveryOnly', ()
   assert.ok(!link!.deliveryOnly);
 });
 
-test('sidebar config: every other service-provider link is unaffected by the category (no flag at all)', () => {
-  const unrelated = serviceProviderLinks().filter((l) => !['Deliveries', 'Delivery contracts', 'Hire delivery', 'Trips and fleet'].includes(l.label));
-  assert.ok(unrelated.length >= 6, 'the unrelated links (Provider dashboard, Services, Bookings, Calendar, Reports, Quote requests, Disputes) are still there');
-  for (const link of unrelated) {
+test('sidebar config: Provider dashboard, Reports and Disputes are shared by every service provider (no flag at all)', () => {
+  const shared = serviceProviderLinks().filter((l) => ['Provider dashboard', 'Reports', 'Disputes'].includes(l.label));
+  assert.equal(shared.length, 3);
+  for (const link of shared) {
     assert.ok(!link.deliveryOnly && !link.hiddenFromDelivery, `${link.label} carries no delivery flag`);
+  }
+});
+
+test('sidebar config: Services, Bookings, Calendar and Quote requests are hidden for delivery providers (unrelated to the delivery workflow)', () => {
+  const unrelatedToDelivery = serviceProviderLinks().filter((l) => ['Services', 'Bookings', 'Calendar', 'Quote requests'].includes(l.label));
+  assert.equal(unrelatedToDelivery.length, 4);
+  for (const link of unrelatedToDelivery) {
+    assert.ok(link.hiddenFromDelivery && !link.deliveryOnly, `${link.label} is hiddenFromDelivery`);
   }
 });
 

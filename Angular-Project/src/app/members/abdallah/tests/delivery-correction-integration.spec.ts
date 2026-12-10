@@ -1,6 +1,10 @@
 // Permanent isolated integration tests for the Delivery integration correction phase (simplified scope): purchase
 // delivery, rental delivery and return, booking delivery, contract acceptance, fleet assignment, status
-// synchronization, and cross-company isolation. Pure-logic fixtures, no Angular DI, no live MockAPI writes.
+// synchronization, cross-company isolation, and the booking-execution delivery gate. Isolated fixtures: the first
+// block is pure logic, no Angular DI; the last block (booking execution gate) mocks BookingService's dependencies
+// via Injector.create, the same pattern core/auth/tests/flow.spec.ts uses. No live MockAPI writes anywhere.
+import '@angular/compiler';
+import { Injector, runInInjectionContext } from '@angular/core';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -13,6 +17,11 @@ import { prepareDeliveryProgressUpdate } from '../../dana/delivery/delivery-rule
 import type { DeliveryShipment, DeliveryStatus } from '../../dana/delivery/delivery-rules';
 import { busyVehicleIds, matchVehicles } from '../../../core/integration/delivery-trips';
 import type { FleetVehicle } from '../../../core/integration/delivery-trips';
+import { BookingService } from '../../../core/services/booking.service';
+import { AuthService } from '../../../core/auth/auth.service';
+import { DANA_MOCK_API } from '../../dana/dana-mock-api';
+import { OrderShipmentService } from '../../../features/customer/cart/order-shipment.service';
+import type { BookingRecord } from '../../../core/models/booking.model';
 
 const dropoff = { name: 'Dana', phone: '0790000000', address: 'Street 1', city: 'Amman' };
 
@@ -188,4 +197,56 @@ test('cross-company isolation: contractFor only returns a contract belonging to 
 test('governorateOfCity unchanged: still exact-match only on its own (the index wrapper is additive, not a replacement)', () => {
   assert.equal(governorateOfCity('Sahab', ['Amman']), '');
   assert.equal(governorateOfCity('Amman', ['Amman']), 'Amman');
+});
+
+// ---- 8. Booking execution respects the delivery completion gate (final testing pass) ----
+
+function bookingFixture(overrides: Partial<BookingRecord> = {}): BookingRecord {
+  return {
+    id: 'b1', bookingNumber: 'BK-1', customerId: 'u1', companyId: 'c1', serviceId: 's1', serviceType: 'service',
+    serviceSnapshot: { name: 'Catering' }, eventType: 'wedding', schedule: { date: '2026-12-20', startTime: '10:00', endTime: '14:00' },
+    guests: 50, package: { id: 'p1', name: 'Basic' }, menuSelection: [], location: { address: 'x', city: 'Amman' },
+    notes: '', pricing: { base: 100, extras: [], total: 100, currency: 'JOD' }, status: 'confirmed', statusHistory: [], paymentId: null,
+    ...overrides,
+  } as BookingRecord;
+}
+
+function bookingServiceWith(getById: () => Promise<BookingRecord>, linkedShipments: unknown[]): BookingService {
+  const injector = Injector.create({
+    providers: [
+      { provide: DANA_MOCK_API, useValue: { get: getById, update: async (_r: string, _id: string, data: unknown) => data } },
+      { provide: AuthService, useValue: { user: () => null } },
+      { provide: OrderShipmentService, useValue: { getLinked: async () => linkedShipments } },
+    ],
+  });
+  return runInInjectionContext(injector, () => new BookingService());
+}
+
+test('booking execution gate: no delivery was ever requested for this booking - execution may begin', async () => {
+  const svc = bookingServiceWith(async () => bookingFixture(), []);
+  const result = await svc.updateExecutionByProvider('b1', 'c1', 'u2', 'setup', 'starting', []);
+  assert.ok(result);
+});
+
+test('booking execution gate: a requested delivery that is NOT yet delivered blocks execution', async () => {
+  const svc = bookingServiceWith(async () => bookingFixture(),
+    [{ id: 'sh1', recordType: 'shipment', legType: 'delivery', status: 'in_transit', supplierCompanyId: 'c1' }]);
+  await assert.rejects(
+    () => svc.updateExecutionByProvider('b1', 'c1', 'u2', 'setup', 'starting', []),
+    /Wait for the delivery provider to confirm this shipment/,
+  );
+});
+
+test('booking execution gate: a delivered shipment lets execution begin', async () => {
+  const svc = bookingServiceWith(async () => bookingFixture(),
+    [{ id: 'sh1', recordType: 'shipment', legType: 'delivery', status: 'delivered', supplierCompanyId: 'c1' }]);
+  const result = await svc.updateExecutionByProvider('b1', 'c1', 'u2', 'setup', 'starting', []);
+  assert.ok(result);
+});
+
+test('booking execution gate: only re-checked on the first execution step, not later ones', async () => {
+  const svc = bookingServiceWith(async () => bookingFixture({ execution: { status: 'setup', updatedAt: 'now', history: [] } }),
+    [{ id: 'sh1', recordType: 'shipment', legType: 'delivery', status: 'in_transit', supplierCompanyId: 'c1' }]);
+  const result = await svc.updateExecutionByProvider('b1', 'c1', 'u2', 'in_progress', 'continuing', []);
+  assert.ok(result, 'already past the gate (setup -> in_progress): a still-undelivered shipment does not re-block it');
 });
