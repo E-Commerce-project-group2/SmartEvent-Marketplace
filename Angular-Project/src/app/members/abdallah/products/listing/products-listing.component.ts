@@ -1,6 +1,6 @@
 import { hasUnits } from '../../../../core/services/offer-stock';
 import { Component, OnInit, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CategoryService } from '../../../../core/services/category.service';
 import { ProductService } from '../../../../core/services/product.service';
@@ -31,6 +31,7 @@ export class ProductsListingComponent implements OnInit {
   private readonly categoriesApi = inject(CategoryService);
   private readonly companiesApi = inject(CompanyService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly rentalsApi = inject(RentalService);
   private readonly ai = inject(AiService);
   /** Signed-in shoppers get Nada's wishlist toggle on every card. */
@@ -104,7 +105,31 @@ export class ProductsListingComponent implements OnInit {
     this.query = q.get('q') ?? '';
     this.categoryId = q.get('category') ?? '';
     this.offerType = ['sale', 'rent'].includes(q.get('offer') ?? '') ? (q.get('offer') as string) : '';
+    this.companyId = q.get('company') ?? '';
+    this.location = q.get('location') ?? '';
+    this.condition = (['new', 'like_new', 'good', 'fair'] as const).includes(q.get('condition') as never) ? (q.get('condition') as string) : '';
+    const minPrice = Number(q.get('minPrice'));
+    this.minPrice = q.has('minPrice') && Number.isFinite(minPrice) ? minPrice : null;
+    const maxPrice = Number(q.get('maxPrice'));
+    this.maxPrice = q.has('maxPrice') && Number.isFinite(maxPrice) ? maxPrice : null;
+    const minRating = Number(q.get('rating'));
+    this.minRating = [0, 3, 4, 4.5].includes(minRating) ? minRating : 0;
+    this.availability = q.get('availability') === 'in-stock' ? 'in-stock' : '';
+    this.sort = (['newest', 'name', 'price-low', 'price-high', 'rating', 'popular'] as const).includes(q.get('sort') as never) ? (q.get('sort') as string) : 'newest';
     void this.load();
+  }
+
+  /** Keeps every filter and the sort in the URL, so reloading or going back restores exactly what was showing. */
+  private syncUrl(): void {
+    void this.router.navigate([], {
+      queryParams: {
+        q: this.query || null, category: this.categoryId || null, offer: this.offerType || null,
+        company: this.companyId || null, location: this.location || null, condition: this.condition || null,
+        minPrice: this.minPrice ?? null, maxPrice: this.maxPrice ?? null, rating: this.minRating || null,
+        availability: this.availability || null, sort: this.sort !== 'newest' ? this.sort : null,
+      },
+      replaceUrl: true,
+    });
   }
 
   async load(): Promise<void> {
@@ -158,6 +183,7 @@ export class ProductsListingComponent implements OnInit {
     // with an AI search the products that matched by meaning stay, best match first; every other filter still applies
     this.results = scores ? dated.filter((p) => scores.has(p.id)).sort((a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0)) : dated;
     this.limit = this.pageSize;
+    this.syncUrl();
   }
 
   /** Typing in the search box: while AI search is on, the old ranking no longer matches the text, so the normal search shows until Search is pressed. */
@@ -287,6 +313,8 @@ export class ProductsListingComponent implements OnInit {
     this.sort = 'newest';
     this.clearAi();
     this.aiOn = false;
+    this.reservations = null;
+    this.apply();
   }
 
   /** Name in the language of the page: Arabic when the page is Arabic and the record has an Arabic name. */
