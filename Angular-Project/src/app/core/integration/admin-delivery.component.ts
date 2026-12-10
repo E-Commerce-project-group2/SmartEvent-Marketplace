@@ -25,19 +25,19 @@ import type { DeliveryReport } from './delivery-report';
 
     <ng-container *ngIf="report">
       <h2>{{ 'ui.dr-title' | t }}</h2>
-      <dl class="stats">
-        <dt>{{ 'ui.dr-shipments' | t }}</dt><dd>{{ report.shipments }}</dd>
-        <dt>{{ 'ui.dr-open' | t }}</dt><dd>{{ report.open }}</dd>
-        <dt>{{ 'ui.dr-delivered' | t }}</dt><dd>{{ report.delivered }}</dd>
-        <dt>{{ 'ui.dr-failed' | t }}</dt><dd>{{ report.failed }}</dd>
-        <dt>{{ 'ui.dr-return-legs' | t }}</dt><dd>{{ report.returnLegs }}</dd>
-        <dt>{{ 'ui.dr-open-exceptions' | t }}</dt><dd>{{ report.openExceptions }}</dd>
-        <dt>{{ 'ui.dr-quoted-fees' | t }}</dt><dd>{{ report.quotedFees | money }}</dd>
-        <dt>{{ 'ui.dr-unquoted' | t }}</dt><dd>{{ report.unquotedLegs }}</dd>
+      <dl class="tool-stats">
+        <div><dt>{{ 'ui.dr-shipments' | t }}</dt><dd>{{ report.shipments }}</dd></div>
+        <div><dt>{{ 'ui.dr-open' | t }}</dt><dd>{{ report.open }}</dd></div>
+        <div><dt>{{ 'ui.dr-delivered' | t }}</dt><dd>{{ report.delivered }}</dd></div>
+        <div><dt>{{ 'ui.dr-failed' | t }}</dt><dd>{{ report.failed }}</dd></div>
+        <div><dt>{{ 'ui.dr-return-legs' | t }}</dt><dd>{{ report.returnLegs }}</dd></div>
+        <div><dt>{{ 'ui.dr-open-exceptions' | t }}</dt><dd>{{ report.openExceptions }}</dd></div>
+        <div><dt>{{ 'ui.dr-quoted-fees' | t }}</dt><dd>{{ report.quotedFees | money }}</dd></div>
+        <div><dt>{{ 'ui.dr-unquoted' | t }}</dt><dd>{{ report.unquotedLegs }}</dd></div>
       </dl>
 
       <h2>{{ 'ui.ad-exceptions' | t }}</h2>
-      <p class="text-muted" *ngIf="!exceptions.length">{{ 'ui.ad-no-exceptions' | t }}</p>
+      <p class="tool-empty" *ngIf="!exceptions.length">{{ 'ui.ad-no-exceptions' | t }}</p>
       <article class="card card-body" *ngFor="let s of exceptions">
         <h3>{{ s['shipmentNumber'] || s['id'] }} · {{ $any(s['status']) | tr }} · {{ $any(s['legType']) | tr }}</h3>
         <p>{{ nameOf(s['supplierCompanyId']) }} → {{ nameOf(s['deliveryProviderCompanyId']) }}</p>
@@ -51,38 +51,42 @@ import type { DeliveryReport } from './delivery-report';
       <h2>{{ 'del.contracts' | t }}</h2>
       <p class="text-muted" *ngIf="stale.length">{{ 'ui.ad-stale' | t }} {{ stale.length }}</p>
       <p class="text-muted" *ngIf="unused.length">{{ 'ui.ad-unused' | t }} {{ unused.length }}</p>
-      <table class="table" *ngIf="contracts.length">
-        <thead><tr><th>{{ 'ui.ad-supplier' | t }}</th><th>{{ 'del.provider' | t }}</th><th>{{ 'ui.ad-areas' | t }}</th><th>{{ 'ui.ad-fee' | t }}</th><th>{{ 'ui.rfq-state' | t }}</th><th>{{ 'ui.ad-created' | t }}</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let c of contracts">
-            <td>{{ nameOf(c.supplierCompanyId) }}</td>
-            <td>{{ nameOf(c.deliveryProviderCompanyId) }}</td>
-            <td>{{ c.serviceAreas.join(', ') }}</td>
-            <td>{{ c.feePerLeg === null ? ('del.feeQuoted' | t) : (c.feePerLeg | money) }} · {{ c.feePayer ? (('del.payer.' + c.feePayer) | t) : ('del.payerOpen' | t) }}</td>
-            <td>{{ ('del.status.' + c.status) | t }}<span *ngIf="c.endReason"> · {{ c.endReason }}</span></td>
-            <td>{{ c.createdAt | date:'mediumDate' }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-container" *ngIf="contracts.length" role="region" [attr.aria-label]="'del.contracts' | t" tabindex="0">
+        <table class="data-table">
+          <thead><tr><th>{{ 'ui.ad-supplier' | t }}</th><th>{{ 'del.provider' | t }}</th><th>{{ 'ui.ad-areas' | t }}</th><th>{{ 'ui.ad-fee' | t }}</th><th>{{ 'ui.rfq-state' | t }}</th><th>{{ 'ui.ad-created' | t }}</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let c of contracts">
+              <td>{{ nameOf(c.supplierCompanyId) }}</td>
+              <td>{{ nameOf(c.deliveryProviderCompanyId) }}</td>
+              <td>{{ c.serviceAreas.join(', ') }}</td>
+              <td>{{ c.feePerLeg === null ? ('del.feeQuoted' | t) : (c.feePerLeg | money) }} · {{ c.feePayer ? (('del.payer.' + c.feePayer) | t) : ('del.payerOpen' | t) }}</td>
+              <td>{{ ('del.status.' + c.status) | t }}<span *ngIf="c.endReason"> · {{ c.endReason }}</span></td>
+              <td>{{ c.createdAt | date:'mediumDate' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <h2>{{ 'ui.ad-shipments' | t }}</h2>
-      <table class="table" *ngIf="shipments.length">
-        <thead><tr><th>#</th><th>{{ 'ui.ad-source' | t }}</th><th>{{ 'ui.ad-leg' | t }}</th><th>{{ 'ui.ad-supplier' | t }}</th><th>{{ 'del.provider' | t }}</th><th>{{ 'ui.rfq-state' | t }}</th><th>{{ 'ui.ad-updated' | t }}</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let s of shipments">
-            <td>{{ s['shipmentNumber'] || s['id'] }}</td>
-            <td>{{ s['orderId'] ? ('ui.ad-order' | t) + ' ' + s['orderId'] : s['bookingId'] ? ('ui.ad-booking' | t) + ' ' + s['bookingId'] : ('ui.ad-rental' | t) + ' ' + s['rentalId'] }}</td>
-            <td>{{ $any(s['legType']) | tr }}</td>
-            <td>{{ nameOf(s['supplierCompanyId']) }}</td>
-            <td>{{ nameOf(s['deliveryProviderCompanyId']) }}</td>
-            <td>{{ $any(s['status']) | tr }}</td>
-            <td>{{ $any(s['updatedAt'] || s['createdAt']) | date:'medium' }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-container" *ngIf="shipments.length" role="region" [attr.aria-label]="'ui.ad-shipments' | t" tabindex="0">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>{{ 'ui.ad-source' | t }}</th><th>{{ 'ui.ad-leg' | t }}</th><th>{{ 'ui.ad-supplier' | t }}</th><th>{{ 'del.provider' | t }}</th><th>{{ 'ui.rfq-state' | t }}</th><th>{{ 'ui.ad-updated' | t }}</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let s of shipments">
+              <td>{{ s['shipmentNumber'] || s['id'] }}</td>
+              <td>{{ s['orderId'] ? ('ui.ad-order' | t) + ' ' + s['orderId'] : s['bookingId'] ? ('ui.ad-booking' | t) + ' ' + s['bookingId'] : ('ui.ad-rental' | t) + ' ' + s['rentalId'] }}</td>
+              <td>{{ $any(s['legType']) | tr }}</td>
+              <td>{{ nameOf(s['supplierCompanyId']) }}</td>
+              <td>{{ nameOf(s['deliveryProviderCompanyId']) }}</td>
+              <td>{{ $any(s['status']) | tr }}</td>
+              <td>{{ $any(s['updatedAt'] || s['createdAt']) | date:'medium' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <h2>{{ 'ui.trip-settlement' | t }}</h2>
-      <p class="text-muted" *ngIf="!settlements.length">{{ 'ui.ad-no-settlement' | t }}</p>
+      <p class="tool-empty" *ngIf="!settlements.length">{{ 'ui.ad-no-settlement' | t }}</p>
       <article class="card card-body" *ngFor="let p of settlements">
         <h3>{{ nameOf(p.providerId) }}</h3>
         <p>{{ 'ui.trip-ready-total' | t }} {{ p.statement.readyTotal | money }} · {{ 'ui.trip-held' | t }} {{ p.statement.heldCount }}</p>
