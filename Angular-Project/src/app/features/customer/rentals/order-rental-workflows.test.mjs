@@ -34,7 +34,7 @@ function load(sourceUrl) {
   return module.exports;
 }
 
-const { calculateReturnSettlement, carrierReturnDates } = load(new URL('rentals/rental-return-settlement.ts', customer));
+const { calculateReturnSettlement } = load(new URL('rentals/rental-return-settlement.ts', customer));
 const { RentalOrderDetailsComponent } = load(new URL(
   'rentals/pages/rental-order-details/rental-order-details.component.ts', customer,
 ));
@@ -70,22 +70,6 @@ test('charges the approved rental and holds the deposit once', async () => {
   assert.equal(saved.pricing.depositStatus, 'held');
   assert.equal((await rentalService.payApprovedRental(rental.id, 'customer-1', 'wallet')).payment.transactionRef, saved.payment.transactionRef);
   assert.equal(writes, 1);
-});
-
-test('uses customer handover rather than carrier arrival for rental return fees', () => {
-  const rental = rentalRecord();
-  const onTime = carrierReturnDates(rental, {
-    pickedUpAt: '2099-01-04T12:00:00Z',
-    deliveredAt: '2099-01-05T12:00:00Z',
-  });
-  assert.equal(onTime.actualReturnDate, '2099-01-05');
-  assert.equal(calculateReturnSettlement(rental, onTime.settlementDate, 0).lateFee, 0);
-
-  const late = { pickedUpAt: '2099-01-06T12:00:00Z', deliveredAt: '2099-01-07T12:00:00Z' };
-  assert.equal(calculateReturnSettlement(rental, carrierReturnDates(rental, late).settlementDate, 0).lateFee, 8);
-  const scheduledLate = carrierReturnDates(rental, { ...late, scheduledPickupAt: '2099-01-06T10:00:00Z' });
-  assert.equal(calculateReturnSettlement(rental, scheduledLate.settlementDate, 0).lateFee, 0);
-  assert.equal(carrierReturnDates(rental, { deliveredAt: late.deliveredAt }).settlementDate, '2099-01-04');
 });
 
 function rentalRecord() {

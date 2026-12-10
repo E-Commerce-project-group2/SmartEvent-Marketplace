@@ -49,18 +49,7 @@ type Row = Record<string, unknown>;
           <ng-template #noCargo><span class="text-muted">{{ 'ui.trip-cargo-unknown' | t }}</span></ng-template>
         </p>
         <ng-container *ngIf="!trip(s); else accepted">
-          <ng-container *ngIf="isRentalTrip(s); else chooseDayAndTime">
-            <ng-container *ngIf="rentalPickupDays[id(s)] as day; else missingRentalDate">
-              <p>{{ 'Scheduled pickup day' | tr }} &middot; {{ day | date:'mediumDate' }}</p>
-              <label>{{ 'Pickup time (Amman time)' | tr }}
-                <input class="form-control" type="time" [name]="'at' + s['id']" [(ngModel)]="pickupAt[id(s)]" (change)="findVehicles(s)" />
-              </label>
-            </ng-container>
-            <ng-template #missingRentalDate><p class="status-block status-pending">{{ 'The rental schedule is unavailable.' | tr }}</p></ng-template>
-          </ng-container>
-          <ng-template #chooseDayAndTime>
-            <label>{{ 'ui.trip-pickup' | t }} <input class="form-control" type="datetime-local" [name]="'at' + s['id']" [(ngModel)]="pickupAt[id(s)]" (change)="findVehicles(s)" /></label>
-          </ng-template>
+          <label>{{ 'ui.trip-pickup' | t }} <input class="form-control" type="datetime-local" [name]="'at' + s['id']" [(ngModel)]="pickupAt[id(s)]" (change)="findVehicles(s)" /></label>
           <p class="text-muted" *ngIf="matches[id(s)] && !matches[id(s)].cargoKnown && matches[id(s)].candidates.length">{{ 'ui.trip-confirm-cargo' | t }}</p>
           <p class="status-block status-pending" *ngIf="matches[id(s)]?.reason">{{ matches[id(s)].reason | tr }}</p>
           <label *ngIf="matches[id(s)]?.candidates?.length">{{ 'ui.trip-vehicle' | t }}
@@ -68,7 +57,7 @@ type Row = Record<string, unknown>;
               <option *ngFor="let v of matches[id(s)].candidates" [value]="v.id">{{ v.plateNumber }} · {{ v.type }} · {{ v.payloadKg }} {{ 'ui.unit-kg' | t }}</option>
             </select>
           </label>
-          <button type="button" class="btn btn-primary" (click)="accept(s)" [disabled]="busy || !vehicleFor[id(s)] || !pickupTimestamp(s)">{{ 'ui.trip-accept' | t }}</button>
+          <button type="button" class="btn btn-primary" (click)="accept(s)" [disabled]="busy || !vehicleFor[id(s)]">{{ 'ui.trip-accept' | t }}</button>
           <input class="form-control" [name]="'r' + s['id']" [(ngModel)]="reasons[id(s)]" [placeholder]="'ui.trip-decline-reason' | t" [attr.aria-label]="'ui.trip-decline-reason' | t" maxlength="500" />
           <button type="button" class="btn btn-secondary" (click)="decline(s)" [disabled]="busy">{{ 'ui.trip-decline' | t }}</button>
         </ng-container>
@@ -129,7 +118,6 @@ export class DeliveryTripsComponent implements OnInit {
   statement: SettlementStatement | null = null;
   draft: VehicleDraft = { type: '', plateNumber: '', model: '', color: '', payloadKg: null, volumeM3: null };
   pickupAt: Record<string, string> = {};
-  rentalPickupDays: Record<string, string> = {};
   matches: Record<string, VehicleMatch> = {};
   vehicleFor: Record<string, string> = {};
   reasons: Record<string, string> = {};
@@ -159,10 +147,6 @@ export class DeliveryTripsComponent implements OnInit {
     try {
       await this.trips.providerId();
       [this.fleet, this.shipments, this.statement] = await Promise.all([this.trips.fleet(), this.trips.shipments(), this.trips.myStatement()]);
-      const rentalRequests = this.pending.filter(shipment => !this.trip(shipment) && this.isRentalTrip(shipment));
-      this.rentalPickupDays = Object.fromEntries(await Promise.all(rentalRequests.map(async shipment =>
-        [this.id(shipment), await this.trips.rentalPickupDay(shipment).catch(() => '')] as const,
-      )));
       this.allowed = true;
     } catch (e) {
       this.error = e instanceof Error ? e.message : 'The delivery records could not be loaded.';
@@ -199,31 +183,17 @@ export class DeliveryTripsComponent implements OnInit {
     return this.run(() => this.trips.setVehicleActive(v, !v.active), 'Vehicle updated.');
   }
 
-  isRentalTrip(shipment: Row): boolean {
-    return this.trips.isRentalTrip(shipment);
-  }
-
-  pickupTimestamp(shipment: Row): string {
-    const id = this.id(shipment);
-    const value = this.pickupAt[id] ?? '';
-    if (!this.isRentalTrip(shipment)) return value;
-    const day = this.rentalPickupDays[id];
-    return day && /^\d{2}:\d{2}$/.test(value) ? day + 'T' + value + ':00+03:00' : '';
-  }
-
   async findVehicles(s: Row): Promise<void> {
     this.vehicleFor[this.id(s)] = '';
-    delete this.matches[this.id(s)];
-    if (!this.pickupTimestamp(s)) return;
     try {
-      this.matches[this.id(s)] = await this.trips.match(s, this.pickupTimestamp(s));
+      this.matches[this.id(s)] = await this.trips.match(s, this.pickupAt[this.id(s)] ?? '');
     } catch (e) {
       this.error = e instanceof Error ? e.message : 'The vehicles could not be checked.';
     }
   }
 
   accept(s: Row): Promise<void> {
-    return this.run(() => this.trips.accept(this.id(s), this.vehicleFor[this.id(s)], this.pickupTimestamp(s)), 'Trip accepted. The supplier was notified.');
+    return this.run(() => this.trips.accept(this.id(s), this.vehicleFor[this.id(s)], this.pickupAt[this.id(s)] ?? ''), 'Trip accepted. The supplier was notified.');
   }
 
   decline(s: Row): Promise<void> {

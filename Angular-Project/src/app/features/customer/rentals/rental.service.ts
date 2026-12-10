@@ -15,7 +15,7 @@ import { refundMockPayment } from '../cart/mock-refund';
 import type { MockRefund } from '../cart/mock-refund';
 import { deliveredShipment, OrderShipmentService, withDeliveryGovernorate } from '../cart/order-shipment.service';
 import { OrderRentalAlerts } from '../cart/order-rental-alerts';
-import { calculateReturnSettlement, carrierReturnDates, returnDateInJordan } from './rental-return-settlement';
+import { calculateReturnSettlement, returnDateInJordan } from './rental-return-settlement';
 import type { ReturnSettlement } from './rental-return-settlement';
 import type { RentalTerms } from './rental-estimate';
 
@@ -252,13 +252,15 @@ export class RentalService {
       throw new Error('Wait for the customer to pay before handing over this rental.');
     }
 
-    let returnShipment: ReturnType<typeof deliveredShipment>;
+    let carrierReturnDate: string | null = null;
     if (rental.delivery.method === 'delivery' && (status === 'delivered' || status === 'returned')) {
       const leg = status === 'returned' ? 'return' : 'delivery';
       const shipments = await this.injector.get(OrderShipmentService).getLinked('rental', id, companyId);
       const shipment = deliveredShipment(shipments, leg);
       if (!shipment) throw new Error('Wait for the delivery provider to confirm this shipment.');
-      if (leg === 'return') returnShipment = shipment;
+      if (leg === 'return' && shipment.deliveredAt && Number.isFinite(Date.parse(shipment.deliveredAt))) {
+        carrierReturnDate = returnDateInJordan(new Date(shipment.deliveredAt));
+      }
     }
 
     if (status === 'approved') {
@@ -297,16 +299,13 @@ export class RentalService {
           (condition !== 'Damaged' && damageCharge > 0)) {
         throw new Error('Enter a valid damage charge for damaged equipment.');
       }
-      const today = returnDateInJordan(now);
-      const { actualReturnDate, settlementDate } = returnShipment
-        ? carrierReturnDates(rental, returnShipment, now)
-        : { actualReturnDate: today, settlementDate: today };
-      const settlement = calculateReturnSettlement(rental, settlementDate, damageCharge);
+      const actualReturnDate = carrierReturnDate ?? returnDateInJordan(now);
+      const settlement = calculateReturnSettlement(rental, actualReturnDate, damageCharge);
       const depositPayment = refundMockPayment(
         rental.payment, 'rental', id, 'Deposit returned after equipment return', now.toISOString(), settlement.depositRefund,
       );
       // Decision 7: the early-return refund follows the policy saved at checkout (default: none); it is made once only.
-      const early = earlyReturnRefund(rental, settlementDate);
+      const early = earlyReturnRefund(rental, actualReturnDate);
       const payment = early.refund > 0
         ? refundMockPayment(depositPayment ?? rental.payment, 'rental', id, EARLY_RETURN_REASON, now.toISOString(), early.refund) ?? depositPayment
         : depositPayment;

@@ -12,7 +12,7 @@ import { UserService } from '../../../../core/data/user.service';
 import { rentalDays } from '../../../customer/rentals/rental-estimate';
 import { RentalService } from '../../../customer/rentals/rental.service';
 import type { RentalRecord, RentalAction } from '../../../customer/rentals/rental.service';
-import { calculateReturnSettlement, carrierReturnDates, returnDateInJordan } from '../../../customer/rentals/rental-return-settlement';
+import { calculateReturnSettlement, returnDateInJordan } from '../../../customer/rentals/rental-return-settlement';
 
 @Component({
   selector: 'app-company-manage-rentals',
@@ -185,10 +185,10 @@ export class CompanyManageRentalsComponent implements OnInit {
   }
 
   returnPreview(rental: RentalRecord) {
-    const shipment = rental.delivery.method === 'delivery' ? deliveredShipment(this.shipments, 'return') : null;
-    const date = shipment ? carrierReturnDates(rental, shipment).settlementDate
-      : rental.delivery.method === 'delivery' ? rental.delivery.returnDate ?? rental.period.endDate : returnDateInJordan();
-    return calculateReturnSettlement(rental, date, this.enteredDamage(rental));
+    const deliveredAt = rental.delivery.method === 'delivery'
+      ? deliveredShipment(this.shipments, 'return')?.deliveredAt : null;
+    const actual = deliveredAt && Number.isFinite(Date.parse(deliveredAt)) ? new Date(deliveredAt) : new Date();
+    return calculateReturnSettlement(rental, returnDateInJordan(actual), this.enteredDamage(rental));
   }
 
   enteredDamage(rental: RentalRecord): number {

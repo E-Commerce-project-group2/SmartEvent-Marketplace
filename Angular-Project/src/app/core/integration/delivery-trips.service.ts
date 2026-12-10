@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { RentalService } from '../../features/customer/rentals/rental.service';
 import { DeliveryApiService } from '../../members/dana/delivery/delivery-api.service';
 import { normalizeDeliveryShipment } from '../../members/dana/delivery/delivery-rules';
 import { AuthService } from '../auth/auth.service';
@@ -29,7 +28,6 @@ export class DeliveryTripsService {
   private readonly users = inject(UserService);
   private readonly notifications = inject(NotificationService);
   private readonly cycle = inject(DeliveryCycleService);
-  private readonly rentals = inject(RentalService);
   private readonly dana = inject(DeliveryApiService);
 
   /** The signed-in Delivery provider's company id. The category is checked against the API, never assumed. */
@@ -106,21 +104,6 @@ export class DeliveryTripsService {
       .sort((a, b) => String(b['createdAt'] ?? '').localeCompare(String(a['createdAt'] ?? '')));
   }
 
-  isRentalTrip(shipment: Row): boolean {
-    return shipment['sourceType'] === 'rental' ||
-      (!shipment['sourceType'] && !!shipment['rentalId'] && !shipment['orderId'] && !shipment['bookingId']);
-  }
-
-  async rentalPickupDay(shipment: Row): Promise<string> {
-    if (!this.isRentalTrip(shipment) || !shipment['rentalId'] || !shipment['customerId']) return '';
-    const rental = await this.rentals.getById(String(shipment['rentalId']), String(shipment['customerId']));
-    if (!rental || String(rental.companyId) !== String(shipment['supplierCompanyId'])) return '';
-    const date = shipment['legType'] === 'return'
-      ? rental.delivery.returnDate ?? rental.period.endDate
-      : rental.delivery.deliveryDate ?? rental.period.startDate;
-    return /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : '';
-  }
-
   async match(shipment: Row, pickupAt: string): Promise<VehicleMatch> {
     const [fleet, shipments] = await Promise.all([this.fleet(), this.shipments()]);
     return matchVehicles(shipment, fleet, shipments, pickupAt);
@@ -132,13 +115,6 @@ export class DeliveryTripsService {
     const timeProblem = pickupProblem(pickupAt, now);
     if (timeProblem) throw new Error(timeProblem);
     const [fresh, fleet, shipments] = await Promise.all([this.one(shipmentId), this.fleet(), this.shipments()]);
-    if (String(fresh['deliveryProviderCompanyId']) !== me) throw new Error('This shipment is not assigned to your company.');
-    if (this.isRentalTrip(fresh)) {
-      const day = await this.rentalPickupDay(fresh);
-      if (!day) throw new Error('The rental schedule is unavailable. Refresh and try again.');
-      const pickupDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date(pickupAt));
-      if (pickupDay !== day) throw new Error('Choose a pickup time on the scheduled rental day.');
-    }
     const vehicle = fleet.find((v) => v.id === vehicleId) ?? null;
     const problem = acceptProblem(fresh, me, vehicle, matchVehicles(fresh, fleet, shipments, pickupAt));
     if (problem) throw new Error(problem);
