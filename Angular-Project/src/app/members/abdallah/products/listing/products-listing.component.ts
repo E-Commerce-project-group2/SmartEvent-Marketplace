@@ -37,7 +37,9 @@ export class ProductsListingComponent implements OnInit {
   /** Signed-in shoppers get Nada's wishlist toggle on every card. */
   readonly user = inject(AuthService).user;
 
-  readonly pageSize = 12;
+  readonly pageSizeOptions = [9, 18, 27];
+  pageSize = 9;
+  page = 1;
   readonly conditions: { value: ProductCondition; label: string }[] = [
     { value: 'new', label: 'New' },
     { value: 'like_new', label: 'Like new' },
@@ -50,7 +52,6 @@ export class ProductsListingComponent implements OnInit {
   companies: { id: string; name: string }[] = [];
   /** Filtered and sorted products. Recomputed by apply() whenever a filter or the sort changes. */
   results: Product[] = [];
-  limit = this.pageSize;
   loading = true;
   error = '';
   /** Phones: the filter panel is collapsed until the Filters button is pressed. */
@@ -188,7 +189,7 @@ export class ProductsListingComponent implements OnInit {
     const dated = date && this.reservations ? found.filter((product) => rentableOnDate(product, date, this.reservations!.filter((r) => r.productId === product.id))) : found;
     // with an AI search the products that matched by meaning stay, best match first; every other filter still applies
     this.results = scores ? dated.filter((p) => scores.has(p.id)).sort((a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0)) : dated;
-    this.limit = this.pageSize;
+    this.page = 1; // a new search, filter or sort always starts back at the first page
     this.syncUrl();
   }
 
@@ -298,8 +299,39 @@ export class ProductsListingComponent implements OnInit {
     }
   }
 
+  /** Filtering and sorting (apply()) runs first; this only slices the already-ordered results.length into the current page. */
   get shown(): Product[] {
-    return this.results.slice(0, this.limit);
+    const start = (this.page - 1) * this.pageSize;
+    return this.results.slice(start, start + this.pageSize);
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.results.length / this.pageSize));
+  }
+
+  get pageNumbers(): number[] {
+    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
+  }
+
+  get showingFrom(): number {
+    return this.results.length === 0 ? 0 : (this.page - 1) * this.pageSize + 1;
+  }
+
+  get showingTo(): number {
+    return Math.min(this.page * this.pageSize, this.results.length);
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.page) return;
+    this.page = page;
+  }
+
+  previousPage(): void { this.goToPage(this.page - 1); }
+  nextPage(): void { this.goToPage(this.page + 1); }
+
+  changePageSize(size: number): void {
+    this.pageSize = size;
+    this.page = 1;
   }
 
   /** Carries ?eventId= onto a product's details link, so Product Details can preselect it. Null drops the param instead of writing it empty. */
@@ -311,10 +343,6 @@ export class ProductsListingComponent implements OnInit {
   get activeFilters(): number {
     return [this.query.trim(), this.categoryId, this.companyId, this.location.trim(), this.offerType, this.condition, this.availability, this.selectedDate, this.minPrice, this.maxPrice, this.minRating || '']
       .filter((v) => v !== '' && v !== null).length;
-  }
-
-  showMore(): void {
-    this.limit += this.pageSize;
   }
 
   clear(): void {

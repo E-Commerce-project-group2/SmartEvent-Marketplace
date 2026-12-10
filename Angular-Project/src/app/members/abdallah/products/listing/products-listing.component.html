@@ -8,7 +8,7 @@
 
   <section class="catalog-intro" aria-label="Find equipment">
     <div class="catalog-search">
-      <label class="sr-only" for="product-search">{{ 'home.search' | t }}</label>
+      <label class="visually-hidden" for="product-search">{{ 'home.search' | t }}</label>
       <input id="product-search" class="form-control" type="search" [(ngModel)]="query" (ngModelChange)="onQueryChange()" (keydown.enter)="aiOn && runAiSearch()" [placeholder]="'ui.chairs-lighting-stages' | t" />
     </div>
     <div class="offer-switch" role="group" [attr.aria-label]="'ui.offer' | t">
@@ -87,7 +87,7 @@
 
     <section class="results" [attr.aria-label]="'nav.products' | t">
       <div class="toolbar">
-        <p class="text-muted count" *ngIf="!loading && !error" role="status" aria-live="polite">{{ results.length }} {{ (results.length === 1 ? 'ui.product' : 'ui.products') | t }}</p>
+        <p class="text-muted count" *ngIf="!loading && !error" role="status" aria-live="polite">{{ 'ui.showing' | t }} {{ showingFrom }}–{{ showingTo }} {{ 'ui.of' | t }} {{ results.length }} {{ (results.length === 1 ? 'ui.product' : 'ui.products') | t }}</p>
         <div class="form-group sort">
           <label class="form-label" for="product-sort">{{ 'ui.sort-by' | t }}</label>
           <select id="product-sort" class="form-select" [(ngModel)]="sort" (ngModelChange)="apply()" [disabled]="!!aiScores" [attr.title]="(aiScores ? 'Sorted by best match' : null) | tr">
@@ -159,9 +159,20 @@
 
       <div class="compare-bar card" *ngIf="compareIds.length" role="status"><span>{{ compareIds.length }} {{ 'ui.of-3-selected-for-comparison' | t }}</span><a class="btn btn-primary" [routerLink]="['/products/compare']" [queryParams]="{ ids: compareIds.join(',') }">{{ 'ui.compare-products-2' | t }}</a><button type="button" class="btn btn-link" (click)="compareIds = []">{{ 'ui.clear' | t }}</button></div>
 
-      <div class="more" *ngIf="!loading && !error && results.length > limit">
-        <button type="button" class="btn btn-secondary" (click)="showMore()">{{ 'ui.show-more' | t }}{{ results.length - limit }} {{ 'ui.left' | t }}</button>
-      </div>
+      <nav class="pagination" *ngIf="!loading && !error && results.length" aria-label="Pagination">
+        <button type="button" class="btn btn-secondary" (click)="previousPage()" [disabled]="page === 1">‹ {{ 'ui.previous' | t }}</button>
+        <ul class="page-numbers">
+          <li *ngFor="let n of pageNumbers">
+            <button type="button" [class.active]="n === page" [attr.aria-current]="n === page ? 'page' : null" (click)="goToPage(n)">{{ n }}</button>
+          </li>
+        </ul>
+        <button type="button" class="btn btn-secondary" (click)="nextPage()" [disabled]="page === totalPages">{{ 'ui.next' | t }} ›</button>
+        <label class="page-size-field">{{ 'ui.items-per-page' | t }}
+          <select class="form-select" [ngModel]="pageSize" (ngModelChange)="changePageSize($event)">
+            <option *ngFor="let n of pageSizeOptions" [ngValue]="n">{{ n }}</option>
+          </select>
+        </label>
+      </nav>
     </section>
   </div>
 

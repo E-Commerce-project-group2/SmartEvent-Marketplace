@@ -4,7 +4,6 @@
    the filter inputs/selects above and the product-card buttons below to this page's 40px, without touching the
    shared --control-height (44px) used everywhere else. */
 :host { --control-height: 40px; }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .catalog-intro { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-6); margin-bottom: var(--space-4); background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--radius-card); }
 .catalog-search { flex: 1; min-width: 0; }
 .catalog-search .form-control { width: 100%; }
@@ -71,7 +70,15 @@
 .card-actions .details-link:hover { background: var(--primary-hover); }
 .card-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); flex: 1 1 0; min-width: 0; height: 40px; min-height: 40px; padding: 0 var(--space-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .compare-button[aria-pressed="true"] { border-color: var(--primary); background: var(--selected-bg); }
-.more { display: flex; justify-content: center; margin-top: var(--space-5); }
+.pagination { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+.pagination .btn { min-width: 110px; }
+.page-numbers { display: flex; gap: var(--space-1); list-style: none; margin: 0 auto; padding: 0; }
+.page-numbers button { min-width: var(--control-height); height: var(--control-height); padding: 0 var(--space-2); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font-weight: 600; cursor: pointer; }
+.page-numbers button.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.page-numbers button:hover:not(.active) { border-color: var(--primary); }
+.page-numbers button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.page-size-field { display: flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; font-weight: 600; white-space: nowrap; }
+.page-size-field select { width: auto; min-width: 72px; }
 .compare-bar { position:sticky; bottom:var(--space-3); z-index:5; display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-3); padding:var(--space-3) var(--space-4); margin-top:var(--space-4); }
 .compare-bar span { margin-inline-end:auto; }
 
@@ -96,11 +103,10 @@
   .toolbar { flex-direction: column; align-items: stretch; gap: 0; }
   .sort { min-width: 0; }
   .card-grid, .results .card-grid { grid-template-columns: 1fr; gap: var(--space-3); }
+  .pagination { justify-content: center; }
+  .page-size-field { margin-inline-start: 0; width: 100%; justify-content: center; }
 }
 .ai-search { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
-.optional-search { margin-top: var(--space-3); }
-.optional-search summary { cursor: pointer; color: var(--primary); font-weight: 600; }
-.optional-search[open] { margin-bottom: var(--space-3); }
 .photo-label { margin-top: var(--space-3); }
 .ai-match { margin: 0; color: var(--primary); }
 .package-section { margin-top: var(--space-6); }

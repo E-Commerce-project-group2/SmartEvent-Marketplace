@@ -58,3 +58,14 @@ test('catalog: Availability filters on the same hasUnits rule the listing badge 
   assert.deepEqual(filterProducts(products, { outOfStockOnly: true }).map((p) => p.id), ['2']);
   assert.deepEqual(filterProducts(products, {}).map((p) => p.id), ['1', '2'], 'neither flag set: both show');
 });
+
+test('catalog: default order (no sort, or sort "newest") puts every in-stock product before every out-of-stock one, each group newest createdAt first', () => {
+  const older = chair({ id: '1', stock: { forSale: 5, forRent: 0 }, createdAt: '2026-01-01T00:00:00Z' });
+  const newerOut = chair({ id: '2', stock: { forSale: 0, forRent: 0 }, createdAt: '2026-06-01T00:00:00Z' });
+  const newerIn = chair({ id: '3', stock: { forSale: 5, forRent: 0 }, createdAt: '2026-06-01T00:00:00Z' });
+  const olderOut = chair({ id: '4', stock: { forSale: 0, forRent: 0 }, createdAt: '2026-01-01T00:00:00Z' });
+  // Deliberately out of id order and out of createdAt order, so a pass here cannot come from id or input order by coincidence.
+  const products = [older, newerOut, newerIn, olderOut];
+  assert.deepEqual(filterProducts(products, {}).map((p) => p.id), ['3', '1', '2', '4']);
+  assert.deepEqual(filterProducts(products, { sort: 'newest' }).map((p) => p.id), ['3', '1', '2', '4']);
+});
