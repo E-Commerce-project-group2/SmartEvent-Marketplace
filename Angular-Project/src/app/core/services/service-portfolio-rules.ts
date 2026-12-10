@@ -9,6 +9,9 @@ export interface ServicePortfolioDraft {
 }
 
 function isSafeImageUrl(value: string): boolean {
+  if (/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(value.trim())) {
+    return value.length <= 220_000;
+  }
   try {
     const url = new URL(value.trim());
     return url.protocol === 'https:' && !!url.hostname && !url.username && !url.password;
