@@ -5,6 +5,7 @@ import { BookingService } from '../../../core/services/booking.service';
 import { BookingAvailabilityService } from '../../../core/services/booking-availability.service';
 import { ServiceCatalogService } from '../../../core/services/service-catalog.service';
 import { bookingEventLink } from '../../../core/services/booking-event-links';
+import { readOptionalEventId } from '../../../features/public/services/services-event-links';
 import { cateringMenuSelectionSatisfied } from '../../../core/services/service-form-rules';
 import { ServiceCartService } from '../../../core/integration/service-cart.service';
 import { SharedModule } from '../../../shared/shared.module';
@@ -66,6 +67,7 @@ export class BookingRequestFormComponent implements OnInit {
     }
   }
   async ngOnInit(): Promise<void> {
+    this.eventId = readOptionalEventId(this.route.snapshot.queryParamMap.get('eventId'));
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) { this.error = 'Could not identify the requested service.'; this.loading = false; return; }
     try {
