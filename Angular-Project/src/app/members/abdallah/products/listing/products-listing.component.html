@@ -45,19 +45,11 @@
         <button type="button" class="btn btn-link" *ngIf="aiScores" (click)="clearAi()">{{ 'ui.back-to-the-normal-search' | t }}</button>
         </details>
       </div>
-      <div class="form-group">
-        <label class="form-label" for="product-category">{{ 'reg.category' | t }}</label>
-        <select id="product-category" class="form-select" [(ngModel)]="categoryId" (ngModelChange)="apply()">
-          <option value="">{{ 'ui.all-categories' | t }}</option>
-          <option *ngFor="let category of categories" [value]="category.id">{{ category | localName }}</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="offer-type">{{ 'ui.offer' | t }}</label>
-        <select id="offer-type" class="form-select" [(ngModel)]="offerType" (ngModelChange)="apply()">
-          <option value="">{{ 'ui.sale-and-rental' | t }}</option>
-          <option value="sale">{{ 'ui.for-sale' | t }}</option>
-          <option value="rent">{{ 'ui.for-rent' | t }}</option>
+      <div class="form-group availability-filter">
+        <label class="form-label" for="product-availability">{{ 'ui.availability' | t }}</label>
+        <select id="product-availability" class="form-select" [(ngModel)]="availability" (ngModelChange)="apply()">
+          <option value="">{{ 'ui.all-products' | t }}</option>
+          <option value="in-stock">{{ 'ui.in-stock-only' | t }}</option>
         </select>
       </div>
       <div class="price-row">
@@ -72,13 +64,6 @@
       </div>
       <p class="form-error" *ngIf="priceError" role="alert">{{ priceError | tr }}</p>
       <p class="form-hint price-hint" *ngIf="offerType === ''">{{ 'ui.rental-prices-are-per-day' | t }}</p>
-      <div class="form-group">
-        <label class="form-label" for="product-availability">{{ 'ui.availability' | t }}</label>
-        <select id="product-availability" class="form-select" [(ngModel)]="availability" (ngModelChange)="apply()">
-          <option value="">{{ 'ui.all-products' | t }}</option>
-          <option value="in-stock">{{ 'ui.in-stock-only' | t }}</option>
-        </select>
-      </div>
       <div class="form-group">
         <label class="form-label" for="product-condition">{{ 'ui.condition' | t }}</label>
         <select id="product-condition" class="form-select" [(ngModel)]="condition" (ngModelChange)="apply()">
