@@ -24,6 +24,8 @@ type SearchHit = { key: string; name: string; detail: string; route: string[] };
   styleUrls: ['../../../../../members/nada/public-pages.css', './home.component.css', './home-motion.css', './home-journey.css', './home-catalog.css', './home-hero.css', './home-bands.css', './home-offers.css'],
 })
 export class HomeComponent implements OnInit, AfterViewInit {
+  readonly heroFilmPlaying = signal(false);
+  private filmPausedByUser = false;
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroy = inject(DestroyRef);
   private readonly zone = inject(NgZone);
@@ -63,18 +65,14 @@ export class HomeComponent implements OnInit, AfterViewInit {
     { name: 'Exhibition', position: 'right', description: 'Open aisles let guests move between displays at their own pace.' },
   ];
   readonly venueArrangement = signal(0);
-  readonly venueTourPaused = signal(false);
-
-  chooseVenueArrangement(index: number): void {
-    this.venueTourPaused.set(true);
-    this.venueArrangement.set(index);
-  }
   readonly categories = [
-    { name: 'Venues', description: 'Find a space for your gathering.', path: '/venues', image: '/ensemble-public/venue.webp' },
-    { name: 'Equipment', description: 'Buy or rent event essentials.', path: '/products', image: '/ensemble-public/equipment.webp' },
-    { name: 'Services', description: 'Book specialists for your event.', path: '/services', image: '/ensemble-public/production.webp' },
-    { name: 'Catering', description: 'Explore menus and hospitality.', path: '/catering', image: '/ensemble-public/catering.webp' },
+    { name: 'Venues', description: 'Find a space for your gathering.', path: '/venues', images: ['explore-venues-1.webp', 'explore-venues-2.webp'] },
+    { name: 'Equipment', description: 'Buy or rent event essentials.', path: '/products', images: ['explore-equipment-1.webp', 'explore-equipment-2.webp'] },
+    { name: 'Services', description: 'Book specialists for your event.', path: '/services', images: ['explore-services-1.webp', 'explore-services-2.webp'] },
+    { name: 'Catering', description: 'Explore menus and hospitality.', path: '/catering', images: ['explore-catering-1.webp', 'explore-catering-2.webp'] },
   ];
+  readonly exploreAlternateImage = signal(false);
+  readonly exploreRotationPaused = signal(false);
   readonly journeyTranscript = [
     'Every great event on Ensemble starts with a blank space—and the right details: the date, the guest count, and the place.',
     'Explore curated venues and open the space that fits your vision.',
@@ -204,14 +202,40 @@ export class HomeComponent implements OnInit, AfterViewInit {
     return null;
   }
 
+  toggleHeroFilm(video: HTMLVideoElement): void {
+    this.filmPausedByUser = !video.paused;
+    if (this.filmPausedByUser) {
+      video.pause();
+    } else {
+      video.muted = true;
+      void video.play().catch(() => this.heroFilmPlaying.set(false));
+    }
+  }
+
   ngAfterViewInit(): void {
-    const root = this.host.nativeElement;
+    const root: HTMLElement = this.host.nativeElement;
     const win = root.ownerDocument.defaultView;
     if (!win || !('IntersectionObserver' in win) || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     this.zone.runOutsideAngular(() => {
+      const film = root.querySelector<HTMLVideoElement>('.hero-film');
+      if (film) {
+        film.muted = true;
+        const filmObserver = new IntersectionObserver(([entry]) => {
+          if (entry.intersectionRatio < 0.25) {
+            film.pause();
+          } else if (!this.filmPausedByUser) {
+            void film.play().catch(() => undefined);
+          }
+        }, { threshold: 0.25 });
+        filmObserver.observe(film);
+        this.destroy.onDestroy(() => {
+          filmObserver.disconnect();
+          film.pause();
+        });
+      }
       this.initializeTableStory(root, win);
-      this.initializeVenueTour(root, win);
+      this.initializeExploreRotation(root, win);
       const observer = new IntersectionObserver((entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
@@ -219,29 +243,28 @@ export class HomeComponent implements OnInit, AfterViewInit {
           observer.unobserve(entry.target);
         }
       }, { threshold: 0.12 });
-      for (const element of root.querySelectorAll('[data-reveal], [data-gold-light], [data-gold-edge]')) {
-        observer.observe(element);
-      }
+      root.querySelectorAll('[data-reveal], [data-card-reveal], [data-gold-light], [data-gold-edge]')
+        .forEach(element => observer.observe(element));
       root.classList.add('motion-ready');
       this.destroy.onDestroy(() => observer.disconnect());
     });
   }
 
-  private initializeVenueTour(root: HTMLElement, win: Window): void {
-    const tour = root.querySelector('#venue-arrangements');
-    if (!tour) return;
+  private initializeExploreRotation(root: HTMLElement, win: Window): void {
+    const preview = root.querySelector('#explore-gallery');
+    if (!preview) return;
 
     let timer = 0;
     const observer = new IntersectionObserver(([entry]) => {
       win.clearInterval(timer);
       if (!entry.isIntersecting || entry.intersectionRatio < 0.35) return;
       timer = win.setInterval(() => {
-        if (this.venueTourPaused() || root.ownerDocument.hidden ||
+        if (this.exploreRotationPaused() || preview.ownerDocument.hidden ||
             win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        this.zone.run(() => this.venueArrangement.update(index => (index + 1) % this.venueArrangements.length));
-      }, 5000);
+        this.zone.run(() => this.exploreAlternateImage.update(show => !show));
+      }, 3000);
     }, { threshold: 0.35 });
-    observer.observe(tour);
+    observer.observe(preview);
     this.destroy.onDestroy(() => {
       observer.disconnect();
       win.clearInterval(timer);

@@ -2,6 +2,10 @@
   :host(.motion-ready) .hero-inner{animation:intro .8s cubic-bezier(.2,.65,.2,1) both}
   :host(.motion-ready) [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .65s,transform .75s cubic-bezier(.18,.62,.3,1);transition-delay:var(--delay,0ms)}
   :host(.motion-ready) [data-reveal].in-view,:host(.motion-ready) [data-reveal]:focus-within{opacity:1;transform:none}
+  [data-card-reveal].in-view > .public-card{
+    animation:home-card-arrival .55s cubic-bezier(.2,.65,.2,1) var(--delay,0ms) both;
+  }
+  @keyframes home-card-arrival{from{opacity:.85;transform:translateY(8px)}to{opacity:1;transform:none}}
   :host(.motion-ready) .section-heading[data-reveal] > div::before,
   :host(.motion-ready) .home-contact-inner[data-reveal]::before{transform:scaleX(0);transform-origin:left;transition:transform .8s .12s cubic-bezier(.2,.7,.3,1)}
   :host(.motion-ready) .section-heading.in-view > div::before,
@@ -54,6 +58,31 @@
   }
   @keyframes intro{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   @supports (animation-timeline:view()){
+    [data-home-scene]{
+      position:relative;
+      view-timeline-name:--ensemble-scene;
+      view-timeline-axis:block;
+    }
+    [data-home-scene]::after{
+      content:"";
+      position:absolute;
+      inset-block-start:0;
+      inset-inline:0;
+      height:2px;
+      pointer-events:none;
+      border-radius:inherit;
+      background:linear-gradient(90deg,transparent,#ad7c36 22%,#f0cf8d 50%,#ad7c36 78%,transparent);
+      background-size:200% 100%;
+      animation:scene-light-crossing linear both;
+      animation-timeline:--ensemble-scene;
+      animation-range:entry 0% entry 75%;
+    }
+    @keyframes scene-light-crossing{
+      0%{background-position:100% center;opacity:0;clip-path:inset(0 90% 0 0)}
+      30%{opacity:.85}
+      82%{opacity:.6}
+      100%{background-position:0 center;opacity:0;clip-path:inset(0)}
+    }
     .journey-frame{animation:video-arrival linear both;animation-timeline:view();animation-range:entry 0% entry 95%}
     @keyframes video-arrival{from{scale:.975}to{scale:1}}
   }
