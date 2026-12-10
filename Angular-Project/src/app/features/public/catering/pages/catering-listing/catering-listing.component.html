@@ -4,9 +4,14 @@
     <label>{{ 'ui.search-by-menu-or-city' | t }}<input type="search" [(ngModel)]="search" [placeholder]="'ui.e-g-buffet-or-amman' | t" /></label>
     <label>{{ 'ui.guest-count' | t }}<input type="number" min="0" [(ngModel)]="guests" [placeholder]="'ui.guest-count' | t" /></label>
   </section>
-  <section *ngIf="filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.catering-options' | t">
+  <p *ngIf="isLoading" class="empty-state" role="status">Loading catering services…</p>
+  <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">Catering services could not be loaded. Please try again later.</p>
+  <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.catering-options' | t">
     <article class="catalog-card" *ngFor="let item of filtered">
-      <div class="catalog-cover" aria-hidden="true"><span>{{ 'nav.catering' | t }}</span></div>
+      <div class="catalog-cover">
+        <img [src]="item.images.length ? item.images[0].url : '/ensemble-public/catering.webp'" [alt]="item.images.length ? (item.images[0].alt || item.name) : item.name" (error)="useFallback($event)" loading="lazy" />
+        <span>{{ 'nav.catering' | t }}</span>
+      </div>
       <div class="catalog-card__body">
         <div class="meta"><span>{{ item.coverage.cities.join(',  ') }}</span><span *ngIf="item.rating.count">★ {{ item.rating.avg }} ({{ item.rating.count }})</span></div>
         <h2>{{ item.name }}</h2><p>{{ item.description }}</p>
@@ -16,5 +21,5 @@
       </div>
     </article>
   </section>
-  <ng-template #empty><section class="empty-state" role="status"><h2>{{ 'ui.no-matching-catering-services' | t }}</h2><p>{{ 'ui.try-changing-the-search-or-guest-count' | t }}</p></section></ng-template>
+  <ng-template #empty><section *ngIf="!isLoading && !loadError" class="empty-state" role="status"><h2>{{ 'ui.no-matching-catering-services' | t }}</h2><p>{{ 'ui.try-changing-the-search-or-guest-count' | t }}</p></section></ng-template>
 </main>

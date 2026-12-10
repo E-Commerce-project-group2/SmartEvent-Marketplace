@@ -1,24 +1,24 @@
 import { answerConcept, shareConcept } from '../integration/concept-exchange';
 import { buildBookingPayment, executionAllowed, servicePaymentProblem } from '../integration/service-payment';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
-import { firstValueFrom } from 'rxjs';
+import { ApiError } from '../data/mock-api.service';
+import { DANA_MOCK_API } from '../../members/dana/dana-mock-api';
 import type { BookingRecord, BookingStatus } from '../models/booking.model';
 import { filterBookingsByEvent } from './booking-event-links';
 import { prepareRescheduleDecision, prepareRescheduleRequest } from './booking-reschedule-rules';
 import { prepareCustomerExecutionDecision, prepareProviderExecutionUpdate } from './booking-execution-rules';
 import type { BookingExecutionStatus, BookingSchedule } from '../models/booking.model';
 
-const BOOKINGS_URL = 'https://6b18444a024dcaf4a4c13288.mockapi.io/api/v1/bookings';
+const BOOKINGS_RESOURCE = 'api/v1/bookings';
 
 @Injectable({ providedIn: 'root' })
 export class BookingService {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(DANA_MOCK_API);
   private readonly auth = inject(AuthService);
 
   async list(): Promise<BookingRecord[]> {
-    return (await firstValueFrom(this.http.get<BookingRecord[]>(BOOKINGS_URL))) ?? [];
+    return this.api.list<BookingRecord>(BOOKINGS_RESOURCE);
   }
 
   async listByCustomer(customerId: string): Promise<BookingRecord[]> {
@@ -31,9 +31,9 @@ export class BookingService {
 
   async getById(id: string): Promise<BookingRecord | null> {
     try {
-      return await firstValueFrom(this.http.get<BookingRecord>(`${BOOKINGS_URL}/${encodeURIComponent(id)}`));
+      return await this.api.get<BookingRecord>(BOOKINGS_RESOURCE, id);
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 404) return null;
+      if (error instanceof ApiError && error.status === 404) return null;
       throw error;
     }
   }
@@ -42,14 +42,14 @@ export class BookingService {
     const current = await this.getById(id);
     if (!current) return null;
     const changes = prepareRescheduleRequest(current, customerId, proposedSchedule, `change-${Date.now()}`, new Date().toISOString());
-    return changes ? this.patchBooking(id, changes) : null;
+    return changes ? this.updateBooking(id, changes) : null;
   }
 
   async respondToReschedule(id: string, companyId: string, responderUserId: string, accepted: boolean, note = ''): Promise<BookingRecord | null> {
     const current = await this.getById(id);
     if (!current) return null;
     const changes = prepareRescheduleDecision(current, companyId, accepted, responderUserId, new Date().toISOString(), note);
-    return changes ? this.patchBooking(id, changes) : null;
+    return changes ? this.updateBooking(id, changes) : null;
   }
 
   async updateExecutionByProvider(id: string, companyId: string, providerUserId: string, status: BookingExecutionStatus, note: string, evidenceUrls: readonly string[]): Promise<BookingRecord | null> {
@@ -57,23 +57,23 @@ export class BookingService {
     if (!current) return null;
     if (!executionAllowed(current)) throw new Error('The customer has not paid this booking yet, so its execution cannot start.');
     const changes = prepareProviderExecutionUpdate(current, companyId, providerUserId, status, note, evidenceUrls, new Date().toISOString());
-    return changes ? this.patchBooking(id, changes) : null;
+    return changes ? this.updateBooking(id, changes) : null;
   }
 
   async decideExecutionByCustomer(id: string, customerId: string, decision: 'confirm' | 'dispute', note = ''): Promise<BookingRecord | null> {
     const current = await this.getById(id);
     if (!current) return null;
     const changes = prepareCustomerExecutionDecision(current, customerId, decision, note, new Date().toISOString());
-    return changes ? this.patchBooking(id, changes) : null;
+    return changes ? this.updateBooking(id, changes) : null;
   }
 
   async getByEvent(eventId: string): Promise<BookingRecord[]> {
     if (!eventId) return [];
     try {
-      const records = await firstValueFrom(this.http.get<BookingRecord[]>(BOOKINGS_URL, { params: { eventId } }));
+      const records = await this.api.list<BookingRecord>(BOOKINGS_RESOURCE, { eventId });
       return filterBookingsByEvent(records ?? [], eventId);
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 404) return [];
+      if (error instanceof ApiError && error.status === 404) return [];
       throw error;
     }
   }
@@ -92,21 +92,22 @@ export class BookingService {
       createdAt: now,
       statusHistory: [{ status: record.status, at: now, byUserId: record.customerId, note: '' }],
     };
-    return firstValueFrom(this.http.post<BookingRecord>(BOOKINGS_URL, created));
+    return this.api.create<BookingRecord>(BOOKINGS_RESOURCE, created);
   }
 
   async updateStatus(id: string, status: BookingStatus, byUserId: string, note = ''): Promise<BookingRecord | null> {
-    const encodedId = encodeURIComponent(id);
     try {
-      const current = await firstValueFrom(this.http.get<BookingRecord>(`${BOOKINGS_URL}/${encodedId}`));
+      const current = await this.api.get<BookingRecord>(BOOKINGS_RESOURCE, id);
+      if (!current) return null;
       if (current.status === status) return null;
       if ((status === 'confirmed' || status === 'rejected') && current.status !== 'pending') return null;
-      return await firstValueFrom(this.http.patch<BookingRecord>(`${BOOKINGS_URL}/${encodedId}`, {
+      return await this.api.update<BookingRecord>(BOOKINGS_RESOURCE, id, {
+        ...current,
         status,
         statusHistory: [...(current.statusHistory ?? []), { status, at: new Date().toISOString(), byUserId, note }],
-      }));
+      });
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 404) return null;
+      if (error instanceof ApiError && error.status === 404) return null;
       throw error;
     }
   }
@@ -122,7 +123,7 @@ export class BookingService {
     if (problem) throw new Error(problem);
     const at = new Date().toISOString();
     const payment = buildBookingPayment(current!, method, deliveryCharge!, at);
-    const saved = await this.patchBooking(id, {
+    const saved = await this.updateBooking(id, {
       payment, paymentId: payment.transactionRef, checkoutId: payment.checkoutId,
       statusHistory: [...(current!.statusHistory ?? []), { status: current!.status, at, byUserId: customerId, note: 'Paid (mock payment)' }],
     });
@@ -136,7 +137,7 @@ export class BookingService {
     if (!current || String(current.companyId) !== String(companyId)) throw new Error('Booking not found for your company.');
     const r = shareConcept(current.concepts, current.status, description, imageUrl, providerUserId, new Date().toISOString());
     if (r.problem) throw new Error(r.problem);
-    const saved = await this.patchBooking(id, { concepts: r.concepts });
+    const saved = await this.updateBooking(id, { concepts: r.concepts });
     if (!saved) throw new Error('Booking not found for your company.');
     return saved;
   }
@@ -147,21 +148,22 @@ export class BookingService {
     if (!current || String(current.customerId) !== String(customerId)) throw new Error('Booking not found for your account.');
     const r = answerConcept(current.concepts, decision, note, new Date().toISOString());
     if (r.problem) throw new Error(r.problem);
-    const saved = await this.patchBooking(id, { concepts: r.concepts });
+    const saved = await this.updateBooking(id, { concepts: r.concepts });
     if (!saved) throw new Error('Booking not found for your account.');
     return saved;
   }
 
   /** Saves the category steps list (core/integration/category-milestones.ts validates it before this call). */
   async saveMilestones(id: string, milestones: readonly { code: string; doneAt: string; byUserId: string; note: string }[]): Promise<BookingRecord | null> {
-    return this.patchBooking(id, { milestones: [...milestones] } as Partial<BookingRecord>);
+    return this.updateBooking(id, { milestones: [...milestones] } as Partial<BookingRecord>);
   }
 
-  private async patchBooking(id: string, changes: Partial<BookingRecord>): Promise<BookingRecord | null> {
+  private async updateBooking(id: string, changes: Partial<BookingRecord>): Promise<BookingRecord | null> {
     try {
-      return await firstValueFrom(this.http.patch<BookingRecord>(`${BOOKINGS_URL}/${encodeURIComponent(id)}`, changes));
+      const current = await this.api.get<BookingRecord>(BOOKINGS_RESOURCE, id);
+      return current ? await this.api.update<BookingRecord>(BOOKINGS_RESOURCE, id, { ...current, ...changes }) : null;
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 404) return null;
+      if (error instanceof ApiError && error.status === 404) return null;
       throw error;
     }
   }
