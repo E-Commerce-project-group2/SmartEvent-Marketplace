@@ -183,9 +183,9 @@
     "weeklyRentalPrice": 264,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 12,
+    "availableQuantity": 12,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -219,8 +219,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 12
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -262,9 +262,9 @@
     "weeklyRentalPrice": 71.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 20,
+    "availableQuantity": 20,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -298,8 +298,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 20
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -411,9 +411,9 @@
     "weeklyRentalPrice": 154,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 16,
+    "availableQuantity": 16,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -450,8 +450,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 6,
+      "forRent": 10
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -493,9 +493,9 @@
     "weeklyRentalPrice": 88,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 25,
+    "availableQuantity": 25,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -532,8 +532,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 10,
+      "forRent": 15
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -575,9 +575,9 @@
     "weeklyRentalPrice": 126.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 8,
+    "availableQuantity": 8,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -611,8 +611,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 8
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -654,9 +654,9 @@
     "weeklyRentalPrice": null,
     "currency": "JOD",
     "rentalTerms": null,
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 12,
+    "availableQuantity": 12,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -681,8 +681,8 @@
     },
     "rental": null,
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 12,
+      "forRent": 0
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -724,9 +724,9 @@
     "weeklyRentalPrice": 176,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 10,
+    "availableQuantity": 10,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -760,8 +760,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 10
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -803,9 +803,9 @@
     "weeklyRentalPrice": 302.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 6,
+    "availableQuantity": 6,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -839,8 +839,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 6
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -964,9 +964,9 @@
     "weeklyRentalPrice": 55,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 13,
+    "availableQuantity": 13,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -1003,8 +1003,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 5,
+      "forRent": 8
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1046,9 +1046,9 @@
     "weeklyRentalPrice": 385,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 4,
+    "availableQuantity": 4,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -1082,8 +1082,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 4
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1125,9 +1125,9 @@
     "weeklyRentalPrice": null,
     "currency": "JOD",
     "rentalTerms": null,
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 8,
+    "availableQuantity": 8,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -1152,8 +1152,8 @@
     },
     "rental": null,
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 8,
+      "forRent": 0
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1195,9 +1195,9 @@
     "weeklyRentalPrice": 143,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 6,
+    "availableQuantity": 6,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -1231,8 +1231,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 6
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1274,9 +1274,9 @@
     "weeklyRentalPrice": 99,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 10,
+    "availableQuantity": 10,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -1313,8 +1313,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 4,
+      "forRent": 6
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1356,9 +1356,9 @@
     "weeklyRentalPrice": 660,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 3,
+    "availableQuantity": 3,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -1392,8 +1392,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 3
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1505,9 +1505,9 @@
     "weeklyRentalPrice": 27.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 30,
+    "availableQuantity": 30,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -1544,8 +1544,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 10,
+      "forRent": 20
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1587,9 +1587,9 @@
     "weeklyRentalPrice": 209,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 8,
+    "availableQuantity": 8,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -1623,8 +1623,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 8
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1745,9 +1745,9 @@
     "weeklyRentalPrice": 121,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 35,
+    "availableQuantity": 35,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -1784,8 +1784,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 20,
+      "forRent": 15
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1827,9 +1827,9 @@
     "weeklyRentalPrice": null,
     "currency": "JOD",
     "rentalTerms": null,
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 18,
+    "availableQuantity": 18,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -1854,8 +1854,8 @@
     },
     "rental": null,
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 18,
+      "forRent": 0
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1897,9 +1897,9 @@
     "weeklyRentalPrice": null,
     "currency": "JOD",
     "rentalTerms": null,
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 15,
+    "availableQuantity": 15,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -1924,8 +1924,8 @@
     },
     "rental": null,
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 15,
+      "forRent": 0
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -1967,9 +1967,9 @@
     "weeklyRentalPrice": 264,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 5,
+    "availableQuantity": 5,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -2003,8 +2003,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 5
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -2286,9 +2286,9 @@
     "weeklyRentalPrice": 412.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 8,
+    "availableQuantity": 8,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -2325,8 +2325,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 3,
+      "forRent": 5
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -2368,9 +2368,9 @@
     "weeklyRentalPrice": 467.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 6,
+    "availableQuantity": 6,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -2404,8 +2404,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 6
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -2447,9 +2447,9 @@
     "weeklyRentalPrice": 247.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 11,
+    "availableQuantity": 11,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -2486,8 +2486,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 4,
+      "forRent": 7
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -2529,9 +2529,9 @@
     "weeklyRentalPrice": 192.5,
     "currency": "JOD",
     "rentalTerms": "Sample rental listing. Confirm duration, deposit, delivery, return and availability with the company before booking.",
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 8,
+    "availableQuantity": 8,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -2565,8 +2565,8 @@
       ]
     },
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 0,
+      "forRent": 8
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
@@ -2608,9 +2608,9 @@
     "weeklyRentalPrice": null,
     "currency": "JOD",
     "rentalTerms": null,
-    "quantity": 0,
-    "availableQuantity": 0,
-    "isAvailable": false,
+    "quantity": 25,
+    "availableQuantity": 25,
+    "isAvailable": true,
     "isActive": true,
     "rating": {
       "avg": 0,
@@ -2635,8 +2635,8 @@
     },
     "rental": null,
     "stock": {
-      "forRent": 0,
-      "forSale": 0
+      "forSale": 25,
+      "forRent": 0
     },
     "conditionNote": "Sample listing; physical condition requires company confirmation.",
     "specs": {
