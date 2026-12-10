@@ -132,7 +132,8 @@ test('the enrollment page sends a signed-out visitor to sign in without losing t
 });
 
 // ---- categoryExcludedGuard (Delivery, Phase 1): "Hire delivery" is for every OTHER service-provider category,
-// never the Delivery category itself. The inverse of categoryGuard, so an unresolved category denies here too. ----
+// never the Delivery category itself. Unlike categoryGuard, an unresolved category is let through here - the real
+// boundary is DeliveryCycleService.assertCanSupply() at the sensitive action, not this navigation gate. ----
 
 async function runExcluded(guard: any, auth: Record<string, unknown>, serviceCategorySlug: string | null, role = 'service_provider'): Promise<any> {
   const injector = Injector.create({
@@ -153,8 +154,8 @@ test('categoryExcludedGuard: a service provider confirmed in any other category 
   assert.equal(await runExcluded(categoryExcludedGuard(['delivery']), {}, 'food-catering'), true);
 });
 
-test('categoryExcludedGuard: an unresolved category is denied, never treated as "not excluded"', async () => {
-  assert.equal((await runExcluded(categoryExcludedGuard(['delivery']), {}, null)).url, '/auth/forbidden');
+test('categoryExcludedGuard: an unresolved category is let through, not treated as "confirmed excluded" - bug found in manual testing: a newly registered or otherwise unresolved service provider must still reach Hire delivery; assertCanSupply() remains the real boundary', async () => {
+  assert.equal(await runExcluded(categoryExcludedGuard(['delivery']), {}, null), true);
 });
 
 test('categoryExcludedGuard: an unapproved business is sent to the approval page, not the forbidden page', async () => {
