@@ -110,16 +110,7 @@
       <div class="section-heading"><div><h3 id="category-details-title">{{ selectedCategoryName }} {{ 'ui.details-2' | t }}</h3><p>{{ 'ui.enter-facts-you-have-verified-the-form' | t }}</p></div></div>
       <div class="form-grid">
         <ng-container *ngFor="let field of categoryFields">
-          <div *ngIf="field.type === 'list' && field.key === 'designStyles'" class="style-picker wide">
-            <span class="field-label">{{ field.label | tr }}<span class="required-mark" aria-hidden="true">*</span></span>
-            <small>{{ 'Choose every style you offer. You can select more than one.' | tr }}</small>
-            <details class="style-dropdown">
-              <summary>{{ selectedDesignStyles().length ? selectedDesignStyles().join(', ') : ('Choose design styles' | tr) }}<span>{{ selectedDesignStyles().length }} {{ 'selected' | tr }}</span></summary>
-              <div class="style-options">
-                <label *ngFor="let style of designStyleOptions"><input type="checkbox" [name]="'style-' + style" [checked]="selectedDesignStyles().includes(style)" (change)="toggleDesignStyle(style, $any($event.target).checked)" />{{ style | tr }}</label>
-              </div>
-            </details>
-          </div>
+          <app-design-style-picker *ngIf="field.type === 'list' && field.key === 'designStyles'" class="wide" [label]="field.label" [options]="designStyleOptions" [selected]="selectedDesignStyles()" (toggled)="toggleDesignStyle($event.style, $event.checked)"></app-design-style-picker>
           <label *ngIf="field.type === 'list' && field.key !== 'designStyles'" class="wide">{{ field.label | tr }}<textarea [name]="'detail-' + field.key" [(ngModel)]="draft.providerDetails[field.key]" [required]="field.required" rows="2" [placeholder]="'ui.separate-entries-with-commas-or-new-lines' | t"></textarea></label>
           <label *ngIf="field.type === 'text'">{{ field.label | tr }}<input [name]="'detail-' + field.key" type="text" [(ngModel)]="draft.providerDetails[field.key]" [required]="field.required" maxlength="300" /></label>
           <label *ngIf="field.type === 'number'">{{ field.label | tr }}<input [name]="'detail-' + field.key" type="number" min="1" [(ngModel)]="draft.providerDetails[field.key]" [required]="field.required" /></label>

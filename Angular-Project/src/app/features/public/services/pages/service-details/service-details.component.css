@@ -36,6 +36,7 @@
 .detail-section { padding: var(--space-5) 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted); }
 .detail-section h2 { margin: 0 0 var(--space-3); color: var(--text-primary); font-size: clamp(1.25rem, 2vw, 1.6rem); }
 .detail-section:last-child { border-bottom: 0; }
+.portfolio-section { padding-top: var(--space-6); }
 .description, .coverage-notes, .supporting-copy { max-width: 68ch; line-height: 1.7; white-space: pre-line; }
 .coverage-notes { margin-top: var(--space-3); }
 .fact-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-5); margin: 0; }
@@ -65,35 +66,6 @@
 .reviews-section p { margin-bottom: 0; }
 .empty-copy { color: var(--text-muted); }
 .terms-list { padding-inline-start: 1.3rem; list-style: disc; line-height: 1.7; }
-.portfolio-section { padding-top: var(--space-6); }
-.portfolio-heading { display: flex; align-items: start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4); }
-.portfolio-heading h2 { margin-bottom: var(--space-1); }
-.portfolio-heading p { margin: 0; color: var(--text-muted); }
-.portfolio-heading > span { display: grid; min-width: 2rem; min-height: 2rem; place-items: center; border-radius: var(--radius-pill); background: var(--selected-bg); color: var(--primary); font-size: .85rem; font-weight: 700; }
-.portfolio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--space-4); }
-.portfolio-card { overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); }
-.portfolio-image { position: relative; display: block; width: 100%; overflow: hidden; aspect-ratio: 4 / 3; padding: 0; border: 0; background: var(--selected-bg); cursor: zoom-in; text-align: start; }
-.portfolio-image img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 180ms ease; }
-.portfolio-card:hover .portfolio-image img { transform: scale(1.025); }
-.portfolio-image > span { position: absolute; inset-inline-start: var(--space-3); bottom: var(--space-3); padding: .35rem .65rem; border-radius: var(--radius-pill); background: var(--surface); color: var(--primary); font-size: .78rem; font-weight: 700; }
-.portfolio-image .portfolio-zoom { inset-inline-start: auto; inset-inline-end: var(--space-3); display: grid; width: 2rem; height: 2rem; place-items: center; padding: 0; border-radius: 50%; background: var(--surface); color: var(--primary); font-size: 1.25rem; opacity: 0; transition: opacity 160ms ease; }
-.portfolio-card:hover .portfolio-zoom, .portfolio-image:focus-visible .portfolio-zoom { opacity: 1; }
-.portfolio-image:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
-.portfolio-copy { padding: var(--space-4); }
-.portfolio-copy h3 { margin: 0; color: var(--text-primary); font-size: 1.08rem; }
-.portfolio-copy p { margin: var(--space-2) 0 0; color: var(--text-muted); line-height: 1.55; white-space: pre-line; }
-.portfolio-lightbox { position: fixed; z-index: 1000; inset: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); padding: clamp(1rem, 4vw, 3rem); background: rgb(8 15 29 / 92%); }
-.lightbox-content { display: grid; justify-items: center; gap: var(--space-3); max-width: min(100%, 76rem); max-height: 100%; margin: 0 auto; }
-.lightbox-content img { display: block; max-width: 100%; max-height: calc(100vh - 11rem); object-fit: contain; border-radius: var(--radius-control); }
-.lightbox-content figcaption { display: grid; justify-items: center; gap: .25rem; color: #fff; text-align: center; }
-.lightbox-content figcaption span { color: rgb(255 255 255 / 78%); }
-.lightbox-content figcaption small { color: rgb(255 255 255 / 68%); }
-.lightbox-close, .lightbox-arrow { display: grid; width: 2.8rem; height: 2.8rem; place-items: center; border: 1px solid rgb(255 255 255 / 35%); border-radius: 50%; background: rgb(255 255 255 / 12%); color: #fff; cursor: pointer; font-size: 1.8rem; }
-.lightbox-close { position: absolute; inset-block-start: 1rem; inset-inline-end: 1rem; }
-.lightbox-arrow:hover, .lightbox-close:hover { background: rgb(255 255 255 / 24%); }
-.lightbox-next { transform: scaleX(-1); }
-.lightbox-close:focus-visible, .lightbox-arrow:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .empty-state { padding: var(--space-6); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); color: var(--text-primary); }
 @media (max-width: 860px) { .hero-layout { grid-template-columns: minmax(0, 1fr); } .offer-summary { min-height: 0; } .price-panel { margin-top: var(--space-4); } }
-@media (max-width: 600px) { .details-page { padding: var(--space-4) var(--space-3) var(--space-6); } .hero-layout { gap: var(--space-3); padding: var(--space-3); } .details-layout { padding: 0 var(--space-4) var(--space-4); } .fact-list { grid-template-columns: 1fr; } .portfolio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); } .portfolio-copy { padding: var(--space-3); } .portfolio-copy h3 { font-size: .98rem; } .portfolio-copy p { font-size: .88rem; } .lightbox-arrow { width: 2.3rem; height: 2.3rem; } .portfolio-lightbox { gap: var(--space-2); padding: 3.5rem .75rem 1rem; } .lightbox-content img { max-height: calc(100vh - 10rem); } .menu-list li { flex-direction: column; } }
-@media (prefers-reduced-motion: reduce) { .portfolio-image img, .portfolio-image .portfolio-zoom { transition: none; } }
+@media (max-width: 600px) { .details-page { padding: var(--space-4) var(--space-3) var(--space-6); } .hero-layout { gap: var(--space-3); padding: var(--space-3); } .details-layout { padding: 0 var(--space-4) var(--space-4); } .fact-list { grid-template-columns: 1fr; } .menu-list li { flex-direction: column; } }

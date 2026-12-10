@@ -12,6 +12,7 @@ import { SharedModule } from '../../shared/shared.module';
 import { CompanyProfileEditComponent } from '../company/pages/company-profile-edit/company-profile-edit.component';
 import { ServiceProviderHomeComponent } from './pages/service-provider-home/service-provider-home.component';
 import { ServiceProviderManageServicesComponent } from './pages/service-provider-manage-services/service-provider-manage-services.component';
+import { DesignStylePickerComponent } from './components/design-style-picker/design-style-picker.component';
 import { ServiceProviderManageBookingsComponent } from './pages/service-provider-manage-bookings/service-provider-manage-bookings.component';
 import { ServiceProviderAvailabilityCalendarComponent } from './pages/service-provider-availability-calendar/service-provider-availability-calendar.component';
 import { DanaDeliveryManagementComponent } from '../../members/dana/delivery/delivery-management.component';
@@ -39,6 +40,7 @@ const routes: Routes = [
   declarations: [
     ServiceProviderHomeComponent,
     ServiceProviderManageServicesComponent,
+    DesignStylePickerComponent,
     ServiceProviderManageBookingsComponent,
     ServiceProviderAvailabilityCalendarComponent,
     DanaDeliveryManagementComponent,
