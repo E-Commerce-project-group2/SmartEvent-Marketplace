@@ -1,6 +1,6 @@
 <div class="page-container">
   <app-page-header [title]="'nav.products' | t" [description]="'Find equipment for your event. Buy it or rent it by the day from event suppliers.' | tr">
-    <button page-actions type="button" class="btn btn-secondary" (click)="openAdvancedSearch()">{{ 'ui.advanced-search' | t }}</button>
+    <button page-actions type="button" class="btn btn-secondary" (click)="aiSearchOpen = true">{{ 'ui.ai-search' | t }}</button>
     <button page-actions type="button" class="btn btn-secondary filters-toggle" [attr.aria-expanded]="filtersOpen" aria-controls="product-filters" (click)="filtersOpen = !filtersOpen">
       {{ 'ui.filters' | t }}<span class="badge" *ngIf="activeFilters"> {{ activeFilters }}</span>
     </button>
@@ -29,22 +29,6 @@
         <button type="button" class="btn btn-link" (click)="clear()" [disabled]="!activeFilters && sort === 'newest' && !selectedDate">{{ 'ui.clear-all' | t }}</button>
       </div>
 
-      <div class="form-group">
-        <details class="optional-search">
-          <summary>{{ 'ui.search-by-meaning-ai' | t }}</summary>
-        <div class="ai-search">
-          <label class="form-check"><input type="checkbox" [checked]="aiOn" [disabled]="aiBusy" (change)="toggleAi($event)" /> {{ 'ui.search-by-meaning-ai' | t }}</label>
-          <button type="button" class="btn btn-secondary" *ngIf="aiOn" (click)="runAiSearch()" [disabled]="aiBusy || !query.trim()">{{ 'home.search' | t }}</button>
-        </div>
-        <p class="form-hint" *ngIf="aiOn && !aiScores && !aiBusy && query.trim()">{{ 'ui.press-search-to-rank-by-meaning-arabic' | t }}</p>
-        <label class="form-label photo-label" for="product-photo-search">{{ 'ui.search-by-photo-ai' | t }}</label>
-        <input id="product-photo-search" class="form-control" type="file" accept="image/jpeg,image/png,image/webp" [disabled]="aiBusy" (change)="onPhoto($event)" />
-        <p class="form-hint" *ngIf="aiBusy" role="status">{{ 'ui.asking-ai' | t }}</p>
-        <p class="form-hint" *ngIf="aiSeen" role="status">{{ 'ui.ai-saw' | t }} {{ aiSeen }}</p>
-        <p class="form-hint" *ngIf="aiNotice" role="status">{{ aiNotice | tr }}</p>
-        <button type="button" class="btn btn-link" *ngIf="aiScores" (click)="clearAi()">{{ 'ui.back-to-the-normal-search' | t }}</button>
-        </details>
-      </div>
       <div class="form-group availability-filter">
         <label class="form-label" for="product-availability">{{ 'ui.availability' | t }}</label>
         <select id="product-availability" class="form-select" [(ngModel)]="availability" (ngModelChange)="apply()">
@@ -175,38 +159,20 @@
     </section>
   </div>
 
-  <app-modal [open]="advancedSearchOpen" [title]="'ui.advanced-search' | t" size="sm" (closed)="closeAdvancedSearch()">
-    <form id="advanced-search-form" (ngSubmit)="applyAdvancedSearch()">
-      <label class="form-group form-label" for="adv-search-text">{{ 'home.search' | t }}
-        <input id="adv-search-text" class="form-control" type="search" [(ngModel)]="advancedDraft.query" name="advQuery" [placeholder]="'ui.chairs-lighting-stages' | t" />
-      </label>
-      <label class="form-group form-label" for="adv-search-category">{{ 'reg.category' | t }}
-        <select id="adv-search-category" class="form-select" [(ngModel)]="advancedDraft.categoryId" name="advCategory">
-          <option value="">{{ 'ui.all-categories' | t }}</option>
-          <option *ngFor="let category of categories" [value]="category.id">{{ category | localName }}</option>
-        </select>
-      </label>
-      <label class="form-group form-label" for="adv-search-offer">{{ 'ui.offer-type' | t }}
-        <select id="adv-search-offer" class="form-select" [(ngModel)]="advancedDraft.offerType" name="advOffer">
-          <option value="">{{ 'ui.all-products' | t }}</option>
-          <option value="sale">{{ 'ui.for-sale' | t }}</option>
-          <option value="rent">{{ 'ui.for-rent' | t }}</option>
-        </select>
-      </label>
-      <div class="price-row">
-        <label class="form-group form-label" for="adv-search-min">{{ 'ui.min-price-jod' | t }}
-          <input id="adv-search-min" class="form-control" type="number" min="0" inputmode="decimal" [(ngModel)]="advancedDraft.minPrice" name="advMinPrice" />
-        </label>
-        <label class="form-group form-label" for="adv-search-max">{{ 'ui.max-price-jod' | t }}
-          <input id="adv-search-max" class="form-control" type="number" min="0" inputmode="decimal" [(ngModel)]="advancedDraft.maxPrice" name="advMaxPrice" />
-        </label>
-      </div>
-      <p class="form-error" *ngIf="advancedPriceError" role="alert">{{ advancedPriceError }}</p>
-    </form>
+  <app-modal [open]="aiSearchOpen" [title]="'ui.ai-search' | t" size="sm" (closed)="aiSearchOpen = false">
+    <div class="ai-search">
+      <label class="form-check"><input type="checkbox" [checked]="aiOn" [disabled]="aiBusy" (change)="toggleAi($event)" /> {{ 'ui.search-by-meaning-ai' | t }}</label>
+      <button type="button" class="btn btn-secondary" *ngIf="aiOn" (click)="runAiSearch()" [disabled]="aiBusy || !query.trim()">{{ 'home.search' | t }}</button>
+    </div>
+    <p class="form-hint" *ngIf="aiOn && !aiScores && !aiBusy && query.trim()">{{ 'ui.press-search-to-rank-by-meaning-arabic' | t }}</p>
+    <label class="form-label photo-label" for="product-photo-search">{{ 'ui.search-by-photo-ai' | t }}</label>
+    <input id="product-photo-search" class="form-control" type="file" accept="image/jpeg,image/png,image/webp" [disabled]="aiBusy" (change)="onPhoto($event)" />
+    <p class="form-hint" *ngIf="aiBusy" role="status">{{ 'ui.asking-ai' | t }}</p>
+    <p class="form-hint" *ngIf="aiSeen" role="status">{{ 'ui.ai-saw' | t }} {{ aiSeen }}</p>
+    <p class="form-hint" *ngIf="aiNotice" role="status">{{ aiNotice | tr }}</p>
     <ng-container modal-footer>
-      <button type="button" class="btn btn-link" (click)="resetAdvancedSearch()">{{ 'ui.reset' | t }}</button>
-      <button type="button" class="btn btn-secondary" (click)="closeAdvancedSearch()">{{ 'common.cancel' | t }}</button>
-      <button type="submit" form="advanced-search-form" class="btn btn-primary" [disabled]="!!advancedPriceError">{{ 'home.search' | t }}</button>
+      <button type="button" class="btn btn-link" *ngIf="aiScores" (click)="clearAi()">{{ 'ui.back-to-the-normal-search' | t }}</button>
+      <button type="button" class="btn btn-secondary" (click)="aiSearchOpen = false">{{ 'common.cancel' | t }}</button>
     </ng-container>
   </app-modal>
 </div>

@@ -874,6 +874,7 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.read-the-english-transcript": { en: "Read the English transcript", ar: "اقرأ النص الإنجليزي المكتوب" },
   "ui.the-ensemble-event-journey-in-english": { en: "The Ensemble event journey, in English", ar: "رحلة الفعالية في Ensemble، بالإنجليزية" },
   "ui.your-browser-cannot-play-the-video-the": { en: "Your browser cannot play the video. The English transcript is available above.", ar: "لا يستطيع متصفحك تشغيل الفيديو. النص الإنجليزي المكتوب متاح أعلاه." },
+  "ui.ai-search": { en: "AI Search", ar: "بحث بالذكاء الاصطناعي" },
   "ui.advanced-search": { en: "Advanced search", ar: "بحث متقدم" },
   "ui.keyword": { en: "Keyword", ar: "كلمة مفتاحية" },
   "ui.all-categories": { en: "All categories", ar: "كل الفئات" },
