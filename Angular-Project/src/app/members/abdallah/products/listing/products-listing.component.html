@@ -116,8 +116,15 @@
       <div class="card-grid" *ngIf="!loading && !error && results.length">
         <app-product-card *ngFor="let product of shown" [name]="title(product)" [category]="categoryName(product.categoryId)"
           [imageUrl]="imageOf(product)" [link]="['/products', product.id]">
+          <span card-status class="stock-status stock-in" *ngIf="inStock(product)">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.5l2.5 2.5L16 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            {{ 'ui.in-stock' | t }}
+          </span>
+          <span card-status class="stock-status stock-out" *ngIf="!inStock(product)">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            {{ 'ui.out-of-stock' | t }}
+          </span>
           <span card-badge class="badge">{{ offerLabel(product) | tr }}</span>
-          <span card-badge class="badge" [class.badge-success]="inStock(product)" [class.badge-danger]="!inStock(product)">{{ (inStock(product) ? 'ui.in-stock' : 'ui.out-of-stock') | t }}</span>
           <ensemble-wishlist-toggle *ngIf="user()" class="card-wishlist" type="product" [refId]="product.id" [iconOnly]="true"></ensemble-wishlist-toggle>
           <p class="company text-muted">{{ companyName(product.companyId) }}</p>
           <p class="text-caption ai-match" *ngIf="aiPercent(product) !== null">{{ 'ui.ai-match' | t }} {{ aiPercent(product) }}%</p>

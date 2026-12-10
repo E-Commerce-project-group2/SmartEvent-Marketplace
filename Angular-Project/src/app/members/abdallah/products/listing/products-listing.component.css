@@ -42,11 +42,16 @@
 /* Image: contain (not cover), so no product photo is ever cropped; the frame keeps a steady ratio so every card lines up. */
 .results app-product-card ::ng-deep .product-card-image { aspect-ratio: 4 / 3; border-radius: var(--radius-control) var(--radius-control) 0 0; }
 .results app-product-card ::ng-deep .product-card-image img { object-fit: contain; padding: var(--space-2); box-sizing: border-box; }
-.results app-product-card ::ng-deep .product-card-badge { top: var(--space-2); inset-inline-start: var(--space-2); flex-wrap: wrap; gap: var(--space-1); }
+.results app-product-card ::ng-deep .product-card-badge { top: var(--space-2); inset-inline-start: var(--space-2); gap: var(--space-1); }
 .results app-product-card ::ng-deep .product-card-body { display: flex; flex-direction: column; min-width: 0; }
 .results app-product-card ::ng-deep .product-card-category { margin-bottom: var(--space-1); font-size: 12px; font-weight: 400; }
 .results app-product-card ::ng-deep .product-card-name { margin-bottom: var(--space-1); font-size: 16px; font-weight: 600; }
-.badge-danger { background: var(--danger-bg); color: var(--danger); }
+
+/* Stock status: a full-width bar above the image (first child in the shared card, before .product-card-image),
+   in the same position on every card. */
+.stock-status { display: flex; align-items: center; justify-content: center; gap: var(--space-1); height: 36px; font-size: 14px; font-weight: 600; }
+.stock-status.stock-in { background: var(--success-bg); color: var(--success); }
+.stock-status.stock-out { background: var(--danger-bg); color: var(--danger); }
 
 /* Heart: top-right overlay on the image, its own corner so it never competes with the offer/stock badges top-left. */
 .results app-product-card ::ng-deep .product-card { position: relative; }

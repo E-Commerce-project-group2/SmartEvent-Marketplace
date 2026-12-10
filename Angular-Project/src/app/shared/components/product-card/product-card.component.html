@@ -1,4 +1,5 @@
 <article class="card product-card">
+  <div class="product-card-status"><ng-content select="[card-status]"></ng-content></div>
   <div class="product-card-image">
     <img *ngIf="imageUrl && !imageFailed; else noImage" [src]="imageUrl" [alt]="name" loading="lazy" (error)="imageFailed = true" />
     <ng-template #noImage><span class="product-card-placeholder text-muted text-caption">{{ 'ui.image-coming-soon' | t }}</span></ng-template>
