@@ -28,6 +28,8 @@ export class ServiceProviderAvailabilityCalendarComponent implements OnInit {
   isLoading = true;
   serviceLoadError = false;
   bookingLoadError = false;
+  serviceSearch = '';
+  selectedBookingId = '';
 
   async ngOnInit(): Promise<void> {
     const companyId = this.auth.user()?.companyId ?? '';
@@ -79,7 +81,28 @@ export class ServiceProviderAvailabilityCalendarComponent implements OnInit {
     return this.days.find((day) => day?.date === this.selectedDate) ?? undefined;
   }
 
+  get filteredServices(): ServiceRecord[] {
+    const q = this.serviceSearch.trim().toLowerCase();
+    return q ? this.services.filter((item) => item.name.toLowerCase().includes(q)) : this.services;
+  }
+
+  get selectedDayBookings(): BookingRecord[] {
+    if (!this.selectedDate) return [];
+    return this.bookings.filter((booking) => booking.serviceId === this.selectedServiceId && booking.schedule.date === this.selectedDate);
+  }
+
+  get selectedBooking(): BookingRecord | undefined { return this.bookings.find((item) => item.id === this.selectedBookingId); }
+
+  openBooking(booking: BookingRecord): void { this.selectedBookingId = booking.id; }
+  closeBooking(): void { this.selectedBookingId = ''; }
+
   moveMonth(offset: number): void { this.month = new Date(this.month.getFullYear(), this.month.getMonth() + offset, 1); }
+
+  goToToday(): void {
+    const now = new Date();
+    this.month = new Date(now.getFullYear(), now.getMonth(), 1);
+    this.selectedDate = this.dateKey(now);
+  }
 
   async toggleBlocked(): Promise<void> {
     const service = this.selectedService;

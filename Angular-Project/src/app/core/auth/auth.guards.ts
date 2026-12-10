@@ -61,3 +61,32 @@ export const categoryGuard =
     if (await authz.hasCategory(slugs)) return true;
     return router.createUrlTree([auth.isAwaitingApproval() ? '/auth/pending' : '/auth/forbidden']);
   };
+
+/**
+ * The inverse of categoryGuard: for a route meant for every service-provider category EXCEPT the ones listed
+ * (for example "Hire delivery", meant for a provider requesting a carrier, never the carrier itself). Denies ONLY
+ * on a CONFIRMED excluded category - an unresolved category (null) is let through, the opposite direction from
+ * categoryGuard's fail-closed rule. That asymmetry is deliberate: this guard is a navigation/UX gate, not the
+ * security boundary - the real check is DeliveryCycleService.assertCanSupply(), which re-reads the company's
+ * category live before the sensitive action (proposing a contract) and blocks a confirmed delivery provider there
+ * regardless of this guard. Failing this guard closed on "unresolved" wrongly locks out every legitimate
+ * non-delivery provider whose category resolution has any transient gap (a newly registered or pending account,
+ * for instance) - worse than the UX-only risk of briefly showing the page to someone assertCanSupply() still blocks.
+ * A role other than service_provider (an equipment company, through its own unrelated route) never reaches this
+ * guard and is unaffected.
+ */
+export const categoryExcludedGuard =
+  (slugs: ServiceCategorySlug[]): CanActivateFn =>
+  async (_route, state) => {
+    const auth = inject(AuthService);
+    const authz = inject(AuthorizationService);
+    const router = inject(Router);
+    await auth.whenReady();
+    await auth.revalidate();
+    if (!auth.isLoggedIn()) return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
+    const ctx = await authz.context({ fresh: true });
+    if (ctx.role === 'service_provider' && ctx.serviceCategorySlug !== null && slugs.includes(ctx.serviceCategorySlug)) {
+      return router.createUrlTree([auth.isAwaitingApproval() ? '/auth/pending' : '/auth/forbidden']);
+    }
+    return true;
+  };

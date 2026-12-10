@@ -1,4 +1,4 @@
-<section class="page">
+<section class="page-container">
   <app-page-header [title]="'ui.company-profile' | t"></app-page-header>
   <app-loading *ngIf="loading()"></app-loading>
   <p class="form-error" role="alert" *ngIf="loadError()">{{ loadError() | tr }}</p>
@@ -12,137 +12,172 @@
     </p>
 
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <fieldset class="form-section">
-        <legend>{{ 'ui.basic-information' | t }}</legend>
-        <label class="form-group form-label">{{ 'ui.company-name' | t }}<input class="form-control" formControlName="name" /></label>
-        <p class="form-error" role="alert" *ngIf="form.controls.description.touched && form.controls.description.invalid">{{ 'ui.the-description-must-be-20-to-1500' | t }}</p>
-        <p class="form-error" role="alert" *ngIf="form.controls.name.touched && form.controls.name.invalid">{{ 'ui.enter-the-company-name-2-80-characters' | t }}</p>
-        <label class="form-group form-label">{{ 'ui.legal-name' | t }}<input class="form-control" formControlName="legalName" /></label>
-        <label class="form-group form-label">{{ 'ui.tagline' | t }}<input class="form-control" formControlName="tagline" maxlength="100" /></label>
-        <label class="form-group form-label">{{ 'ui.description' | t }}<textarea class="form-control" formControlName="description" rows="5" maxlength="1500"></textarea></label>
-        <p class="fixed" role="note">
-          <strong>{{ kindLabels[kind()] }}</strong><ng-container *ngIf="categoryName()"> · {{ categoryName() | tr }}</ng-container><ng-container *ngIf="activity()"> · {{ activity() }}</ng-container>
-          <br /><span class="text-muted">{{ 'ui.the-account-type-category-and-activity-were' | t }}</span>
-        </p>
-        <label class="form-group form-label">{{ 'ui.founded-year' | t }}<input class="form-control" type="number" formControlName="foundedYear" /></label>
-        <label class="form-check"><input type="checkbox" formControlName="offersDelivery" /> {{ 'ui.we-offer-delivery' | t }}</label>
-      </fieldset>
-
-      <fieldset class="form-section" *ngIf="kind() === 'service_provider'">
-        <legend>{{ 'ui.service-details' | t }}</legend>
-        <label class="form-group form-label">{{ 'reg.serviceScope' | t }}<textarea class="form-control" formControlName="serviceScope" rows="3" maxlength="300"></textarea></label>
-        <ng-container *ngFor="let f of fields()">
-          <div [formGroup]="cat">
-            <label class="form-group form-label" *ngIf="f.kind !== 'multi'">{{ f.label | tr }}<ng-container *ngIf="f.required"> *</ng-container>
-              <textarea *ngIf="f.kind === 'textarea'" class="form-control" [formControlName]="f.key" rows="3" [attr.maxlength]="f.max || 300"></textarea>
-              <input *ngIf="f.kind === 'text'" class="form-control" [formControlName]="f.key" [attr.maxlength]="f.max || 300" />
-              <input *ngIf="f.kind === 'number'" class="form-control" type="number" [formControlName]="f.key" [min]="f.min ?? 1" [max]="f.max ?? 100000" />
-              <select *ngIf="f.kind === 'select'" class="form-select" [formControlName]="f.key"><option value="">{{ 'reg.choose' | t }}</option><option *ngFor="let o of f.options" [value]="o">{{ o }}</option></select>
-            </label>
-            <div class="group" role="group" *ngIf="f.kind === 'multi'" [attr.aria-label]="f.label">
-              <span class="form-label">{{ f.label | tr }}<ng-container *ngIf="f.required"> *</ng-container></span>
-              <label class="form-check" *ngFor="let o of f.options">
-                <input type="checkbox" [checked]="cat.controls[f.key].value.includes(o)" [disabled]="locked()" (change)="toggle(cat.controls[f.key], o, $any($event.target).checked)" /> {{ o }}
-              </label>
-            </div>
-            <p class="form-error" role="alert" *ngIf="f.required && cat.controls[f.key].touched && cat.controls[f.key].invalid">{{ f.label | tr }} {{ 'ui.is-required' | t }}</p>
+      <div class="profile-header card" [style.backgroundImage]="form.controls.cover.value ? 'url(' + form.controls.cover.value + ')' : null">
+        <div class="profile-header-overlay">
+          <div class="profile-logo" [style.backgroundImage]="form.controls.logo.value ? 'url(' + form.controls.logo.value + ')' : null"></div>
+          <div>
+            <h2>{{ form.controls.name.value || c.name }}</h2>
+            <p>{{ kindLabels[kind()] }}<ng-container *ngIf="categoryName()"> · {{ categoryName() | tr }}</ng-container></p>
           </div>
-        </ng-container>
-      </fieldset>
-
-      <fieldset class="form-section" *ngIf="kind() === 'equipment_company' && productCategories().length">
-        <legend>{{ 'reg.equipmentSpecialisations' | t }}</legend>
-        <div class="chips">
-          <label class="form-check" *ngFor="let p of productCategories()">
-            <input type="checkbox" [checked]="form.controls.specializationCategoryIds.value.includes(p.id)" [disabled]="locked()" (change)="toggle(form.controls.specializationCategoryIds, p.id, $any($event.target).checked)" /> {{ p.name }}
-          </label>
         </div>
-      </fieldset>
-
-      <fieldset class="form-section">
+      </div>
+      <fieldset class="form-section header-images">
         <legend>{{ 'ui.images' | t }}</legend>
         <label class="form-group form-label">{{ 'ui.logo-url' | t }}<input class="form-control" formControlName="logo" [placeholder]="'ui.https' | t" /></label>
         <p class="form-error" role="alert" *ngIf="form.controls.logo.invalid">{{ 'ui.the-logo-is-required-enter-a-link' | t }}</p>
         <label class="form-group form-label">{{ 'ui.cover-image-url' | t }}<input class="form-control" formControlName="cover" [placeholder]="'ui.https' | t" /></label>
         <p class="form-error" role="alert" *ngIf="form.controls.cover.invalid">{{ 'ui.enter-a-link-that-starts-with-http' | t }}</p>
-        <div class="group">
-          <span class="form-label">{{ 'ui.gallery' | t }}</span>
-          <div class="row" *ngFor="let g of gallery.controls; let i = index">
-            <input class="form-control" [formControl]="g" [placeholder]="'ui.https' | t" [attr.aria-label]="('Gallery image ' | tr) + (i + 1)" />
-            <button type="button" class="btn btn-secondary" (click)="removeGallery(i)" [disabled]="locked()">{{ 'ui.remove' | t }}</button>
+      </fieldset>
+
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'overview'" (click)="activeTab.set('overview')">{{ 'Overview' | tr }}</button>
+        <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'contact'" (click)="activeTab.set('contact')">{{ 'Contact &amp; Location' | tr }}</button>
+        <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'gallery'" (click)="activeTab.set('gallery')">{{ 'ui.gallery' | t }}</button>
+        <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'portfolio'" (click)="activeTab.set('portfolio')">{{ 'ui.portfolio' | t }}</button>
+        <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'reviews'" (click)="activeTab.set('reviews')">{{ 'ui.reviews-2' | t }}</button>
+      </div>
+
+      <ng-container *ngIf="activeTab() === 'overview'">
+        <fieldset class="form-section">
+          <legend>{{ 'ui.basic-information' | t }}</legend>
+          <label class="form-group form-label">{{ 'ui.company-name' | t }}<input class="form-control" formControlName="name" /></label>
+          <p class="form-error" role="alert" *ngIf="form.controls.description.touched && form.controls.description.invalid">{{ 'ui.the-description-must-be-20-to-1500' | t }}</p>
+          <p class="form-error" role="alert" *ngIf="form.controls.name.touched && form.controls.name.invalid">{{ 'ui.enter-the-company-name-2-80-characters' | t }}</p>
+          <label class="form-group form-label">{{ 'ui.legal-name' | t }}<input class="form-control" formControlName="legalName" /></label>
+          <label class="form-group form-label">{{ 'ui.tagline' | t }}<input class="form-control" formControlName="tagline" maxlength="100" /></label>
+          <label class="form-group form-label">{{ 'ui.description' | t }}<textarea class="form-control" formControlName="description" rows="5" maxlength="1500"></textarea></label>
+          <p class="fixed" role="note">
+            <strong>{{ kindLabels[kind()] }}</strong><ng-container *ngIf="categoryName()"> · {{ categoryName() | tr }}</ng-container><ng-container *ngIf="activity()"> · {{ activity() }}</ng-container>
+            <br /><span class="text-muted">{{ 'ui.the-account-type-category-and-activity-were' | t }}</span>
+          </p>
+          <label class="form-group form-label">{{ 'ui.founded-year' | t }}<input class="form-control" type="number" formControlName="foundedYear" /></label>
+          <label class="form-check"><input type="checkbox" formControlName="offersDelivery" /> {{ 'ui.we-offer-delivery' | t }}</label>
+        </fieldset>
+
+        <fieldset class="form-section" *ngIf="kind() === 'service_provider'">
+          <legend>{{ 'ui.service-details' | t }}</legend>
+          <label class="form-group form-label">{{ 'reg.serviceScope' | t }}<textarea class="form-control" formControlName="serviceScope" rows="3" maxlength="300"></textarea></label>
+          <ng-container *ngFor="let f of fields()">
+            <div [formGroup]="cat">
+              <label class="form-group form-label" *ngIf="f.kind !== 'multi'">{{ f.label | tr }}<ng-container *ngIf="f.required"> *</ng-container>
+                <textarea *ngIf="f.kind === 'textarea'" class="form-control" [formControlName]="f.key" rows="3" [attr.maxlength]="f.max || 300"></textarea>
+                <input *ngIf="f.kind === 'text'" class="form-control" [formControlName]="f.key" [attr.maxlength]="f.max || 300" />
+                <input *ngIf="f.kind === 'number'" class="form-control" type="number" [formControlName]="f.key" [min]="f.min ?? 1" [max]="f.max ?? 100000" />
+                <select *ngIf="f.kind === 'select'" class="form-select" [formControlName]="f.key"><option value="">{{ 'reg.choose' | t }}</option><option *ngFor="let o of f.options" [value]="o">{{ o }}</option></select>
+              </label>
+              <div class="group" role="group" *ngIf="f.kind === 'multi'" [attr.aria-label]="f.label">
+                <span class="form-label">{{ f.label | tr }}<ng-container *ngIf="f.required"> *</ng-container></span>
+                <label class="form-check" *ngFor="let o of f.options">
+                  <input type="checkbox" [checked]="cat.controls[f.key].value.includes(o)" [disabled]="locked()" (change)="toggle(cat.controls[f.key], o, $any($event.target).checked)" /> {{ o }}
+                </label>
+              </div>
+              <p class="form-error" role="alert" *ngIf="f.required && cat.controls[f.key].touched && cat.controls[f.key].invalid">{{ f.label | tr }} {{ 'ui.is-required' | t }}</p>
+            </div>
+          </ng-container>
+        </fieldset>
+
+        <fieldset class="form-section" *ngIf="kind() === 'equipment_company' && productCategories().length">
+          <legend>{{ 'reg.equipmentSpecialisations' | t }}</legend>
+          <div class="chips">
+            <label class="form-check" *ngFor="let p of productCategories()">
+              <input type="checkbox" [checked]="form.controls.specializationCategoryIds.value.includes(p.id)" [disabled]="locked()" (change)="toggle(form.controls.specializationCategoryIds, p.id, $any($event.target).checked)" /> {{ p.name }}
+            </label>
           </div>
-          <p class="form-error" role="alert" *ngIf="gallery.invalid">{{ 'ui.every-gallery-entry-needs-a-valid-image' | t }}</p>
-          <button type="button" class="btn btn-secondary" (click)="addGallery()" [disabled]="locked()">{{ 'ui.add-image' | t }}</button>
-        </div>
-      </fieldset>
+        </fieldset>
 
-      <fieldset class="form-section" formGroupName="contact">
-        <legend>{{ 'footer.contact' | t }}</legend>
-        <label class="form-group form-label">{{ 'field.emailShort' | t }}<input class="form-control" type="email" formControlName="email" /></label>
-        <p class="form-error" role="alert" *ngIf="form.controls.contact.controls.email.invalid">{{ 'validation.email' | t }}</p>
-        <label class="form-group form-label">{{ 'ui.phone' | t }}<input class="form-control" formControlName="phone" placeholder="079 123 4567" /></label>
-        <p class="form-error" role="alert" *ngIf="form.controls.contact.controls.phone.invalid">{{ 'ui.enter-a-valid-jordanian-mobile-number' | t }}</p>
-        <label class="form-group form-label">{{ 'ui.whatsapp' | t }}<input class="form-control" formControlName="whatsapp" placeholder="079 123 4567" /></label>
-        <p class="form-error" role="alert" *ngIf="form.controls.contact.controls.whatsapp.invalid">{{ 'ui.enter-a-valid-jordanian-mobile-number' | t }}</p>
-        <label class="form-group form-label">{{ 'ui.website' | t }}<input class="form-control" formControlName="website" [placeholder]="'ui.https' | t" /></label>
-        <p class="form-error" role="alert" *ngIf="form.controls.contact.controls.website.invalid">{{ 'ui.enter-a-link-that-starts-with-http' | t }}</p>
-      </fieldset>
+        <fieldset class="form-section">
+          <legend>{{ 'ui.working-hours' | t }}</legend>
+          <div class="row hours" *ngFor="let h of hours.controls" [formGroup]="h">
+            <span class="day">{{ dayNames[h.value.day] }}</span>
+            <label class="form-check"><input type="checkbox" formControlName="closed" /> {{ 'ui.closed' | t }}</label>
+            <input class="form-control" type="time" formControlName="open" [attr.aria-label]="dayNames[h.value.day] + ' opens'" />
+            <input class="form-control" type="time" formControlName="close" [attr.aria-label]="dayNames[h.value.day] + ' closes'" />
+          </div>
+        </fieldset>
+      </ng-container>
 
-      <fieldset class="form-section" formGroupName="social">
-        <legend>{{ 'ui.social-media' | t }}</legend>
-        <label class="form-group form-label">{{ 'ui.instagram' | t }}<input class="form-control" formControlName="instagram" /></label>
-        <label class="form-group form-label">{{ 'ui.facebook' | t }}<input class="form-control" formControlName="facebook" /></label>
-        <label class="form-group form-label">{{ 'ui.tiktok' | t }}<input class="form-control" formControlName="tiktok" /></label>
-      </fieldset>
+      <ng-container *ngIf="activeTab() === 'contact'">
+        <fieldset class="form-section" formGroupName="contact">
+          <legend>{{ 'footer.contact' | t }}</legend>
+          <label class="form-group form-label">{{ 'field.emailShort' | t }}<input class="form-control" type="email" formControlName="email" /></label>
+          <p class="form-error" role="alert" *ngIf="form.controls.contact.controls.email.invalid">{{ 'validation.email' | t }}</p>
+          <label class="form-group form-label">{{ 'ui.phone' | t }}<input class="form-control" formControlName="phone" placeholder="079 123 4567" /></label>
+          <p class="form-error" role="alert" *ngIf="form.controls.contact.controls.phone.invalid">{{ 'ui.enter-a-valid-jordanian-mobile-number' | t }}</p>
+          <label class="form-group form-label">{{ 'ui.whatsapp' | t }}<input class="form-control" formControlName="whatsapp" placeholder="079 123 4567" /></label>
+          <p class="form-error" role="alert" *ngIf="form.controls.contact.controls.whatsapp.invalid">{{ 'ui.enter-a-valid-jordanian-mobile-number' | t }}</p>
+          <label class="form-group form-label">{{ 'ui.website' | t }}<input class="form-control" formControlName="website" [placeholder]="'ui.https' | t" /></label>
+          <p class="form-error" role="alert" *ngIf="form.controls.contact.controls.website.invalid">{{ 'ui.enter-a-link-that-starts-with-http' | t }}</p>
+        </fieldset>
 
-      <fieldset class="form-section" formGroupName="address">
-        <legend>{{ 'reg.location' | t }}</legend>
-        <label class="form-group form-label">{{ 'reg.address' | t }}<input class="form-control" formControlName="line1" /></label>
-        <label class="form-group form-label">{{ 'ui.city' | t }}<input class="form-control" formControlName="city" /></label>
-        <p class="form-error" role="alert" *ngIf="form.controls.address.controls.city.touched && form.controls.address.controls.city.invalid">{{ 'ui.enter-the-city' | t }}</p>
-        <label class="form-group form-label">{{ 'reg.governorate' | t }}
-          <select class="form-select" formControlName="governorate"><option *ngFor="let g of governorates" [value]="g">{{ g }}</option></select>
-        </label>
-        <div class="row">
-          <label class="form-group form-label">{{ 'ui.latitude' | t }}<input class="form-control" type="number" step="any" formControlName="lat" /></label>
-          <label class="form-group form-label">{{ 'ui.longitude' | t }}<input class="form-control" type="number" step="any" formControlName="lng" /></label>
-        </div>
-        <p class="form-error" role="alert" *ngIf="form.controls.address.controls.lat.invalid || form.controls.address.controls.lng.invalid">{{ 'ui.latitude-must-be-between-90-and-90' | t }}</p>
-      </fieldset>
+        <fieldset class="form-section" formGroupName="social">
+          <legend>{{ 'ui.social-media' | t }}</legend>
+          <label class="form-group form-label">{{ 'ui.instagram' | t }}<input class="form-control" formControlName="instagram" /></label>
+          <label class="form-group form-label">{{ 'ui.facebook' | t }}<input class="form-control" formControlName="facebook" /></label>
+          <label class="form-group form-label">{{ 'ui.tiktok' | t }}<input class="form-control" formControlName="tiktok" /></label>
+        </fieldset>
 
-      <fieldset class="form-section">
-        <legend>{{ 'ui.service-areas' | t }}</legend>
-        <div class="chips">
-          <label class="form-check" *ngFor="let g of governorates">
-            <input type="checkbox" [checked]="form.controls.serviceAreas.value.includes(g)" [disabled]="locked()" (change)="toggle(form.controls.serviceAreas, g, $any($event.target).checked)" /> {{ g }}
+        <fieldset class="form-section" formGroupName="address">
+          <legend>{{ 'reg.location' | t }}</legend>
+          <label class="form-group form-label">{{ 'reg.address' | t }}<input class="form-control" formControlName="line1" /></label>
+          <label class="form-group form-label">{{ 'ui.city' | t }}<input class="form-control" formControlName="city" /></label>
+          <p class="form-error" role="alert" *ngIf="form.controls.address.controls.city.touched && form.controls.address.controls.city.invalid">{{ 'ui.enter-the-city' | t }}</p>
+          <label class="form-group form-label">{{ 'reg.governorate' | t }}
+            <select class="form-select" formControlName="governorate"><option *ngFor="let g of governorates" [value]="g">{{ g }}</option></select>
           </label>
-        </div>
-      </fieldset>
+          <div class="row">
+            <label class="form-group form-label">{{ 'ui.latitude' | t }}<input class="form-control" type="number" step="any" formControlName="lat" /></label>
+            <label class="form-group form-label">{{ 'ui.longitude' | t }}<input class="form-control" type="number" step="any" formControlName="lng" /></label>
+          </div>
+          <p class="form-error" role="alert" *ngIf="form.controls.address.controls.lat.invalid || form.controls.address.controls.lng.invalid">{{ 'ui.latitude-must-be-between-90-and-90' | t }}</p>
+        </fieldset>
 
-      <fieldset class="form-section">
-        <legend>{{ 'ui.portfolio' | t }}</legend>
-        <div class="card card-body" *ngFor="let p of portfolio.controls; let i = index" [formGroup]="p">
-          <label class="form-group form-label">{{ 'ui.title' | t }}<input class="form-control" formControlName="title" /></label>
-          <p class="form-error" role="alert" *ngIf="p.controls['title'].touched && p.controls['title'].invalid">{{ 'ui.enter-a-title' | t }}</p>
-          <label class="form-group form-label">{{ 'ui.event-type' | t }}<input class="form-control" formControlName="eventType" [placeholder]="'ui.wedding-conference' | t" /></label>
-          <label class="form-group form-label">{{ 'ui.year' | t }}<input class="form-control" type="number" formControlName="year" /></label>
-          <label class="form-group form-label">{{ 'ui.image-url' | t }}<input class="form-control" formControlName="image" [placeholder]="'ui.https' | t" /></label>
-          <p class="form-error" role="alert" *ngIf="p.controls['image'].invalid">{{ 'ui.enter-a-link-that-starts-with-http' | t }}</p>
-          <label class="form-group form-label">{{ 'ui.description' | t }}<textarea class="form-control" formControlName="description" rows="2"></textarea></label>
-          <button type="button" class="btn btn-secondary" (click)="removePortfolio(i)" [disabled]="locked()">{{ 'ui.remove-item' | t }}</button>
-        </div>
-        <button type="button" class="btn btn-secondary" (click)="addPortfolio()" [disabled]="locked()">{{ 'ui.add-portfolio-item' | t }}</button>
-      </fieldset>
+        <fieldset class="form-section">
+          <legend>{{ 'ui.service-areas' | t }}</legend>
+          <div class="chips">
+            <label class="form-check" *ngFor="let g of governorates">
+              <input type="checkbox" [checked]="form.controls.serviceAreas.value.includes(g)" [disabled]="locked()" (change)="toggle(form.controls.serviceAreas, g, $any($event.target).checked)" /> {{ g }}
+            </label>
+          </div>
+        </fieldset>
+      </ng-container>
 
-      <fieldset class="form-section">
-        <legend>{{ 'ui.working-hours' | t }}</legend>
-        <div class="row hours" *ngFor="let h of hours.controls" [formGroup]="h">
-          <span class="day">{{ dayNames[h.value.day] }}</span>
-          <label class="form-check"><input type="checkbox" formControlName="closed" /> {{ 'ui.closed' | t }}</label>
-          <input class="form-control" type="time" formControlName="open" [attr.aria-label]="dayNames[h.value.day] + ' opens'" />
-          <input class="form-control" type="time" formControlName="close" [attr.aria-label]="dayNames[h.value.day] + ' closes'" />
-        </div>
-      </fieldset>
+      <ng-container *ngIf="activeTab() === 'gallery'">
+        <fieldset class="form-section">
+          <legend>{{ 'ui.gallery' | t }}</legend>
+          <div class="group">
+            <div class="row" *ngFor="let g of gallery.controls; let i = index">
+              <input class="form-control" [formControl]="g" [placeholder]="'ui.https' | t" [attr.aria-label]="('Gallery image ' | tr) + (i + 1)" />
+              <button type="button" class="btn btn-secondary" (click)="removeGallery(i)" [disabled]="locked()">{{ 'ui.remove' | t }}</button>
+            </div>
+            <p class="form-error" role="alert" *ngIf="gallery.invalid">{{ 'ui.every-gallery-entry-needs-a-valid-image' | t }}</p>
+            <button type="button" class="btn btn-secondary" (click)="addGallery()" [disabled]="locked()">{{ 'ui.add-image' | t }}</button>
+          </div>
+        </fieldset>
+      </ng-container>
+
+      <ng-container *ngIf="activeTab() === 'portfolio'">
+        <fieldset class="form-section">
+          <legend>{{ 'ui.portfolio' | t }}</legend>
+          <div class="card card-body" *ngFor="let p of portfolio.controls; let i = index" [formGroup]="p">
+            <label class="form-group form-label">{{ 'ui.title' | t }}<input class="form-control" formControlName="title" /></label>
+            <p class="form-error" role="alert" *ngIf="p.controls['title'].touched && p.controls['title'].invalid">{{ 'ui.enter-a-title' | t }}</p>
+            <label class="form-group form-label">{{ 'ui.event-type' | t }}<input class="form-control" formControlName="eventType" [placeholder]="'ui.wedding-conference' | t" /></label>
+            <label class="form-group form-label">{{ 'ui.year' | t }}<input class="form-control" type="number" formControlName="year" /></label>
+            <label class="form-group form-label">{{ 'ui.image-url' | t }}<input class="form-control" formControlName="image" [placeholder]="'ui.https' | t" /></label>
+            <p class="form-error" role="alert" *ngIf="p.controls['image'].invalid">{{ 'ui.enter-a-link-that-starts-with-http' | t }}</p>
+            <label class="form-group form-label">{{ 'ui.description' | t }}<textarea class="form-control" formControlName="description" rows="2"></textarea></label>
+            <button type="button" class="btn btn-secondary" (click)="removePortfolio(i)" [disabled]="locked()">{{ 'ui.remove-item' | t }}</button>
+          </div>
+          <button type="button" class="btn btn-secondary" (click)="addPortfolio()" [disabled]="locked()">{{ 'ui.add-portfolio-item' | t }}</button>
+        </fieldset>
+      </ng-container>
+
+      <ng-container *ngIf="activeTab() === 'reviews'">
+        <fieldset class="form-section">
+          <legend>{{ 'ui.reviews-2' | t }}</legend>
+          <ensemble-review-panel [target]="{ targetType: 'company', targetId: c.id, companyId: c.id }"></ensemble-review-panel>
+        </fieldset>
+      </ng-container>
 
       <p [class.status-confirmed]="message()?.ok" [class.status-error]="message() && !message()?.ok" role="status" *ngIf="message() as m">{{ m.text }}</p>
       <button type="submit" class="btn btn-primary" [disabled]="saving() || locked()">{{ (saving() ? 'Saving…' : 'Save company profile') | tr }}</button>

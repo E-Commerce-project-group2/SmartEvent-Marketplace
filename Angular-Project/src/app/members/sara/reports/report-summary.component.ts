@@ -13,6 +13,10 @@ import type { DashboardReport } from '../../../core/services/report.service';
 export class ReportSummaryComponent {
   @Input({ required: true }) report!: DashboardReport;
   @Input() showcase = false;
+  /** Overrides the "top" table's two column headers (default: dash.product / dash.unitsRequested). Every existing
+   * caller omits these and sees no change. */
+  @Input() topColumnLabel: string | null = null;
+  @Input() topValueLabel: string | null = null;
 
   get maximum(): number {
     return Math.max(1, ...this.report.breakdown.map(({ value }) => value ?? 0));

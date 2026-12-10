@@ -1,0 +1,953 @@
+[
+ {
+  "id": "7",
+  "companyId": "13",
+  "categoryId": "1",
+  "serviceType": "venue",
+  "name": "Olive Garden Hall",
+  "description": "Indoor hall with an adjoining garden for weddings, engagements and corporate events, up to 600 guests.",
+  "images": [
+   {
+    "url": "https://picsum.photos/seed/smartevent-cover-olive-garden-hall/1200/400",
+    "alt": "Olive Garden Hall indoor hall and garden"
+   }
+  ],
+  "pricing": {
+   "model": "fixed",
+   "amount": 650,
+   "currency": "JOD"
+  },
+  "packages": [
+   {
+    "id": "olive-basic",
+    "name": "Garden Hall",
+    "price": 650,
+    "includes": [
+     "Hall and garden access",
+     "Basic chairs and tables",
+     "On-site parking"
+    ]
+   },
+   {
+    "id": "olive-premium",
+    "name": "Garden Hall + Catering Kitchen",
+    "price": 900,
+    "includes": [
+     "Hall and garden access",
+     "Catering prep kitchen",
+     "Extended hours",
+     "Dedicated coordinator"
+    ]
+   }
+  ],
+  "coverage": {
+   "cities": [
+    "Amman"
+   ],
+   "notes": "On-site venue; no travel required."
+  },
+  "availability": {
+   "leadTimeDays": 7,
+   "blockedDates": [],
+   "openingHours": {
+    "from": "09:00",
+    "to": "23:00"
+   }
+  },
+  "venue": {
+   "capacity": {
+    "min": 50,
+    "max": 600
+   },
+   "areaM2": 1200,
+   "amenities": [
+    "Garden",
+    "Indoor hall",
+    "Parking",
+    "Sound system",
+    "Bridal suite"
+   ],
+   "address": "Garden District, Amman",
+   "city": "Amman",
+   "rules": [
+    "No open flames inside the hall",
+    "Music must end by midnight"
+   ],
+   "eventTypes": [
+    "Wedding",
+    "Engagement",
+    "Corporate"
+   ],
+   "services": [
+    "Setup and teardown",
+    "Basic lighting"
+   ],
+   "equipment": [
+    "Tables",
+    "Chairs",
+    "PA system"
+   ]
+  },
+  "catering": null,
+  "bookingTerms": [
+   "50% deposit to confirm the date",
+   "Balance due 7 days before the event"
+  ],
+  "rating": {
+   "avg": 4.6,
+   "count": 18
+  },
+  "status": "published",
+  "createdAt": "2026-09-06T00:00:00.000Z",
+  "providerDetails": {}
+ },
+ {
+  "id": "9",
+  "companyId": "14",
+  "categoryId": "2",
+  "serviceType": "catering",
+  "name": "Saffron Table Catering",
+  "description": "Jordanian and international buffet catering, live stations and desserts for events of 30 to 800 guests.",
+  "images": [
+   {
+    "url": "https://picsum.photos/seed/smartevent-cover-saffron-table-catering/1200/400",
+    "alt": "Saffron Table Catering buffet service"
+   }
+  ],
+  "pricing": {
+   "model": "per_person",
+   "amount": 22,
+   "currency": "JOD",
+   "minOrder": 30
+  },
+  "packages": [
+   {
+    "id": "saffron-jordanian",
+    "name": "Jordanian Buffet",
+    "price": 18,
+    "includes": [
+     "Two main dishes",
+     "Rice",
+     "Salads",
+     "Dessert",
+     "Water"
+    ]
+   },
+   {
+    "id": "saffron-international",
+    "name": "International Buffet",
+    "price": 24,
+    "includes": [
+     "Three main dishes",
+     "Two sides",
+     "Salads",
+     "Dessert",
+     "Juice and water"
+    ]
+   }
+  ],
+  "coverage": {
+   "cities": [
+    "Amman",
+    "Zarqa",
+    "Balqa"
+   ],
+   "notes": "Delivery and serving arrangements are confirmed with the provider."
+  },
+  "availability": {
+   "leadTimeDays": 3,
+   "blockedDates": [],
+   "openingHours": {
+    "from": "09:00",
+    "to": "18:00"
+   }
+  },
+  "venue": null,
+  "catering": {
+   "pricePerPerson": 22,
+   "minGuests": 30,
+   "maxGuests": 800,
+   "staffIncluded": true,
+   "menu": [
+    {
+     "id": "saffron-menu-mansaf",
+     "name": "Mansaf Live Station",
+     "section": "Main",
+     "pricePerPerson": 6,
+     "dietary": [
+      "Contains dairy",
+      "Contains nuts"
+     ]
+    },
+    {
+     "id": "saffron-menu-mezze",
+     "name": "Mezze Spread",
+     "section": "Starters",
+     "pricePerPerson": 4,
+     "dietary": [
+      "Vegetarian available"
+     ]
+    },
+    {
+     "id": "saffron-menu-dessert",
+     "name": "Dessert Station",
+     "section": "Dessert",
+     "pricePerPerson": 3,
+     "dietary": [
+      "Contains gluten",
+      "Contains nuts"
+     ]
+    }
+   ]
+  },
+  "bookingTerms": [
+   "Final guest count due 72 hours before the event",
+   "30% deposit to confirm"
+  ],
+  "rating": {
+   "avg": 4.8,
+   "count": 27
+  },
+  "status": "published",
+  "createdAt": "2026-08-22T00:00:00.000Z",
+  "providerDetails": {}
+ },
+ {
+  "id": "10",
+  "companyId": "15",
+  "categoryId": "3",
+  "serviceType": "service",
+  "name": "Milestone Event Planning & Coordination",
+  "description": "Full planning, budgeting and vendor management, or day-of coordination only.",
+  "images": [
+   {
+    "url": "https://picsum.photos/seed/smartevent-cover-milestone-event-planners/1200/400",
+    "alt": "Milestone Event Planners coordinating an event"
+   }
+  ],
+  "pricing": {
+   "model": "fixed",
+   "amount": 250,
+   "currency": "JOD"
+  },
+  "packages": [
+   {
+    "id": "milestone-dayof",
+    "name": "Day-of Coordination",
+    "price": 250,
+    "includes": [
+     "On-site coordinator",
+     "Vendor check-in",
+     "Timeline management"
+    ]
+   },
+   {
+    "id": "milestone-full",
+    "name": "Full Planning",
+    "price": 1200,
+    "includes": [
+     "Budgeting",
+     "Vendor sourcing and management",
+     "Full timeline",
+     "Day-of coordination"
+    ]
+   }
+  ],
+  "coverage": {
+   "cities": [
+    "Amman"
+   ],
+   "notes": "Travels to the event venue."
+  },
+  "availability": {
+   "leadTimeDays": 14,
+   "blockedDates": [],
+   "openingHours": {
+    "from": "09:00",
+    "to": "20:00"
+   }
+  },
+  "venue": null,
+  "catering": null,
+  "bookingTerms": [
+   "30% deposit to confirm",
+   "Final timeline agreed 2 weeks before the event"
+  ],
+  "rating": {
+   "avg": 4.7,
+   "count": 14
+  },
+  "status": "published",
+  "createdAt": "2026-09-13T00:00:00.000Z",
+  "providerDetails": {
+   "planningScope": [
+    "Budgeting",
+    "Vendor management",
+    "Day-of coordination"
+   ],
+   "eventTypes": [
+    "Wedding",
+    "Corporate",
+    "Conference"
+   ],
+   "teamSize": 4
+  }
+ },
+ {
+  "id": "11",
+  "companyId": "16",
+  "categoryId": "4",
+  "serviceType": "service",
+  "name": "Petal & Frame Event Decoration",
+  "description": "Stage, table and entrance decoration with fresh flowers and lighting ambience.",
+  "images": [
+   {
+    "url": "https://picsum.photos/seed/smartevent-cover-petal-and-frame-decor/1200/400",
+    "alt": "Petal & Frame Decor floral stage backdrop"
+   }
+  ],
+  "pricing": {
+   "model": "fixed",
+   "amount": 300,
+   "currency": "JOD"
+  },
+  "packages": [
+   {
+    "id": "petal-stage",
+    "name": "Stage Backdrop Only",
+    "price": 300,
+    "includes": [
+     "Floral backdrop",
+     "Stage lighting accents"
+    ]
+   },
+   {
+    "id": "petal-full",
+    "name": "Full Hall Decoration",
+    "price": 850,
+    "includes": [
+     "Stage backdrop",
+     "Table centerpieces",
+     "Entrance arch",
+     "Ambient lighting"
+    ]
+   }
+  ],
+  "coverage": {
+   "cities": [
+    "Amman"
+   ],
+   "notes": "Setup and teardown included."
+  },
+  "availability": {
+   "leadTimeDays": 10,
+   "blockedDates": [],
+   "openingHours": {
+    "from": "09:00",
+    "to": "20:00"
+   }
+  },
+  "venue": null,
+  "catering": null,
+  "bookingTerms": [
+   "40% deposit to confirm",
+   "Final design approved 1 week before the event"
+  ],
+  "rating": {
+   "avg": 4.5,
+   "count": 11
+  },
+  "status": "published",
+  "createdAt": "2026-10-01T00:00:00.000Z",
+  "providerDetails": {
+   "designStyles": [
+    "Floral",
+    "Modern minimal",
+    "Classic"
+   ],
+   "materials": [
+    "Fresh flowers",
+    "Fabric draping",
+    "LED lighting"
+   ],
+   "teamSize": 5
+  }
+ },
+ {
+  "id": "12",
+  "companyId": "17",
+  "categoryId": "5",
+  "serviceType": "service",
+  "name": "Lightbox Studio Event Photography",
+  "description": "Photo and video coverage of the event, with edited albums and a highlight reel.",
+  "images": [
+   {
+    "url": "https://picsum.photos/seed/smartevent-cover-lightbox-studio/1200/400",
+    "alt": "Lightbox Studio event photography"
+   }
+  ],
+  "pricing": {
+   "model": "per_hour",
+   "amount": 90,
+   "currency": "JOD"
+  },
+  "packages": [
+   {
+    "id": "lightbox-photo",
+    "name": "Photography Only",
+    "price": 90,
+    "includes": [
+     "One photographer",
+     "Edited digital album"
+    ]
+   },
+   {
+    "id": "lightbox-full",
+    "name": "Photo + Video",
+    "price": 220,
+    "includes": [
+     "One photographer",
+     "One videographer",
+     "Edited album",
+     "Highlight reel"
+    ]
+   }
+  ],
+  "coverage": {
+   "cities": [
+    "Amman"
+   ],
+   "notes": ""
+  },
+  "availability": {
+   "leadTimeDays": 5,
+   "blockedDates": [],
+   "openingHours": {
+    "from": "08:00",
+    "to": "23:00"
+   }
+  },
+  "venue": null,
+  "catering": null,
+  "bookingTerms": [
+   "Usage rights transfer after final payment"
+  ],
+  "rating": {
+   "avg": 4.9,
+   "count": 21
+  },
+  "status": "published",
+  "createdAt": "2026-10-11T00:00:00.000Z",
+  "providerDetails": {
+   "deliverables": [
+    "Edited digital album",
+    "Highlight reel"
+   ],
+   "coverageHours": 6,
+   "crewSize": 2,
+   "usageRightsConfirmed": true
+  }
+ },
+ {
+  "id": "13",
+  "companyId": "18",
+  "categoryId": "6",
+  "serviceType": "service",
+  "name": "Amplify AV Sound, Lighting & Screens",
+  "description": "Sound and lighting installation, operation during the event and dismantling.",
+  "images": [
+   {
+    "url": "https://picsum.photos/seed/smartevent-cover-amplify-av-services/1200/400",
+    "alt": "Amplify AV Services sound and lighting setup"
+   }
+  ],
+  "pricing": {
+   "model": "fixed",
+   "amount": 350,
+   "currency": "JOD"
+  },
+  "packages": [
+   {
+    "id": "amplify-sound",
+    "name": "Sound Only",
+    "price": 350,
+    "includes": [
+     "PA system",
+     "Two microphones",
+     "One technician"
+    ]
+   },
+   {
+    "id": "amplify-full",
+    "name": "Sound + Lighting + LED Screen",
+    "price": 750,
+    "includes": [
+     "PA system",
+     "Stage lighting",
+     "LED screen",
+     "Two technicians"
+    ]
+   }
+  ],
+  "coverage": {
+   "cities": [
+    "Amman"
+   ],
+   "notes": ""
+  },
+  "availability": {
+   "leadTimeDays": 7,
+   "blockedDates": [],
+   "openingHours": {
+    "from": "08:00",
+    "to": "23:00"
+   }
+  },
+  "venue": null,
+  "catering": null,
+  "bookingTerms": [
+   "Equipment list confirmed 48 hours before the event"
+  ],
+  "rating": {
+   "avg": 4.6,
+   "count": 9
+  },
+  "status": "published",
+  "createdAt": "2026-10-16T00:00:00.000Z",
+  "providerDetails": {
+   "equipmentList": [
+    "PA system",
+    "Stage lighting",
+    "LED screen"
+   ],
+   "technicianCount": 2,
+   "powerRequirements": "3-phase, 32A, on-site generator available"
+  }
+ },
+ {
+  "id": "14",
+  "companyId": "19",
+  "categoryId": "7",
+  "serviceType": "service",
+  "name": "Raise Up Event Setup & Teardown",
+  "description": "On-site assembly and dismantling of stages, tents, furniture and decorations.",
+  "images": [
+   {
+    "url": "https://picsum.photos/seed/smartevent-cover-raise-up-event-setup/1200/400",
+    "alt": "Raise Up Event Setup stage and tent assembly"
+   }
+  ],
+  "pricing": {
+   "model": "fixed",
+   "amount": 180,
+   "currency": "JOD"
+  },
+  "packages": [
+   {
+    "id": "raiseup-basic",
+    "name": "Furniture Setup Only",
+    "price": 180,
+    "includes": [
+     "Tables and chairs assembly",
+     "Basic tent setup"
+    ]
+   },
+   {
+    "id": "raiseup-full",
+    "name": "Full Stage & Tent Setup",
+    "price": 450,
+    "includes": [
+     "Stage assembly",
+     "Tent setup",
+     "Furniture arrangement",
+     "Teardown"
+    ]
+   }
+  ],
+  "coverage": {
+   "cities": [
+    "Amman"
+   ],
+   "notes": ""
+  },
+  "availability": {
+   "leadTimeDays": 5,
+   "blockedDates": [],
+   "openingHours": {
+    "from": "07:00",
+    "to": "20:00"
+   }
+  },
+  "venue": null,
+  "catering": null,
+  "bookingTerms": [
+   "Site access confirmed the day before setup"
+  ],
+  "rating": {
+   "avg": 4.4,
+   "count": 7
+  },
+  "status": "published",
+  "createdAt": "2026-10-21T00:00:00.000Z",
+  "providerDetails": {
+   "vehicleTypes": [
+    "Flatbed truck",
+    "Van"
+   ],
+   "verifiedPayloadKg": 2000,
+   "setupServices": [
+    "Stage assembly",
+    "Tent setup",
+    "Furniture arrangement"
+   ]
+  }
+ },
+ {
+  "id": "15",
+  "companyId": "11",
+  "categoryId": "15",
+  "serviceType": "service",
+  "name": "Swift Event Logistics Delivery & Return",
+  "description": "Delivery and return pickup for event equipment across Amman, Zarqa and Balqa.",
+  "images": [
+   {
+    "url": "https://picsum.photos/seed/smartevent-cover-swift-event-logistics/1200/400",
+    "alt": "Swift Event Logistics delivery van"
+   }
+  ],
+  "pricing": {
+   "model": "fixed",
+   "amount": 45,
+   "currency": "JOD"
+  },
+  "packages": [
+   {
+    "id": "swift-oneway",
+    "name": "One-way Delivery",
+    "price": 45,
+    "includes": [
+     "Pickup from provider",
+     "Delivery to event site"
+    ]
+   },
+   {
+    "id": "swift-roundtrip",
+    "name": "Delivery + Return Pickup",
+    "price": 75,
+    "includes": [
+     "Pickup from provider",
+     "Delivery to event site",
+     "Return pickup after the event"
+    ]
+   }
+  ],
+  "coverage": {
+   "cities": [
+    "Amman",
+    "Zarqa",
+    "Balqa"
+   ],
+   "notes": "Same-day delivery where possible."
+  },
+  "availability": {
+   "leadTimeDays": 1,
+   "blockedDates": [],
+   "openingHours": {
+    "from": "07:00",
+    "to": "22:00"
+   }
+  },
+  "venue": null,
+  "catering": null,
+  "bookingTerms": [
+   "Delivery window confirmed 24 hours before the event"
+  ],
+  "rating": {
+   "avg": 4.5,
+   "count": 16
+  },
+  "status": "published",
+  "createdAt": "2026-09-01T00:00:00.000Z",
+  "providerDetails": {
+   "verifiedMaxPayloadKg": 1500,
+   "verifiedMaxVolumeM3": 12,
+   "coverageAreas": [
+    "Amman",
+    "Zarqa",
+    "Balqa"
+   ],
+   "returnCollection": true
+  }
+ },
+ {
+  "id": "16",
+  "companyId": "12",
+  "categoryId": "15",
+  "serviceType": "service",
+  "name": "North Route Event Delivery",
+  "description": "Same-day delivery across the north and Amman.",
+  "images": [
+   {
+    "url": "https://picsum.photos/seed/smartevent-cover-north-route-delivery/1200/400",
+    "alt": "North Route Delivery truck"
+   }
+  ],
+  "pricing": {
+   "model": "fixed",
+   "amount": 60,
+   "currency": "JOD"
+  },
+  "packages": [
+   {
+    "id": "northroute-oneway",
+    "name": "One-way Delivery",
+    "price": 60,
+    "includes": [
+     "Pickup from provider",
+     "Delivery to event site"
+    ]
+   },
+   {
+    "id": "northroute-roundtrip",
+    "name": "Delivery + Return Pickup",
+    "price": 95,
+    "includes": [
+     "Pickup from provider",
+     "Delivery to event site",
+     "Return pickup after the event"
+    ]
+   }
+  ],
+  "coverage": {
+   "cities": [
+    "Irbid",
+    "Amman",
+    "Jerash",
+    "Ajloun"
+   ],
+   "notes": "Same-day delivery where possible."
+  },
+  "availability": {
+   "leadTimeDays": 1,
+   "blockedDates": [],
+   "openingHours": {
+    "from": "07:00",
+    "to": "22:00"
+   }
+  },
+  "venue": null,
+  "catering": null,
+  "bookingTerms": [
+   "Delivery window confirmed 24 hours before the event"
+  ],
+  "rating": {
+   "avg": 4.3,
+   "count": 10
+  },
+  "status": "published",
+  "createdAt": "2026-09-11T00:00:00.000Z",
+  "providerDetails": {
+   "verifiedMaxPayloadKg": 1800,
+   "verifiedMaxVolumeM3": 15,
+   "coverageAreas": [
+    "Irbid",
+    "Amman",
+    "Jerash",
+    "Ajloun"
+   ],
+   "returnCollection": true
+  }
+ },
+ {
+  "id": "17",
+  "companyId": "17",
+  "categoryId": "5",
+  "serviceType": "service",
+  "name": "Lightbox Studio Drone Coverage Add-on",
+  "description": "Aerial drone footage add-on, paired with the main photography package.",
+  "images": [
+   {
+    "url": "https://picsum.photos/seed/smartevent-cover-lightbox-studio-drone/1200/400",
+    "alt": "Lightbox Studio drone aerial coverage"
+   }
+  ],
+  "pricing": {
+   "model": "fixed",
+   "amount": 80,
+   "currency": "JOD"
+  },
+  "packages": [
+   {
+    "id": "lightbox-drone",
+    "name": "Drone Coverage",
+    "price": 80,
+    "includes": [
+     "30 minutes of aerial footage",
+     "Edited drone clip"
+    ]
+   }
+  ],
+  "coverage": {
+   "cities": [
+    "Amman"
+   ],
+   "notes": "Requires a flight-clear outdoor venue."
+  },
+  "availability": {
+   "leadTimeDays": 5,
+   "blockedDates": [],
+   "openingHours": {
+    "from": "08:00",
+    "to": "20:00"
+   }
+  },
+  "venue": null,
+  "catering": null,
+  "bookingTerms": [
+   "Subject to local flight restrictions on the day"
+  ],
+  "rating": {
+   "avg": 4.7,
+   "count": 5
+  },
+  "status": "published",
+  "createdAt": "2026-10-31T00:00:00.000Z",
+  "providerDetails": {
+   "deliverables": [
+    "Edited drone clip"
+   ],
+   "coverageHours": 1,
+   "crewSize": 1,
+   "usageRightsConfirmed": true
+  }
+ },
+ {
+  "id": "18",
+  "companyId": "18",
+  "categoryId": "6",
+  "serviceType": "service",
+  "name": "Amplify AV LED Screen & Stage Lighting",
+  "description": "Standalone LED screen and stage lighting package, without full sound setup.",
+  "images": [
+   {
+    "url": "https://picsum.photos/seed/smartevent-cover-amplify-av-led/1200/400",
+    "alt": "Amplify AV LED screen and stage lighting"
+   }
+  ],
+  "pricing": {
+   "model": "fixed",
+   "amount": 280,
+   "currency": "JOD"
+  },
+  "packages": [
+   {
+    "id": "amplify-led",
+    "name": "LED Screen + Lighting",
+    "price": 280,
+    "includes": [
+     "LED screen",
+     "Stage lighting",
+     "One technician"
+    ]
+   }
+  ],
+  "coverage": {
+   "cities": [
+    "Amman"
+   ],
+   "notes": ""
+  },
+  "availability": {
+   "leadTimeDays": 7,
+   "blockedDates": [],
+   "openingHours": {
+    "from": "08:00",
+    "to": "23:00"
+   }
+  },
+  "venue": null,
+  "catering": null,
+  "bookingTerms": [
+   "Equipment list confirmed 48 hours before the event"
+  ],
+  "rating": {
+   "avg": 4.4,
+   "count": 4
+  },
+  "status": "published",
+  "createdAt": "2026-11-05T00:00:00.000Z",
+  "providerDetails": {
+   "equipmentList": [
+    "LED screen",
+    "Stage lighting"
+   ],
+   "technicianCount": 1,
+   "powerRequirements": "Single-phase, 16A"
+  }
+ },
+ {
+  "id": "19",
+  "companyId": "19",
+  "categoryId": "7",
+  "serviceType": "service",
+  "name": "Raise Up Furniture & Tent Setup Only",
+  "description": "Lighter setup-only service: furniture and tent assembly without stage work.",
+  "images": [
+   {
+    "url": "https://picsum.photos/seed/smartevent-cover-raise-up-furniture-tent/1200/400",
+    "alt": "Raise Up furniture and tent setup"
+   }
+  ],
+  "pricing": {
+   "model": "fixed",
+   "amount": 120,
+   "currency": "JOD"
+  },
+  "packages": [
+   {
+    "id": "raiseup-tent",
+    "name": "Furniture + Tent",
+    "price": 120,
+    "includes": [
+     "Tent setup",
+     "Tables and chairs assembly"
+    ]
+   }
+  ],
+  "coverage": {
+   "cities": [
+    "Amman"
+   ],
+   "notes": ""
+  },
+  "availability": {
+   "leadTimeDays": 5,
+   "blockedDates": [],
+   "openingHours": {
+    "from": "07:00",
+    "to": "20:00"
+   }
+  },
+  "venue": null,
+  "catering": null,
+  "bookingTerms": [
+   "Site access confirmed the day before setup"
+  ],
+  "rating": {
+   "avg": 4.2,
+   "count": 3
+  },
+  "status": "published",
+  "createdAt": "2026-11-10T00:00:00.000Z",
+  "providerDetails": {
+   "vehicleTypes": [
+    "Van"
+   ],
+   "verifiedPayloadKg": 800,
+   "setupServices": [
+    "Tent setup",
+    "Furniture arrangement"
+   ]
+  }
+ }
+]

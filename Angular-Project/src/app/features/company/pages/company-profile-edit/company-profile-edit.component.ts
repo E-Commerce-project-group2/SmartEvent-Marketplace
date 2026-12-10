@@ -13,6 +13,7 @@ import { CATEGORY_FIELDS } from '../../../../core/auth/registration.models';
 import type { CategoryField } from '../../../../core/auth/registration.models';
 import { CategoryService } from '../../../../core/services/category.service';
 import { emailValidator, jordanPhoneValidator, normalizeJordanPhone } from '../../../../shared/validators';
+import { ReviewPanelComponent } from '../../../../members/nada/reviews/review-panel.component';
 
 const url: ValidatorFn = Validators.pattern(/^$|^https?:\/\/\S+$/);
 const DAYS: Record<string, string> = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
@@ -24,7 +25,7 @@ const DAYS: Record<string, string> = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesd
 @Component({
   selector: 'app-company-profile-edit',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule, SharedModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterModule, SharedModule, ReviewPanelComponent],
   templateUrl: './company-profile-edit.component.html',
   styleUrls: ['./company-profile-edit.component.css'],
 })
@@ -53,6 +54,9 @@ export class CompanyProfileEditComponent implements OnInit {
   readonly fields = signal<readonly CategoryField[]>([]);
   readonly productCategories = signal<{ id: string; name: string }[]>([]);
   readonly cat = new FormGroup<Record<string, FormControl<any>>>({});
+
+  /** Tabs organize the same form below; nothing here changes validation, permissions or save(). */
+  readonly activeTab = signal<'overview' | 'contact' | 'gallery' | 'portfolio' | 'reviews'>('overview');
 
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(80)] }),

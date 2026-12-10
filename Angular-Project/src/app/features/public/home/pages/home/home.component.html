@@ -5,15 +5,22 @@
       <p class="hero-description">{{ 'ui.home-hero-copy' | t }}</p>
       <div class="hero-actions">
         <a class="public-action gold" routerLink="/events/create">{{ 'home.planEvent' | t }} <span aria-hidden="true">↗</span></a>
-        <a class="hero-explore" href="#explore">{{ 'about.cta' | t }} <span aria-hidden="true">↓</span></a>
       </div>
     </div>
-    <div class="hero-portrait">
-      <img src="/ensemble-public/reception.webp" fetchpriority="high" alt="">
+    <button type="button" class="hero-film-toggle" (click)="toggleHeroFilm(heroFilm)">
+      {{ heroFilmPlaying() ? 'Pause film' : 'Play film' }}
+    </button>
+    <div class="hero-portrait" aria-hidden="true">
+      <video #heroFilm class="hero-film" poster="/ensemble-public/ensemble-hero-six-scenes-poster.webp"
+        muted loop playsinline preload="none" tabindex="-1"
+        (playing)="heroFilmPlaying.set(true)" (pause)="heroFilmPlaying.set(false)"
+        (error)="heroFilmPlaying.set(false)">
+        <source src="/ensemble-public/ensemble-hero-six-scenes.mp4" type="video/mp4">
+      </video>
     </div>
   </div>
 </section>
-<div class="public-wrap">
+<div class="public-wrap home-discovery">
   <form class="home-search" [attr.aria-label]="'ui.home-search-marketplace' | t" role="search" (ngSubmit)="search()">
     <label class="search-field"><span class="search-label">{{ 'ui.home-search-marketplace' | t }}</span><input name="query" [(ngModel)]="query" type="search" [placeholder]="'ui.home-search-placeholder' | t"></label>
     <select [attr.aria-label]="'ui.search-category' | t" name="scope" [(ngModel)]="searchScope">
@@ -33,16 +40,45 @@
       </div>
     </section>
   }
-  <section class="public-section home-section" id="explore">
-    <div class="section-heading" data-reveal><div><h2 class="public-title">{{ 'about.cta' | t }}</h2><p class="public-copy">{{ 'home.startWith' | t }}</p></div></div>
-    <div class="explore-layout">
+  <section class="public-section home-section marketplace-section" id="explore" data-home-scene>
+    <div class="section-heading" data-reveal>
+      <div><h2 class="public-title">{{ 'about.cta' | t }}</h2><p class="public-copy">{{ 'home.startWith' | t }}</p></div>
+      <button class="public-action outline explore-rotation-toggle" type="button"
+        (click)="exploreRotationPaused.set(!exploreRotationPaused())" aria-controls="explore-gallery">
+        {{ exploreRotationPaused() ? 'Play photo rotation' : 'Pause photo rotation' }}
+      </button>
+    </div>
+    <div class="explore-layout" id="explore-gallery">
       @for (category of categories; track category.path; let index = $index) {
         <a class="public-card explore-card" [routerLink]="category.path" data-reveal [style.--delay]="(index * 60) + 'ms'">
-          <div class="tile-media"><img class="card-image" [src]="category.image" alt="" loading="lazy" width="768" height="512"></div>
+          <div class="tile-media" data-gold-light [class.show-alternate]="exploreAlternateImage()" [style.--photo-delay]="(index * 360) + 'ms'">
+            <img class="card-image" [src]="'/ensemble-public/' + category.images[0]" alt="" loading="lazy">
+            <img class="card-image alternate-card-image" [src]="'/ensemble-public/' + category.images[1]" alt="" loading="lazy">
+          </div>
           <div class="public-card-body"><div><h3>{{ category.name }}</h3><p>{{ category.description }}</p></div><span aria-hidden="true">↗</span></div>
         </a>
       }
     </div>
+    <section class="venue-arrangements" id="venue-arrangements" aria-labelledby="venue-arrangements-title">
+      <div class="venue-arrangements-copy">
+        <h3 id="venue-arrangements-title">One venue, three ways to host</h3>
+        <div class="venue-arrangements-choices" role="group" aria-label="Venue arrangement">
+          @for (arrangement of venueArrangements; track arrangement.name; let index = $index) {
+            <button type="button" [attr.aria-pressed]="venueArrangement() === index" (click)="venueArrangement.set(index)">
+              {{ arrangement.name }}
+            </button>
+          }
+        </div>
+        <p aria-live="polite">{{ venueArrangements[venueArrangement()].description }}</p>
+        <a class="venue-arrangements-link" routerLink="/venues">{{ 'nav.venues' | t }} <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="venue-arrangements-scene" data-gold-light aria-hidden="true">
+        @for (arrangement of venueArrangements; track arrangement.name; let index = $index) {
+          <div class="venue-arrangements-image" [class.is-current]="venueArrangement() === index"
+            [style.background-position-x]="arrangement.position"></div>
+        }
+      </div>
+    </section>
     @if (providerCategories().length) {
       <nav class="provider-categories" [attr.aria-label]="'ui.service-provider-categories' | t">
         <h3 class="public-title">{{ 'home.exploreProviders' | t }}</h3>
@@ -53,73 +89,71 @@
         </div>
       </nav>
     }
+    <section class="explore-equipment" aria-labelledby="equipment-title" data-home-scene>
+      <div class="section-heading" data-reveal>
+        <div><h3 class="public-title" id="equipment-title">{{ 'home.equipmentWay' | t }}</h3><p class="public-copy">{{ 'home.buyOrRent' | t }}</p></div>
+        <a routerLink="/products">{{ 'home.viewAll' | t }} <span aria-hidden="true">→</span></a>
+      </div>
+      @if (equipmentCategories().length) {
+        <nav class="equipment-categories" [attr.aria-label]="'ui.home-equipment-categories' | t">
+          @for (category of equipmentCategories(); track category.id) {
+            <a class="public-action outline" routerLink="/products" [queryParams]="{category: category.id}">{{ category.name }}</a>
+          }
+        </nav>
+      }
+      <div class="public-grid two equipment-grid" data-reveal>
+        @if (equipment().length) {
+          @for (product of equipment(); track product.id) {
+            <a class="public-card equipment-card" [routerLink]="['/products', product.id]">
+              <div class="equipment-image" data-gold-light>
+                @if (editorialImage(product); as image) {
+                  <img [src]="image" alt="" loading="lazy"><span>{{ 'ui.styled-example' | t }}</span>
+                } @else if (product.images.length) {
+                  <img [src]="product.images[0].url" [alt]="product.images[0].alt" loading="lazy" (error)="onProductImageError($event)">
+                } @else {
+                  <img src="/ensemble-public/equipment.webp" alt="" loading="lazy"><span>{{ 'ui.styled-example' | t }}</span>
+                }
+              </div>
+              <div class="equipment-details">
+                <small>{{ product.offerType === 'both' ? 'Buy or rent' : product.offerType === 'rent' ? 'Rent' : 'Buy' }}</small>
+                <h3>{{ product.name }}</h3>
+                <div class="price-list">
+                  @if (product.sale && product.offerType !== 'rent') { <div><span>{{ 'home.buy' | t }}</span><strong>{{ product.sale.price | currency:'JOD':'code':'1.2-2' }}</strong></div> }
+                  @if (product.rental && product.offerType !== 'sale') { <div><span>{{ 'home.rentPerDay' | t }}</span><strong>{{ product.rental.dailyPrice | currency:'JOD':'code':'1.2-2' }}</strong></div> }
+                </div>
+                <span class="card-link">{{ 'home.viewEquipment' | t }} <span aria-hidden="true">↗</span></span>
+              </div>
+            </a>
+          }
+        } @else {
+          <a class="public-card public-card-body" routerLink="/products" [queryParams]="{offer:'rent'}"><h3>{{ 'home.equipmentRent' | t }}</h3><p>{{ 'home.findGear' | t }}</p></a>
+          <a class="public-card public-card-body" routerLink="/products" [queryParams]="{offer:'sale'}"><h3>{{ 'home.equipmentSale' | t }}</h3><p>{{ 'home.browseFurniture' | t }}</p></a>
+        }
+      </div>
+      <div class="request-strip explore-equipment-ranking" data-reveal>
+        <div><h4>{{ 'home.mostRequested' | t }}</h4><p>{{ 'ui.home-ranked-as-of' | t }} {{ rankingDate | date:'mediumDate' }}.</p></div>
+        <ul>
+          @for (row of mostRequested; track row.product.id) {
+            <li><a [routerLink]="['/products', row.product.id]">{{ row.product.name }}</a>
+              <small>{{ row.unitsRequested | number }} {{ 'ui.home-units-requested' | t }}</small></li>
+          } @empty {
+            @if (!catalogLoading()) { <li>{{ 'ui.home-no-ranked' | t }}</li> }
+          }
+        </ul>
+      </div>
+    </section>
   </section>
 </div>
-<section class="home-band home-band-dark" aria-labelledby="equipment-title">
-  <div class="public-wrap public-section home-section">
-    <div class="section-heading" data-reveal>
-      <div><h2 class="public-title" id="equipment-title">{{ 'home.equipmentWay' | t }}</h2><p class="public-copy">{{ 'home.buyOrRent' | t }}</p></div>
-      <a routerLink="/products">{{ 'home.viewAll' | t }} <span aria-hidden="true">→</span></a>
-    </div>
-    @if (equipmentCategories().length) {
-      <nav class="equipment-categories" [attr.aria-label]="'ui.home-equipment-categories' | t">
-        @for (category of equipmentCategories(); track category.id) {
-          <a class="public-action outline" routerLink="/products" [queryParams]="{category: category.id}">{{ category.name }}</a>
-        }
-      </nav>
-    }
-    <div class="public-grid two equipment-grid" data-reveal>
-      @if (equipment().length) {
-        @for (product of equipment(); track product.id) {
-          <a class="public-card equipment-card" [routerLink]="['/products', product.id]">
-            <div class="equipment-image">
-              @if (editorialImage(product); as image) {
-                <img [src]="image" alt="" loading="lazy"><span>{{ 'ui.styled-example' | t }}</span>
-              } @else if (product.images.length) {
-                <img [src]="product.images[0].url" [alt]="product.images[0].alt" loading="lazy" (error)="onProductImageError($event)">
-              } @else {
-                <img src="/ensemble-public/equipment.webp" alt="" loading="lazy"><span>{{ 'ui.styled-example' | t }}</span>
-              }
-            </div>
-            <div class="equipment-details">
-              <small>{{ product.offerType === 'both' ? 'Buy or rent' : product.offerType === 'rent' ? 'Rent' : 'Buy' }}</small>
-              <h3>{{ product.name }}</h3>
-              <div class="price-list">
-                @if (product.sale && product.offerType !== 'rent') { <div><span>{{ 'home.buy' | t }}</span><strong>{{ product.sale.price | currency:'JOD':'code':'1.2-2' }}</strong></div> }
-                @if (product.rental && product.offerType !== 'sale') { <div><span>{{ 'home.rentPerDay' | t }}</span><strong>{{ product.rental.dailyPrice | currency:'JOD':'code':'1.2-2' }}</strong></div> }
-              </div>
-              <span class="card-link">{{ 'home.viewEquipment' | t }} <span aria-hidden="true">↗</span></span>
-            </div>
-          </a>
-        }
-      } @else {
-        <a class="public-card public-card-body" routerLink="/products" [queryParams]="{offer:'rent'}"><h3>{{ 'home.equipmentRent' | t }}</h3><p>{{ 'home.findGear' | t }}</p></a>
-        <a class="public-card public-card-body" routerLink="/products" [queryParams]="{offer:'sale'}"><h3>{{ 'home.equipmentSale' | t }}</h3><p>{{ 'home.browseFurniture' | t }}</p></a>
-      }
-    </div>
-    <div class="request-strip" data-reveal>
-      <div><h3>{{ 'home.mostRequested' | t }}</h3><p>{{ 'ui.home-ranked-as-of' | t }} {{ rankingDate | date:'mediumDate' }}.</p></div>
-      <div class="request-actions"><a class="public-action outline" routerLink="/products" [queryParams]="{offer:'rent'}">{{ 'home.browseRentals' | t }}</a><a class="public-action outline" routerLink="/products" [queryParams]="{offer:'sale'}">{{ 'home.browseSale' | t }}</a></div>
-    </div>
-    <div class="public-grid three catalog-cards" data-reveal>
-      @for (row of mostRequested; track row.product.id) {
-        <a class="public-card public-card-body catalog-link" [routerLink]="['/products', row.product.id]">
-          <h3>{{ row.product.name }}</h3><small>{{ row.unitsRequested | number }} {{ 'ui.home-units-requested' | t }}</small>
-        </a>
-      } @empty {
-        @if (!catalogLoading()) { <p class="public-copy">{{ 'ui.home-no-ranked' | t }}</p> }
-      }
-    </div>
-  </div>
-</section>
-<section class="home-band" aria-labelledby="packages-title">
-  <div class="public-wrap public-section home-section">
+<section class="home-band marketplace-band" id="home-packages" aria-labelledby="packages-title" data-home-scene>
+  <div class="public-wrap public-section home-section marketplace-section">
     <div class="section-heading" data-reveal>
       <div><h2 class="public-title" id="packages-title">{{ 'ui.home-packages-title' | t }}</h2><p class="public-copy">{{ 'ui.home-packages-copy' | t }}</p></div>
     </div>
     <div class="offers-showcase">
-      <div class="package-feature" data-reveal>
-        <img src="/ensemble-public/gala-editorial.webp" alt="" loading="lazy">
+      <div class="package-feature" data-reveal data-gold-edge>
+        <div class="package-media">
+          <img src="/ensemble-public/gala-editorial.webp" alt="" loading="lazy">
+        </div>
         <div class="package-copy">
           <h3>{{ 'ui.home-provider-packages' | t }}</h3>
           @for (pkg of packages.slice(0, 3); track pkg.key) {
@@ -150,32 +184,35 @@
     </div>
   </div>
 </section>
-<section class="home-band home-band-dark" aria-labelledby="companies-title">
-  <div class="public-wrap public-section home-section">
+<section class="home-band home-band-dark marketplace-band home-trust" aria-labelledby="companies-title" data-home-scene>
+  <div class="public-wrap public-section home-section marketplace-section">
     <div class="section-heading" data-reveal><div><h2 class="public-title" id="companies-title">{{ 'home.findTeam' | t }}</h2><p class="public-copy">{{ 'home.exploreAll' | t }}</p></div><a routerLink="/companies">{{ 'home.browseCompanies' | t }} <span aria-hidden="true">→</span></a></div>
-    <div class="public-grid three company-list" data-reveal>
-      @for (company of featured(); track company.id) {
-        <a class="public-card public-card-body company-card" [routerLink]="['/companies', company.slug || company.id]">
+    <div class="public-grid three company-list" data-card-reveal>
+      @for (company of featured(); track company.id; let index = $index) {
+        <a class="public-card public-card-body company-card" [routerLink]="['/companies', company.slug || company.id]"
+          [style.--delay]="(index * 70) + 'ms'">
           <span class="company-initial" aria-hidden="true">{{ company.name.charAt(0) }}</span><div><h3>{{ company.name }}</h3>@if (company.tagline) { <p>{{ company.tagline }}</p> }</div><span class="company-arrow" aria-hidden="true">↗</span>
         </a>
       } @empty { <p class="public-copy">{{ 'home.findApproved' | t }}</p> }
     </div>
+    <section class="home-customer-reviews" aria-labelledby="home-reviews-title">
+      <h3 class="public-title" id="home-reviews-title" data-reveal>{{ 'home.reviews' | t }}</h3>
+      <div class="public-grid three home-review-grid" data-card-reveal>
+        @for (entry of featuredReviews(); track entry.review.id; let index = $index) {
+          <article class="public-card public-card-body review-preview" [style.--delay]="(index * 70) + 'ms'">
+            <small>{{ entry.review.rating }} / 5 @if (entry.review.verified) { · {{ 'ui.home-verified-transaction' | t }} }</small>
+            <h4>{{ entry.review.title }}</h4><p>{{ entry.review.body }}</p>
+            <a [routerLink]="entry.route">{{ entry.name }}</a>
+          </article>
+        } @empty { <p class="public-copy">{{ 'ui.home-reviews-empty' | t }}</p> }
+      </div>
+    </section>
   </div>
 </section>
-<section class="home-band" [attr.aria-label]="'ui.marketplace-information' | t">
-  <div class="public-wrap public-section home-section home-notes public-grid two">
-    <div class="public-card public-card-body customer-reviews" data-reveal>
-      <h2 class="public-title">{{ 'home.reviews' | t }}</h2>
-      @for (entry of featuredReviews(); track entry.review.id) {
-        <article class="review-preview">
-          <small>{{ entry.review.rating }} / 5 @if (entry.review.verified) { · {{ 'ui.home-verified-transaction' | t }} }</small>
-          <h3>{{ entry.review.title }}</h3><p>{{ entry.review.body }}</p>
-          <a [routerLink]="entry.route">{{ entry.name }}</a>
-        </article>
-      } @empty { <p>{{ 'ui.home-reviews-empty' | t }}</p> }
-    </div>
-    <div class="public-card public-card-body planning-card" data-reveal style="--delay:75ms">
-      <h2 class="public-title">{{ 'home.planHelp' | t }}</h2>
+<section class="home-band" aria-labelledby="home-planning-title" data-home-scene>
+  <div class="public-wrap public-section home-section home-notes">
+    <div class="public-card public-card-body planning-card" data-reveal>
+      <h2 class="public-title" id="home-planning-title">{{ 'home.planHelp' | t }}</h2>
       <p>{{ 'home.describeEvent' | t }}</p>
       <div class="request-actions">
         <a class="public-action" routerLink="/ai/chat">{{ 'home.askAssistant' | t }}</a>
@@ -185,20 +222,36 @@
     </div>
   </div>
 </section>
-<section class="public-section journey home-band home-band-dark" id="event-journey" aria-labelledby="journey-title">
+<section class="public-section table-setup" id="table-story-title" aria-labelledby="table-setup-heading" data-table-story data-home-scene
+  [class.table-setup-complete]="tableStage() === tableFrames.length - 1">
+  <div class="public-wrap table-setup-layout">
+    <div class="table-setup-copy">
+      <h2 class="public-title" id="table-setup-heading">Set the scene</h2>
+      <p class="table-setup-count">{{ tableStage() + 1 }} / {{ tableFrames.length }}</p>
+      <h3>{{ tableFrames[tableStage()].title }}</h3>
+      <p class="public-copy">{{ tableFrames[tableStage()].detail }}</p>
+    </div>
+    <div class="table-story-stage" aria-hidden="true">
+      @for (frame of tableFrames; track frame.position; let index = $index) {
+        <div class="table-story-frame" [class.is-current]="tableStage() === index" [style.background-position]="frame.position"></div>
+      }
+    </div>
+  </div>
+</section>
+<section class="public-section journey home-band home-band-dark" id="event-journey" aria-labelledby="journey-title" data-home-scene>
   <div class="public-wrap journey-grid">
     <div data-reveal><h2 class="public-title" id="journey-title">{{ 'home.inAction' | t }}</h2><p>{{ 'home.followCustomer' | t }}</p>
       <details class="transcript"><summary>{{ 'ui.read-the-english-transcript' | t }}</summary><ol>@for (line of journeyTranscript; track line) { <li>{{ line }}</li> }</ol></details>
     </div>
-    <div class="journey-frame" data-reveal style="--delay:100ms"><video controls playsinline preload="none" poster="/ensemble-public/ensemble-showcase-poster.webp" [attr.aria-label]="'ui.the-ensemble-event-journey-in-english' | t">
+    <div class="journey-frame" data-reveal data-gold-edge style="--delay:100ms"><video controls playsinline preload="none" poster="/ensemble-public/ensemble-showcase-poster.webp" [attr.aria-label]="'ui.the-ensemble-event-journey-in-english' | t">
       <source src="/ensemble-public/ensemble-showcase.mp4" type="video/mp4">
       <track kind="captions" src="/ensemble-public/ensemble-showcase.en.vtt" srclang="en" label="English" default>
       {{ 'ui.your-browser-cannot-play-the-video-the' | t }}
     </video></div>
   </div>
 </section>
-<section class="home-contact home-band" aria-labelledby="home-contact-title">
-  <div class="public-wrap home-contact-inner" data-reveal>
+<section class="home-contact home-band" aria-labelledby="home-contact-title" data-home-scene>
+  <div class="public-wrap home-contact-inner" data-reveal data-gold-edge>
     <h2 class="public-title" id="home-contact-title">{{ 'ui.home-need-help' | t }}</h2>
     <a class="public-action outline" routerLink="/contact">{{ 'ui.home-contact-us' | t }} <span aria-hidden="true">↗</span></a>
   </div>

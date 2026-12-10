@@ -1,5 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { AuthorizationService } from '../../../../core/auth/authorization.service';
+import { DELIVERY_CATEGORY_SLUG } from '../../../../core/auth/authorization.models';
 import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
 import { DanaServiceAiService } from '../../../../members/dana/services/dana-service-ai.service';
 import type { PricingAdvice, ServiceAssistantReply, ServicePackageIdeas } from '../../../../members/dana/services/dana-service-ai.service';
@@ -53,6 +55,7 @@ interface ServiceDraft {
 })
 export class ServiceProviderManageServicesComponent implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly authz = inject(AuthorizationService);
   private readonly catalog = inject(ServiceCatalogService);
   private readonly serviceAi = inject(DanaServiceAiService);
   private readonly categoryService = inject(CategoryService);
@@ -72,6 +75,29 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   pricingAdvice: PricingAdvice | null = null;
   pricingServiceId = '';
   draft = this.emptyDraft();
+
+  // ---- Card grid + modal (UI state only; save/validation logic below is unchanged) ----
+  showModal = false;
+  searchQuery = '';
+  categoryFilter = '';
+  statusFilter: 'all' | ServiceRecord['status'] = 'all';
+
+  get filteredServices(): ServiceRecord[] {
+    const q = this.searchQuery.trim().toLowerCase();
+    return this.services.filter((item) =>
+      (!q || item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q)) &&
+      (!this.categoryFilter || item.categoryId === this.categoryFilter) &&
+      (this.statusFilter === 'all' || item.status === this.statusFilter));
+  }
+
+  get publishedCount(): number { return this.services.filter((item) => item.status === 'published').length; }
+  get suspendedCount(): number { return this.services.filter((item) => item.status === 'suspended').length; }
+
+  categoryNameOf(categoryId: string): string { return this.categories.find((item) => item.id === categoryId)?.name ?? ''; }
+
+  openAddModal(): void { this.cancelEdit(); this.showModal = true; }
+  openEditModal(item: ServiceRecord): void { this.edit(item); this.showModal = true; }
+  closeModal(): void { this.showModal = false; this.cancelEdit(); }
 
   async ngOnInit(): Promise<void> { await Promise.all([this.loadOwnServices(), this.loadCategories()]); }
 
@@ -107,7 +133,10 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   async save(): Promise<void> {
     const companyId = this.auth.user()?.companyId;
     if (!companyId) { this.notice = 'Your provider account is not linked to a company profile yet.'; return; }
-    if (!this.draft.name.trim() || !this.draft.categoryId.trim() || !this.draft.city.trim() || this.draft.amount <= 0) return;
+    if (!this.draft.name.trim() || !this.draft.categoryId.trim() || !this.draft.city.trim() || this.draft.amount <= 0) {
+      this.notice = 'Enter a service name, category, city, and a price greater than zero before saving.';
+      return;
+    }
     const category = this.categories.find((item) => item.id === this.draft.categoryId && item.isActive && item.kind !== 'product');
     if (!category) { this.notice = this.categoryError || 'Choose an active service category before saving.'; return; }
     const detailsError = validateServiceCategoryDetails(serviceCategoryForm(category.slug), this.draft.providerDetails);
@@ -133,6 +162,7 @@ export class ServiceProviderManageServicesComponent implements OnInit {
     else await this.catalog.create(record);
     await this.loadOwnServices();
     this.notice = this.editingId ? 'Service updated successfully.' : 'Service added successfully.';
+    this.showModal = false;
     this.cancelEdit();
   }
 
@@ -241,8 +271,10 @@ export class ServiceProviderManageServicesComponent implements OnInit {
 
   private async loadCategories(): Promise<void> {
     try {
+      const ctx = await this.authz.context();
+      const isDeliveryProvider = ctx.serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
       this.categories = (await this.categoryService.list())
-        .filter((item) => item.isActive && item.kind !== 'product')
+        .filter((item) => item.isActive && item.kind !== 'product' && (isDeliveryProvider || item.slug !== DELIVERY_CATEGORY_SLUG))
         .sort((a, b) => a.sortOrder - b.sortOrder);
       if (!this.categories.length) this.categoryError = 'No active service categories are available yet.';
     } catch {

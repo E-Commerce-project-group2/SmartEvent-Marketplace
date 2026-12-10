@@ -14,7 +14,7 @@ import { EventService } from '../../services/event.service';
   selector: 'app-event-details',
   standalone: false,
   templateUrl: './event-details.component.html',
-  styleUrls: ['./event-details.component.css'],
+  styleUrls: ['./event-details.component.css', './event-records.css', '../event-page-theme.css'],
 })
 export class EventDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -40,6 +40,9 @@ export class EventDetailsComponent implements OnInit {
   scheduleSaved = false;
 
   links: EventLinks | null = null;
+  readonly recordsPerPage = 3;
+  productPage = 0;
+  servicePage = 0;
 
   get bookedVenueAddress(): string | undefined {
     const venues = this.links?.bookings.filter(booking => booking.venueAddress) ?? [];
@@ -68,6 +71,8 @@ export class EventDetailsComponent implements OnInit {
   }
 
   /** In-page section links: Router navigation keeps the app loaded (no full reload) and the section is scrolled into view. */
+  get activeSection(): string | null { return this.route.snapshot.fragment; }
+
   scrollToSection(id: string): void {
     setTimeout(() => globalThis.document?.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
@@ -218,8 +223,43 @@ export class EventDetailsComponent implements OnInit {
     this.scheduleWindow = { start: proposal.start, end: proposal.end };
   }
 
-  addScheduleItem(draft: EventScheduleItem[]): void {
-    draft.push({ id: crypto.randomUUID(), title: '', speaker: '', kind: 'session', start: '', end: '' });
+  unallocatedBudget(budget: EventBudget): number {
+    const allocated = budget.allocations.reduce((total, allocation) => total + (allocation.planned ?? 0), 0);
+    return Math.round((budget.total - allocated) * 1000) / 1000;
+  }
+
+  get scheduleBounds(): { start: string; end: string } {
+    return this.scheduleWindow ?? { start: this.event?.startTime ?? '', end: this.event?.endTime ?? '' };
+  }
+
+  openScheduleTimes(draft: EventScheduleItem[]): { start: string; end: string }[] {
+    const { start, end } = this.scheduleBounds;
+    if (!isValidEventTimeRange(start, end)) return [];
+    const reserved = draft.filter(item => isValidEventTimeRange(item.start, item.end))
+      .sort((first, second) => first.start.localeCompare(second.start));
+    const slots: { start: string; end: string }[] = [];
+    let cursor = start;
+
+    for (const item of reserved) {
+      if (item.end <= cursor || item.start >= end) continue;
+      if (item.start > cursor) slots.push({ start: cursor, end: item.start });
+      cursor = item.end;
+    }
+
+    if (cursor < end) slots.push({ start: cursor, end });
+    return slots;
+  }
+
+  get scheduleTimeline(): { id: string; start: string; end: string; item: EventScheduleItem | null }[] {
+    const schedule = this.event?.schedule ?? [];
+    return [
+      ...schedule.map(item => ({ id: item.id, start: item.start, end: item.end, item })),
+      ...this.openScheduleTimes(schedule).map(slot => ({ ...slot, id: 'free-' + slot.start, item: null })),
+    ].sort((first, second) => first.start.localeCompare(second.start));
+  }
+
+  addScheduleItem(draft: EventScheduleItem[], start = this.openScheduleTimes(draft)[0]?.start ?? ''): void {
+    draft.push({ id: crypto.randomUUID(), title: '', speaker: '', kind: 'session', start, end: '' });
   }
 
   saveSchedule(form: NgForm, draft: EventScheduleItem[]): void {
@@ -270,7 +310,16 @@ export class EventDetailsComponent implements OnInit {
     });
   }
 
+  get linkedProducts() {
+    return [
+      ...(this.links?.orders ?? []).map(order => ({ key: 'order-' + order.id, order, rental: null })),
+      ...(this.links?.rentals ?? []).map(rental => ({ key: 'rental-' + rental.id, order: null, rental })),
+    ];
+  }
+
   loadLinks(eventId: string): void {
+    this.productPage = 0;
+    this.servicePage = 0;
     if (!this.linksSource) return;
 
     this.links = null;
