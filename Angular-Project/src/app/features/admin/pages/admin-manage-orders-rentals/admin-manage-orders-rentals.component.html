@@ -1,2 +1,10 @@
 <app-page-header [title]="'ui.manage-orders-and-rentals' | t"></app-page-header>
+<nav class="transaction-links" aria-labelledby="transaction-oversight">
+  <h2 id="transaction-oversight">{{ 'ui.admin-transaction-oversight' | t }}</h2>
+  <a class="btn btn-secondary" routerLink="../master-orders">{{ 'dash.masterOrders' | t }}</a>
+  <a class="btn btn-secondary" routerLink="../delivery">{{ 'ui.ad-title' | t }}</a>
+  <a class="btn btn-secondary" routerLink="../money-review">{{ 'ui.money-title' | t }}</a>
+  <a class="btn btn-secondary" routerLink="../disputes">{{ 'dash.disputes' | t }}</a>
+  <a class="btn btn-secondary" routerLink="../risks">{{ 'ui.risk-title' | t }}</a>
+</nav>
 <app-admin-operations view="transactions"></app-admin-operations>

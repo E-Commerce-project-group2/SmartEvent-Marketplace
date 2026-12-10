@@ -3,20 +3,6 @@
   min-width: 0;
 }
 
-app-page-header {
-  display: flex;
-  align-items: center;
-  min-height: calc(var(--control-height) * 3);
-  margin-block-end: var(--space-4);
-  padding: var(--space-5) clamp(var(--space-4), 3vw, var(--space-7));
-  border-inline-start: var(--space-1) solid var(--gold);
-  border-radius: var(--radius-card);
-  background: linear-gradient(110deg, var(--primary) 35%, var(--primary-hover));
-}
-
-:host ::ng-deep app-page-header .page-header { margin: 0; }
-:host ::ng-deep app-page-header .page-title { color: var(--on-primary); }
-
 .filters {
   margin-block: var(--space-4);
   gap: var(--space-4);
@@ -25,49 +11,100 @@ app-page-header {
 .filters label:has(input[type='search']) { flex-basis: 18rem; }
 
 .records {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
-  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  gap: var(--space-4);
 }
 
 .record {
   gap: var(--space-3);
-  padding: var(--space-5);
-  border-block-start: 3px solid var(--border-color);
+  padding: var(--space-4);
 }
 
-.record:has(.record-status[data-status='pending']) { border-block-start-color: var(--gold); }
-.record:has(.record-status[data-status='approved']) { border-block-start-color: var(--success); }
-.record:has(.record-status[data-status='rejected']),
-.record:has(.record-status[data-status='suspended']) { border-block-start-color: var(--danger); }
-
-.record-heading {
+.records > .record > .record-heading {
   align-items: center;
-  padding-block-end: var(--space-3);
-  border-block-end: 1px solid var(--border-color);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.record-heading h2 {
+.records > .record > .record-heading h2 {
   color: var(--primary);
   font-size: clamp(1.125rem, 2vw, var(--h3-size));
 }
 
-.record > details {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-color);
+.company-types { text-transform: capitalize; }
+
+.company-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.status-note {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
   background: var(--background);
 }
 
-.record > details[open] summary { margin-block-end: var(--space-2); }
-.record > details p + p { margin-block-start: var(--space-2); }
-
-.record > label {
-  margin-block-start: auto;
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--border-color);
+.records > .record > .company-details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
-.record .actions { margin: 0; padding: 0; }
+.company-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--control-height);
+  margin: 0;
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-block-start: 1px solid var(--border-color);
+  color: var(--primary);
+  background: transparent;
+  font: 600 var(--label-size)/var(--label-line) var(--font-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.company-details > summary::-webkit-details-marker { display: none; }
+.company-details > summary:hover { background: var(--selected-bg); }
+
+.company-details > summary::after {
+  content: '';
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-inline-end: var(--space-2);
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.company-details[open] > summary::after {
+  transform: rotate(225deg);
+}
+
+.company-details-body, .decision-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.company-details-body {
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+
+.decision-subject { margin: 0; overflow-wrap: anywhere; }
+.decision-form .error { margin: 0; }
 
 .gallery-moderation,
 .quality {

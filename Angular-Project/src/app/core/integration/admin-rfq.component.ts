@@ -13,29 +13,31 @@ import { SupplierRfqService } from './supplier-rfq.service';
     <app-page-header [title]="'ui.rfq-admin-title' | t" [description]="'ui.rfq-admin-subtitle' | t"></app-page-header>
     <p *ngIf="loading" role="status">{{ 'common.loading' | t }}</p>
     <p *ngIf="loadError" class="error" role="alert">{{ loadError | tr }}</p>
-    <p *ngIf="!loading && !loadError && !rows.length" class="text-muted">{{ 'ui.rfq-none-admin' | t }}</p>
-    <table class="table" *ngIf="rows.length">
-      <thead>
-        <tr>
-          <th>{{ 'ui.rfq-request' | t }}</th><th>{{ 'ui.rfq-event' | t }}</th><th>{{ 'ui.rfq-state' | t }}</th>
-          <th>{{ 'ui.rfq-invited' | t }}</th><th>{{ 'ui.rfq-responded' | t }}</th><th>{{ 'ui.rfq-versions' | t }}</th>
-          <th>{{ 'ui.rfq-open-revisions' | t }}</th><th>{{ 'ui.rfq-accepted-total' | t }}</th><th>{{ 'ui.rfq-expires' | t }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let r of rows">
-          <td>#{{ r.request.id }}</td>
-          <td>{{ r.request.eventId }}</td>
-          <td>{{ r.summary.state | tr }}</td>
-          <td>{{ r.summary.invited }}</td>
-          <td>{{ r.summary.responded }}</td>
-          <td>{{ r.summary.versions }}</td>
-          <td>{{ r.summary.openRevisions }}</td>
-          <td>{{ r.accepted === null ? '—' : (r.accepted | money) }}</td>
-          <td>{{ r.request.expiresAt | date:'medium' }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <p *ngIf="!loading && !loadError && !rows.length" class="tool-empty">{{ 'ui.rfq-none-admin' | t }}</p>
+    <div class="table-container" *ngIf="rows.length" role="region" [attr.aria-label]="'ui.rfq-admin-title' | t" tabindex="0">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ 'ui.rfq-request' | t }}</th><th>{{ 'ui.rfq-event' | t }}</th><th>{{ 'ui.rfq-state' | t }}</th>
+            <th>{{ 'ui.rfq-invited' | t }}</th><th>{{ 'ui.rfq-responded' | t }}</th><th>{{ 'ui.rfq-versions' | t }}</th>
+            <th>{{ 'ui.rfq-open-revisions' | t }}</th><th>{{ 'ui.rfq-accepted-total' | t }}</th><th>{{ 'ui.rfq-expires' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of rows">
+            <td>#{{ r.request.id }}</td>
+            <td>{{ r.request.eventId }}</td>
+            <td>{{ r.summary.state | tr }}</td>
+            <td>{{ r.summary.invited }}</td>
+            <td>{{ r.summary.responded }}</td>
+            <td>{{ r.summary.versions }}</td>
+            <td>{{ r.summary.openRevisions }}</td>
+            <td>{{ r.accepted === null ? '—' : (r.accepted | money) }}</td>
+            <td>{{ r.request.expiresAt | date:'medium' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   `,
 })
 export class AdminRfqComponent implements OnInit {

@@ -10,7 +10,7 @@
 </select></label></div>
 <p *ngIf="records.loading" role="status">{{ 'ui.loading-messages' | t }}</p>
 <p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
-<p *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-messages-match-this-status' | t }}</p>
+<p class="tool-empty" *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-messages-match-this-status' | t }}</p>
 <div class="records">
   <article class="record" *ngFor="let message of visible">
     <header class="record-heading">

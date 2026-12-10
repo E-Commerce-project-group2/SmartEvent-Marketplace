@@ -1,6 +1,6 @@
 import { AdminRisksComponent } from '../../core/integration/admin-risks.component';
+import { AdminDisputesComponent } from './admin-disputes.component';
 import { AdminMoneyReviewComponent } from '../../core/integration/admin-money-review.component';
-import { AdminKnowledgeSourcesComponent } from './pages/admin-content/admin-knowledge-sources.component';
 import { AdminAccessLogComponent } from '../../core/integration/admin-access-log.component';
 import { AdminDeliveryComponent } from '../../core/integration/admin-delivery.component';
 import { AdminRfqComponent } from '../../core/integration/admin-rfq.component';
@@ -21,10 +21,8 @@ import { AdminContactInboxComponent } from './pages/admin-contact-inbox/admin-co
 import { NotificationCenterComponent } from '../../members/sara/notifications/notification-center.component';
 import { ReportSummaryComponent } from '../../members/sara/reports/report-summary.component';
 import { AdminOperationsComponent } from './admin-operations.component';
-import { AdminContentComponent } from './pages/admin-content/admin-content.component';
 import { AdminAiReviewComponent } from './admin-ai-review.component';
 import { AdminMasterOrdersComponent } from './admin-master-orders.component';
-import { AdminDisputesComponent } from './admin-disputes.component';
 import { AdminAiAuditComponent } from './admin-ai-audit.component';
 import { AdminAiStatusComponent } from './admin-ai-status.component';
 import { AdminInventoryReviewComponent } from './admin-inventory-review.component';
@@ -37,25 +35,23 @@ const routes: Routes = [
   { path: 'companies', component: AdminManageCompaniesComponent },
   { path: 'products', component: AdminManageProductsComponent },
   { path: 'inventory-review', component: AdminInventoryReviewComponent },
-  { path: 'reviews', component: AdminReviewModerationComponent },
+  { path: 'reviews', component: AdminReviewModerationComponent, data: { adminTool: true } },
   { path: 'services-venues', component: AdminManageServicesVenuesComponent },
   { path: 'categories', component: AdminManageCategoriesComponent },
-  { path: 'provider-categories', component: AdminProviderCategoriesComponent },
+  { path: 'provider-categories', component: AdminProviderCategoriesComponent, data: { adminTool: true } },
   { path: 'orders-rentals', component: AdminManageOrdersRentalsComponent },
   { path: 'bookings', component: AdminManageBookingsComponent },
   { path: 'reports', component: AdminReportsAnalyticsComponent },
-  { path: 'contact', component: AdminContactInboxComponent },
-  { path: 'notifications', component: NotificationCenterComponent },
-  { path: 'content', component: AdminContentComponent },
-  { path: 'ai-status', component: AdminAiStatusComponent },
-  { path: 'ai-audit', component: AdminAiAuditComponent },
-  { path: 'disputes', component: AdminDisputesComponent },
-  { path: 'master-orders', component: AdminMasterOrdersComponent },
-  { path: 'rfqs', component: AdminRfqComponent },
-  { path: 'delivery', component: AdminDeliveryComponent },
-  { path: 'risks', component: AdminRisksComponent },
-  { path: 'money-review', component: AdminMoneyReviewComponent },
-  { path: 'ai-knowledge', component: AdminKnowledgeSourcesComponent },
+  { path: 'contact', component: AdminContactInboxComponent, data: { adminTool: true } },
+  { path: 'notifications', component: NotificationCenterComponent, data: { adminTool: true } },
+  { path: 'ai-status', component: AdminAiStatusComponent, data: { adminTool: true } },
+  { path: 'ai-audit', component: AdminAiAuditComponent, data: { adminTool: true } },
+  { path: 'master-orders', component: AdminMasterOrdersComponent, data: { adminTool: true } },
+  { path: 'rfqs', component: AdminRfqComponent, data: { adminTool: true } },
+  { path: 'delivery', component: AdminDeliveryComponent, data: { adminTool: true } },
+  { path: 'risks', component: AdminRisksComponent, data: { adminTool: true } },
+  { path: 'money-review', component: AdminMoneyReviewComponent, data: { adminTool: true } },
+  { path: 'disputes', component: AdminDisputesComponent, data: { adminTool: true } },
   { path: 'access', component: AdminAccessLogComponent },
 ];
 

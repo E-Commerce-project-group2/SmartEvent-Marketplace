@@ -1,8 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { CategoryService } from '../../../../../core/services/category.service';
 import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
 import type { Category } from '../../../../../core/models/category.model';
 import type { ServiceRecord, ServiceType } from '../../../../../core/models/service.model';
+import { optionalEventQueryParams, readOptionalEventId } from '../../services-event-links';
 
 const LISTING_CATEGORY_SLUGS = new Set([
   'venue-space-booking', 'food-catering', 'event-planning', 'decoration-design',
@@ -16,6 +18,7 @@ const LISTING_CATEGORY_SLUGS = new Set([
   styleUrls: ['./services-listing.component.css'],
 })
 export class ServicesListingComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   private readonly catalog = inject(ServiceCatalogService);
   private readonly categoryCatalog = inject(CategoryService);
   services: ServiceRecord[] = [];
@@ -24,8 +27,10 @@ export class ServicesListingComponent implements OnInit {
   categoryId = 'all';
   isLoading = true;
   loadError = false;
+  eventId: string | null = null;
 
   async ngOnInit(): Promise<void> {
+    this.eventId = readOptionalEventId(this.route.snapshot.queryParamMap.get('eventId'));
     try {
       this.services = await this.catalog.listPublished();
     } catch {
@@ -38,6 +43,10 @@ export class ServicesListingComponent implements OnInit {
     } catch {
       this.categories = [];
     }
+  }
+
+  get eventQueryParams(): { eventId: string } | null {
+    return optionalEventQueryParams(this.eventId);
   }
 
   get filtered(): ServiceRecord[] {

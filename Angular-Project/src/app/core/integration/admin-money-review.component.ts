@@ -20,27 +20,29 @@ import type { DepositRow, RefundRow } from './money-oversight';
 
     <ng-container *ngIf="!loading && !error">
       <h2>{{ 'ui.money-deposits' | t }}</h2>
-      <dl class="stats">
-        <dt>{{ 'ui.money-held' | t }}</dt><dd>{{ totals.held | money }}</dd>
-        <dt>{{ 'ui.money-deducted' | t }}</dt><dd>{{ totals.deducted | money }}</dd>
-        <dt>{{ 'ui.money-refunded' | t }}</dt><dd>{{ totals.refunded | money }}</dd>
-        <dt>{{ 'ui.money-flagged' | t }}</dt><dd>{{ totals.flagged }}</dd>
+      <dl class="tool-stats">
+        <div><dt>{{ 'ui.money-held' | t }}</dt><dd>{{ totals.held | money }}</dd></div>
+        <div><dt>{{ 'ui.money-deducted' | t }}</dt><dd>{{ totals.deducted | money }}</dd></div>
+        <div><dt>{{ 'ui.money-refunded' | t }}</dt><dd>{{ totals.refunded | money }}</dd></div>
+        <div><dt>{{ 'ui.money-flagged' | t }}</dt><dd>{{ totals.flagged }}</dd></div>
       </dl>
-      <p class="text-muted" *ngIf="!deposits.length">{{ 'ui.money-no-deposits' | t }}</p>
-      <table class="table" *ngIf="deposits.length">
-        <thead><tr><th>{{ 'ui.ad-rental' | t }}</th><th>{{ 'ui.ad-supplier' | t }}</th><th>{{ 'ui.rfq-state' | t }}</th><th>{{ 'ui.money-deposit' | t }}</th><th>{{ 'ui.money-inspected' | t }}</th><th>{{ 'ui.money-deducted' | t }}</th><th>{{ 'ui.money-flags' | t }}</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let d of deposits">
-            <td>{{ d.label }}</td><td>{{ nameOf(d.companyId) }}</td><td>{{ d.status | tr }} · {{ d.depositStatus | tr }}</td><td>{{ d.deposit | money }}</td>
-            <td>{{ (d.inspected ? 'ui.money-yes' : 'ui.money-no') | t }}</td><td>{{ d.deducted | money }}</td>
-            <td><span *ngFor="let f of d.flags">{{ ('ui.money-flag-' + f) | t }}. </span></td>
-          </tr>
-        </tbody>
-      </table>
+      <p class="tool-empty" *ngIf="!deposits.length">{{ 'ui.money-no-deposits' | t }}</p>
+      <div class="table-container" *ngIf="deposits.length" role="region" [attr.aria-label]="'ui.money-deposits' | t" tabindex="0">
+        <table class="data-table">
+          <thead><tr><th>{{ 'ui.ad-rental' | t }}</th><th>{{ 'ui.ad-supplier' | t }}</th><th>{{ 'ui.rfq-state' | t }}</th><th>{{ 'ui.money-deposit' | t }}</th><th>{{ 'ui.money-inspected' | t }}</th><th>{{ 'ui.money-deducted' | t }}</th><th>{{ 'ui.money-flags' | t }}</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let d of deposits">
+              <td>{{ d.label }}</td><td>{{ nameOf(d.companyId) }}</td><td>{{ d.status | tr }} · {{ d.depositStatus | tr }}</td><td>{{ d.deposit | money }}</td>
+              <td>{{ (d.inspected ? 'ui.money-yes' : 'ui.money-no') | t }}</td><td>{{ d.deducted | money }}</td>
+              <td><span *ngFor="let f of d.flags">{{ ('ui.money-flag-' + f) | t }}. </span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p class="text-muted">{{ 'ui.money-dispute-note' | t }}</p>
 
       <h2>{{ 'ui.money-refunds' | t }}</h2>
-      <p class="text-muted" *ngIf="!refunds.length">{{ 'ui.money-no-refunds' | t }}</p>
+      <p class="tool-empty" *ngIf="!refunds.length">{{ 'ui.money-no-refunds' | t }}</p>
       <article class="card card-body" *ngFor="let r of refunds">
         <h3>{{ (r.kind === 'order' ? 'ui.ad-order' : 'ui.ad-rental') | t }} {{ r.label }} · {{ r.status | tr }}</h3>
         <p>{{ 'ui.money-paid' | t }} {{ r.paid | money }} · {{ 'ui.money-refunded' | t }} {{ r.refunded | money }}</p>

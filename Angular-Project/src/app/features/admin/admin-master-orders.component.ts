@@ -15,13 +15,13 @@ import { BookingService } from '../../core/services/booking.service';
   imports: [SharedModule],
   template: `
     <app-page-header [title]="'dash.masterOrders' | t"></app-page-header>
-    <form class="card card-body" (ngSubmit)="find()">
-      <label>{{ 'ui.checkout-id' | t }} <input name="checkoutId" [(ngModel)]="checkoutId" required maxlength="80"></label>
+    <form class="tool-form" (ngSubmit)="find()">
+      <label>{{ 'ui.checkout-id' | t }} <input class="form-control" name="checkoutId" [(ngModel)]="checkoutId" required maxlength="80"></label>
       <button class="btn btn-primary" type="submit" [disabled]="loading">{{ 'ui.find' | t }}</button>
     </form>
     <p *ngIf="loading" role="status">{{ 'ui.reading-the-master-order-and-its-transactions' | t }}</p>
     <p *ngIf="error" class="error" role="alert">{{ error | tr }}</p>
-    <p *ngIf="searched && !loading && !error && !master" role="status">{{ 'ui.no-master-order-has-this-checkout-id' | t }}</p>
+    <p class="tool-empty" *ngIf="searched && !loading && !error && !master" role="status">{{ 'ui.no-master-order-has-this-checkout-id' | t }}</p>
     <ng-container *ngIf="searched && !loading && !error && !master && children.length">
       <!-- R-06: transactions with this checkoutId but no master order are legacy standalone checkouts, not a reconciliation failure -->
       <p class="notice" role="status">{{ 'ui.legacy-standalone-transactions' | t }}</p>
@@ -36,11 +36,11 @@ import { BookingService } from '../../core/services/booking.service';
       <article class="record">
         <header class="record-heading"><h2>{{ m.orderNumber }}</h2><span class="record-status">{{ m.status | tr }}</span></header>
         <p class="record-meta">{{ 'ui.customer-2' | t }} {{ m.customerId }} {{ 'ui.checkout' | t }} {{ m.checkoutId }}</p>
-        <dl *ngIf="m.totals as t">
-          <dt>{{ 'ui.subtotal' | t }}</dt><dd>{{ t.subtotal | money }}</dd>
-          <dt>{{ 'ui.delivery-fees' | t }}</dt><dd>{{ t.deliveryFees | money }}</dd>
-          <dt>{{ 'ui.deposit' | t }}</dt><dd>{{ t.deposit | money }}</dd>
-          <dt>{{ 'ui.total-charged' | t }}</dt><dd>{{ t.total | money }}</dd>
+        <dl class="tool-stats" *ngIf="m.totals as t">
+          <div><dt>{{ 'ui.subtotal' | t }}</dt><dd>{{ t.subtotal | money }}</dd></div>
+          <div><dt>{{ 'ui.delivery-fees' | t }}</dt><dd>{{ t.deliveryFees | money }}</dd></div>
+          <div><dt>{{ 'ui.deposit' | t }}</dt><dd>{{ t.deposit | money }}</dd></div>
+          <div><dt>{{ 'ui.total-charged' | t }}</dt><dd>{{ t.total | money }}</dd></div>
         </dl>
         <p *ngIf="!m.totals" class="notice">{{ 'ui.this-master-order-has-no-totals' | t }}</p>
       </article>
