@@ -27,7 +27,10 @@ interface ServiceDraft {
   address: string;
   coverageNotes: string;
   images: { url: string; alt: string }[];
-  areaM2: number;
+  areaM2: number | null;
+  latitude: number | null;
+  longitude: number | null;
+  locationIsApproximate: boolean;
   amenities: string;
   venueRules: string;
   venueEventTypes: string;
@@ -101,6 +104,8 @@ export class ServiceProviderManageServicesComponent implements OnInit {
       categoryId: item.categoryId, serviceType: item.serviceType, name: item.name, description: item.description,
       city: item.coverage.cities[0] ?? '', address: item.venue?.address ?? '', coverageNotes: item.coverage.notes ?? '',
       images: item.images.map((image) => ({ url: image.url, alt: image.alt ?? '' })), areaM2: item.venue?.areaM2 ?? 0,
+      latitude: item.venue?.lat ?? null, longitude: item.venue?.lng ?? null,
+      locationIsApproximate: item.venue?.locationIsApproximate ?? false,
       amenities: item.venue?.amenities.join(', ') ?? '', venueRules: item.venue?.rules.join('\n') ?? '',
       venueEventTypes: item.venue?.eventTypes?.join(', ') ?? '', venueServices: item.venue?.services?.join(', ') ?? '', venueEquipment: item.venue?.equipment?.join(', ') ?? '',
       cateringMenus: (item.catering?.menu ?? []).map((menu) => ({ id: menu.id, name: menu.name, section: menu.section, pricePerPerson: menu.pricePerPerson, dietary: menu.dietary.join(', ') })),
@@ -133,6 +138,21 @@ export class ServiceProviderManageServicesComponent implements OnInit {
       this.saveError = 'Complete the service name, category, city, and a price greater than zero.';
       return;
     }
+    if (!Number.isFinite(this.draft.amount) || !Number.isFinite(this.draft.leadTimeDays)
+      || !Number.isInteger(this.draft.leadTimeDays) || this.draft.leadTimeDays < 0) {
+      this.saveError = 'Enter a valid price and a whole-number booking lead time of zero days or more.';
+      return;
+    }
+    if (this.draft.serviceType !== 'service' && (!Number.isInteger(this.draft.minCapacity)
+      || !Number.isInteger(this.draft.maxCapacity) || this.draft.minCapacity < 1 || this.draft.maxCapacity < this.draft.minCapacity)) {
+      this.saveError = 'Enter whole-number guest limits. The minimum must be at least 1 and the maximum cannot be lower than the minimum.';
+      return;
+    }
+    if (this.draft.serviceType === 'venue' && this.draft.areaM2 !== null && this.draft.areaM2 !== 0
+      && (!Number.isFinite(this.draft.areaM2) || this.draft.areaM2 <= 0)) {
+      this.saveError = 'Enter a valid venue area greater than zero, or leave it empty.';
+      return;
+    }
     const category = this.categories.find((item) => item.id === this.draft.categoryId && item.isActive && item.kind !== 'product');
     if (!category) { this.saveError = this.categoryError || 'Choose an active service category before saving.'; return; }
     const detailsError = validateServiceCategoryDetails(serviceCategoryForm(category.slug), this.draft.providerDetails);
@@ -142,6 +162,25 @@ export class ServiceProviderManageServicesComponent implements OnInit {
       return;
     }
     if (this.draft.serviceType === 'venue' && !this.draft.address.trim()) { this.saveError = 'Enter the venue’s verified address.'; return; }
+    if (this.draft.serviceType === 'venue') {
+      const hasLatitude = this.draft.latitude !== null && String(this.draft.latitude).trim() !== '';
+      const hasLongitude = this.draft.longitude !== null && String(this.draft.longitude).trim() !== '';
+      if (hasLatitude !== hasLongitude) { this.saveError = 'Enter both map coordinates, or leave both empty.'; return; }
+      if (hasLatitude && hasLongitude && (!Number.isFinite(this.draft.latitude) || !Number.isFinite(this.draft.longitude)
+        || this.draft.latitude! < -90 || this.draft.latitude! > 90 || this.draft.longitude! < -180 || this.draft.longitude! > 180)) {
+        this.saveError = 'Map coordinates are invalid. Latitude must be from −90 to 90 and longitude from −180 to 180.';
+        return;
+      }
+    }
+    if (!this.validTimeRange(this.draft.openingFrom, this.draft.openingTo)) {
+      this.saveError = 'Opening time must be earlier than closing time. Overnight opening hours are not supported.';
+      return;
+    }
+    const blockedDates = this.draft.blockedDates.split(',').map((date) => date.trim()).filter(Boolean);
+    if (blockedDates.some((date) => !this.validCalendarDate(date))) {
+      this.saveError = 'Enter unavailable dates as real dates in YYYY-MM-DD format, separated by commas.';
+      return;
+    }
     if (this.draft.serviceType === 'catering' && this.draft.cateringMenus.some((item) => {
       const hasContent = !!item.name.trim() || !!item.section.trim() || String(item.pricePerPerson).trim() !== '' || !!item.dietary.trim();
       return hasContent && (!item.name.trim() || !item.section.trim() || String(item.pricePerPerson).trim() === '' || !Number.isFinite(Number(item.pricePerPerson)) || Number(item.pricePerPerson) < 0 || !item.dietary.trim());
@@ -321,7 +360,7 @@ export class ServiceProviderManageServicesComponent implements OnInit {
       portfolio: buildServicePortfolio(this.draft.portfolio),
       coverage: { cities: [city], notes: this.draft.coverageNotes.trim() || undefined },
       availability: { leadTimeDays: this.draft.leadTimeDays, blockedDates: this.draft.blockedDates.split(',').map((date) => date.trim()).filter(Boolean), openingHours: { from: this.draft.openingFrom, to: this.draft.openingTo } },
-      venue: this.draft.serviceType === 'venue' ? { capacity: { min: this.draft.minCapacity, max: this.draft.maxCapacity }, areaM2: this.draft.areaM2 || undefined, amenities: this.splitList(this.draft.amenities), address: this.draft.address.trim(), city, rules: this.draft.venueRules.split('\n').map((item) => item.trim()).filter(Boolean), eventTypes: this.splitList(this.draft.venueEventTypes), services: this.splitList(this.draft.venueServices), equipment: this.splitList(this.draft.venueEquipment) } : null,
+      venue: this.draft.serviceType === 'venue' ? { capacity: { min: this.draft.minCapacity, max: this.draft.maxCapacity }, areaM2: this.draft.areaM2 || undefined, amenities: this.splitList(this.draft.amenities), address: this.draft.address.trim(), city, ...(this.draft.latitude !== null && this.draft.longitude !== null ? { lat: this.draft.latitude, lng: this.draft.longitude, locationIsApproximate: this.draft.locationIsApproximate } : {}), rules: this.draft.venueRules.split('\n').map((item) => item.trim()).filter(Boolean), eventTypes: this.splitList(this.draft.venueEventTypes), services: this.splitList(this.draft.venueServices), equipment: this.splitList(this.draft.venueEquipment) } : null,
       catering: this.draft.serviceType === 'catering' ? { pricePerPerson: this.draft.amount, minGuests: this.draft.minCapacity, maxGuests: this.draft.maxCapacity, menu: this.draft.cateringMenus.filter((item) => item.name.trim()).map((item) => ({ id: item.id || this.newId('menu'), name: item.name.trim(), section: item.section.trim(), pricePerPerson: Number(item.pricePerPerson) || 0, dietary: this.splitList(item.dietary) })), staffIncluded: this.draft.staffIncluded } : null,
       bookingTerms: [], rating: { avg: 0, count: 0 }, status: 'published',
     };
@@ -353,9 +392,50 @@ export class ServiceProviderManageServicesComponent implements OnInit {
 
   private splitList(value: string): string[] { return value.split(',').map((item) => item.trim()).filter(Boolean); }
 
+  useDemoVenueLocation(): void {
+    const pin = this.cityPin(this.draft.city);
+    if (!pin) {
+      this.saveError = 'A demo pin is available for Amman, Zarqa, Irbid, Aqaba, Madaba, and Salt. Enter coordinates for another city.';
+      return;
+    }
+    this.draft.latitude = pin.latitude;
+    this.draft.longitude = pin.longitude;
+    this.draft.locationIsApproximate = true;
+  }
+
+  private cityPin(city: string): { latitude: number; longitude: number } | null {
+    const points: Record<string, { latitude: number; longitude: number }> = {
+      amman: { latitude: 31.9539, longitude: 35.9106 }, 'عمان': { latitude: 31.9539, longitude: 35.9106 },
+      zarqa: { latitude: 32.0728, longitude: 36.088 }, 'الزرقاء': { latitude: 32.0728, longitude: 36.088 },
+      irbid: { latitude: 32.5556, longitude: 35.85 }, 'إربد': { latitude: 32.5556, longitude: 35.85 }, 'اربد': { latitude: 32.5556, longitude: 35.85 },
+      aqaba: { latitude: 29.5321, longitude: 35.0063 }, 'العقبة': { latitude: 29.5321, longitude: 35.0063 },
+      madaba: { latitude: 31.7167, longitude: 35.7939 }, 'مادبا': { latitude: 31.7167, longitude: 35.7939 },
+      salt: { latitude: 32.0392, longitude: 35.7272 }, 'السلط': { latitude: 32.0392, longitude: 35.7272 },
+    };
+    const normalizedCity = city.trim().toLowerCase();
+    const key = Object.keys(points).find((name) => normalizedCity === name || normalizedCity.includes(name));
+    return key ? points[key] : null;
+  }
+
+  private validTimeRange(from: string, to: string): boolean {
+    const parse = (value: string): number | null => {
+      const match = /^(?:[01]\d|2[0-3]):[0-5]\d$/.exec(value);
+      return match ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5)) : null;
+    };
+    const start = parse(from);
+    const end = parse(to);
+    return start !== null && end !== null && start < end;
+  }
+
+  private validCalendarDate(value: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+
   private newId(prefix: string): string { return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`; }
 
   private emptyDraft(): ServiceDraft {
-    return { categoryId: '', serviceType: 'service', name: '', description: '', city: '', address: '', coverageNotes: '', images: [], areaM2: 0, amenities: '', venueRules: '', venueEventTypes: '', venueServices: '', venueEquipment: '', cateringMenus: [], staffIncluded: false, amount: 0, pricingModel: 'fixed', minCapacity: 1, maxCapacity: 100, portfolio: [], providerDetails: {}, blockedDates: '', leadTimeDays: 1, openingFrom: '08:00', openingTo: '22:00' };
+    return { categoryId: '', serviceType: 'service', name: '', description: '', city: '', address: '', coverageNotes: '', images: [], areaM2: 0, latitude: null, longitude: null, locationIsApproximate: false, amenities: '', venueRules: '', venueEventTypes: '', venueServices: '', venueEquipment: '', cateringMenus: [], staffIncluded: false, amount: 0, pricingModel: 'fixed', minCapacity: 1, maxCapacity: 100, portfolio: [], providerDetails: {}, blockedDates: '', leadTimeDays: 1, openingFrom: '08:00', openingTo: '22:00' };
   }
 }
