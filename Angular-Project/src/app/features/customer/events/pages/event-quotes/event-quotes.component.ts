@@ -37,6 +37,7 @@ export class EventQuotesComponent implements OnInit {
   selectedSuppliers: Record<string, boolean> = {};
   supplierSearch = '';
   requestError = '';
+  responseError: { quoteId: string; message: string } | null = null;
   expiresAt = '';
   loading = false;
   saving = false;
@@ -115,6 +116,26 @@ export class EventQuotesComponent implements OnInit {
     return this.suppliers.filter(supplier => supplier.name.toLowerCase().includes(query));
   }
 
+  get supplierGroups() {
+    return [
+      { label: 'Equipment suppliers', suppliers: this.visibleSuppliers.filter(company => company.companyType === 'equipment_company') },
+      { label: 'Service providers', suppliers: this.visibleSuppliers.filter(company => company.companyType === 'service_provider') },
+    ].filter(group => group.suppliers.length);
+  }
+
+  get allSuppliersSelected(): boolean {
+    return this.suppliers.length > 0 && this.selectedSupplierCount === this.suppliers.length;
+  }
+
+  selectAllSuppliers(selected: boolean): void {
+    this.selectedSuppliers = selected ? Object.fromEntries(this.suppliers.map(supplier => [supplier.id, true])) : {};
+  }
+
+  supplierCategories(supplier: CompanyRecord): string {
+    return [...new Set(this.listings.filter(listing => listing.companyId === supplier.id)
+      .map(listing => listing.category).filter(Boolean))].join(', ');
+  }
+
   get selectedSupplierCount(): number {
     return this.suppliers.filter(supplier => this.selectedSuppliers[supplier.id]).length;
   }
@@ -189,6 +210,7 @@ export class EventQuotesComponent implements OnInit {
     if (user?.role !== 'customer' || request.customerId !== user.id || this.saving) return;
     this.saving = true;
     this.error = '';
+    this.responseError = null;
     this.message = '';
     try {
       const updated = await firstValueFrom(this.quoteService.respond(this.eventId, user.id, request.id, quote.id, note));
@@ -197,8 +219,11 @@ export class EventQuotesComponent implements OnInit {
       this.acceptance = null;
       this.message = note === null ? 'Offer accepted.' : 'Revision request saved.';
     } catch (error) {
-      this.error = error instanceof Error && !(error.name === 'HttpErrorResponse')
-        ? error.message : 'Could not update the offer. Refresh the list before trying again.';
+      this.responseError = {
+        quoteId: quote.id,
+        message: error instanceof Error && error.name !== 'HttpErrorResponse'
+          ? error.message : 'Could not update the offer. Refresh the list before trying again.',
+      };
     } finally {
       this.saving = false;
     }

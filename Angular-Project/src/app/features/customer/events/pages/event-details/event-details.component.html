@@ -16,7 +16,7 @@
         <span class="status masthead-status" [class.confirmed]="event.status === 'confirmed' || event.status === 'completed'"
           [class.cancelled]="event.status === 'cancelled'">{{ event.status | titlecase }}</span>
         <div class="masthead-copy">
-          <p class="event-kicker">{{ event.type }}@if (event.date) { · {{ event.date | date:'mediumDate':'UTC' }} }</p>
+          <p class="event-kicker">{{ event.type }}@if (event.date) { · {{ event.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }} }</p>
           <h1>{{ event.name }}</h1>
           @if (event.description) { <p class="description">{{ event.description }}</p> }
           @if (eventRole === 'owner') {
@@ -60,7 +60,7 @@
           <h2>{{ 'ui.event-details' | t }}</h2>
           <dl>
             <div><dt>{{ 'reg.type' | t }}</dt><dd>{{ event.type }}</dd></div>
-            <div><dt>{{ 'ui.date' | t }}</dt><dd>{{ event.date | date:'mediumDate':'UTC' }}</dd></div>
+            <div><dt>{{ 'ui.date' | t }}</dt><dd>{{ event.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }}</dd></div>
             <div><dt>{{ 'ui.time' | t }}</dt><dd>{{ event.startTime }} – {{ event.endTime }}</dd></div>
             <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ event.attendees }}</dd></div>
             <div class="venue-fact"><dt>{{ 'ui.venue' | t }}</dt><dd>{{ (bookedVenueAddress || event.venue.address || 'Venue undecided') | tr }}</dd></div>
@@ -78,7 +78,8 @@
           <dl class="budget-figures">
             <div><dt>{{ 'ui.planned-budget' | t }}</dt><dd>{{ event.budget.total | number }} {{ event.budget.currency }}</dd></div>
             <div><dt>{{ 'ui.actual-spending-2' | t }}</dt><dd>{{ actualSpent === null ? ('Unavailable' | tr) : (actualSpent | number) + ' ' + event.budget.currency }}</dd></div>
-            <div><dt>{{ 'ui.remaining-budget' | t }}</dt><dd>{{ budgetDifference === null ? ('Unavailable' | tr) : (budgetDifference | number) + ' ' + event.budget.currency }}</dd></div>
+            <div><dt>{{ 'Remaining after payments' | tr }}</dt><dd>{{ budgetDifference === null ? ('Unavailable' | tr) : (budgetDifference | number) + ' ' + event.budget.currency }}</dd></div>
+            <div><dt>{{ 'Left to allocate' | tr }}</dt><dd>{{ unallocatedBudget(event.budget) | number }} {{ event.budget.currency }}</dd></div>
           </dl>
           @let spent = actualSpent;
           @if (spent !== null) {
@@ -282,7 +283,7 @@
             </ul>
             @if (!links.orders.length && !links.rentals.length) {
               <div class="records-empty">
-                <p>{{ 'No linked purchases or rentals.' | tr }}</p>
+                <p>{{ 'Linked purchases and rental requests appear here after checkout. Items in the cart are shown in Shopping cart.' | tr }}</p>
                 @if (eventRole === 'owner') {
                   <a class="btn btn-secondary" routerLink="/products" [queryParams]="{ eventId: event.id }">{{ 'ui.browse-products' | t }}</a>
                 }
@@ -313,6 +314,9 @@
                 </li>
               }
             </ul>
+            @if (links.bookings.length && eventRole === 'owner') {
+              <a class="btn btn-secondary" routerLink="/services/my-bookings">{{ 'Manage booking and payment' | tr }}</a>
+            }
             @if (!links.bookings.length) {
               <div class="records-empty">
                 <p>{{ 'ui.no-linked-bookings' | t }}</p>
@@ -331,10 +335,7 @@
           </section>
         }
       </div>
-      <app-event-money class="panel schedule-panel budget-ledger" [event]="event" [links]="links"></app-event-money>
-      <app-event-tasks id="event-tasks" class="panel schedule-panel" [event]="event" (changed)="event = $event"></app-event-tasks>
-      <app-event-team class="panel schedule-panel" [event]="event" (changed)="event = $event"></app-event-team>
-      <app-event-team-messages class="panel schedule-panel" [event]="event"></app-event-team-messages>
+      <app-event-money id="event-budget-ledger" class="panel schedule-panel budget-ledger" [event]="event" [links]="links"></app-event-money>
 
       <details #report class="panel schedule-panel event-report">
         <summary id="event-report">{{ 'ui.event-summary-report' | t }}</summary>

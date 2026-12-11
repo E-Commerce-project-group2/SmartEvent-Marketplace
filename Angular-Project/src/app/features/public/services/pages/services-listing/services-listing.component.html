@@ -1,23 +1,71 @@
 <main class="catalog-page" lang="en">
-  <header class="page-heading"><p class="eyebrow">{{ 'ui.smartevent-services' | t }}</p><h1>{{ 'ui.explore-event-services' | t }}</h1><p>{{ 'ui.venues-catering-and-services-from-event-providers' | t }}</p></header>
-  <section class="catalog-filters" [attr.aria-label]="'ui.filter-services' | t">
-    <label>{{ 'ui.search-by-name-or-city' | t }}<input type="search" [(ngModel)]="search" [placeholder]="'ui.e-g-amman-or-catering' | t" /></label>
-    <label>{{ 'ui.service-category' | t }}<select [(ngModel)]="categoryId"><option value="all">{{ 'ui.all-service-categories' | t }}</option><option *ngFor="let category of categories" [value]="category.id">{{ category | localName }}</option></select></label>
+  <section class="services-hero" aria-labelledby="services-title">
+    <img class="hero-image" src="/ensemble-public/explore-services-1.webp" alt="" aria-hidden="true" />
+    <div class="hero-shade"></div>
+    <div class="hero-inner">
+      <p class="breadcrumb"><a routerLink="/">{{ 'Home' | tr }}</a><span aria-hidden="true">›</span>{{ 'Services' | tr }}</p>
+      <p class="eyebrow">{{ 'ui.smartevent-services' | t }}</p>
+      <h1 id="services-title">{{ 'ui.explore-event-services' | t }}</h1>
+      <p class="hero-copy">{{ 'Everything you need for a smoother and smarter event experience.' | tr }}</p>
+      <span class="gold-rule" aria-hidden="true"></span>
+    </div>
   </section>
-  <p *ngIf="isLoading" class="empty-state" role="status">Loading services…</p>
-  <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">Services could not be loaded. Please try again later.</p>
-  <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.service-results' | t">
-    <article class="catalog-card" *ngFor="let item of filtered">
-      <div class="catalog-cover">
-        <img [src]="item.images.length ? item.images[0].url : imageFallback(item.serviceType)" [alt]="item.images.length ? (item.images[0].alt || item.name) : item.name" (error)="useFallback($event, item.serviceType)" loading="lazy" />
-        <span>{{ typeLabel(item.serviceType) | tr }}</span>
-      </div>
-      <div class="catalog-card__body">
-        <div class="meta"><span>{{ item.coverage.cities.join(',  ') }}</span><span *ngIf="item.rating.count">★ {{ item.rating.avg }} ({{ item.rating.count }})</span></div>
-        <h2>{{ item.name }}</h2><p>{{ item.description }}</p><strong>{{ priceLabel(item) | tr }}</strong>
-        <a [routerLink]="['/services', item.id]" [queryParams]="eventQueryParams">{{ 'ui.view-details' | t }} <span aria-hidden="true">←</span></a>
-      </div>
-    </article>
-  </section>
-  <ng-template #empty><section *ngIf="!isLoading && !loadError" class="empty-state" role="status"><h2>{{ 'ui.no-results-found' | t }}</h2><p>{{ 'ui.try-changing-the-search-or-service-type' | t }}</p></section></ng-template>
+
+  <div class="catalog-content">
+    <section class="catalog-filters" [attr.aria-label]="'ui.filter-services' | t">
+      <label class="search-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        <span class="sr-only">{{ 'ui.search-by-name-or-city' | t }}</span>
+        <input type="search" [(ngModel)]="search" [placeholder]="'ui.e-g-amman-or-catering' | t" />
+      </label>
+      <label class="category-field">
+        <span>{{ 'ui.service-category' | t }}</span>
+        <span class="select-wrap"><select [ngModel]="categoryId" (ngModelChange)="selectCategory($event)"><option value="all">{{ 'ui.all-service-categories' | t }}</option><option *ngFor="let category of categories" [value]="category.id">{{ category | localName }}</option></select></span>
+      </label>
+      <div class="result-count"><strong>{{ filtered.length }}</strong><span>{{ 'ui.service-results' | t }}</span></div>
+    </section>
+
+    <nav class="category-chips" [attr.aria-label]="'ui.service-category' | t">
+      <button type="button" class="category-chip" *ngFor="let category of categories" [class.active]="categoryId === category.id" [attr.aria-pressed]="categoryId === category.id" (click)="selectCategory(category.id)">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <ng-container [ngSwitch]="category.slug">
+            <ng-container *ngSwitchCase="'venue-space-booking'"><path d="M4 20V7l8-4 8 4v13M2 20h20M8 20v-6h8v6M8 9h.01M12 9h.01M16 9h.01"></path></ng-container>
+            <ng-container *ngSwitchCase="'food-catering'"><path d="M3 12h18a9 9 0 0 1-18 0ZM12 3v2M5 5l1.5 1.5M19 5l-1.5 1.5"></path></ng-container>
+            <ng-container *ngSwitchCase="'event-planning'"><path d="M5 5h14v16H5zM8 3v4M16 3v4M5 10h14M9 14h2M14 14h2M9 18h2"></path></ng-container>
+            <ng-container *ngSwitchCase="'decoration-design'"><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"></path></ng-container>
+            <ng-container *ngSwitchCase="'photography-media'"><path d="M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"></path></ng-container>
+            <ng-container *ngSwitchCase="'sound-lighting-technical'"><path d="M4 9h4l8-4v14l-8-4H4zM8 15l2 5M20 9l2-2M20 15l2 2"></path></ng-container>
+            <ng-container *ngSwitchDefault><path d="M3 7h11v11H3zM14 11h4l3 3v4h-7zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"></path></ng-container>
+          </ng-container>
+        </svg>
+        {{ category | localName }}
+      </button>
+    </nav>
+
+    <div #results class="results-anchor">
+      <p *ngIf="isLoading" class="empty-state" role="status">Loading services…</p>
+      <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">Services could not be loaded. Please try again later.</p>
+      <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.service-results' | t">
+        <article class="catalog-card" *ngFor="let item of filtered">
+          <div class="catalog-cover">
+            <img [src]="imageFor(item).url" [alt]="imageFor(item).alt" (error)="useFallback($event, item)" loading="lazy" />
+            <ensemble-wishlist-toggle class="favorite-toggle" type="service" [refId]="item.id" [iconOnly]="true"></ensemble-wishlist-toggle>
+          </div>
+          <div class="catalog-card__body">
+            <h2>{{ item.name }}</h2>
+            <p class="description">{{ item.description }}</p>
+            <strong class="card-price">{{ priceLabel(item) | tr }}</strong>
+            <div class="card-footer">
+              <div class="meta">
+                <span class="meta-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>{{ item.coverage.cities.join(',  ') }}</span>
+                <span class="meta-item rating" *ngIf="item.rating.count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"></path></svg>{{ item.rating.avg }} ({{ item.rating.count }})</span>
+              </div>
+              <a [routerLink]="['/services', item.id]" [queryParams]="eventQueryParams">{{ 'ui.view-details' | t }}<span aria-hidden="true">›</span></a>
+            </div>
+          </div>
+        </article>
+      </section>
+      <ng-template #empty><section *ngIf="!isLoading && !loadError" class="empty-state" role="status"><h2>{{ 'ui.no-results-found' | t }}</h2><p>{{ 'ui.try-changing-the-search-or-service-type' | t }}</p></section></ng-template>
+    </div>
+  </div>
 </main>

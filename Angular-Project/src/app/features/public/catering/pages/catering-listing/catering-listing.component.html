@@ -1,25 +1,54 @@
 <main class="catalog-page" lang="en">
-  <header class="page-heading"><p class="eyebrow">{{ 'ui.smartevent-catering' | t }}</p><h1>{{ 'ui.catering-for-your-event' | t }}</h1><p>{{ 'ui.menus-buffets-desserts-and-drinks-for-groups' | t }}</p></header>
-  <section class="catalog-filters" [attr.aria-label]="'ui.filter-catering-services' | t">
-    <label>{{ 'ui.search-by-menu-or-city' | t }}<input type="search" [(ngModel)]="search" [placeholder]="'ui.e-g-buffet-or-amman' | t" /></label>
-    <label>{{ 'ui.guest-count' | t }}<input type="number" min="0" [(ngModel)]="guests" [placeholder]="'ui.guest-count' | t" /></label>
+  <section class="listing-hero catering-hero" aria-labelledby="catering-title">
+    <img class="hero-image" src="/ensemble-public/catering-hero.png" alt="" aria-hidden="true" />
+    <div class="hero-shade"></div>
+    <div class="hero-inner">
+      <p class="breadcrumb"><a routerLink="/">{{ 'Home' | tr }}</a><span aria-hidden="true">›</span>{{ 'Catering' | tr }}</p>
+      <p class="eyebrow">{{ 'ui.smartevent-catering' | t }}</p>
+      <h1 id="catering-title">{{ 'ui.catering-for-your-event' | t }}</h1>
+      <p class="hero-copy">{{ 'ui.menus-buffets-desserts-and-drinks-for-groups' | t }}</p>
+      <span class="gold-rule" aria-hidden="true"></span>
+    </div>
   </section>
-  <p *ngIf="isLoading" class="empty-state" role="status">Loading catering services…</p>
-  <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">Catering services could not be loaded. Please try again later.</p>
-  <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.catering-options' | t">
-    <article class="catalog-card" *ngFor="let item of filtered">
-      <div class="catalog-cover">
-        <img [src]="item.images.length ? item.images[0].url : '/ensemble-public/catering.webp'" [alt]="item.images.length ? (item.images[0].alt || item.name) : item.name" (error)="useFallback($event)" loading="lazy" />
-        <span>{{ 'nav.catering' | t }}</span>
+
+  <div class="catalog-content">
+    <section class="filter-panel" [attr.aria-label]="'ui.filter-catering-services' | t">
+      <header class="filter-panel__heading">
+        <span class="filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6"></path></svg></span>
+        <div><h2>{{ 'Refine your catering search' | tr }}</h2><p>{{ 'Choose a menu type and guest count to narrow the options.' | tr }}</p></div>
+      </header>
+      <div class="catalog-filters">
+        <label class="filter-field search-field"><span>{{ 'ui.search-by-menu-or-city' | t }}</span><input type="search" [(ngModel)]="search" [placeholder]="'ui.e-g-buffet-or-amman' | t" /></label>
+        <label class="filter-field"><span>{{ 'ui.guest-count' | t }}</span><input type="number" min="1" [(ngModel)]="guests" [placeholder]="'ui.guest-count' | t" /></label>
+        <label class="filter-field"><span>{{ 'Catering type' | tr }}</span><select [(ngModel)]="cateringType"><option value="">{{ 'All catering types' | tr }}</option><option *ngFor="let type of cateringTypes" [value]="type.value">{{ type.label | tr }}</option></select></label>
       </div>
-      <div class="catalog-card__body">
-        <div class="meta"><span>{{ item.coverage.cities.join(',  ') }}</span><span *ngIf="item.rating.count">★ {{ item.rating.avg }} ({{ item.rating.count }})</span></div>
-        <h2>{{ item.name }}</h2><p>{{ item.description }}</p>
-        <p class="menu-preview">{{ menuPreview(item) }}</p>
-        <strong>{{ item.catering?.pricePerPerson }} {{ item.pricing.currency }} {{ 'ui.per-person-minimum' | t }} {{ item.catering?.minGuests }} {{ 'ui.guests-2' | t }}</strong>
-        <a [routerLink]="['/catering', item.id]">{{ 'ui.view-menu-and-details' | t }} <span aria-hidden="true">←</span></a>
-      </div>
-    </article>
-  </section>
-  <ng-template #empty><section *ngIf="!isLoading && !loadError" class="empty-state" role="status"><h2>{{ 'ui.no-matching-catering-services' | t }}</h2><p>{{ 'ui.try-changing-the-search-or-guest-count' | t }}</p></section></ng-template>
+    </section>
+
+    <div class="results-heading"><h2>{{ 'Catering providers' | tr }}</h2><span *ngIf="!isLoading && !loadError">{{ filtered.length }} {{ 'providers found' | tr }}</span></div>
+    <p *ngIf="isLoading" class="empty-state" role="status">Loading catering services…</p>
+    <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">Catering services could not be loaded. Please try again later.</p>
+    <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.catering-options' | t">
+      <article class="catalog-card" *ngFor="let item of filtered">
+        <div class="catalog-cover">
+          <img [src]="imageFor(item).url" [alt]="imageFor(item).alt" (error)="useFallback($event)" loading="lazy" />
+          <ensemble-wishlist-toggle class="favorite-toggle" type="service" [refId]="item.id" [iconOnly]="true"></ensemble-wishlist-toggle>
+        </div>
+        <div class="catalog-card__body">
+          <h3>{{ item.name }}</h3>
+          <p class="description">{{ item.description }}</p>
+          <p class="menu-preview" *ngIf="menuPreview(item)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M3.7 12h16.6M12 3.5c2.2 2.2 3.2 5.1 3.2 8.5s-1 6.3-3.2 8.5c-2.2-2.2-3.2-5.1-3.2-8.5s1-6.3 3.2-8.5Z"></path></svg>{{ menuPreview(item) }}</p>
+          <strong class="card-price">{{ item.catering?.pricePerPerson }} {{ item.pricing.currency }} {{ 'ui.per-person' | t }}</strong>
+          <p class="order-facts"><span *ngIf="item.pricing.minOrder != null">{{ 'Minimum order' | tr }}: {{ item.pricing.minOrder }} {{ item.pricing.currency }}</span><span>{{ 'ui.minimum-guests' | t }} {{ item.catering?.minGuests }} · {{ 'ui.maximum-guests' | t }} {{ item.catering?.maxGuests }}</span></p>
+          <div class="card-footer">
+            <div class="meta">
+              <span class="meta-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>{{ item.coverage.cities.join(',  ') }}</span>
+              <span class="meta-item rating" *ngIf="item.rating.count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"></path></svg>{{ item.rating.avg }} ({{ item.rating.count }})</span>
+            </div>
+            <a [routerLink]="['/catering', item.id]">{{ 'ui.view-menu-and-details' | t }}<span aria-hidden="true">›</span></a>
+          </div>
+        </div>
+      </article>
+    </section>
+    <ng-template #empty><section *ngIf="!isLoading && !loadError" class="empty-state" role="status"><h2>{{ 'ui.no-matching-catering-services' | t }}</h2><p>{{ 'ui.adjust-the-filters-and-try-again' | t }}</p></section></ng-template>
+  </div>
 </main>

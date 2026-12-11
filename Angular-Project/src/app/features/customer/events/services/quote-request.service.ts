@@ -53,7 +53,12 @@ export class QuoteRequestService {
         // a text-only (legacy) offer is readable but cannot be accepted: the supplier must send a fulfillable new version first
         const problem = quoteFulfillmentProblem(quote);
         if (problem) return throwError(() => new Error(problem));
-        return this.http.patch<QuoteRequest>(url, { status: 'awarded', acceptedQuoteId: quote.id });
+        const items = quote.items.map(item => ({
+          ...item,
+          subtotal: Math.round(item.offeredQuantity * item.unitPrice * 1000) / 1000,
+        }));
+        const quotes = request.quotes.map(item => item.id === quote.id ? { ...item, items } : item);
+        return this.http.put<QuoteRequest>(url, { status: 'awarded', acceptedQuoteId: quote.id, quotes });
       }
 
       const note = message.trim();
@@ -63,7 +68,7 @@ export class QuoteRequestService {
 
       const revisionRequest = { requestedBy: customerId, message: note, requestedAt: new Date().toISOString() };
       const quotes = request.quotes.map(item => item.id === quote.id ? { ...item, revisionRequest } : item);
-      return this.http.patch<QuoteRequest>(url, { quotes });
+      return this.http.put<QuoteRequest>(url, { quotes });
     }));
   }
 }

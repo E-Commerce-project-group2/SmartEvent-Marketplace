@@ -67,6 +67,7 @@ export function isValidEventTimeRange(start: string, end: string): boolean {
 export function isValidVenuePhotoUrl(value?: string): boolean {
   const url = value?.trim();
   if (!url) return true;
+  if (/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(url)) return true;
 
   try {
     const photo = new URL(url);

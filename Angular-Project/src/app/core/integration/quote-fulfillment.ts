@@ -191,5 +191,6 @@ export function bookingDraftFromQuote(
     paymentRequired: true,
     rfqId: String(request.id),
     acceptedQuoteId: quote.id,
+    acceptedQuoteVersion: quote.version,
   };
 }

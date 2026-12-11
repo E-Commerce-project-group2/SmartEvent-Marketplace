@@ -148,7 +148,7 @@ test('QF-6: a legacy text-only offer stays readable, cannot be accepted, and the
   // the customer-side service refuses to accept the text-only version, but still lets the customer ask for a revision
   const open = request({ quotes: [old] });
   const patches: unknown[] = [];
-  const http = { get: () => of(open), patch: (_u: string, body: unknown) => { patches.push(body); return of(open); } };
+  const http = { get: () => of(open), put: (_u: string, body: unknown) => { patches.push(body); return of(open); } };
   const svcCustomer = Injector.create({ providers: [{ provide: HttpClient, useValue: http }, { provide: QuoteRequestService, useClass: QuoteRequestService, deps: [HttpClient] }] }).get(QuoteRequestService);
   const future = Date.parse('2027-03-01T12:00:00Z');
   const realNow = Date.now;

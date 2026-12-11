@@ -43,6 +43,10 @@ export interface BookingRecord {
   serviceId: string;
   serviceType: ServiceType;
   eventId?: string | null;
+  /** Accepted supplier quote references; used to link this booking back to its RFQ. */
+  rfqId?: string | null;
+  acceptedQuoteId?: string | null;
+  acceptedQuoteVersion?: number | null;
   serviceSnapshot: { name: string };
   eventType: string;
   schedule: BookingSchedule;
@@ -66,9 +70,6 @@ export interface BookingRecord {
   payment?: import('../integration/service-payment').BookingPayment | null;
   /** Optional: the checkout that sent this request together with equipment (same id as its orders, rentals and master order). */
   checkoutId?: string | null;
-  /** Set when the booking was created from an accepted supplier quote (Quote requests): both ids are needed to match the quote, so the budget counts it once. */
-  rfqId?: string | null;
-  acceptedQuoteId?: string | null;
   /** Optional category steps (core/integration/category-milestones.ts). */
   milestones?: { code: string; doneAt: string; byUserId: string; note: string }[];
   createdAt: string;

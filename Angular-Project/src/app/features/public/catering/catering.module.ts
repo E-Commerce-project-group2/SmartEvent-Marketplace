@@ -7,6 +7,8 @@ import { CateringListingComponent } from './pages/catering-listing/catering-list
 import { CateringBookingComponent } from './pages/catering-booking/catering-booking.component';
 import { CateringDetailsComponent } from './pages/catering-details/catering-details.component';
 import { BookingRequestFormComponent } from '../../../members/dana/components/booking-request-form.component';
+import { ReviewPanelComponent } from '../../../members/nada/reviews/review-panel.component';
+import { WishlistToggleComponent } from '../../../members/nada/wishlist/wishlist-toggle.component';
 
 const routes: Routes = [
   { path: '', component: CateringListingComponent },
@@ -20,6 +22,6 @@ const routes: Routes = [
     CateringBookingComponent,
     CateringDetailsComponent,
   ],
-  imports: [SharedModule, BookingRequestFormComponent, RouterModule.forChild(routes)],
+  imports: [SharedModule, BookingRequestFormComponent, ReviewPanelComponent, WishlistToggleComponent, RouterModule.forChild(routes)],
 })
 export class CateringModule {}
