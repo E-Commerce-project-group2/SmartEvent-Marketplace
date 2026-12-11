@@ -22,6 +22,7 @@ export const EVENT_BUDGET_CATEGORIES = [
   'Decoration',
   'Photography',
   'Services',
+  'Transport',
 ];
 
 export const EVENT_REQUIREMENT_TEMPLATES = [
@@ -57,6 +58,14 @@ export function exceedsPlannedBudget(budget: EventBudget): boolean {
   );
 
   return allocatedFils > Math.round(budget.total * 1000);
+}
+
+export function formatEventTime(time: string): string {
+  const [hour, minute] = time.split(':');
+  const hours = Number(hour);
+  return Number.isInteger(hours) && minute
+    ? `${hours % 12 || 12}:${minute} ${hours < 12 ? 'AM' : 'PM'}`
+    : time;
 }
 
 export function isValidEventTimeRange(start: string, end: string): boolean {

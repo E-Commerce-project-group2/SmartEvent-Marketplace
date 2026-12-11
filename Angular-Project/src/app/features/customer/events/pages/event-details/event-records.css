@@ -27,6 +27,7 @@
 .linked-list li + li { margin-top: var(--space-2); }
 .records-empty { border-style: dashed; }
 .records-empty .btn { margin-top: var(--space-2); }
+.records-actions { margin-top: var(--space-3); }
 :is(.linked-card, .report-section) p {
   color: var(--text-muted);
   margin: var(--space-2) 0 0;

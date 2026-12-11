@@ -61,7 +61,7 @@
           <dl>
             <div><dt>{{ 'reg.type' | t }}</dt><dd>{{ event.type }}</dd></div>
             <div><dt>{{ 'ui.date' | t }}</dt><dd>{{ event.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }}</dd></div>
-            <div><dt>{{ 'ui.time' | t }}</dt><dd>{{ event.startTime }} – {{ event.endTime }}</dd></div>
+            <div><dt>{{ 'ui.time' | t }}</dt><dd>{{ formatEventTime(event.startTime) }} – {{ formatEventTime(event.endTime) }}</dd></div>
             <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ event.attendees }}</dd></div>
             <div class="venue-fact"><dt>{{ 'ui.venue' | t }}</dt><dd>{{ (bookedVenueAddress || event.venue.address || 'Venue undecided') | tr }}</dd></div>
           </dl>
@@ -75,32 +75,15 @@
 
         <section class="panel budget-panel">
           <h2 id="event-budget" tabindex="-1">{{ 'ui.budget' | t }}</h2>
+          @let plan = budgetDraft ?? event.budget;
+          @let unallocated = unallocatedBudget(plan);
           <dl class="budget-figures">
-            <div><dt>{{ 'ui.planned-budget' | t }}</dt><dd>{{ event.budget.total | number }} {{ event.budget.currency }}</dd></div>
-            <div><dt>{{ 'ui.actual-spending-2' | t }}</dt><dd>{{ actualSpent === null ? ('Unavailable' | tr) : (actualSpent | number) + ' ' + event.budget.currency }}</dd></div>
-            <div><dt>{{ 'Remaining after payments' | tr }}</dt><dd>{{ budgetDifference === null ? ('Unavailable' | tr) : (budgetDifference | number) + ' ' + event.budget.currency }}</dd></div>
-            <div><dt>{{ 'Left to allocate' | tr }}</dt><dd>{{ unallocatedBudget(event.budget) | number }} {{ event.budget.currency }}</dd></div>
+            <div><dt>{{ 'ui.planned-budget' | t }}</dt><dd>{{ plan.total | number }} {{ plan.currency }}</dd></div>
+            <div><dt>{{ 'Allocated' | tr }}</dt><dd>{{ allocatedBudget(plan) | number }} {{ plan.currency }}</dd></div>
+            <div><dt>{{ (unallocated < 0 ? 'Over-allocated' : 'Left to allocate') | tr }}</dt><dd>{{ (unallocated < 0 ? -unallocated : unallocated) | number }} {{ plan.currency }}</dd></div>
           </dl>
-          @let spent = actualSpent;
-          @if (spent !== null) {
-            @if (event.budget.total > 0) {
-              <progress class="budget-progress" [attr.aria-label]="'ui.actual-spending-2' | t"
-                [value]="spent" [max]="event.budget.total"></progress>
-            }
-            @if (spent > event.budget.total) {
-              <p class="message" role="status">{{ 'ui.actual-spending-exceeds-the-planned-budget' | t }}</p>
-            }
-          } @else {
-            <p>{{ 'ui.actual-spending-is-unavailable-until-linked-costs' | t }}</p>
-          }
-          <div class="allocation-summary">
-            <h3>{{ 'Planned allocations' | tr }}</h3>
-            <p [class.message]="unallocatedBudget(event.budget) < 0">
-              {{ (unallocatedBudget(event.budget) < 0 ? 'Over-allocated' : 'Left to allocate') | tr }}
-              <strong>{{ (unallocatedBudget(event.budget) < 0 ? -unallocatedBudget(event.budget) : unallocatedBudget(event.budget)) | number }} {{ event.budget.currency }}</strong>
-            </p>
-          </div>
-          @if (event.budget.allocations.length) {
+          @if (!budgetDraft && event.budget.allocations.length) {
+            <h3 class="allocations-heading">{{ 'Planned allocations' | tr }}</h3>
             <dl class="allocations">
               @for (allocation of event.budget.allocations; track $index) {
                 <div><dt>{{ allocation.category }}</dt><dd>{{ allocation.planned | number }} {{ event.budget.currency }}</dd></div>
@@ -117,27 +100,43 @@
           @if (budgetDraft; as draft) {
             <form class="budget-form" #budgetForm="ngForm" (ngSubmit)="saveBudget(budgetForm, draft)" novalidate>
               <fieldset [disabled]="savingEvent">
-                <p class="allocation-preview">{{ (unallocatedBudget(draft) < 0 ? 'Over-allocated' : 'Left to allocate') | tr }} <strong>{{ (unallocatedBudget(draft) < 0 ? -unallocatedBudget(draft) : unallocatedBudget(draft)) | number }} {{ draft.currency }}</strong></p>
                 <label>{{ 'ui.planned-total-jod' | t }}
                   <input type="number" name="total" [(ngModel)]="draft.total" min="0" step="0.001" required />
                 </label>
-                @for (allocation of draft.allocations; track $index; let index = $index) {
-                  <div class="allocation-row">
-                    <label>{{ 'reg.category' | t }}
-                      <input [name]="'category-' + index" list="budget-categories" [(ngModel)]="allocation.category" required />
-                    </label>
-                    <label>{{ 'ui.planned-amount-jod' | t }}
-                      <input [name]="'planned-' + index" type="number" [(ngModel)]="allocation.planned" min="0" step="0.001" required />
-                    </label>
-                    <button type="button" class="secondary" (click)="draft.allocations.splice(index, 1)">{{ 'ui.remove-category' | t }}</button>
-                  </div>
+                <div class="allocation-editor">
+                  <label>{{ 'reg.category' | t }}
+                    <select name="allocationCategory" [ngModel]="allocationCategory" (ngModelChange)="selectAllocation($event, draft)">
+                      <option value="">{{ 'Select a category' | tr }}</option>
+                      @for (category of budgetCategories; track category) {
+                        <option [value]="category">{{ category | tr }}</option>
+                      }
+                      @if (allocationCategory && !budgetCategories.includes(allocationCategory)) {
+                        <option [value]="allocationCategory">{{ allocationCategory }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label>{{ 'ui.planned-amount-jod' | t }}
+                    <input type="number" name="allocationAmount" [(ngModel)]="allocationAmount" min="0" step="0.001" />
+                  </label>
+                  <button type="button" class="secondary" (click)="applyAllocation(draft)">
+                    {{ 'Apply allocation' | tr }}
+                  </button>
+                </div>
+                @if (draft.allocations.length) {
+                  <ul class="allocation-list">
+                    @for (allocation of draft.allocations; track $index; let index = $index) {
+                      <li>
+                        <span>{{ allocation.category | tr }} · <strong>{{ allocation.planned | number }} {{ draft.currency }}</strong></span>
+                        <div class="budget-actions">
+                          <button type="button" class="secondary" (click)="selectAllocation(allocation.category, draft)"
+                            [attr.aria-label]="('Edit' | tr) + ' ' + allocation.category">{{ 'reg.edit' | t }}</button>
+                          <button type="button" class="secondary" (click)="removeAllocation(index, draft)"
+                            [attr.aria-label]="('Remove' | tr) + ' ' + allocation.category">{{ 'Remove' | tr }}</button>
+                        </div>
+                      </li>
+                    }
+                  </ul>
                 }
-                <datalist id="budget-categories">
-                  @for (category of budgetCategories; track category) {
-                    <option [value]="category"></option>
-                  }
-                </datalist>
-                <button type="button" class="secondary" (click)="draft.allocations.push({ category: '', planned: 0 })">{{ 'ui.add-category' | t }}</button>
               </fieldset>
               @if (budgetError) {
                 <p class="message" role="alert">{{ budgetError | tr }}</p>
@@ -166,43 +165,62 @@
       <section class="panel schedule-panel">
         <div class="schedule-heading">
           <h2 id="event-schedule" tabindex="-1">{{ 'ui.schedule' | t }}</h2>
-          <p class="time-window">{{ 'ui.event-time' | t }} <strong>{{ event.startTime }} – {{ event.endTime }}</strong></p>
+          <p class="time-window">{{ 'ui.event-time' | t }} <strong>{{ formatEventTime(event.startTime) }} – {{ formatEventTime(event.endTime) }}</strong></p>
         </div>
         @if (scheduleSaved) {
           <p role="status">{{ 'ui.schedule-saved' | t }}</p>
         }
         @if (scheduleDraft; as draft) {
-          <form class="schedule-form" #scheduleForm="ngForm" (ngSubmit)="saveSchedule(scheduleForm, draft)" novalidate>
+          <form class="schedule-form" (ngSubmit)="saveSchedule(draft)" novalidate>
             <fieldset [disabled]="savingEvent">
               <legend>{{ 'ui.schedule-items' | t }}</legend>
-              @if (openScheduleTimes(draft); as slots) {
+              @if (!scheduleEditor && draft.length && openScheduleTimes(draft); as slots) {
                 @if (slots.length) {
                   <div class="schedule-slots">
                     <span>{{ 'Free time in your schedule' | tr }}</span>
                     @for (slot of slots; track slot.start) {
                       <button class="secondary" type="button" (click)="addScheduleItem(draft, slot.start)"
-                        [attr.aria-label]="('ui.add-item' | t) + ' ' + slot.start + ' – ' + slot.end">{{ slot.start }} – {{ slot.end }}</button>
+                        [attr.aria-label]="('ui.add-item' | t) + ' ' + formatEventTime(slot.start) + ' – ' + formatEventTime(slot.end)">{{ formatEventTime(slot.start) }} – {{ formatEventTime(slot.end) }}</button>
                     }
                   </div>
                 }
               }
-              @for (item of draft; track item.id; let index = $index) {
+              @if (draft.length) {
+                <ul class="schedule-draft-list">
+                  @for (item of draft; track item.id; let index = $index) {
+                    <li>
+                      <span><strong>{{ item.title }}</strong> · {{ formatEventTime(item.start) }} – {{ formatEventTime(item.end) }}</span>
+                      <div class="page-actions">
+                        <button class="secondary" type="button" [disabled]="!!scheduleEditor" (click)="selectScheduleItem(item)"
+                          [attr.aria-label]="('Edit' | tr) + ' ' + item.title">{{ 'reg.edit' | t }}</button>
+                        <button class="secondary" type="button" [disabled]="!!scheduleEditor" (click)="draft.splice(index, 1); scheduleError = ''"
+                          [attr.aria-label]="('Remove' | tr) + ' ' + item.title">{{ 'Remove' | tr }}</button>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (scheduleEditor; as item) {
                 <div class="schedule-editor-row">
-                  <label>{{ 'ui.title-2' | t }} <input [name]="'title-' + item.id" [(ngModel)]="item.title" required /></label>
+                  <label>{{ 'ui.title-2' | t }} <input name="schedule-title" [(ngModel)]="item.title" required /></label>
                   <label>{{ 'reg.type' | t }}
-                    <select [name]="'kind-' + item.id" [(ngModel)]="item.kind" required>
+                    <select name="schedule-kind" [(ngModel)]="item.kind" required>
                       @for (kind of scheduleKinds; track kind) {
                         <option [value]="kind">{{ kind | titlecase }}</option>
                       }
                     </select>
                   </label>
-                  <label>{{ 'ui.start-time' | t }} <input [name]="'start-' + item.id" type="time" [attr.min]="scheduleBounds.start" [attr.max]="scheduleBounds.end" [(ngModel)]="item.start" required /></label>
-                  <label>{{ 'ui.end-time' | t }} <input [name]="'end-' + item.id" type="time" [attr.min]="item.start || scheduleBounds.start" [attr.max]="scheduleBounds.end" [(ngModel)]="item.end" required /></label>
-                  <label>{{ 'ui.speaker-optional' | t }} <input [name]="'speaker-' + item.id" [(ngModel)]="item.speaker" /></label>
-                  <button class="secondary" type="button" (click)="draft.splice(index, 1)">{{ 'ui.remove-item' | t }}</button>
+                  <label>{{ 'ui.start-time' | t }} <input name="schedule-start" type="time" [attr.min]="scheduleBounds.start" [attr.max]="scheduleBounds.end" [(ngModel)]="item.start" required /></label>
+                  <label>{{ 'ui.end-time' | t }} <input name="schedule-end" type="time" [attr.min]="item.start || scheduleBounds.start" [attr.max]="scheduleBounds.end" [(ngModel)]="item.end" required /></label>
+                  <label>{{ 'ui.speaker-optional' | t }} <input name="schedule-speaker" [(ngModel)]="item.speaker" /></label>
+                  <div class="page-actions">
+                    <button class="secondary" type="button" (click)="applyScheduleItem(draft)">{{ 'Apply item' | tr }}</button>
+                    <button class="secondary" type="button" (click)="scheduleEditor = null; scheduleError = ''">{{ 'Discard item changes' | tr }}</button>
+                  </div>
                 </div>
+              } @else {
+                <button class="secondary" type="button" (click)="addScheduleItem(draft)">{{ 'ui.add-item' | t }}</button>
               }
-              <button class="secondary" type="button" (click)="addScheduleItem(draft)">{{ 'ui.add-item' | t }}</button>
             </fieldset>
             @if (scheduleError) {
               <p class="message" role="alert">{{ scheduleError | tr }}</p>
@@ -216,7 +234,7 @@
           <ul class="schedule-list">
             @for (entry of scheduleTimeline; track entry.id) {
               <li [class.free-slot]="!entry.item">
-                <strong class="slot-time">{{ entry.start }} – {{ entry.end }}</strong>
+                <strong class="slot-time">{{ formatEventTime(entry.start) }} – {{ formatEventTime(entry.end) }}</strong>
                 @if (entry.item; as item) {
                   <div><strong>{{ item.title }}</strong><p>{{ item.kind | titlecase }}@if (item.speaker) { · {{ item.speaker }} }</p></div>
                 } @else {
@@ -315,7 +333,9 @@
               }
             </ul>
             @if (links.bookings.length && eventRole === 'owner') {
-              <a class="btn btn-secondary" routerLink="/services/my-bookings">{{ 'Manage booking and payment' | tr }}</a>
+              <div class="records-actions">
+                <a class="btn btn-secondary" routerLink="/services/my-bookings">{{ 'Manage booking and payment' | tr }}</a>
+              </div>
             }
             @if (!links.bookings.length) {
               <div class="records-empty">
