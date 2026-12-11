@@ -638,4 +638,54 @@ The blocked-delete reason text (e.g., "Only drafts and archived products can be 
 - The Arabic translation gap for dynamic blocked-delete messages (8.6) — whether to leave this consistent with the rest of the page's existing dynamic-text pattern, or raise it as its own small follow-up.
 - Everything already listed as pending from Parts 6–7 (AI features, Ollama, image upload infrastructure, the archive/delete check in `product-archive.ts`'s own call sites elsewhere, the Home page's cached stats) remains exactly as it was — none of it was touched in this pass, per the explicit scope restriction.
 
+---
+
+## Part 8 addendum (2026-12-11, fourth pass): Arabic translation of dynamic messages, re-verification
+
+**Scope:** finish the items explicitly left open at the end of Part 8 — translate the dynamic delete/archive/restore/dependency-blocking messages, re-confirm the offer-type and legacy-transaction rules, and formally document the Cart/Wishlist limitation for Nada. No live record created, deleted or modified; every dialog opened for verification was cancelled. Nothing pushed or merged. The approved visual design (8.2) is unchanged — only message text and one stale test assertion changed.
+
+### How the existing i18n mechanism actually handles a dynamic message
+
+Investigated `core/i18n/i18n.ts`'s `translateText()` (the `| tr` pipe) before changing anything: it (1) looks up the **whole string** for an exact match first, (2) falls back to a slug-style lookup, (3) as a last resort, splits the string on its **first** `": "` and looks up only the text **before** it — the matched "head" is translated, and the "detail" after the colon is **kept exactly as written** ("the detail is kept as is", per the function's own doc comment). This is a real, already-built, already-used pattern in this codebase (e.g. the existing `"Known message: detail"` handling) — not something invented for this task. Every message below was adapted to fit this exact mechanism, nothing new was built.
+
+- **Fully static messages** (no interpolation) were registered as one exact English→Arabic pair in `core/i18n/message-dictionary.ts` (the dictionary `translateText()` already reads) — no code restructuring needed, since an exact match is checked first.
+- **Dynamic messages** (a count, a pronoun) were restructured, in `product-archive.ts`/`inventory-conflicts.ts`/`manage-products.component.ts`, to put a short, fixed, newly-registered phrase **before** a colon, with the existing count/pronoun wording kept **exactly as it already was after it** — confirmed against the existing test suite's regexes (which check substrings, not the whole message), so no detail wording moved or changed.
+- `archiveMessage()`'s base sentence previously embedded the product's own name — since a product name is never translated anywhere in this app (confirmed earlier), and the dialog already shows the name and photo separately, the name was dropped from this one sentence (not from the dialog) so the sentence could become a second, fully fixed, fully translatable string. Checked first: no existing test asserts the name appears in this function's output, so nothing broke.
+
+### 21 new dictionary entries added (`message-dictionary.ts`, `msg.1050`–`msg.1070`)
+
+Covering: `archiveMessage()`'s two variants, `archiveBlockedByRentals()`'s head and its null-check message, `archiveError()`'s two messages, `restoreError()`'s two messages, `deleteBlocker()`'s four messages (status gate, read-failure, the shared "Cannot be deleted" head used by both the orders/rentals and the packages case, and reviews/comments), the new ambiguous-identity message's head and its read-failure counterpart in `manage-products.component.ts`, the offer-type-change read-failure message, and `offerChangeError()`'s two heads ("Cannot stop renting yet" / "Cannot stop selling yet"). Plus the two dialog-level primary messages that were already piped through `| tr` since Part 8 but had never actually been registered anywhere (the Archive and Restore dialogs' exact spec wording) — found and fixed only once live-checking exposed that gap (see below).
+
+### What was actually live-verified in Arabic vs. verified by dictionary registration + the project's own i18n-check script
+
+**Live-clicked and read in the browser (desktop, Arabic):**
+- The blocked-delete dialog on a published product ("Temporary Event Flooring") — title, the full dynamic status-gate reason, and the "Archive Instead" button all rendered correctly in Arabic.
+- The archive confirmation dialog (Lounge Sofa Set, no open orders/rentals) — title, the primary spec message, the product name (correctly left in English, same as everywhere else in the app), the supplementary reassurance sentence, and **both** buttons (added `[cancelText]="'common.cancel' | t"` to all three dialogs once this live check showed "Cancel" was the one piece still hardcoded in English — the shared `app-confirm-dialog` component's own default, now overridden only on these three usages, not changed for any other page that reuses the same shared component).
+- This same pass is what caught that the Archive and Restore dialogs' **primary** spec-exact messages (written directly in the template with `| tr`, since Part 8) had never actually been registered in any dictionary and were still rendering in English despite the pipe being present — found by reading the live Arabic screenshot carefully, not assumed. Fixed immediately (`msg.1068`, `msg.1069`), re-verified live.
+
+**Verified only by dictionary registration + `node scripts/i18n-check.mjs`** (the project's own existing translation-coverage script, run before and after — not a new test): the delete-eligible "Are you sure you want to permanently delete this product?" message (no draft/archived product exists to click through, same limitation as Part 8's §8.4), the packages-blocking and reviews/comments-blocking delete messages, the ambiguous-identity message, and both `offerChangeError()` heads. `i18n-check.mjs` confirms every new key has non-empty English *and* Arabic text and that nothing new was left untranslated; it reported the exact same 13 pre-existing problems before and after (none in Manage Products), so nothing regressed and nothing new is unaccounted for.
+
+**Known, reported limitation:** `offerChangeError()` can return **two** joined problems at once (both sale and rental stopped in the same edit). `translateText()` only ever splits on the *first* colon in a string, so if both problems occur together, only the first one's head is correctly isolated and translated — the mechanism itself doesn't support translating two independently-headed clauses joined into one string. This is a real edge case, not fixed (there is no deeper "existing mechanism" to extend to without building a new one, which was out of scope), and is rare in practice (it needs a product to simultaneously lose both its sale and rental eligibility in one edit).
+
+### Re-verified per your explicit checklist
+
+- **"Both" offer type still blocked for new products:** re-confirmed in code (`product-record.ts`'s `validateDraft()` still refuses `offerType === 'both'` unconditionally, line 118) — untouched by anything in this pass.
+- **Legacy transactions preserved:** re-read Banquet Chair (id 1) directly from the live API — still `offerType: "both"`, `sale.price: 32`, `rental.dailyPrice: 2.5`, stock pools intact. Nothing in today's work touched this or any other live record.
+- **Approved design unchanged:** confirmed — every change in this addendum is to message text (English wording minimally reshaped only where needed for the colon-split, detail clauses kept verbatim) and one outdated test assertion; no layout, component structure, or visual element changed from what was already verified in Part 8's screenshots.
+
+### Cart and Wishlist dependency limitation — documented for coordination with Nada
+
+Restating this plainly, as its own item, since it is a real, unresolved gap rather than something fixed today: **deleting or archiving a product does not check whether it sits in any customer's cart or wishlist**, because there is no existing mechanism anywhere in this app to query carts/wishlists platform-wide by product id — they are per-customer records under Nada's `carts` resource, and nothing today reads across every customer's cart at once. The one existing safeguard is downstream, not at delete/archive time: checkout already refuses to proceed with a product that is no longer available. **This was deliberately not built as a new blocking check** in this pass, since doing so would mean a new, platform-wide, cross-customer read with no precedent anywhere in the codebase — exactly the kind of cross-module build this task was told to flag rather than implement unilaterally. **Raised here explicitly for Nada's input**: if the team wants Delete/Archive to also warn about stale cart or wishlist entries, that needs her decision on how (and whether) her `carts` resource should expose a cross-customer, by-product-id read, and her implementation — not something to be added from this module alone.
+
+### Compilation and build (this addendum)
+
+- `npx tsc -p tsconfig.app.json --noEmit`: clean, zero errors.
+- `node src/app/members/abdallah/tests/run.mjs`: **391/391 pass** — including a fix to one existing assertion in `product-archive.spec.ts` that Part 8's own status-rule change (allowing archived products to be deleted) had already made stale (it still asserted the old "drafts only" wording); updated the assertion to match the current, approved rule. **No new test was added** — this is a correction to an existing one that had fallen out of date.
+- `node scripts/i18n-check.mjs`: same 13 pre-existing failures as the baseline, none in this module, nothing new.
+- `npm run build`: fails only on the same two pre-existing, unrelated CSS-budget errors already reported in every prior pass (`service-provider-manage-services.component.css`, `service-details.component.css`) — confirmed unrelated to anything changed here.
+
+### Items still requiring your approval (unchanged from Part 8, repeated for visibility)
+
+Everything listed at the end of the original Part 8 (8.8) still stands — this addendum closed the translation gap and the Cart/Wishlist documentation item specifically; it did not resolve the draft/archived-product test-data gap, the Arabic edge case just described, or anything from Parts 6–7.
+
 Nothing pushed or merged. Waiting for your manual verification and approval before the next task.
