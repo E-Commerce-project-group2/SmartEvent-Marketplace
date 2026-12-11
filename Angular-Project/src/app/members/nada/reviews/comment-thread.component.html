@@ -1,18 +1,62 @@
 @if (connected) {
-  <section class="panel feedback-panel" [class.product-feedback]="target.type === 'product'">
-    <h2>{{ 'ui.comments' | t }}</h2>
-    <details #composer class="feedback-composer" [hidden]="!signedIn" [open]="target.type !== 'product'">
+  <section class="panel feedback-panel comment-panel" [class.product-feedback]="target.type === 'product'">
+    <div class="feedback-header">
+      <h2>{{ 'ui.comments' | t }}</h2>
+      @if (threads.length) {
+        <label class="feedback-filter">
+          <span>{{ 'Sort comments' | tr }}</span>
+          <select [ngModel]="commentSort" (ngModelChange)="sortComments($event)">
+            <option value="relevant">{{ 'Most relevant' | tr }}</option>
+            <option value="newest">{{ 'ui.newest' | t }}</option>
+            <option value="all">{{ 'All comments' | tr }}</option>
+          </select>
+        </label>
+      }
+    </div>
+    <details #composer class="feedback-composer" [hidden]="!signedIn" (toggle)="composerToggled(composer)">
       <summary #composerToggle class="button">{{ 'Add comment' | tr }}</summary>
       @if (signedIn) {
-        <form #commentForm="ngForm" class="form comment-composer-form" (ngSubmit)="post()">
+        <form #commentForm="ngForm" class="form comment-composer-form" (ngSubmit)="post(composer, composerToggle)">
           <button type="button" class="secondary feedback-close" [attr.aria-label]="'ui.close' | t"
-            (click)="composer.open = false; composerToggle.focus()"><span aria-hidden="true">×</span></button>
+            (click)="closeComposer(composer, composerToggle)"><span aria-hidden="true">×</span></button>
+          @if (replyAuthor; as author) {
+            <p class="comment-reply-context">{{ 'Replying to' | tr }} <strong dir="auto">{{ author }}</strong></p>
+          }
           <label>{{ (replyingTo ? 'Write a reply' : 'Write a comment') | tr }}
-            <textarea required rows="3" name="comment" maxlength="2000" [(ngModel)]="text"></textarea>
+            <textarea [required]="!voice" rows="3" name="comment" maxlength="2000" [(ngModel)]="text"></textarea>
           </label>
+          <div class="comment-voice">
+            @if (voice; as recording) {
+              <ensemble-voice-player [src]="recording" label="Voice preview"></ensemble-voice-player>
+              <button type="button" class="secondary voice-discard" [disabled]="busy" (click)="discardVoice()">{{ 'Discard recording' | tr }}</button>
+            } @else if (voiceState === 'recording') {
+              <div class="voice-recording-meter">
+                <button type="button" class="voice-stop" (click)="stopVoice()" [attr.aria-label]="'Stop recording' | tr">
+                  <span aria-hidden="true">■</span>
+                </button>
+                <div class="voice-recording-body">
+                  <div class="voice-recording-info">
+                    <span>{{ 'Recording…' | tr }}</span>
+                    <time dir="ltr">{{ voiceClock }}</time>
+                  </div>
+                  <div class="voice-wave" aria-hidden="true" dir="ltr">
+                    @for (level of voiceLevels; track $index) { <span [style.height.px]="level"></span> }
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <button type="button" class="secondary voice-record" [disabled]="busy || voiceState !== 'idle'" (click)="recordVoice()">
+                <span aria-hidden="true">🎙</span> {{ 'Record voice' | tr }}
+              </button>
+              @if (voiceState === 'opening') { <span role="status">{{ 'Waiting for microphone…' | tr }}</span> }
+              @else if (voiceState === 'processing') { <span role="status">{{ 'Preparing recording…' | tr }}</span> }
+              @else { <small>{{ 'Up to' | tr }} {{ voiceSeconds }} {{ 'seconds' | tr }}</small> }
+            }
+          </div>
+          @if (voiceError) { <p class="error" role="alert">{{ voiceError | tr }}</p> }
           <div class="actions">
-            <button type="submit" [disabled]="loading || busy || commentForm.invalid || !text.trim()">{{ (replyingTo ? 'Post reply' : 'Post comment') | tr }}</button>
-            @if (replyingTo) { <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = null">{{ 'ui.cancel-reply' | t }}</button> }
+            <button type="submit" [disabled]="loading || busy || commentForm.invalid || !canPost">{{ (replyingTo ? 'Post reply' : 'Post comment') | tr }}</button>
+            @if (replyingTo) { <button type="button" class="secondary" [disabled]="busy" (click)="closeComposer(composer, composerToggle)">{{ 'ui.cancel-reply' | t }}</button> }
           </div>
         </form>
       }
@@ -24,19 +68,28 @@
       <article class="feedback-entry">
         <ng-container *ngTemplateOutlet="commentContent; context: { $implicit: comment }"></ng-container>
 
-        @if (signedIn) {
-          <div class="actions">
-            <button type="button" class="secondary" [disabled]="busy" [attr.aria-pressed]="comment.liked" (click)="like(comment)">{{ 'ui.like' | t }} {{ comment.likes }}</button>
-            <button type="button" class="secondary" [disabled]="busy" (click)="replyingTo = comment.id; composer.open = true; composer.scrollIntoView({ block: 'nearest' })">{{ 'ui.reply' | t }}</button>
-          </div>
-        }
-        @for (reply of replies(comment.id); track reply.id) {
-          <blockquote class="feedback-reply">
-            <ng-container *ngTemplateOutlet="commentContent; context: { $implicit: reply }"></ng-container>
-            @if (signedIn) {
-              <button type="button" class="secondary" [disabled]="busy" [attr.aria-pressed]="reply.liked" (click)="like(reply)">{{ 'ui.like' | t }} {{ reply.likes }}</button>
+        <div class="actions comment-actions">
+          <ng-container *ngTemplateOutlet="likeAction; context: { $implicit: comment }"></ng-container>
+          @if (signedIn) {
+            <button type="button" class="secondary comment-action" [disabled]="busy" (click)="startReply(comment, composer)"><span aria-hidden="true">↪</span> {{ 'ui.reply' | t }}</button>
+          }
+        </div>
+        @let commentReplies = replies(comment.id);
+        @let shownReplies = shownReplyCount(comment.id);
+        @if (commentReplies.length) {
+          <div [id]="'thread-replies-' + comment.id">
+            @for (reply of commentReplies.slice(0, shownReplies); track reply.id) {
+              <blockquote class="feedback-reply">
+                <ng-container *ngTemplateOutlet="commentContent; context: { $implicit: reply }"></ng-container>
+                <ng-container *ngTemplateOutlet="likeAction; context: { $implicit: reply }"></ng-container>
+              </blockquote>
             }
-          </blockquote>
+          </div>
+          <button type="button" class="secondary comment-replies-toggle" [attr.aria-expanded]="shownReplies > 0"
+            [attr.aria-controls]="'thread-replies-' + comment.id" (click)="toggleMoreReplies(comment.id, commentReplies.length)">
+            {{ (shownReplies >= commentReplies.length ? 'Hide replies' : shownReplies ? 'Show more replies' : 'Show replies') | tr }}
+            <span class="comment-replies-count">@if (shownReplies) { {{ shownReplies > commentReplies.length ? commentReplies.length : shownReplies }}/ }{{ commentReplies.length }}</span>
+          </button>
         }
       </article>
     }
@@ -52,7 +105,10 @@
 
 <ng-template #commentContent let-entry>
   <div class="row feedback-comment-header">
-    <strong>{{ entry.authorName }}</strong>
+    <div class="comment-author">
+      <span class="comment-author-initial" aria-hidden="true">{{ entry.authorName.charAt(0) }}</span>
+      <strong>{{ entry.authorName }}</strong>
+    </div>
     @if (signedIn && entry.ownedByViewer && editing?.id !== entry.id && confirmingId !== entry.id) {
       <details #actions class="feedback-comment-menu">
         <summary class="button secondary" [attr.aria-label]="'Comment actions' | tr">⋯</summary>
@@ -67,16 +123,32 @@
     @if (draft.id === entry.id) {
       <form class="form feedback-inline-form" (ngSubmit)="saveEdit(entry)">
         <label>{{ (entry.parentId ? 'Edit reply' : 'Edit comment') | tr }}
-          <textarea name="editedComment" rows="3" maxlength="2000" required [(ngModel)]="draft.body"></textarea>
+          <textarea name="editedComment" rows="3" maxlength="2000" [required]="!entry.voice || draft.removeVoice" [(ngModel)]="draft.body"></textarea>
         </label>
+        @if (entry.voice; as recording) {
+          <div class="comment-voice">
+            @if (!draft.removeVoice) {
+              <ensemble-voice-player [src]="recording"></ensemble-voice-player>
+              <button type="button" class="secondary voice-discard" [disabled]="busy" (click)="draft.removeVoice = true">{{ 'Remove voice' | tr }}</button>
+            } @else {
+              <small role="status">{{ (draft.body.trim() ? 'The recording will be removed when you save.' : 'Add text to save this comment without the recording.') | tr }}</small>
+              <button type="button" class="secondary voice-discard" [disabled]="busy" (click)="draft.removeVoice = false">{{ 'Undo' | tr }}</button>
+            }
+          </div>
+        }
         <div class="actions">
-          <button type="submit" [disabled]="busy || !draft.body.trim()">{{ 'Save changes' | tr }}</button>
+          <button type="submit" [disabled]="busy || (!draft.body.trim() && (!entry.voice || draft.removeVoice))">{{ 'Save changes' | tr }}</button>
           <button type="button" class="secondary" [disabled]="busy" (click)="editing = null">{{ 'common.cancel' | t }}</button>
         </div>
       </form>
     }
   }
-  @if (editing?.id !== entry.id) { <p>{{ entry.body }}</p> }
+  @if (editing?.id !== entry.id && entry.body) { <p>{{ entry.body }}</p> }
+  @if (editing?.id !== entry.id) {
+    @if (entry.voice; as recording) {
+      <ensemble-voice-player class="comment-voice-player" [src]="recording"></ensemble-voice-player>
+    }
+  }
   @if (confirmingId === entry.id) {
     <div class="feedback-inline-form">
       <p>{{ (entry.parentId ? 'Delete this reply?' : 'Delete this comment? Its replies will no longer appear in the thread.') | tr }}</p>
@@ -84,6 +156,47 @@
         <button type="button" [disabled]="busy" (click)="remove(entry)">{{ 'ui.delete' | t }}</button>
         <button type="button" class="secondary" [disabled]="busy" (click)="confirmingId = null">{{ 'common.cancel' | t }}</button>
       </div>
+    </div>
+  }
+</ng-template>
+
+<ng-template #likeAction let-entry>
+  @if (signedIn) {
+  <div class="comment-reactions"
+    (pointerenter)="$event.pointerType === 'mouse' && (openReactionId = entry.id)"
+    (pointerleave)="$event.pointerType === 'mouse' && (openReactionId = null)"
+    (keydown.escape)="openReactionId = null; trigger.focus()">
+    <button #trigger type="button" class="secondary comment-action comment-like" [disabled]="busy"
+      [attr.aria-pressed]="!!entry.viewerReaction" [attr.aria-expanded]="openReactionId === entry.id"
+      [attr.aria-label]="reactions[reactionFor(entry)] | tr"
+      (click)="tapReaction(entry)" (keydown.arrowup)="$event.preventDefault(); openReactionId = entry.id"
+      (pointerdown)="startReactionPress($event, entry.id)" (pointerup)="cancelReactionPress()"
+      (pointercancel)="cancelReactionPress()" (contextmenu)="$event.preventDefault(); openReactionId = entry.id">
+      <img class="comment-like-icon" [src]="'/ensemble-public/comment-emoji/' + reactionFor(entry) + '.png'"
+        alt="" width="23" height="23">
+    </button>
+    @if (openReactionId === entry.id) {
+      <div class="comment-reaction-picker" role="group" [attr.aria-label]="'Reactions' | tr">
+        @for (option of reactionOptions; track option) {
+          <button type="button" class="secondary reaction-choice" [disabled]="busy"
+            [title]="reactions[option] | tr" [attr.aria-label]="reactions[option] | tr"
+            [attr.aria-pressed]="entry.viewerReaction === option" (click)="react(entry, option); trigger.focus()">
+            <img [src]="'/ensemble-public/comment-emoji/' + option + '.png'" alt="" width="30" height="30">
+          </button>
+        }
+      </div>
+    }
+  </div>
+  }
+  @if (entry.reactionCounts.length) {
+    <div class="comment-reaction-totals" role="group" [attr.aria-label]="'Reactions' | tr">
+      @for (reaction of entry.reactionCounts; track reaction.type) {
+        <span class="comment-reaction-total">
+          <img [src]="'/ensemble-public/comment-emoji/' + reaction.type + '.png'" alt="" width="17" height="17">
+          <span class="reaction-count-label">{{ reactionLabel(reaction.type) | tr }}</span>
+          {{ reaction.count }}
+        </span>
+      }
     </div>
   }
 </ng-template>

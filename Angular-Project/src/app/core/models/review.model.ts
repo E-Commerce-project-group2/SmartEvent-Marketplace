@@ -3,6 +3,7 @@ import type { Review } from '../data/models';
 export interface ReviewRecord extends Omit<Review, 'comment'> {
   targetType: 'product' | 'service' | 'company';
   companyId: string;
+  authorName?: string;
   title: string;
   body: string;
   images: string[];

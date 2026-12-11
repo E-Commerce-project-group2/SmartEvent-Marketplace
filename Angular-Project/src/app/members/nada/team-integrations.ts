@@ -1,5 +1,6 @@
 import { InjectionToken } from '@angular/core';
 import type { ReviewRecord } from '../../core/models/review.model';
+import type { CommentReaction } from '../../features/customer/events/models/comment.model';
 
 export interface CartProduct {
   id: string;
@@ -53,16 +54,18 @@ export interface ThreadComment {
   id: string;
   parentId: string | null;
   authorName: string;
+  createdAt: string;
   body: string;
-  likes: number;
-  liked: boolean;
+  voice?: string;
+  reactionCounts: { type: CommentReaction; count: number }[];
+  viewerReaction: CommentReaction | null;
   ownedByViewer: boolean;
 }
 
 export const ENSEMBLE_COMMENTS = new InjectionToken<{
   list(target: CommentTarget): Promise<ThreadComment[]>;
-  post(target: CommentTarget, body: string, parentId: string | null): Promise<ThreadComment>;
-  setLiked(id: string, liked: boolean): Promise<ThreadComment>;
-  edit(target: CommentTarget, id: string, body: string): Promise<ThreadComment>;
+  post(target: CommentTarget, body: string, parentId: string | null, voice?: string): Promise<ThreadComment>;
+  setReaction(target: CommentTarget, id: string, reaction: ThreadComment['viewerReaction']): Promise<ThreadComment>;
+  edit(target: CommentTarget, id: string, body: string, removeVoice?: boolean): Promise<ThreadComment>;
   remove(target: CommentTarget, id: string): Promise<void>;
 }>('Ensemble comment thread');
