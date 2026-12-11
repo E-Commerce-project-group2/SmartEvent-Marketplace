@@ -107,6 +107,7 @@
     <p class="form-error" *ngIf="errorCount" role="alert">{{ errorCount }} {{ (errorCount === 1 ? 'field needs attention. Review the message beside it.' : 'fields need attention. Review the messages beside them.') | tr }}</p>
     <p class="status-error status-block" *ngIf="editing?.status === 'suspended'" role="status">{{ visibilityNote }}</p>
     <p class="status-pending status-block" *ngIf="editing?.status === 'pending'" role="status">{{ visibilityNote }}</p>
+    <p class="form-hint product-steps">{{ 'How it works: 1) name, category and description, 2) photos customers will see, 3) sale or rental price and stock. Sections marked optional can stay empty. Save as draft to finish later, or publish to show it to customers.' | tr }}</p>
 
     <fieldset class="form-section">
       <legend>{{ 'ui.basics' | t }}</legend>
@@ -169,6 +170,39 @@
       <label class="form-group form-label" for="pf-tags">{{ 'ui.tags-separated-by-commas-optional' | t }}
         <input id="pf-tags" name="tags" class="form-control" [(ngModel)]="draft.tags" />
       </label>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend>{{ 'ui.photos' | t }}</legend>
+      <p class="form-hint">{{ 'ui.paste-the-link-of-each-photo-https' | t }} {{ maxImages }} {{ 'ui.photos-2' | t }}</p>
+      <app-image-url-field idPrefix="pf-img" [links]="draft.images" [max]="maxImages" [showErrors]="false" [allowUpload]="true" (linksChange)="setImages($event)"></app-image-url-field>
+      <p id="pf-images-error" class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] }}</p>
+          <div class="ai-block">
+        <h3 class="ai-title">{{ 'ui.enhance-a-photo-with-ai' | t }}</h3>
+        <p class="text-caption text-muted">{{ 'ui.makes-a-photo-brighter-larger-and-sharper' | t }}</p>
+        <label class="form-group form-label" for="ai-enhance-file">{{ 'ui.photo-from-your-computer' | t }}
+          <input id="ai-enhance-file" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onEnhanceFile($event)" />
+        </label>
+        <label class="form-group form-label" for="ai-enhance-light">{{ 'ui.lighting' | t }}
+          <select id="ai-enhance-light" name="aiLight" class="form-select" [(ngModel)]="enhancer.light">
+            <option *ngFor="let choice of lightingChoices" [value]="choice">{{ choice | titlecase }}</option>
+          </select>
+        </label>
+        <div class="ai-row">
+          <button type="button" class="btn btn-secondary" (click)="enhancePhoto()" [disabled]="enhancer.busy">{{ 'ui.enhance-photo' | t }}</button>
+        </div>
+        <p class="text-caption" *ngIf="enhancer.busy" role="status">{{ (enhancer.status || 'Working…') | tr }}</p>
+        <p class="form-error" *ngIf="enhancer.error" role="alert">{{ enhancer.error | tr }}</p>
+        <div class="ai-panel" *ngIf="enhancer.result as result" role="group" [attr.aria-label]="'ui.enhanced-photo' | t">
+          <p class="text-caption text-muted">{{ 'ui.ai-suggestion-compare-the-two-photos-before' | t }}</p>
+          <div class="ai-compare">
+            <figure><img [src]="result.originalUrl" [alt]="'ui.your-photo-before-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.before' | t }}</figcaption></figure>
+            <figure><img [src]="result.enhancedUrl" [alt]="'ui.your-photo-after-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.after' | t }}</figcaption></figure>
+          </div>
+          <p class="text-caption" role="status">{{ result.note }}</p>
+          <a class="btn btn-secondary" [href]="result.enhancedUrl" [attr.download]="result.filename">{{ 'ui.download-enhanced-photo' | t }}</a>
+        </div>
+      </div>
     </fieldset>
 
     <fieldset class="form-section">
@@ -301,39 +335,6 @@
         </label>
       </div>
       <p class="form-error" *ngIf="errors['tracking']" role="alert">{{ errors['tracking'] }}</p>
-    </fieldset>
-
-    <fieldset class="form-section">
-      <legend>{{ 'ui.photos' | t }}</legend>
-      <p class="form-hint">{{ 'ui.paste-the-link-of-each-photo-https' | t }} {{ maxImages }} {{ 'ui.photos-2' | t }}</p>
-      <app-image-url-field idPrefix="pf-img" [links]="draft.images" [max]="maxImages" [showErrors]="false" (linksChange)="setImages($event)"></app-image-url-field>
-      <p id="pf-images-error" class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] }}</p>
-          <div class="ai-block">
-        <h3 class="ai-title">{{ 'ui.enhance-a-photo-with-ai' | t }}</h3>
-        <p class="text-caption text-muted">{{ 'ui.makes-a-photo-brighter-larger-and-sharper' | t }}</p>
-        <label class="form-group form-label" for="ai-enhance-file">{{ 'ui.photo-from-your-computer' | t }}
-          <input id="ai-enhance-file" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onEnhanceFile($event)" />
-        </label>
-        <label class="form-group form-label" for="ai-enhance-light">{{ 'ui.lighting' | t }}
-          <select id="ai-enhance-light" name="aiLight" class="form-select" [(ngModel)]="enhancer.light">
-            <option *ngFor="let choice of lightingChoices" [value]="choice">{{ choice | titlecase }}</option>
-          </select>
-        </label>
-        <div class="ai-row">
-          <button type="button" class="btn btn-secondary" (click)="enhancePhoto()" [disabled]="enhancer.busy">{{ 'ui.enhance-photo' | t }}</button>
-        </div>
-        <p class="text-caption" *ngIf="enhancer.busy" role="status">{{ (enhancer.status || 'Working…') | tr }}</p>
-        <p class="form-error" *ngIf="enhancer.error" role="alert">{{ enhancer.error | tr }}</p>
-        <div class="ai-panel" *ngIf="enhancer.result as result" role="group" [attr.aria-label]="'ui.enhanced-photo' | t">
-          <p class="text-caption text-muted">{{ 'ui.ai-suggestion-compare-the-two-photos-before' | t }}</p>
-          <div class="ai-compare">
-            <figure><img [src]="result.originalUrl" [alt]="'ui.your-photo-before-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.before' | t }}</figcaption></figure>
-            <figure><img [src]="result.enhancedUrl" [alt]="'ui.your-photo-after-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.after' | t }}</figcaption></figure>
-          </div>
-          <p class="text-caption" role="status">{{ result.note }}</p>
-          <a class="btn btn-secondary" [href]="result.enhancedUrl" [attr.download]="result.filename">{{ 'ui.download-enhanced-photo' | t }}</a>
-        </div>
-      </div>
     </fieldset>
 
     <fieldset class="form-section">

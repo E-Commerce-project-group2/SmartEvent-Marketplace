@@ -1339,7 +1339,7 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.ch": { en: "CH", ar: "CH" },
   "ui.units-to-label": { en: "Units to label", ar: "الوحدات المراد توسيمها" },
   "ui.photos": { en: "Photos", ar: "الصور" },
-  "ui.paste-the-link-of-each-photo-https": { en: "Paste the link of each photo (https://…). The first photo is the main one. Up to", ar: "الصق رابط كل صورة (https://…). الصورة الأولى هي الرئيسية. حتى" },
+  "ui.paste-the-link-of-each-photo-https": { en: "Choose photos from your computer or paste a photo link (https://…). Customers see these photos; the first one is the main photo. Up to", ar: "اختر صوراً من جهازك أو الصق رابط صورة (https://…). هذه الصور يراها الزبائن، والصورة الأولى هي الرئيسية. حتى" },
   "ui.photos-2": { en: "photos.", ar: "صور." },
   "ui.short-description": { en: "Short description", ar: "وصف قصير" },
   "ui.add-photo": { en: "Add photo", ar: "إضافة صورة" },

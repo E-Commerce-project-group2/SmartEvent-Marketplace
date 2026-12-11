@@ -143,7 +143,7 @@ export function validateDraft(d: ProductDraft, companyMode?: CompanyOfferMode, a
   if (rents && d.earlyReturnPolicy !== 'no_refund' && d.earlyReturnPolicy !== 'prorated') errors['earlyReturnPolicy'] = 'Choose an early-return policy.';
   if (sells && !(isCount(d.stockForSale) && d.stockForSale <= MAX_STOCK)) errors['stockForSale'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
   if (rents && !(isCount(d.stockForRent) && d.stockForRent <= MAX_STOCK)) errors['stockForRent'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
-  const imageProblem = imageLinksError(d.images, MAX_IMAGES);
+  const imageProblem = imageLinksError(d.images, MAX_IMAGES, true); // a product also takes photos from the computer
   if (imageProblem) errors['images'] = imageProblem;
   const sides = [d.width, d.depth, d.height].map(side);
   if (sides.some((n) => n < 0 || n > MAX_SIDE_CM || !Number.isFinite(n))) errors['size'] = `Each size must be between 0 and ${MAX_SIDE_CM} cm.`;
