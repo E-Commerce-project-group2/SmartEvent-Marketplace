@@ -10,6 +10,7 @@ import { readOptionalEventId } from '../../../features/public/services/services-
 import { cateringMenuSelectionSatisfied } from '../../../core/services/service-form-rules';
 import { ServiceCartService } from '../../../core/integration/service-cart.service';
 import { QuoteRequestService } from '../../../features/customer/events/services/quote-request.service';
+import { bookingDraftFromQuote, quoteCommitment } from '../../../core/integration/quote-fulfillment';
 import { EventService } from '../../../features/customer/events/services/event.service';
 import type { QuoteRequest, SupplierQuote } from '../../../features/customer/events/models/quote-request.model';
 import type { EventModel } from '../../../features/customer/events/models/event.model';
@@ -190,7 +191,14 @@ export class BookingRequestFormComponent implements OnInit {
     return this.service.pricing.amount;
   }
   get acceptedQuoteTotal(): number {
-    return this.acceptedQuote?.items.reduce((sum, item) => sum + item.subtotal, 0) ?? 0;
+    return this.acceptedQuote ? quoteCommitment(this.acceptedQuote) : 0;
+  }
+  get payableTotal(): number { return this.acceptedQuote ? this.acceptedQuoteTotal : this.total; }
+  get acceptedQuoteSubtotal(): number {
+    return this.roundMoney(this.acceptedQuote?.items.reduce((sum, item) => sum + item.subtotal, 0) ?? 0);
+  }
+  get acceptedQuoteDeliveryFee(): number {
+    return this.roundMoney(this.acceptedQuote?.deliveryFee ?? 0);
   }
   get minGuests(): number { return this.service?.catering?.minGuests ?? this.service?.venue?.capacity.min ?? 1; }
   get maxGuests(): number | null { return this.service?.catering?.maxGuests ?? this.service?.venue?.capacity.max ?? null; }
@@ -211,7 +219,7 @@ export class BookingRequestFormComponent implements OnInit {
   get canSubmit(): boolean {
     return !!this.service && !this.quoteError && !this.eventDetailsLoading && (!this.eventId || !!this.selectedEvent) && (!this.quoteRequestId || !!this.acceptedQuote) && !!this.eventType.trim() && !!this.eventDate && this.eventDate >= this.minDate && !!this.startTime && !!this.endTime && this.sameDayTimeIsFuture
       && this.durationHours > 0 && this.guestCountWithinCapacity
-      && !!this.locationAddress.trim() && !!this.locationCity.trim() && this.menuSelectionSatisfied && this.total > 0 && !this.submitting;
+      && !!this.locationAddress.trim() && !!this.locationCity.trim() && this.menuSelectionSatisfied && this.payableTotal > 0 && !this.submitting;
   }
 
   async submit(): Promise<void> {
@@ -252,10 +260,26 @@ export class BookingRequestFormComponent implements OnInit {
         package: this.selectedPackage ? { id: this.selectedPackage.id, name: this.selectedPackage.name } : { id: '', name: 'No package' },
         menuSelection: this.service.catering?.menu.filter((item) => this.selectedMenuIds.includes(item.id)).map((item) => ({ menuItemId: item.id, name: item.name, pricePerPerson: item.pricePerPerson })) ?? [],
         location: { address: this.locationAddress.trim(), city: this.locationCity.trim() }, notes: this.notes.trim(),
-        pricing: { base: this.acceptedQuote ? this.acceptedQuote.items.reduce((sum, item) => sum + item.subtotal, 0) : this.total, extras: [], total: this.acceptedQuote ? this.acceptedQuote.items.reduce((sum, item) => sum + item.subtotal, 0) : this.total, currency: this.acceptedQuote?.currency ?? this.service.pricing.currency },
+        pricing: {
+          base: this.acceptedQuote ? this.acceptedQuoteSubtotal : this.total,
+          extras: this.acceptedQuoteDeliveryFee > 0 ? [{ name: 'Delivery', price: this.acceptedQuoteDeliveryFee }] : [],
+          total: this.acceptedQuote ? this.acceptedQuoteTotal : this.total,
+          currency: this.acceptedQuote?.currency ?? this.service.pricing.currency,
+        },
         status: 'pending', paymentId: null,
       };
-      if (this.acceptedQuote) await this.bookings.createFromAcceptedQuote(booking);
+      if (this.acceptedQuote && this.service) {
+        const quoteBooking = bookingDraftFromQuote({
+          id: this.quoteRequestId,
+          eventId: this.eventId!,
+          customerId: user.id,
+          acceptedQuoteId: this.acceptedQuote.id,
+        }, this.acceptedQuote, this.service);
+        await this.bookings.createFromAcceptedQuote({
+          ...quoteBooking,
+          package: quoteBooking.package.id ? quoteBooking.package : { id: '', name: 'No package' },
+        });
+      }
       else await this.bookings.create(booking);
       await this.router.navigateByUrl('/services/my-bookings');
     } catch {
@@ -391,7 +415,12 @@ export class BookingRequestFormComponent implements OnInit {
         this.quoteError = 'The accepted offer has an invalid agreed price. Ask the supplier to correct the quote before booking.';
         return;
       }
-      const total = quote.items.reduce((sum, item) => sum + item.subtotal, 0);
+      const deliveryFee = quote.deliveryFee ?? 0;
+      if (!Number.isFinite(deliveryFee) || deliveryFee < 0 || deliveryFee > 100000) {
+        this.quoteError = 'The accepted offer has an invalid delivery fee. Ask the supplier to correct the quote before booking.';
+        return;
+      }
+      const total = this.roundMoney(quote.items.reduce((sum, item) => sum + item.subtotal, 0) + deliveryFee);
       if (!Number.isFinite(total) || total <= 0) {
         this.quoteError = 'The accepted offer has no payable total. Ask the supplier to update the quote.';
         return;
@@ -437,6 +466,8 @@ export class BookingRequestFormComponent implements OnInit {
     const match = /^(?:[01]\d|2[0-3]):[0-5]\d$/.exec(value);
     return match ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5)) : null;
   }
+
+  private roundMoney(value: number): number { return Math.round(value * 1000) / 1000; }
 
   private readonly quoteRequests = inject(QuoteRequestService);
   private readonly events = inject(EventService);
