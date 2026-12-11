@@ -1,6 +1,6 @@
 import { rentUnits, saleUnits } from '../../../../core/services/offer-stock';
 import { Component, DestroyRef, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProductService } from '../../../../core/services/product.service';
 import { CategoryService } from '../../../../core/services/category.service';
@@ -28,6 +28,7 @@ import { trustedRentals } from '../../../../core/services/record-identity';
 })
 export class ProductDetailsComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly productsApi = inject(ProductService);
   private readonly categoriesApi = inject(CategoryService);
@@ -66,6 +67,12 @@ export class ProductDetailsComponent {
   selectedEventId: string | null = null;
   /** Visual only: which information tab is open. */
   activeTab: 'specs' | 'reviews' | 'comments' = 'specs';
+  /** Visual only: a brief crossfade when the shown photo changes. */
+  photoFading = false;
+  /** Visual only: fullscreen photo preview. */
+  lightboxOpen = false;
+  /** Visual only: a brief pulse on the total price when quantity or dates change. */
+  totalPulsing = false;
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -117,7 +124,12 @@ export class ProductDetailsComponent {
     }
   }
 
-  selectImage(index: number): void { this.selectedImage = index; this.imageFailed = false; }
+  selectImage(index: number): void {
+    this.selectedImage = index;
+    this.imageFailed = false;
+    this.photoFading = true;
+    setTimeout(() => { this.photoFading = false; }, 20);
+  }
   previousImage(): void {
     const count = this.product?.images.length ?? 0;
     if (count > 1) this.selectImage((this.selectedImage - 1 + count) % count);
@@ -127,14 +139,22 @@ export class ProductDetailsComponent {
     if (count > 1) this.selectImage((this.selectedImage + 1) % count);
   }
 
+  /** Visual only: a brief pulse on the total price, called whenever quantity or rental dates change. */
+  pulseTotal(): void {
+    this.totalPulsing = false;
+    setTimeout(() => { this.totalPulsing = true; setTimeout(() => { this.totalPulsing = false; }, 250); }, 0);
+  }
+
   /** Quantity steppers: stay within 1 and the same ceiling the number input already enforces. */
   stepBuyQty(delta: number): void {
     const max = this.buyCheck?.remaining ?? this.product?.stock.forSale ?? 1;
     this.buyQty = Math.min(Math.max(1, Number(this.buyQty) + delta), Math.max(1, max));
+    this.pulseTotal();
   }
   stepRentQty(delta: number): void {
     const max = this.product?.stock.forRent ?? 1;
     this.rentQty = Math.min(Math.max(1, Number(this.rentQty) + delta), Math.max(1, max));
+    this.pulseTotal();
   }
   retry(): void { void this.load(this.route.snapshot.paramMap.get('id') ?? ''); }
   get imageUrl(): string { return this.product?.images[this.selectedImage]?.url ?? ''; }
@@ -291,4 +311,27 @@ export class ProductDetailsComponent {
   }
 
   similarImage(product: Product): string { return product.images[0]?.url ?? ''; }
+
+  /** Similar Products cards: real stock, matching Products Listing's own "Add to Cart" rule -- an in-stock sale item adds
+   * directly; a rent-only item needs its own date/quantity selection, so the card routes there instead (same convention
+   * as products-listing.component.ts's canAddDirectly()/addToCart()). */
+  similarInStock(p: Product): boolean { return saleUnits(p) > 0 || rentUnits(p) > 0; }
+  canAddSimilarDirectly(p: Product): boolean { return !!p.sale && saleUnits(p) > 0; }
+
+  async addSimilarToCart(p: Product): Promise<void> {
+    if (!this.canAddSimilarDirectly(p)) { void this.router.navigate(['/products', p.id]); return; }
+    if (!this.canShop) { this.toast.error('Only customer accounts can add items to a cart. Sign in with a customer account.'); return; }
+    try {
+      const user = this.auth.user();
+      const lines = user ? ((await this.cart.get(user.id))?.items ?? []) : this.cart.guestItems();
+      const check = checkBuy(p, 1, lines);
+      if (check.error) { this.toast.error(check.error); return; }
+      const line: CartLine = { lineId: buyLineId(p.id), productId: p.id, mode: 'buy', quantity: 1, rental: null, unitPriceAtAdd: p.sale!.price, eventId: this.selectedEventId, addedAt: new Date().toISOString() };
+      if (user) await this.cart.add(user.id, line);
+      else this.cart.addAsGuest(line);
+      this.toast.success('Added to your cart');
+    } catch (error) {
+      this.toast.error(error instanceof Error ? error.message : 'The item could not be added. Please try again.');
+    }
+  }
 }

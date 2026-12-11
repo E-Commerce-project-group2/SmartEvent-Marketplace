@@ -1175,6 +1175,7 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.print-labels": { en: "Print labels", ar: "طباعة الملصقات" },
   "ui.breadcrumb": { en: "Breadcrumb", ar: "مسار التنقل" },
   "ui.compare": { en: "Compare", ar: "مقارنة" },
+  "ui.view-fullscreen": { en: "View fullscreen", ar: "عرض بملء الشاشة" },
   "ui.products-05": { en: "PRODUCTS / 05", ar: "المنتجات / 05" },
   "ui.compare-products-2": { en: "Compare products", ar: "مقارنة المنتجات" },
   "ui.see-equipment-offers-side-by-side-select": { en: "See equipment offers side by side. Select up to three products.", ar: "اعرض عروض المعدات جنبًا إلى جنب. اختر حتى ثلاثة منتجات." },
