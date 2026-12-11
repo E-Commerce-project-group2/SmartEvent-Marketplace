@@ -12,16 +12,6 @@
   <div class="catalog">
     <aside id="product-filters" class="filters" [class.open]="filtersOpen" [attr.aria-label]="'ui.product-filters' | t">
       <div class="card card-body sidebar-panel">
-        <div class="sidebar-section">
-          <h2 class="filters-title">{{ 'ui.categories' | t }}</h2>
-          <ul class="category-list" role="list">
-            <li><button type="button" [class.active]="!categoryId && !showPackagesOnly" (click)="selectCategory('')">{{ 'ui.all-products' | t }}</button></li>
-            <li *ngFor="let category of categories"><button type="button" [class.active]="categoryId === category.id" [attr.title]="category | localName" (click)="selectCategory(category.id)">{{ shortCategoryLabel(category) }}</button></li>
-            <li><button type="button" [class.active]="showPackagesOnly" (click)="selectPackagesOnly()">{{ 'ui.packages' | t }}</button></li>
-          </ul>
-        </div>
-
-        <div class="sidebar-section">
         <div class="filters-head">
           <h2 class="filters-title">{{ 'ui.filters' | t }}</h2>
           <button type="button" class="btn btn-link" (click)="clear()" [disabled]="!activeFilters && sort === 'newest' && !selectedDate">{{ 'ui.clear-all' | t }}</button>
@@ -112,7 +102,6 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M7 12h10M10 19h4"/></svg>
           {{ 'ui.apply-filters' | t }}
         </button>
-        </div>
       </div>
     </aside>
 
