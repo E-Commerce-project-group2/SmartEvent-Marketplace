@@ -152,6 +152,11 @@ export interface CompanyRecord {
   foundedYear: number | null;
   commercialRegistrationNo: string;
   taxNumber: string;
+  /**
+   * Picture of the trade licence sent at sign-up, for the reviewing admin. Optional: older rows do not have it. Not shown on public pages,
+   * but MockAPI rows can be read by anyone who has the URL, so this is not private storage.
+   */
+  licenseDocument?: string;
   offersDelivery: boolean;
   languages: Language[];
   // --- Phase 02 onboarding fields. PROPOSED profile fields: not part of an approved shared schema yet, so they are

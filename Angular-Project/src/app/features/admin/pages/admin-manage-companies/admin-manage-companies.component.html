@@ -48,6 +48,16 @@
         <p>{{ company.address.city }} {{ company.address.governorate }}</p>
         <p>{{ company.contact.email }} {{ company.contact.phone }}</p>
         <p *ngFor="let entry of company.statusHistory">{{ entry.at | date:'mediumDate' }} · {{ statusLabels[entry.status] | t }} {{ entry.reason }}</p>
+        <section class="licence-review">
+          <h3>{{ 'Trade licence' | tr }}</h3>
+          <p>{{ 'Commercial registration number' | tr }}: <strong>{{ company.commercialRegistrationNo || ('Not given' | tr) }}</strong>
+            <ng-container *ngIf="company.taxNumber"> · {{ 'Tax number' | tr }}: <strong>{{ company.taxNumber }}</strong></ng-container></p>
+          <a *ngIf="company.licenseDocument; else noLicence" class="licence-link" [href]="company.licenseDocument" target="_blank" rel="noopener">
+            <img [src]="company.licenseDocument" [alt]="'Trade licence' | tr" width="240" loading="lazy">
+          </a>
+          <ng-template #noLicence><p class="status-note">{{ 'No licence picture was sent. Ask for a correction before approving.' | tr }}</p></ng-template>
+          <p *ngIf="!company.gallery.length" class="status-note">{{ 'No photos were sent.' | tr }}</p>
+        </section>
         <section class="gallery-moderation" *ngIf="company.gallery.length">
           <h3>{{ 'ui.gallery-photos' | t }}</h3>
           <figure *ngFor="let url of company.gallery">

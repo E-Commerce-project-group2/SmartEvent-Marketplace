@@ -146,6 +146,8 @@ export function validAnswers(slug: ServiceCategorySlug): Record<string, string |
 export const BIZ = {
   name: 'Royal Chairs', email: 'biz@x.test', phone: '+96261234567', governorate: 'Amman' as const, city: 'Amman',
   address: '12 Rainbow Street', description: 'We rent premium chairs and tables for events.', logo: 'https://img.example/logo.png', cover: '',
+  // Every business sends its trade licence and at least two photos (sign-up change requested by Tariq).
+  commercialRegistrationNo: 'CR-200451', licenseDocument: 'https://img.example/licence.png', gallery: ['https://img.example/a.png', 'https://img.example/b.png'],
 };
 export const customerInput = (o: Partial<RegisterInput> = {}): RegisterInput =>
   ({ accountType: 'customer', name: 'Cara Doe', email: 'cara@x.test', phone: '+962790000000', password: 'Passw0rd!', ...o }) as RegisterInput;

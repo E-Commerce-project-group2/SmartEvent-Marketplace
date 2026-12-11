@@ -221,10 +221,23 @@ test('equipment company: Sale or Rental is stored as the activity, with equipmen
   }
 });
 
-test('equipment company: Both is no longer a choice a new registration can make', async () => {
+test('equipment company: sign-up stores Both, the licence picture and the photos for the admin', async () => {
   const { api, auth } = await boot(FULL_CATALOG);
-  await assert.rejects(auth.register(companyInput('both')), failure('auth/invalid-registration'));
-  assert.equal(api.data['companies']!.length, 0, 'nothing created on a refused registration');
+  await auth.register(companyInput('both'));
+  const row = api.data['companies']![0] as Record<string, unknown>;
+  assert.equal(row['equipmentActivity'], 'both');
+  assert.equal(row['licenseDocument'], 'https://img.example/licence.png');
+  assert.equal((row['gallery'] as string[]).length, 2);
+  assert.equal(row['commercialRegistrationNo'], 'CR-200451');
+});
+
+test('service provider: the licence and photos are stored too; a missing licence picture refuses the sign-up', async () => {
+  const { api, auth } = await boot(FULL_CATALOG);
+  await auth.register(providerInput('photography-media'));
+  assert.equal((api.data['companies']![0] as Record<string, unknown>)['licenseDocument'], 'https://img.example/licence.png');
+  const second = await boot(FULL_CATALOG);
+  await assert.rejects(second.auth.register(providerInput('photography-media', FULL_CATALOG, { licenseDocument: '' })), failure('auth/invalid-registration'));
+  assert.equal(second.api.data['companies']!.length, 0);
 });
 
 test('a business application notifies the administrators once, and only after everything was created', async () => {

@@ -15,9 +15,11 @@ import type { BusinessType, EquipmentActivity, Governorate } from '../data/user-
 export type PublicAccountType = Exclude<UserRole, 'admin'>;
 export const PUBLIC_ACCOUNT_TYPES: readonly PublicAccountType[] = ['customer', 'company', 'service_provider'];
 
-/** An equipment company picks exactly one mode at registration; 'both' is no longer offered. It stays in EquipmentActivity and
- * in the labels below only so an existing 'both' company (from before this decision) still displays and edits correctly. */
-export const EQUIPMENT_ACTIVITIES: readonly EquipmentActivity[] = ['sale', 'rent'];
+/**
+ * Sign-up no longer asks Sale or Rental (the team removed that step): a new equipment company is stored as 'both' and chooses sale or
+ * rental for each product in Manage Products. A company that picked one mode earlier keeps it. Every value below is accepted.
+ */
+export const EQUIPMENT_ACTIVITIES: readonly EquipmentActivity[] = ['sale', 'rent', 'both'];
 export const EQUIPMENT_ACTIVITY_LABELS: Record<EquipmentActivity, string> = { sale: 'Sale', rent: 'Rental', both: 'Sale and rental' };
 
 /** One answer to a category-specific question: text, a number, or a list of chosen options. */
@@ -48,10 +50,12 @@ export interface RegistrationBusiness {
   equipmentActivity?: EquipmentActivity;
   /** Equipment company: product categories (categories.id of kind product). Optional. */
   specializationCategoryIds?: string[];
-  /** Equipment company: trade licence numbers, checked by the administrator before approval. Registration no. is required. */
+  /** Company and provider: trade licence numbers, checked by the administrator before approval. Registration no. is required. */
   commercialRegistrationNo?: string;
   taxNumber?: string;
-  /** Equipment company: up to MAX_GALLERY_PHOTOS product photos, shown on the public profile and to the reviewing admin. */
+  /** Company and provider: a picture of the trade licence (commercial register), required, seen by the reviewing admin. */
+  licenseDocument?: string;
+  /** Company and provider: MIN_GALLERY_PHOTOS to MAX_GALLERY_PHOTOS photos of their work, shown on the public profile and to the admin. */
   gallery?: string[];
   /** Service provider: exactly one categories.id. */
   serviceCategoryId?: string;
@@ -185,12 +189,15 @@ export const serviceRowFor = (catalog: RegistrationCatalog, slug: ServiceCategor
 const spaceless = (v: string): string => v.split(' ').join('').split('-').join('');
 export const EMAIL_RULE = /^[^ @]+@[^ @]+[.][^ @]{2,}$/;
 const JO_MOBILE = /^(?:[+]962|00962|0)7[789][0-9]{7}$/;
-const JO_LANDLINE = /^(?:[+]962|00962|0)[2-6][0-9]{7}$/;
+/** A business phone is an Amman landline: 06 and seven digits (the team's rule; a mobile 07 number is not a business number). */
+const JO_BUSINESS = /^(?:[+]962|00962|0)6[0-9]{7}$/;
 const IMAGE_URL = /^https?:[/][/][^ ]+$/;
 /** Largest uploaded picture kept in a text field, in characters (about 150 KB), so one MockAPI row stays light. */
 export const MAX_IMAGE_DATA_LENGTH = 200_000;
-/** Product photos an equipment company may add at sign-up. Kept small: every photo is text inside one MockAPI row. */
+/** Photos a company or provider adds at sign-up, so the admin sees their work. Kept small: every photo is text inside one MockAPI row. */
 export const MAX_GALLERY_PHOTOS = 4;
+/** More than one photo is required at sign-up, so the admin can judge the business. */
+export const MIN_GALLERY_PHOTOS = 2;
 /** Commercial (trade) registration number: letters, digits and dashes, 3 to 30. */
 export const COMMERCIAL_REG_RULE = /^[A-Za-z0-9-]{3,30}$/;
 /** Tax number: digits only, 6 to 15. Optional ('' = not given). */
@@ -200,7 +207,7 @@ const NORMALISED = /^[+]9627[789][0-9]{7}$/;
 
 export const isEmail = (v: string): boolean => EMAIL_RULE.test(v.trim());
 export const isJordanMobile = (v: string): boolean => JO_MOBILE.test(spaceless(v));
-export const isBusinessPhone = (v: string): boolean => JO_MOBILE.test(spaceless(v)) || JO_LANDLINE.test(spaceless(v));
+export const isBusinessPhone = (v: string): boolean => JO_BUSINESS.test(spaceless(v));
 /** An image link (http/https, up to 500 characters) or a picture uploaded from the computer and stored as a data address. */
 export const isImageReference = (v: string): boolean =>
   v === '' || (v.length <= 500 && IMAGE_URL.test(v)) || (v.length <= MAX_IMAGE_DATA_LENGTH && IMAGE_DATA.test(v));
@@ -325,37 +332,39 @@ export function validateRegistration(input: RegisterInput, catalog: Registration
     return out;
   }
   const braw = b as unknown as Record<string, unknown>;
-  const allowedBusiness = new Set(['name', 'businessTypes', 'email', 'phone', 'governorate', 'city', 'address', 'description', 'logo', 'cover', 'equipmentActivity', 'specializationCategoryIds', 'commercialRegistrationNo', 'taxNumber', 'gallery', 'serviceCategoryId', 'serviceScope', 'coveredLocations', 'categoryAnswers']);
+  const allowedBusiness = new Set(['name', 'businessTypes', 'email', 'phone', 'governorate', 'city', 'address', 'description', 'logo', 'cover', 'equipmentActivity', 'specializationCategoryIds', 'commercialRegistrationNo', 'taxNumber', 'licenseDocument', 'gallery', 'serviceCategoryId', 'serviceScope', 'coveredLocations', 'categoryAnswers']);
   for (const key of Object.keys(braw)) if (!allowedBusiness.has(key)) add(`company.${key}`, 'This field cannot be submitted.');
 
   if (!len(b.name, 2, 80)) add('company.name', 'Enter the business name (2 to 80 characters).');
   if (typeof b.email !== 'string' || !isEmail(b.email)) add('company.email', 'Enter a valid business email.');
-  if (typeof b.phone !== 'string' || !NORMALISED.test(b.phone) && !/^[+]962[2-6][0-9]{7}$/.test(b.phone)) add('company.phone', 'Enter a Jordanian business phone, for example 06 123 4567 or 079 123 4567.');
+  if (typeof b.phone !== 'string' || !/^[+]9626[0-9]{7}$/.test(b.phone)) add('company.phone', 'Enter the business phone starting with 06, for example 06 123 4567.');
   if (!GOVERNORATES.includes(b.governorate)) add('company.governorate', 'Choose a governorate.');
   if (!len(b.city, 2, 60)) add('company.city', 'Enter the city.');
   if (!len(b.address, 5, 120)) add('company.address', 'Enter the business address (5 to 120 characters).');
   if (!len(b.description, 20, 500)) add('company.description', 'Describe the business in 20 to 500 characters.');
   if (!isImageReference(b.logo ?? '')) add('company.logo', 'Choose a JPG, PNG or WEBP picture.');
   if (!isImageReference(b.cover ?? '')) add('company.cover', 'Choose a JPG, PNG or WEBP picture.');
+  // Both kinds of business: the trade licence and several photos, so the administrator can decide before approval.
+  if (typeof b.commercialRegistrationNo !== 'string' || !COMMERCIAL_REG_RULE.test(b.commercialRegistrationNo.trim())) add('company.commercialRegistrationNo', 'Enter the commercial registration number (3 to 30 letters, digits or dashes).');
+  if (b.taxNumber !== undefined && (typeof b.taxNumber !== 'string' || (b.taxNumber !== '' && !TAX_NUMBER_RULE.test(b.taxNumber)))) add('company.taxNumber', 'Enter the tax number using 6 to 15 digits, or leave it empty.');
+  if (typeof b.licenseDocument !== 'string' || b.licenseDocument === '' || !isImageReference(b.licenseDocument)) add('company.licenseDocument', 'Add a picture of your trade licence (JPG, PNG or WEBP).');
+  const gallery = b.gallery ?? [];
+  if (!Array.isArray(gallery) || gallery.length < MIN_GALLERY_PHOTOS || gallery.length > MAX_GALLERY_PHOTOS || gallery.some((g) => typeof g !== 'string' || g === '' || !isImageReference(g))) add('company.gallery', `Add ${MIN_GALLERY_PHOTOS} to ${MAX_GALLERY_PHOTOS} JPG, PNG or WEBP photos of your work.`);
 
   if (input.accountType === 'company') {
     if (b.serviceCategoryId !== undefined) add('company.serviceCategoryId', 'An equipment company has no service category.');
     if (b.serviceScope !== undefined || b.coveredLocations !== undefined || b.categoryAnswers !== undefined) add('company', 'Service provider details do not apply to an equipment company.');
-    if (!b.equipmentActivity || !EQUIPMENT_ACTIVITIES.includes(b.equipmentActivity)) add('company.equipmentActivity', 'Choose Sale or Rental.');
+    if (!b.equipmentActivity || !EQUIPMENT_ACTIVITIES.includes(b.equipmentActivity)) add('company.equipmentActivity', 'Choose sale, rental or both.');
     const want = businessTypesFor('company', null);
     if (b.businessTypes !== undefined && JSON.stringify(b.businessTypes) !== JSON.stringify(want)) add('company.businessTypes', 'An equipment company sells or rents equipment only.');
     const spec = b.specializationCategoryIds ?? [];
     const productIds = new Set(catalog.categories.filter((c) => c.kind === 'product' && c.isActive).map((c) => c.id));
     if (!Array.isArray(spec) || spec.length > 10 || new Set(spec).size !== spec.length || spec.some((id) => !productIds.has(id))) add('company.specializationCategoryIds', 'Choose equipment categories from the list (up to 10).');
-    if (typeof b.commercialRegistrationNo !== 'string' || !COMMERCIAL_REG_RULE.test(b.commercialRegistrationNo.trim())) add('company.commercialRegistrationNo', 'Enter the commercial registration number (3 to 30 letters, digits or dashes).');
-    if (b.taxNumber !== undefined && (typeof b.taxNumber !== 'string' || (b.taxNumber !== '' && !TAX_NUMBER_RULE.test(b.taxNumber)))) add('company.taxNumber', 'Enter the tax number using 6 to 15 digits, or leave it empty.');
-    const gallery = b.gallery ?? [];
-    if (!Array.isArray(gallery) || gallery.length > MAX_GALLERY_PHOTOS || gallery.some((g) => typeof g !== 'string' || g === '' || !isImageReference(g))) add('company.gallery', `Add up to ${MAX_GALLERY_PHOTOS} JPG, PNG or WEBP product photos.`);
     return out;
   }
 
   // ----- service provider -----
-  if (b.equipmentActivity !== undefined || b.specializationCategoryIds !== undefined || b.commercialRegistrationNo !== undefined || b.taxNumber !== undefined || b.gallery !== undefined) add('company', 'Equipment details do not apply to a service provider.');
+  if (b.equipmentActivity !== undefined || b.specializationCategoryIds !== undefined) add('company', 'Equipment details do not apply to a service provider.');
   const row = typeof b.serviceCategoryId === 'string' ? catalog.categories.find((c) => c.id === b.serviceCategoryId) : undefined;
   if (!b.serviceCategoryId) {
     add('company.serviceCategoryId', 'Choose exactly one service category.');

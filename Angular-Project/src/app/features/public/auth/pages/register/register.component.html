@@ -163,30 +163,7 @@
         <ng-container *ngTemplateOutlet="picture; context: { $implicit: business.controls.logo, kind: 'logo', label: 'reg.logo', name: 'Logo', required: true }"></ng-container>
         <ng-container *ngTemplateOutlet="picture; context: { $implicit: business.controls.cover, kind: 'cover', label: 'reg.cover', name: 'Cover image' }"></ng-container>
       </fieldset>
-    </section>
-
-    <!-- equipment company -->
-    <section class="step" *ngIf="step() === 'equipment'" [formGroup]="equipment" aria-labelledby="step-title">
-      <h1 class="page-title" id="step-title" tabindex="-1">{{ 'reg.whatOffer' | t }}</h1>
-      <p class="page-description">{{ 'reg.equipmentCompanies' | t }}</p>
-      <div class="acts" role="radiogroup" [attr.aria-label]="'ui.business-activity' | t" aria-describedby="e-act">
-        <label class="act" *ngFor="let a of activities" [class.on]="equipment.controls.activity.value === a.value">
-          <input type="radio" formControlName="activity" [value]="a.value" />
-          <strong>{{ a.label | tr }}</strong>
-        </label>
-      </div>
-      <p class="form-error" id="e-act" *ngIf="equipment.controls.activity.touched && equipment.controls.activity.invalid" role="alert">{{ 'reg.chooseOffer' | t }}</p>
-      <fieldset class="form-section" *ngIf="productCategories().length">
-        <legend>{{ 'reg.equipmentSpecialisations' | t }} <span class="optional">{{ 'reg.optional' | t }}</span></legend>
-        <div class="checks">
-          <label class="check" *ngFor="let c of productCategories()">
-            <input type="checkbox" [checked]="isChecked(equipment.controls.categoryIds, c.id)" (change)="toggle(equipment.controls.categoryIds, c.id, $any($event.target).checked)" />
-            {{ c.name || c.slug }}
-          </label>
-        </div>
-      </fieldset>
-      <p class="form-hint" *ngIf="catalogState() === 'failed'">{{ 'reg.categoriesFailed' | t }}</p>
-
+      <div [formGroup]="equipment">
       <fieldset class="form-section">
         <legend>{{ 'reg.licence' | t }}</legend>
         <p class="form-hint">{{ 'reg.licenceHint' | t }}</p>
@@ -200,14 +177,15 @@
         </div>
         <p class="form-error" id="e-crn" *ngIf="msg(equipment.controls.registrationNo, 'Commercial registration number') as m" role="alert">{{ m | tr }}</p>
         <p class="form-error" id="e-tax" *ngIf="msg(equipment.controls.taxNumber, 'Tax number') as m" role="alert">{{ m | tr }}</p>
+        <ng-container *ngTemplateOutlet="picture; context: { $implicit: equipment.controls.licenseDocument, kind: 'licence', label: 'reg.licencePicture', name: 'Trade licence picture', required: true }"></ng-container>
       </fieldset>
 
       <fieldset class="form-section">
-        <legend>{{ 'reg.productPhotos' | t }} <span class="optional">{{ 'reg.optional' | t }}</span></legend>
-        <p class="form-hint">{{ 'reg.productPhotosHint' | t }}</p>
+        <legend>{{ 'reg.workPhotos' | t }} <span class="req" aria-hidden="true">*</span></legend>
+        <p class="form-hint">{{ 'reg.workPhotosHint' | t }}</p>
         <div class="gallery-grid">
           <div class="gallery-item" *ngFor="let src of equipment.controls.gallery.value; let i = index">
-            <img [src]="src" [alt]="'reg.productPhotos' | t" />
+            <img [src]="src" [alt]="'reg.workPhotos' | t" />
             <button class="btn btn-link" type="button" (click)="removeGalleryPhoto(i)">{{ 'reg.removePicture' | t }}</button>
           </div>
           <label class="btn btn-secondary upload-btn" *ngIf="equipment.controls.gallery.value.length < maxGalleryPhotos" [class.disabled]="uploading() === 'gallery'">
@@ -215,8 +193,9 @@
             <input class="visually-hidden" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="e-gallery" [disabled]="uploading() === 'gallery'" (change)="addGalleryPhotos($any($event.target))" />
           </label>
         </div>
-        <p class="form-error" id="e-gallery" *ngIf="pictureError()['gallery'] as m" role="alert">{{ m | tr }}</p>
+        <p class="form-error" id="e-gallery" *ngIf="(pictureError()['gallery'] || msg(equipment.controls.gallery, 'Photos')) as m" role="alert">{{ m | tr }}</p>
       </fieldset>
+      </div>
     </section>
 
     <!-- service provider: category specific -->
@@ -289,11 +268,10 @@
           <div><dt>{{ 'footer.contact' | t }}</dt><dd>{{ business.controls.email.value }} · {{ business.controls.phone.value }}</dd></div>
           <div><dt>{{ 'reg.location' | t }}</dt><dd>{{ business.controls.city.value }}, {{ business.controls.governorate.value }}</dd></div>
         </ng-container>
-        <ng-container *ngIf="type.value === 'company'">
-          <div><dt>{{ 'reg.offers' | t }}</dt><dd>{{ activityLabel() | tr }}</dd></div>
-          <div><dt>{{ 'reg.specialisations' | t }}</dt><dd>{{ productCategoryNames() }}</dd></div>
+        <ng-container *ngIf="isSeller()">
           <div><dt>{{ 'reg.crNumber' | t }}</dt><dd>{{ equipment.controls.registrationNo.value }}</dd></div>
-          <div><dt>{{ 'reg.productPhotos' | t }}</dt><dd>{{ equipment.controls.gallery.value.length }}</dd></div>
+          <div><dt>{{ 'reg.licencePictureShort' | t }}</dt><dd>{{ (equipment.controls.licenseDocument.value ? 'reg.added' : 'reg.missing') | t }}</dd></div>
+          <div><dt>{{ 'reg.workPhotos' | t }}</dt><dd>{{ equipment.controls.gallery.value.length }}</dd></div>
         </ng-container>
         <ng-container *ngIf="type.value === 'service_provider'">
           <div><dt>{{ 'reg.category' | t }}</dt><dd>{{ categoryLabel() | tr }}</dd></div>
