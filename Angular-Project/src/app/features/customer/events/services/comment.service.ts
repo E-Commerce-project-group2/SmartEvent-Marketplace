@@ -64,7 +64,7 @@ export class CommentService {
   }
 
   private isValidComment(comment: Omit<CommentModel, 'id'>): boolean {
-    return (comment.targetType === 'product' || comment.targetType === 'service') &&
+    return (comment.targetType === 'product' || comment.targetType === 'service' || comment.targetType === 'event') &&
       !!comment.targetId.trim() && !!comment.userId.trim() && !!comment.authorName.trim() &&
       !!comment.authorRole.trim() && !!comment.body.trim() &&
       (comment.parentId === null || !!comment.parentId.trim()) &&
