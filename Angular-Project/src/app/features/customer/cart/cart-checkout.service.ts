@@ -49,6 +49,8 @@ interface CheckoutDraft {
   eventIds?: Record<string, string | null>;
   total: number;
   paymentMethod?: string;
+  /** PAY-02: the PayPal reference of the payment. Absent for older checkouts, which keep the mock reference. */
+  transactionRef?: string;
   paidAt?: string;
   /** Results of the service requests sent with this checkout. They are requests: decision 10 has them paid later, after the provider accepts (My Bookings). */
   serviceRequests?: ServiceRequestResult[];
@@ -220,12 +222,30 @@ export class CartCheckoutService {
 
   private readonly activeQuoteCheckouts = new Map<string, Promise<string | null>>();
 
-  async pay(draft: CheckoutDraft, method: string): Promise<string | null> {
-    if (!draft.acceptedQuote) return this.finishCheckout(draft, method);
+  /** The cart, prices and address must still be the ones the customer reviewed at checkout. */
+  private async assertCheckoutUnchanged(draft: CheckoutDraft): Promise<void> {
+    const { customerId, id, address } = draft;
+    const [quote, user] = await Promise.all([this.quote(customerId, id, draft.acceptedQuote), this.users.getById(customerId)]);
+    const currentAddress = user?.addresses.find(entry => entry.id === address.id);
+    if (quote.key !== draft.quoteKey || !currentAddress ||
+        JSON.stringify(currentAddress) !== JSON.stringify(address)) {
+      throw new Error('The cart, prices or address changed. Review checkout again before paying.');
+    }
+  }
+
+  /** PAY-02: the payment page runs these checks before PayPal takes any money. They run again when the orders are saved. */
+  async checkBeforePayment(draft: CheckoutDraft): Promise<void> {
+    this.requireCustomer(draft.customerId);
+    await this.assertCheckoutUnchanged(draft);
+  }
+
+  /** transactionRef is the PayPal reference of the payment; without one a mock reference is used. */
+  async pay(draft: CheckoutDraft, method: string, transactionRef?: string): Promise<string | null> {
+    if (!draft.acceptedQuote) return this.finishCheckout(draft, method, transactionRef);
     this.requireCustomer(draft.customerId);
     const pending = this.activeQuoteCheckouts.get(draft.id);
     if (pending) return pending;
-    const checkout = this.finishCheckout(draft, method);
+    const checkout = this.finishCheckout(draft, method, transactionRef);
     this.activeQuoteCheckouts.set(draft.id, checkout);
     try {
       return await checkout;
@@ -234,7 +254,7 @@ export class CartCheckoutService {
     }
   }
 
-  private async finishCheckout(draft: CheckoutDraft, method: string): Promise<string | null> {
+  private async finishCheckout(draft: CheckoutDraft, method: string, transactionRef?: string): Promise<string | null> {
     const { customerId, id, address } = draft;
     this.requireCustomer(customerId);
     if (draft.acceptedQuote && id !== this.acceptedCheckoutId(draft.acceptedQuote)) throw new Error('Invalid quote checkout.');
@@ -267,23 +287,21 @@ export class CartCheckoutService {
     const missingRentals = rentalLines.some((_, index) => !doneRentals.has(rentalNumber(index)));
 
     if (missingOrders || missingRentals) {
-      const [quote, user] = await Promise.all([this.quote(customerId, id, draft.acceptedQuote), this.users.getById(customerId)]);
-      const currentAddress = user?.addresses.find(entry => entry.id === address.id);
-      if (quote.key !== draft.quoteKey || !currentAddress ||
-          JSON.stringify(currentAddress) !== JSON.stringify(address)) {
-        throw new Error('The cart, prices or address changed. Review checkout again before paying.');
-      }
+      await this.assertCheckoutUnchanged(draft);
 
       await verifyCheckoutEvents(this.events, customerId, draft.lines.map(eventFor));
 
-      if (groups.size) draft.paymentMethod ??= method;
+      if (groups.size) {
+        draft.paymentMethod ??= method;
+        draft.transactionRef ??= transactionRef;
+      }
       draft.paidAt ??= new Date().toISOString();
       this.save(draft);
       const paidAt = draft.paidAt;
       const payment = (amount: number) => ({
         provider: 'mock', method: draft.paymentMethod, status: 'paid', amount, currency: 'JOD',
         ...(draft.paymentMethod === 'card' ? { card: { brand: 'visa', last4: '4242' } } : {}),
-        transactionRef: `MOCK-${id}`, paidAt, refunds: [],
+        transactionRef: draft.transactionRef ?? `MOCK-${id}`, paidAt, refunds: [],
       });
 
       let index = 0;

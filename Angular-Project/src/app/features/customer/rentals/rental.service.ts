@@ -283,7 +283,11 @@ export class RentalService {
     }
   }
 
-  async payApprovedRental(id: string, customerId: string, method: string): Promise<RentalRecord> {
+  /**
+   * PAY-02: every check that must pass before a rental can be paid. The payment page runs it before PayPal takes any money,
+   * and payApprovedRental runs it again when the payment is saved. A rental that is already paid is returned as it is.
+   */
+  async payableRental(id: string, customerId: string): Promise<RentalRecord> {
     const customer = this.auth.user();
     if (customer?.role !== 'customer' || customer.id !== customerId) throw new Error('Sign in to pay for your rental.');
     const rental = await this.getById(id, customerId);
@@ -299,10 +303,18 @@ export class RentalService {
     if (rental.payment || rental.period.startDate < returnDateInJordan()) throw new Error('This rental can no longer be paid.');
     const { pricing } = rental;
     if (pricing.currency !== 'JOD' || !Number.isFinite(pricing.total) || pricing.total < 0) throw new Error('The rental total is invalid.');
+    return rental;
+  }
+
+  /** Saves the payment of an approved rental. transactionRef is the PayPal reference; without one a mock reference is used. */
+  async payApprovedRental(id: string, customerId: string, method: string, transactionRef?: string): Promise<RentalRecord> {
+    const rental = await this.payableRental(id, customerId);
+    if (rental.payment?.status === 'paid') return rental;
+    const pricing = rental.pricing!; // checked in payableRental
     const at = new Date().toISOString();
     return firstValueFrom(this.http.put<RentalRecord>(`${this.url}/${encodeURIComponent(id)}`, {
       payment: { provider: 'mock', method, status: 'paid', amount: pricing.total, currency: pricing.currency,
-        transactionRef: `MOCK-RENTAL-${id}`, paidAt: at, refunds: [] },
+        transactionRef: transactionRef ?? `MOCK-RENTAL-${id}`, paidAt: at, refunds: [] },
       pricing: { ...pricing, depositStatus: (pricing.deposit ?? 0) > 0 ? 'held' : null },
     }));
   }
