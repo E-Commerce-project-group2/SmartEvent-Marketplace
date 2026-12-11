@@ -54,3 +54,24 @@ Mixed: the three lines above in one quote with `"deliveryFee": 10, "deposit": 20
 
 - No quote was written to the live MockAPI by this change; the examples above are payloads only.
 - Customer Continue wiring, the live payment, provider confirmation and real MockAPI behaviour are not exercised here (unit tests with fakes only: `quote-fulfillment.spec.ts`).
+
+## Budget ledger: orders and rentals made from accepted quotes
+
+Matching: an order, rental or booking is linked to an accepted quote only when its `rfqId` **and** `acceptedQuoteId` both equal the quote's. One id, or a record for another quote, never hides a quote.
+
+| State | Where it shows |
+|---|---|
+| Quote accepted, no linked order/rental/booking | Accepted quotations (commitment) |
+| Linked order paid | Paid, once. The quote moves to history |
+| Linked rental requested (`pending`) | Pending requests (estimated), not paid |
+| Linked rental approved, unpaid | Confirmed (committed, outstanding) |
+| Linked rental paid | Paid = payment minus refunds minus the held deposit; the deposit shows under "Refundable rental deposit held" |
+| Deposit returned at the return settlement | Held goes to 0, spending does not change (the refund lowers the payment and the held deposit by the same amount) |
+| Late fee or damage kept from the deposit | Stays in spending |
+| Cancelled and refunded | Net of the saved refund records; the quote does not come back as a commitment |
+
+Each kind of quote line is covered by its own kind of transaction (purchase by an order, rental by a rental, service by a booking). A part nobody represents yet stays a commitment, so a mixed quote is counted once. The delivery fee follows the first line. A text-only quote (no line kinds) is covered by any linked transaction.
+
+Reported case: purchase 24 + rental 24 with a 7 deposit, both paid, now shows Paid 48, deposit held 7, no quotation left (test `RFQ-L4`).
+
+Note for the owner of `event-links.service.ts` (Marwa): it still adds the full rental payment, deposit included, as the rental's spend. `rentalMoney(rental).spent` in `event-budget-ledger.ts` gives the figure without the deposit.
