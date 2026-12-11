@@ -13,7 +13,7 @@ interface CalendarDay { date: string; number: number; reserved: boolean; blocked
   selector: 'app-service-provider-availability-calendar',
   standalone: false,
   templateUrl: './service-provider-availability-calendar.component.html',
-  styleUrls: ['./service-provider-availability-calendar.component.css'],
+  styleUrls: ['./service-provider-availability-calendar.component.css', '../../provider-pages-theme.css', '../../provider-headings-theme.css'],
 })
 
 export class ServiceProviderAvailabilityCalendarComponent implements OnInit {

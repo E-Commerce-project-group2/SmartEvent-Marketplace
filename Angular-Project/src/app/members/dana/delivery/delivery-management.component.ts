@@ -2,11 +2,14 @@ import { RentalService } from '../../../features/customer/rentals/rental.service
 import { OrderService } from '../../../features/customer/cart/order.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
-import { deliveryAssignmentProblem, salePickupWindow } from './delivery-rules';
+import { deliveryAssignmentProblem, salePickupWindow, serviceBookingPickupProblem } from './delivery-rules';
 import type { DeliveryProgressInput, DeliveryShipment, DeliveryStatus, DeliveryDriver, DeliveryVehicle } from './delivery-rules';
 import { DeliveryApiService } from './delivery-api.service';
+import { BookingService } from '../../../core/services/booking.service';
+import type { BookingRecord } from '../../../core/models/booking.model';
 import { shipmentTrackingSteps } from '../../../core/services/tracking-steps';
 import type { TrackingStep } from '../../../core/services/tracking-steps';
+import { environment } from '../../../../environments/environment';
 
 interface AssignmentDraft { type: string; plateNumber: string; model: string; color: string; driverName: string; driverPhone: string; pickup: string; }
 
@@ -14,15 +17,18 @@ interface AssignmentDraft { type: string; plateNumber: string; model: string; co
   selector: 'app-dana-delivery-management',
   standalone: false,
   templateUrl: './delivery-management.component.html',
-  styleUrls: ['./delivery-management.component.css'],
+  styleUrls: ['./delivery-management.component.css', '../../../features/service-provider/provider-pages-theme.css', '../../../features/service-provider/provider-headings-theme.css'],
 })
 export class DanaDeliveryManagementComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly deliveriesApi = inject(DeliveryApiService);
   private readonly orders = inject(OrderService);
   private readonly rentals = inject(RentalService);
+  private readonly bookings = inject(BookingService);
   shipments: DeliveryShipment[] = [];
+  bookingDetails: Record<string, BookingRecord | null> = {};
   selectedShipmentId = '';
+  loadingBookingId = '';
   rentalPickupDay = '';
   preferredPickup = '';
   loadingPickupDay = false;
@@ -34,6 +40,8 @@ export class DanaDeliveryManagementComponent implements OnInit {
   note: Record<string, string> = {};
   location: Record<string, string> = {};
   assignment: Record<string, AssignmentDraft> = {};
+  private readonly simulatedClock: Record<string, number> = {};
+  readonly presentationSimulationAvailable = !environment.production;
   readonly statuses: DeliveryStatus[] = ['pending', 'assigned', 'picked_up', 'in_transit', 'delivered', 'failed', 'cancelled'];
 
   ngOnInit(): void { void this.load(); }
@@ -53,11 +61,45 @@ export class DanaDeliveryManagementComponent implements OnInit {
     this.rentalPickupDay = '';
     this.preferredPickup = '';
     this.loadingPickupDay = false;
+    if (shipment.sourceType === 'booking' && shipment.bookingId) void this.loadBookingDetails(shipment);
     if (shipment.status === 'pending' && shipment.rentalId) void this.loadPickupDay(shipment);
     if (shipment.status === 'delivered' && shipment.rentalId && shipment.legType === 'delivery') {
       void this.syncRentalDelivery(shipment);
     }
   }
+
+  private async loadBookingDetails(shipment: DeliveryShipment): Promise<void> {
+    this.loadingBookingId = shipment.id;
+    try {
+      const booking = await this.bookings.getById(String(shipment.bookingId));
+      if (this.selectedShipmentId !== shipment.id) return;
+      if (!booking || booking.serviceType === 'venue' || String(booking.companyId) !== String(shipment.supplierCompanyId)) {
+        this.bookingDetails[shipment.id] = null;
+        this.error = 'The linked service booking could not be verified. Refresh before updating this shipment.';
+        return;
+      }
+      this.bookingDetails[shipment.id] = booking;
+    } catch {
+      if (this.selectedShipmentId === shipment.id) {
+        this.bookingDetails[shipment.id] = null;
+        this.error = 'Could not load the linked service booking. Refresh before updating this shipment.';
+      }
+    } finally {
+      if (this.loadingBookingId === shipment.id) this.loadingBookingId = '';
+    }
+  }
+
+  bookingFor(shipment: DeliveryShipment): BookingRecord | null {
+    return this.bookingDetails[shipment.id] ?? null;
+  }
+
+  formatTime(value: string): string {
+    const [hoursText, minutes] = value.split(':');
+    const hours = Number(hoursText);
+    if (!Number.isInteger(hours) || hours < 0 || hours > 23 || !minutes) return value;
+    return `${hours % 12 || 12}:${minutes} ${hours >= 12 ? 'PM' : 'AM'}`;
+  }
+
 
   private async rentalSchedule(shipment: DeliveryShipment): Promise<{ day: string; preferred: string }> {
     if (!shipment.rentalId || !shipment.customerId || this.hasAmbiguousSource(shipment)) return { day: '', preferred: '' };
@@ -114,7 +156,10 @@ export class DanaDeliveryManagementComponent implements OnInit {
           : status === 'delivered' ? 'Confirm delivery' : '';
   }
 
-  legLabel(shipment: DeliveryShipment): string { return shipment.legType === 'return' ? 'Rental return collection' : 'Order delivery'; }
+  legLabel(shipment: DeliveryShipment): string {
+    if (shipment.sourceType === 'booking') return shipment.legType === 'return' ? 'Service equipment return collection' : 'Service booking delivery';
+    return shipment.legType === 'return' ? 'Rental return collection' : 'Order delivery';
+  }
   salePickupEarliest(shipment: DeliveryShipment): string | null {
     const window = salePickupWindow(shipment);
     if (!window) return null;
@@ -132,6 +177,29 @@ export class DanaDeliveryManagementComponent implements OnInit {
   trackingStepsOf(shipment: DeliveryShipment): TrackingStep[] { return shipmentTrackingSteps(shipment); }
   hasAmbiguousSource(shipment: DeliveryShipment): boolean { return !!shipment.orderId && !!shipment.rentalId && !shipment.sourceType; }
   statusLabel(status: string): string { return status.replaceAll('_', ' '); }
+
+  canSimulateScheduledPickup(shipment: DeliveryShipment): boolean {
+    const scheduled = Date.parse(shipment.scheduledPickupAt ?? '');
+    return this.presentationSimulationAvailable && shipment.sourceType === 'booking'
+      && shipment.legType === 'return' && shipment.status === 'assigned'
+      && Number.isFinite(scheduled) && scheduled > Date.now() && this.simulatedClock[shipment.id] === undefined;
+  }
+
+  simulateScheduledPickup(shipment: DeliveryShipment): void {
+    if (!this.canSimulateScheduledPickup(shipment)) return;
+    const scheduled = Date.parse(shipment.scheduledPickupAt ?? '');
+    this.simulatedClock[shipment.id] = Math.max(Date.now(), scheduled);
+    this.error = '';
+    this.notice = 'Presentation simulation active for this shipment. The saved appointment time was not changed.';
+  }
+
+  demoTime(shipment: DeliveryShipment): number | null {
+    return this.simulatedClock[shipment.id] ?? null;
+  }
+
+  private currentTimeFor(shipment: DeliveryShipment): number {
+    return Math.max(Date.now(), this.simulatedClock[shipment.id] ?? 0);
+  }
 
   private async syncRentalDelivery(shipment: DeliveryShipment): Promise<void> {
     try {
@@ -153,12 +221,26 @@ export class DanaDeliveryManagementComponent implements OnInit {
       const draft = this.assignmentFor(shipment);
       const vehicle: DeliveryVehicle = { type: draft.type.trim(), plateNumber: draft.plateNumber.trim(), model: draft.model.trim(), color: draft.color.trim() };
       const driver: DeliveryDriver = { name: draft.driverName.trim(), phone: draft.driverPhone.trim() };
-      const problem = shipment.sourceType === 'booking' ? '' : deliveryAssignmentProblem(vehicle, driver);
+      const problem = deliveryAssignmentProblem(vehicle, driver);
       if (problem) { this.error = problem; return; }
       input.vehicle = vehicle; input.driver = driver;
     }
     this.busyId = shipment.id; this.error = ''; this.notice = '';
     try {
+      if (shipment.sourceType === 'booking') {
+        const booking = await this.bookings.getById(String(shipment.bookingId));
+        const allowedStatus = booking && (booking.status === 'confirmed' || (shipment.legType === 'return' && booking.status === 'completed'));
+        if (!booking || String(booking.companyId) !== String(shipment.supplierCompanyId) || !allowedStatus) {
+          this.error = 'The service booking is no longer active. Refresh and check its status before updating delivery.';
+          return;
+        }
+        if (status !== 'failed') {
+          const proposedPickup = status === 'assigned' && shipment.legType === 'delivery' ? this.assignmentFor(shipment).pickup : '';
+          const scheduleProblem = serviceBookingPickupProblem(shipment, booking.schedule, proposedPickup, status, this.currentTimeFor(shipment));
+          if (scheduleProblem) { this.error = scheduleProblem; return; }
+          if (proposedPickup) input.scheduledPickupAt = new Date(Date.parse(`${proposedPickup}:00+03:00`)).toISOString();
+        }
+      }
       if (status === 'assigned' && shipment.sourceType !== 'booking') {
         const draft = this.assignmentFor(shipment);
         let pickup = draft.pickup;
@@ -187,15 +269,20 @@ export class DanaDeliveryManagementComponent implements OnInit {
         }
         input.scheduledPickupAt = new Date(time).toISOString();
       }
-      const saved = await this.deliveriesApi.updateProgress(shipment, companyId, input);
+      const recordedAt = new Date(this.currentTimeFor(shipment)).toISOString();
+      const saved = await this.deliveriesApi.updateProgress(shipment, companyId, input, recordedAt);
       if (!saved) { this.error = 'This shipment changed or the update is not allowed. Refresh and review it again.'; return; }
       this.shipments = this.shipments.map((item) => item.id === saved.id ? saved : item);
+      if (this.simulatedClock[saved.id] !== undefined) {
+        if (saved.status === 'delivered' || saved.status === 'failed' || saved.status === 'cancelled') delete this.simulatedClock[saved.id];
+        else this.simulatedClock[saved.id] = Math.max(Date.now(), this.simulatedClock[saved.id] + 60_000);
+      }
       this.note[saved.id] = '';
       this.location[saved.id] = '';
       this.notice = `${saved.shipmentNumber} updated to ${this.statusLabel(saved.status)}.`;
       try {
         if (saved.rentalId) await this.syncRentalDelivery(saved);
-        else await this.orders.syncCarrierProgress(saved);
+        else if (saved.orderId) await this.orders.syncCarrierProgress(saved);
       } catch {
         this.error = 'Shipment saved. The linked order could not be updated. Refresh the order to review it.';
       }

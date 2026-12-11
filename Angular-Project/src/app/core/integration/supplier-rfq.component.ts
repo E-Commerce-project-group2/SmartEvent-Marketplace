@@ -34,8 +34,10 @@ interface Row {
   selector: 'app-supplier-rfq',
   standalone: true,
   imports: [SharedModule],
+  styleUrls: ['../../features/service-provider/provider-pages-theme.css', '../../features/service-provider/provider-headings-theme.css'],
   template: `
-    <app-page-header [title]="'ui.rfq-title' | t" [description]="'ui.rfq-subtitle' | t"></app-page-header>
+    <main class="page-container supplier-rfq-page">
+    <app-page-header class="provider-page-heading" [title]="'ui.rfq-title' | t" [description]="'ui.rfq-subtitle' | t"></app-page-header>
     <p *ngIf="loading" role="status">{{ 'common.loading' | t }}</p>
     <p *ngIf="loadError" class="error" role="alert">{{ loadError | tr }}</p>
     <p *ngIf="!loading && !loadError && !rows.length" class="text-muted">{{ 'ui.rfq-none' | t }}</p>
@@ -142,6 +144,7 @@ interface Row {
       </form>
       <p *ngIf="blocked(row)" class="text-muted">{{ blocked(row) | tr }}</p>
     </article>
+    </main>
   `,
 })
 export class SupplierRfqComponent implements OnInit {

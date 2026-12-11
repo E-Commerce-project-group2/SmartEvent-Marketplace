@@ -6,9 +6,12 @@ import { SharedModule } from '../../shared/shared.module';
   selector: 'app-provider-finance',
   standalone: true,
   imports: [SharedModule, SellerActivityReportComponent],
+  styleUrls: ['../../features/service-provider/provider-pages-theme.css', '../../features/service-provider/provider-headings-theme.css'],
   template: `
-    <app-page-header [title]="'dash.reports' | t"></app-page-header>
+    <main class="page-container provider-report-page">
+    <app-page-header class="provider-page-heading" [title]="'dash.reports' | t"></app-page-header>
     <app-seller-activity-report [provider]="true"></app-seller-activity-report>
+    </main>
   `,
 })
 export class ProviderFinanceComponent {}

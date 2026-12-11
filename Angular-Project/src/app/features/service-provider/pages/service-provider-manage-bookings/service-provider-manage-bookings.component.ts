@@ -22,7 +22,7 @@ import { formatTimeForDisplay } from '../../../../members/dana/utils/time-displa
   selector: 'app-service-provider-manage-bookings',
   standalone: false,
   templateUrl: './service-provider-manage-bookings.component.html',
-  styleUrls: ['./service-provider-manage-bookings.component.css'],
+  styleUrls: ['./service-provider-manage-bookings.component.css', '../../provider-pages-theme.css', '../../provider-headings-theme.css'],
 })
 export class ServiceProviderManageBookingsComponent implements OnInit {
   private readonly auth = inject(AuthService);

@@ -1,3 +1,4 @@
+<main [class.provider-dashboard-view]="!isCompany" [class.company-dashboard-view]="isCompany">
 <div class="overview-heading">
   <div>
     <h1>{{ title | t }}</h1>
@@ -28,3 +29,4 @@
 <app-report-summary *ngIf="report as data" [report]="data" [reportTitle]="title" [dashboardView]="true"
   [topColumnLabel]="isDelivery ? 'Status' : null" [topValueLabel]="isDelivery ? 'Shipments' : null"></app-report-summary>
 <p class="text-muted" *ngIf="isDelivery && report">{{ 'Quoted carrier fees are the agreed cost per leg, not revenue - no real settlement is recorded.' | tr }}</p>
+</main>

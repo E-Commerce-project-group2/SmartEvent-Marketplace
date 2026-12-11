@@ -55,7 +55,7 @@ interface ServiceDraft {
   selector: 'app-service-provider-manage-services',
   standalone: false,
   templateUrl: './service-provider-manage-services.component.html',
-  styleUrls: ['./service-provider-manage-services.component.css'],
+  styleUrls: ['./service-provider-manage-services.component.css', '../../provider-pages-theme.css', '../../provider-headings-theme.css'],
 })
 export class ServiceProviderManageServicesComponent implements OnInit {
   private readonly auth = inject(AuthService);

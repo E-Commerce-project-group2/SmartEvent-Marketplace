@@ -1,5 +1,5 @@
 <main class="manage-page" lang="en">
-  <header class="page-heading"><p class="eyebrow">{{ 'ui.service-provider' | t }}</p><h1>{{ 'ui.manage-services' | t }}</h1><p>{{ 'ui.add-offers-and-manage-pricing-details-and' | t }}</p></header>
+  <header class="page-heading provider-page-heading"><p class="eyebrow">{{ 'ui.service-provider' | t }}</p><h1>{{ 'ui.manage-services' | t }}</h1><p>{{ 'ui.add-offers-and-manage-pricing-details-and' | t }}</p></header>
   <p *ngIf="notice" class="notice" role="status">{{ notice | tr }}</p>
   <p *ngIf="aiNotice" class="notice" role="status">{{ aiNotice | tr }}</p>
   <form class="service-form" #serviceForm="ngForm" novalidate (ngSubmit)="save(serviceForm)">

@@ -50,6 +50,40 @@ export interface DeliveryProgressInput {
   scheduledPickupAt?: string;
 }
 
+/** DFD SP21/DEL-02: a booking delivery must leave the supplier before the event; a return must wait until after it ends. */
+export function serviceBookingPickupProblem(
+  shipment: DeliveryShipment,
+  schedule: { date: string; startTime: string; endTime: string },
+  proposedPickupLocal: string,
+  nextStatus: DeliveryStatus,
+  now = Date.now(),
+): string {
+  const start = Date.parse(`${schedule.date}T${schedule.startTime}:00+03:00`);
+  const end = Date.parse(`${schedule.date}T${schedule.endTime}:00+03:00`);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 'The booking has an invalid event schedule.';
+  const planned = shipment.legType === 'return'
+    ? Date.parse(shipment.scheduledPickupAt ?? '')
+    : nextStatus === 'assigned' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(proposedPickupLocal)
+      ? Date.parse(`${proposedPickupLocal}:00+03:00`)
+      : Date.parse(shipment.scheduledPickupAt ?? '');
+  if (shipment.legType === 'delivery' && nextStatus === 'assigned'
+      && Number.isFinite(planned)
+      && new Date(planned + 3 * 60 * 60 * 1000).toISOString().slice(0, 16) !== proposedPickupLocal) {
+    return 'Enter a valid Jordan date and time for supplier pickup.';
+  }
+  if (!Number.isFinite(planned)) return shipment.legType === 'return'
+    ? 'The return pickup time is missing. Ask the service provider to schedule it after the event.'
+    : 'Choose a supplier pickup time before assigning the driver.';
+  if (shipment.legType === 'return') {
+    if (planned <= end) return 'The return pickup must be scheduled after the event ends.';
+    if (nextStatus === 'picked_up' && now < planned) return 'It is too early to collect the service equipment. Return pickup is scheduled after the event.';
+    return '';
+  }
+  if (planned >= start) return 'Arrange supplier pickup early enough for delivery before the event starts.';
+  if (nextStatus === 'assigned' && planned <= now) return 'Choose a future supplier pickup time before assigning the driver.';
+  return '';
+}
+
 const statuses: readonly string[] = ['pending', 'assigned', 'picked_up', 'in_transit', 'delivered', 'failed', 'cancelled'];
 const transitions: Record<string, readonly DeliveryStatus[]> = {
   pending: ['assigned', 'failed'],
@@ -213,6 +247,8 @@ export function prepareDeliveryProgressUpdate(current: DeliveryShipment, input: 
   if (input.status === 'assigned') {
     if (current.sourceType === 'booking') {
       if (!vehicle(input.vehicle) || !driver(input.driver)) return null;
+      if (current.legType === 'delivery' && input.scheduledPickupAt === undefined) return null;
+      if (current.legType === 'return' && !current.scheduledPickupAt) return null;
     } else if (deliveryAssignmentProblem(input.vehicle, input.driver)) return null;
   }
 

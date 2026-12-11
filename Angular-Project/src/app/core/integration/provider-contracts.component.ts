@@ -21,8 +21,10 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
   selector: 'app-provider-contracts',
   standalone: true,
   imports: [SharedModule, SignaturePadComponent],
+  styleUrls: ['../../features/service-provider/provider-pages-theme.css', '../../features/service-provider/provider-headings-theme.css'],
   template: `
-    <app-page-header [title]="'ui.pc-title' | t" [description]="'ui.pc-subtitle' | t"></app-page-header>
+    <main class="page-container provider-contract-page">
+    <app-page-header class="provider-page-heading" [title]="'ui.pc-title' | t" [description]="'ui.pc-subtitle' | t"></app-page-header>
     <p *ngIf="loading" role="status">{{ 'common.loading' | t }}</p>
     <p class="status-block status-pending" *ngIf="error && !selectedContract" role="alert">{{ error | tr }}</p>
     <p class="status-block status-confirmed" *ngIf="message && !selectedContract" role="status">{{ message | tr }}</p>
@@ -108,6 +110,7 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
     </dl>
       <p class="text-muted">{{ 'ui.dr-note' | t }}</p>
     </section>
+    </main>
   `,
   styles: [`
     .contract-detail { display: grid; gap: .75rem; }
