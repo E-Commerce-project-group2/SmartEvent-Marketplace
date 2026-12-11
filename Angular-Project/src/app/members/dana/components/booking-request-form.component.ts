@@ -12,6 +12,7 @@ import { ServiceCartService } from '../../../core/integration/service-cart.servi
 import { QuoteRequestService } from '../../../features/customer/events/services/quote-request.service';
 import { EventService } from '../../../features/customer/events/services/event.service';
 import type { QuoteRequest, SupplierQuote } from '../../../features/customer/events/models/quote-request.model';
+import type { EventModel } from '../../../features/customer/events/models/event.model';
 import type { BookingSchedule } from '../../../core/models/booking.model';
 import { SharedModule } from '../../../shared/shared.module';
 import { AddToEventModule } from '../../../features/customer/events/components/add-to-event/add-to-event.module';
@@ -65,6 +66,10 @@ export class BookingRequestFormComponent implements OnInit {
   quoteError = '';
   quoteRequestId = '';
   private acceptedQuoteId = '';
+  selectedEvent: EventModel | null = null;
+  eventDetailsLoading = false;
+  eventDetailsError = '';
+  private eventLoadVersion = 0;
 
   /** CART-07: keep this request in the cart and send it later with other services (still request only, no payment). */
   async addToCart(): Promise<void> {
@@ -114,11 +119,13 @@ export class BookingRequestFormComponent implements OnInit {
       this.locationAddress = this.service.venue?.address ?? '';
       this.locationCity = this.service.venue?.city ?? this.service.coverage.cities[0] ?? '';
       if (this.quoteRequestId && !this.quoteError) await this.prepareAcceptedQuote();
+      if (this.eventId) await this.loadSelectedEvent(this.eventId, !this.quoteRequestId);
     }
     this.loading = false;
   }
 
   get selectedPackage() { return this.service?.packages.find((item) => item.id === this.selectedPackageId); }
+  get eventLinked(): boolean { return !!this.eventId; }
   get cateringMenu() { return this.service?.catering?.menu ?? []; }
   get durationHours(): number {
     if (!this.startTime || !this.endTime) return 0;
@@ -156,7 +163,7 @@ export class BookingRequestFormComponent implements OnInit {
     return this.service?.serviceType === 'venue' ? '/venues' : this.service?.serviceType === 'catering' ? '/catering' : '/services';
   }
   get canSubmit(): boolean {
-    return !!this.service && !this.quoteError && (!this.quoteRequestId || !!this.acceptedQuote) && !!this.eventType.trim() && !!this.eventDate && this.eventDate >= this.minDate && !!this.startTime && !!this.endTime && this.sameDayTimeIsFuture
+    return !!this.service && !this.quoteError && !this.eventDetailsLoading && (!this.eventId || !!this.selectedEvent) && (!this.quoteRequestId || !!this.acceptedQuote) && !!this.eventType.trim() && !!this.eventDate && this.eventDate >= this.minDate && !!this.startTime && !!this.endTime && this.sameDayTimeIsFuture
       && this.durationHours > 0 && this.guestCountWithinCapacity
       && !!this.locationAddress.trim() && !!this.locationCity.trim() && this.menuSelectionSatisfied && this.total > 0 && !this.submitting;
   }
@@ -173,6 +180,7 @@ export class BookingRequestFormComponent implements OnInit {
         this.quoteError = 'This accepted offer changed after you opened it. Refresh the event’s quote page and try again.';
         return;
       }
+      if (!this.quoteRequestId && this.eventId && !(await this.eventSelectionIsCurrent(user.id))) return;
       const availability = await this.bookingAvailability.check(this.service, {
         date: this.eventDate,
         startTime: this.startTime,
@@ -180,9 +188,15 @@ export class BookingRequestFormComponent implements OnInit {
         guests: this.guests,
       });
       if (!availability.available) {
-        this.error = availability.reason;
+        const timeUnavailable = /during that time|unavailable on this date|opening hours|lead time/i.test(availability.reason);
+        this.error = this.eventId && timeUnavailable
+          ? `This provider cannot serve your event at ${this.eventDate}, ${this.startTime}–${this.endTime}: ${availability.reason} Change the event in My Events → Edit or choose another service.`
+          : availability.reason;
         return;
       }
+      // Availability checks can take time. Re-read the linked event at the last
+      // point before creation so a date/time edit during that check is rejected.
+      if (!this.quoteRequestId && this.eventId && !(await this.eventSelectionIsCurrent(user.id))) return;
       const booking = {
         customerId: user.id, companyId: this.service.companyId, serviceId: this.service.id,
         serviceType: this.service.serviceType, serviceSnapshot: { name: this.service.name }, eventType: this.eventType,
@@ -202,6 +216,80 @@ export class BookingRequestFormComponent implements OnInit {
       this.error = 'Could not verify availability or send the request. Check your connection and try again.';
     } finally {
       this.submitting = false;
+    }
+  }
+
+  async onEventSelectionChanged(eventId: string | null): Promise<void> {
+    // Invalidate any in-flight event read when the customer selects another
+    // event or No event, so an older response cannot restore stale details.
+    this.eventLoadVersion += 1;
+    this.eventId = eventId;
+    this.selectedEvent = null;
+    this.eventDetailsError = '';
+    if (!eventId) {
+      this.eventDetailsLoading = false;
+      return;
+    }
+    await this.loadSelectedEvent(eventId, !this.quoteRequestId);
+  }
+
+  private async loadSelectedEvent(eventId: string, copyToBookingFields: boolean): Promise<void> {
+    const request = ++this.eventLoadVersion;
+    this.eventDetailsLoading = true;
+    this.eventDetailsError = '';
+    try {
+      await this.auth.whenReady();
+      const user = this.auth.user();
+      if (user?.role !== 'customer') throw new Error('Sign in as the event owner to use this event.');
+      const event = await firstValueFrom(this.events.getEvent(eventId));
+      if (request !== this.eventLoadVersion) return;
+      if (event.id !== eventId || event.userId !== user.id) throw new Error('This event is not available to your account. Choose another event or No event.');
+      this.selectedEvent = event;
+      if (copyToBookingFields) this.copyEventToForm(event);
+    } catch (error) {
+      if (request !== this.eventLoadVersion) return;
+      this.selectedEvent = null;
+      this.eventDetailsError = error instanceof Error ? error.message : 'Could not load the selected event. Try again or choose No event.';
+    } finally {
+      if (request === this.eventLoadVersion) this.eventDetailsLoading = false;
+    }
+  }
+
+  private copyEventToForm(event: EventModel): void {
+    this.eventType = event.type;
+    this.eventDate = event.date;
+    this.startTime = event.startTime;
+    this.endTime = event.endTime;
+    this.guests = event.attendees;
+    this.locationAddress = event.venue.address.trim();
+    const addressParts = event.venue.address.split(',').map((part) => part.trim()).filter(Boolean);
+    this.locationCity = addressParts.length > 1 ? addressParts[addressParts.length - 1] : this.locationCity;
+  }
+
+  private async eventSelectionIsCurrent(customerId: string): Promise<boolean> {
+    if (!this.eventId) return true;
+    try {
+      const current = await firstValueFrom(this.events.getEvent(this.eventId));
+      const selected = this.selectedEvent;
+      if (!selected || current.userId !== customerId || current.id !== this.eventId) {
+        this.error = 'Could not verify this event. Choose one of your events or select No event, then try again.';
+        return false;
+      }
+      const sameSchedule = current.date === this.eventDate && current.startTime === this.startTime && current.endTime === this.endTime
+        && current.date === selected.date && current.startTime === selected.startTime && current.endTime === selected.endTime;
+      const sameDetails = sameSchedule && current.type === this.eventType && current.attendees === Number(this.guests)
+        && current.venue.address.trim() === this.locationAddress.trim()
+        && current.type === selected.type && current.attendees === selected.attendees
+        && current.venue.address === selected.venue.address;
+      if (!sameDetails) {
+        this.error = 'This event changed after you opened the form. Refresh and review the updated details before sending. To edit it, open My Events → Edit.';
+        return false;
+      }
+      this.selectedEvent = current;
+      return true;
+    } catch {
+      this.error = 'Could not refresh this event before booking. Check your connection and try again; no request was sent.';
+      return false;
     }
   }
 

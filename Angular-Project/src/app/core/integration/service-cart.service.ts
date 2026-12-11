@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { CompanyService } from '../data/company.service';
 import type { Cart } from '../models/cart.model';
@@ -6,6 +7,8 @@ import { BookingAvailabilityService } from '../services/booking-availability.ser
 import { BookingService } from '../services/booking.service';
 import { CartService } from '../services/cart.service';
 import { ServiceCatalogService } from '../services/service-catalog.service';
+import { EventService } from '../../features/customer/events/services/event.service';
+import type { EventModel } from '../../features/customer/events/models/event.model';
 import { alreadyRequested, serviceLineProblem, toBookingRequest, toServiceLine } from './service-cart';
 import type { CartServiceLine, ServiceLineInput } from './service-cart';
 
@@ -27,6 +30,7 @@ export class ServiceCartService {
   private readonly companies = inject(CompanyService);
   private readonly availability = inject(BookingAvailabilityService);
   private readonly bookings = inject(BookingService);
+  private readonly events = inject(EventService);
 
   private customerId(): string {
     const user = this.auth.user();
@@ -76,8 +80,12 @@ export class ServiceCartService {
         await this.cart.removeService(userId, line.lineId);
         return { lineId: line.lineId, serviceName: name, ok: true, message: 'Already requested earlier; removed from the cart.' };
       }
+      const reviewedEventProblem = await this.eventLineProblem(line, userId);
+      if (reviewedEventProblem) return { ...base, serviceName: name, ok: false, message: reviewedEventProblem };
       const free = await this.availability.check(service!, { date: line.schedule.date, startTime: line.schedule.startTime, endTime: line.schedule.endTime, guests: line.guests });
       if (!free.available) return { lineId: line.lineId, serviceName: name, ok: false, message: free.reason };
+      const eventProblem = await this.eventLineProblem(line, userId);
+      if (eventProblem) return { ...base, serviceName: name, ok: false, message: eventProblem };
       const created = await this.bookings.create(toBookingRequest(line, service!, userId, checkoutId));
       if (!created?.id) return { lineId: line.lineId, serviceName: name, ok: false, message: 'The booking request was not saved.' };
       await this.cart.removeService(userId, line.lineId);
@@ -85,5 +93,24 @@ export class ServiceCartService {
     } catch (e) {
       return { ...base, ok: false, message: e instanceof Error ? e.message : 'The request could not be sent.' };
     }
+  }
+
+  private async eventLineProblem(line: CartServiceLine, userId: string): Promise<string | null> {
+    if (!line.eventId) return null;
+    let event: EventModel;
+    try {
+      event = await firstValueFrom(this.events.getEvent(line.eventId));
+    } catch {
+      return 'Could not refresh the linked event, so the booking was not sent. Check your connection and try again.';
+    }
+    if (event.id !== line.eventId || event.userId !== userId) {
+      return 'The linked event is no longer available to your account. Choose a valid event or remove this service from the cart.';
+    }
+    const eventDetailsChanged = line.eventType !== event.type || line.schedule.date !== event.date
+      || line.schedule.startTime !== event.startTime || line.schedule.endTime !== event.endTime
+      || line.guests !== event.attendees || line.location.address.trim() !== event.venue.address.trim();
+    return eventDetailsChanged
+      ? 'This event changed after the service was added to your cart. Review it in My Events → Edit, then remove this service and add it again with the updated details before submitting.'
+      : null;
   }
 }

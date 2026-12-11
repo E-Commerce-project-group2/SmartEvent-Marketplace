@@ -7,17 +7,33 @@
       <p class="eyebrow">{{ 'ui.booking-request' | t }}</p><h1>{{ service.name }}</h1><p class="intro">{{ 'ui.send-your-request-to-the-provider-for' | t }}</p>
       <p *ngIf="quoteError" class="form-error" role="alert">{{ quoteError | tr }}</p>
       <p *ngIf="acceptedQuote" role="status">Accepted quote · Version {{ acceptedQuote.version }} · {{ acceptedQuoteTotal }} {{ acceptedQuote.currency }}</p>
-      <app-add-to-event [(eventId)]="eventId" [disabled]="!!quoteRequestId"></app-add-to-event>
+      <app-add-to-event [eventId]="eventId" (eventIdChange)="onEventSelectionChanged($event)" [disabled]="!!quoteRequestId"></app-add-to-event>
+      <p *ngIf="eventDetailsLoading" class="event-state" role="status">{{ 'Loading the selected event details…' | tr }}</p>
+      <div *ngIf="eventDetailsError" class="form-error" role="alert">{{ eventDetailsError | tr }} <a routerLink="/events">{{ 'My Events' | tr }}</a></div>
+      <section *ngIf="eventLinked && !quoteRequestId && selectedEvent" class="linked-event-card" aria-labelledby="linked-event-heading">
+        <div class="linked-event-heading"><div><p class="eyebrow">{{ 'Linked event' | tr }}</p><h2 id="linked-event-heading">{{ selectedEvent.name }}</h2></div><a routerLink="/events">{{ 'My Events → Edit' | tr }}</a></div>
+        <dl class="event-facts">
+          <div><dt>{{ 'ui.event-type' | t }}</dt><dd>{{ selectedEvent.type }}</dd></div>
+          <div><dt>{{ 'ui.event-date' | t }}</dt><dd>{{ selectedEvent.date }}</dd></div>
+          <div><dt>{{ 'ui.start-time' | t }}</dt><dd>{{ selectedEvent.startTime }}</dd></div>
+          <div><dt>{{ 'ui.end-time' | t }}</dt><dd>{{ selectedEvent.endTime }}</dd></div>
+          <div><dt>{{ 'ui.guest-count' | t }}</dt><dd>{{ selectedEvent.attendees }}</dd></div>
+          <div class="event-address"><dt>{{ 'ui.event-address' | t }}</dt><dd>{{ selectedEvent.venue.address || ('Venue undecided' | tr) }}</dd></div>
+        </dl>
+        <p>{{ 'These event details are read-only here. To change them, edit the event in My Events.' | tr }}</p>
+      </section>
       <fieldset [disabled]="!!quoteRequestId" class="booking-fields">
+      <ng-container *ngIf="!eventLinked || quoteRequestId">
       <label>{{ 'ui.event-type' | t }}<input type="text" name="eventType" [(ngModel)]="eventType" required maxlength="80" [placeholder]="'ui.e-g-conference' | t" /></label>
       <label>{{ 'ui.event-date' | t }}<input type="date" name="eventDate" [(ngModel)]="eventDate" [min]="minDate" required /></label>
       <div class="time-fields"><label>{{ 'ui.start-time' | t }}<input type="time" name="startTime" [(ngModel)]="startTime" [min]="eventDate === minDate ? currentTime : null" required /></label><label>{{ 'ui.end-time' | t }}<input type="time" name="endTime" [(ngModel)]="endTime" [min]="startTime || null" required /></label></div>
       <label>{{ 'ui.guest-count' | t }}<input type="number" name="guests" [(ngModel)]="guests" [min]="minGuests" [max]="maxGuests || 10000" required /><small *ngIf="maxGuests">{{ 'ui.available-guest-count' | t }} {{ minGuests }} {{ 'ui.to' | t }} {{ maxGuests }} {{ 'ui.guests-3' | t }}</small></label>
+      <label>{{ 'ui.event-address' | t }}<input type="text" name="address" [(ngModel)]="locationAddress" required maxlength="160" /></label>
+      <label>{{ 'reg.city' | t }}<input type="text" name="city" [(ngModel)]="locationCity" required maxlength="80" /></label>
+      </ng-container>
       <label *ngIf="service.packages.length">{{ 'ui.package-3' | t }}<select name="packageId" [(ngModel)]="selectedPackageId"><option value="">{{ 'ui.no-package' | t }}</option><option *ngFor="let item of service.packages" [value]="item.id">{{ item.name }} · {{ item.price }} {{ service.pricing.currency }}</option></select></label>
       <label *ngIf="cateringMenu.length">{{ 'ui.menu-items' | t }}<select name="menuSelection" [(ngModel)]="selectedMenuIds" multiple><option *ngFor="let item of cateringMenu" [value]="item.id">{{ item.name }} · {{ item.section }}</option></select></label>
       <p *ngIf="cateringMenu.length && !menuSelectionSatisfied" class="form-error" role="status">{{ 'Choose at least one menu item to continue.' | tr }}</p>
-      <label>{{ 'ui.event-address' | t }}<input type="text" name="address" [(ngModel)]="locationAddress" required maxlength="160" /></label>
-      <label>{{ 'reg.city' | t }}<input type="text" name="city" [(ngModel)]="locationCity" required maxlength="80" /></label>
       <label>{{ 'ui.additional-requirements' | t }}<textarea name="notes" [(ngModel)]="notes" rows="4" maxlength="800"></textarea></label>
       </fieldset>
       <p *ngIf="error" class="form-error" role="alert">{{ error | tr }}</p>
