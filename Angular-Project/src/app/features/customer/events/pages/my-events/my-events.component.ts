@@ -1,5 +1,5 @@
 import { imageFileToDataUrl } from '../../../../../core/auth/image-upload';
-import { Component, inject, signal } from '@angular/core';
+import { afterNextRender, Component, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import type { NgForm } from '@angular/forms';
 import { NotificationService } from '../../../../../core/data/notification.service';
@@ -17,6 +17,8 @@ import { EventService } from '../../services/event.service';
   styleUrls: ['./my-events.component.css', '../event-page-theme.css'],
 })
 export class MyEventsComponent implements OnInit {
+  private readonly injector = inject(Injector);
+  private readonly editPanel = viewChild<ElementRef<HTMLFormElement>>('editPanel');
   private readonly eventService = inject(EventService);
   private readonly bookingService = inject(BookingService);
   private readonly notifications = inject(NotificationService);
@@ -104,6 +106,11 @@ export class MyEventsComponent implements OnInit {
       venue: { ...event.venue },
       budget: { ...event.budget },
     };
+    afterNextRender(() => {
+      const panel = this.editPanel()?.nativeElement;
+      panel?.focus({ preventScroll: true });
+      panel?.scrollIntoView({ block: 'start' });
+    }, { injector: this.injector });
   }
 
   async saveEvent(form: NgForm, event: EventModel): Promise<void> {

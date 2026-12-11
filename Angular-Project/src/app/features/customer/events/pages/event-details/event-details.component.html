@@ -16,7 +16,7 @@
         <span class="status masthead-status" [class.confirmed]="event.status === 'confirmed' || event.status === 'completed'"
           [class.cancelled]="event.status === 'cancelled'">{{ event.status | titlecase }}</span>
         <div class="masthead-copy">
-          <p class="event-kicker">{{ event.type }}@if (event.date) { · {{ event.date | date:'mediumDate':'UTC' }} }</p>
+          <p class="event-kicker">{{ event.type }}@if (event.date) { · {{ event.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }} }</p>
           <h1>{{ event.name }}</h1>
           @if (event.description) { <p class="description">{{ event.description }}</p> }
           @if (eventRole === 'owner') {
@@ -60,7 +60,7 @@
           <h2>{{ 'ui.event-details' | t }}</h2>
           <dl>
             <div><dt>{{ 'reg.type' | t }}</dt><dd>{{ event.type }}</dd></div>
-            <div><dt>{{ 'ui.date' | t }}</dt><dd>{{ event.date | date:'mediumDate':'UTC' }}</dd></div>
+            <div><dt>{{ 'ui.date' | t }}</dt><dd>{{ event.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }}</dd></div>
             <div><dt>{{ 'ui.time' | t }}</dt><dd>{{ event.startTime }} – {{ event.endTime }}</dd></div>
             <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ event.attendees }}</dd></div>
             <div class="venue-fact"><dt>{{ 'ui.venue' | t }}</dt><dd>{{ (bookedVenueAddress || event.venue.address || 'Venue undecided') | tr }}</dd></div>

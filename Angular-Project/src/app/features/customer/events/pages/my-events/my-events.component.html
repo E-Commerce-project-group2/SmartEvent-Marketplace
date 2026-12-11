@@ -38,7 +38,7 @@
           <div class="overview-event">
             <div>
               <h3>{{ overview.name }}</h3>
-              <p>{{ overview.type }}@if (overview.date) { · {{ overview.date | date:'mediumDate':'UTC' }} }</p>
+              <p>{{ overview.type }}@if (overview.date) { · {{ overview.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }} }</p>
             </div>
             <span class="status" [class.confirmed]="overview.status === 'confirmed' || overview.status === 'completed'"
               [class.cancelled]="overview.status === 'cancelled'">{{ overview.status | titlecase }}</span>
@@ -53,7 +53,7 @@
       }
 
       @if (editingEvent; as event) {
-        <form class="panel edit-form" #editForm="ngForm" (ngSubmit)="saveEvent(editForm, event)" novalidate>
+        <form class="panel edit-form" #editPanel tabindex="-1" #editForm="ngForm" (ngSubmit)="saveEvent(editForm, event)" novalidate>
           <fieldset [disabled]="busy || !!replanReview">
             <legend>{{ 'ui.edit-event' | t }}</legend>
             <div class="form-grid">
@@ -85,7 +85,7 @@
               <h2 id="review-plan-heading">{{ 'ui.review-plan-changes' | t }}</h2>
               <dl class="overview-totals">
                 @if (review.original.date !== event.date) {
-                  <div><dt>{{ 'ui.event-date' | t }}</dt><dd>{{ review.original.date | date:'mediumDate' }} → {{ event.date | date:'mediumDate' }}</dd></div>
+                  <div><dt>{{ 'ui.event-date' | t }}</dt><dd>{{ review.original.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }} → {{ event.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }}</dd></div>
                 }
                 @if (review.original.startTime !== event.startTime || review.original.endTime !== event.endTime) {
                   <div><dt>{{ 'ui.event-time' | t }}</dt><dd>{{ review.original.startTime }}–{{ review.original.endTime }} → {{ event.startTime }}–{{ event.endTime }}</dd></div>
@@ -138,7 +138,7 @@
         @for (event of events(); track event.id) {
           <article class="panel event-card">
             <div class="card-heading">
-              <div class="card-title"><p class="event-meta">{{ event.type }} · {{ event.date | date:'mediumDate':'UTC' }}</p><h2>{{ event.name }}</h2></div>
+              <div class="card-title"><p class="event-meta">{{ event.type }} · {{ event.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }}</p><h2>{{ event.name }}</h2></div>
               <span class="status" [class.confirmed]="event.status === 'confirmed' || event.status === 'completed'"
                 [class.cancelled]="event.status === 'cancelled'">{{ event.status | titlecase }}</span>
             </div>

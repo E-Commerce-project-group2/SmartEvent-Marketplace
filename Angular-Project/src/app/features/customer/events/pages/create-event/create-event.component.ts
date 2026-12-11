@@ -89,11 +89,11 @@ export class CreateEventComponent implements OnInit {
           date: '',
           startTime: event.startTime,
           endTime: event.endTime,
-          address: event.venue.mode === 'own' ? event.venue.address : '',
+          address: event.venue.address ?? '',
           attendees: event.attendees,
           budget: event.budget.total,
           description: event.description,
-          photoUrl: event.venue.mode === 'own' ? event.venue.photoUrl ?? '' : '',
+          photoUrl: event.venue.photoUrl ?? '',
         };
       },
       error: () => {
@@ -104,8 +104,12 @@ export class CreateEventComponent implements OnInit {
     });
   }
 
+  get duplicatesOriginalDate(): boolean {
+    return !!this.sourceEvent && this.eventForm.date === this.sourceEvent.date;
+  }
+
   saveEvent(form: NgForm): void {
-    if (this.saving || this.sourceLoading || (this.sourceId && !this.sourceEvent)) return;
+    if (this.saving || this.photoLoading || this.sourceLoading || (this.sourceId && !this.sourceEvent)) return;
 
     this.errorMessage = '';
     this.successMessage = '';
@@ -115,6 +119,11 @@ export class CreateEventComponent implements OnInit {
 
     if (user?.role !== 'customer') {
       this.errorMessage = 'Sign in with a customer account to create an event.';
+      return;
+    }
+
+    if (this.duplicatesOriginalDate) {
+      this.errorMessage = 'Choose a different date from the original event.';
       return;
     }
 
