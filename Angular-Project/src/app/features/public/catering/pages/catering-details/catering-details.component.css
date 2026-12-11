@@ -20,4 +20,19 @@
 .package { margin-bottom: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-card); }
 .primary-action { display: inline-flex; margin-top: var(--space-6); padding: var(--space-3) var(--space-5); border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); font-weight: 700; text-decoration: none; }
 .empty-state { padding: var(--space-6); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); }
+.back-link { color: var(--primary); font-weight: 650; }
+.details-card { box-shadow: 0 1rem 2.5rem color-mix(in srgb, var(--primary) 7%, transparent); }
+.cover::after { position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, var(--media-overlay)); content: ''; pointer-events: none; }
+.cover span { z-index: 1; }
+.details-content { max-width: 76rem; margin-inline: auto; padding: clamp(var(--space-5), 5vw, var(--space-8)); }
+.details-content h1 { font-family: var(--font-heading); font-size: clamp(2.2rem, 5vw, 3.8rem); line-height: 1.08; }
+.description { max-width: 70ch; line-height: 1.75; }
+.info-section { padding: var(--space-5); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: color-mix(in srgb, var(--surface) 92%, var(--primary) 8%); }
+.info-section h2 { margin-top: 0; font-family: var(--font-heading); font-size: 1.55rem; }
+.menu-item, .package { padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); }
+.menu-item + .menu-item, .package + .package { margin-top: var(--space-3); }
+.primary-action { min-height: var(--control-height); align-items: center; justify-content: center; box-shadow: 0 .5rem 1.2rem color-mix(in srgb, var(--primary) 16%, transparent); }
+.primary-action:focus-visible, .back-link:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.guest-range { color: var(--text-muted); font-weight: 600; }
+.rating-summary { color: var(--gold); font-weight: 750; }
 @media (max-width: 600px) { .details-page { padding: var(--space-5) var(--space-4); } .details-content { padding: var(--space-4); } .cover { height: 12rem; } }

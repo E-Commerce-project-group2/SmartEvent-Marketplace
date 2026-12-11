@@ -64,6 +64,7 @@
 .blocked-dates { margin-top: var(--space-4); }
 .blocked-dates h3 { margin: 0; color: var(--text-primary); font-size: .95rem; }
 .reviews-section p { margin-bottom: 0; }
+.reviews-section .rating-summary { margin-bottom: var(--space-3); color: var(--gold); font-weight: 750; }
 .empty-copy { color: var(--text-muted); }
 .terms-list { padding-inline-start: 1.3rem; list-style: disc; line-height: 1.7; }
 .empty-state { padding: var(--space-6); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); color: var(--text-primary); }

@@ -43,6 +43,10 @@ export interface BookingRecord {
   serviceId: string;
   serviceType: ServiceType;
   eventId?: string | null;
+  /** Accepted supplier quote references; used to link this booking back to its RFQ. */
+  rfqId?: string | null;
+  acceptedQuoteId?: string | null;
+  acceptedQuoteVersion?: number | null;
   serviceSnapshot: { name: string };
   eventType: string;
   schedule: BookingSchedule;

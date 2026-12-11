@@ -12,9 +12,20 @@ import type { BookingExecutionStatus, BookingSchedule } from '../models/booking.
 import { deliveredShipment, OrderShipmentService } from '../../features/customer/cart/order-shipment.service';
 
 const BOOKINGS_RESOURCE = 'api/v1/bookings';
+const DISPLAYABLE_BOOKING_STATUSES = new Set<BookingStatus>(['pending', 'confirmed', 'rejected', 'completed', 'cancelled']);
+
+function isDisplayableBooking(booking: BookingRecord): boolean {
+  return DISPLAYABLE_BOOKING_STATUSES.has(booking.status)
+    && typeof booking.bookingNumber === 'string' && /^BKG-\d{4}-\d+$/.test(booking.bookingNumber)
+    && typeof booking.serviceSnapshot?.name === 'string' && !!booking.serviceSnapshot.name.trim()
+    && typeof booking.schedule?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(booking.schedule.date)
+    && typeof booking.schedule.startTime === 'string' && typeof booking.schedule.endTime === 'string'
+    && Number.isFinite(booking.guests) && booking.guests > 0;
+}
 
 @Injectable({ providedIn: 'root' })
 export class BookingService {
+  private readonly acceptedQuoteCreates = new Map<string, Promise<BookingRecord>>();
   private readonly api = inject(DANA_MOCK_API);
   private readonly auth = inject(AuthService);
   private readonly shipments = inject(OrderShipmentService);
@@ -24,11 +35,11 @@ export class BookingService {
   }
 
   async listByCustomer(customerId: string): Promise<BookingRecord[]> {
-    return (await this.list()).filter((booking) => booking.customerId === customerId);
+    return (await this.list()).filter((booking) => booking.customerId === customerId && isDisplayableBooking(booking));
   }
 
   async listByCompany(companyId: string): Promise<BookingRecord[]> {
-    return (await this.list()).filter((booking) => booking.companyId === companyId);
+    return (await this.list()).filter((booking) => booking.companyId === companyId && isDisplayableBooking(booking));
   }
 
   async getById(id: string): Promise<BookingRecord | null> {
@@ -104,6 +115,40 @@ export class BookingService {
       statusHistory: [{ status: record.status, at: now, byUserId: record.customerId, note: '' }],
     };
     return this.api.create<BookingRecord>(BOOKINGS_RESOURCE, created);
+  }
+
+  /** Sequential and same-tab retries for an accepted quote return its existing booking. MockAPI has no atomic unique constraint. */
+  async createFromAcceptedQuote(record: Omit<BookingRecord, 'id' | 'bookingNumber' | 'createdAt' | 'statusHistory'>): Promise<BookingRecord> {
+    if (!record.rfqId || !record.acceptedQuoteId) throw new Error('The accepted quote references are missing.');
+    const user = this.auth.user();
+    if (!user || user.role !== 'customer' || String(user.id) !== String(record.customerId)) {
+      throw new Error('Only the signed-in customer can book this accepted offer.');
+    }
+    const key = `${record.customerId}:${record.rfqId}:${record.acceptedQuoteId}`;
+    const inFlight = this.acceptedQuoteCreates.get(key);
+    if (inFlight) return inFlight;
+
+    const createOnce = async (): Promise<BookingRecord> => {
+      const existing = (await this.list()).find((booking) => booking.customerId === record.customerId
+        && booking.rfqId === record.rfqId && booking.acceptedQuoteId === record.acceptedQuoteId);
+      if (existing) return existing;
+      try {
+        return await this.create(record);
+      } catch (error) {
+        // A timed-out POST may have reached MockAPI. Check before allowing a retry to create a duplicate.
+        const saved = (await this.list()).find((booking) => booking.customerId === record.customerId
+          && booking.rfqId === record.rfqId && booking.acceptedQuoteId === record.acceptedQuoteId);
+        if (saved) return saved;
+        throw error;
+      }
+    };
+    const pending = createOnce();
+    this.acceptedQuoteCreates.set(key, pending);
+    try {
+      return await pending;
+    } finally {
+      if (this.acceptedQuoteCreates.get(key) === pending) this.acceptedQuoteCreates.delete(key);
+    }
   }
 
   async updateStatus(id: string, status: BookingStatus, byUserId: string, note = ''): Promise<BookingRecord | null> {

@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BookingService } from '../../../core/services/booking.service';
 import { BookingAvailabilityService } from '../../../core/services/booking-availability.service';
@@ -8,9 +9,25 @@ import { bookingEventLink } from '../../../core/services/booking-event-links';
 import { readOptionalEventId } from '../../../features/public/services/services-event-links';
 import { cateringMenuSelectionSatisfied } from '../../../core/services/service-form-rules';
 import { ServiceCartService } from '../../../core/integration/service-cart.service';
+import { QuoteRequestService } from '../../../features/customer/events/services/quote-request.service';
+import { EventService } from '../../../features/customer/events/services/event.service';
+import type { QuoteRequest, SupplierQuote } from '../../../features/customer/events/models/quote-request.model';
+import type { BookingSchedule } from '../../../core/models/booking.model';
 import { SharedModule } from '../../../shared/shared.module';
 import { AddToEventModule } from '../../../features/customer/events/components/add-to-event/add-to-event.module';
 import type { ServiceRecord } from '../../../core/models/service.model';
+
+interface AcceptedQuoteFulfillment {
+  serviceId: string;
+  packageId: string | null;
+  eventType: string;
+  schedule: BookingSchedule;
+  guests: number;
+  location: { address: string; city: string };
+  notes?: string;
+}
+
+type BookingQuote = SupplierQuote & { fulfillment?: AcceptedQuoteFulfillment };
 
 @Component({
   selector: 'app-dana-booking-request-form',
@@ -44,6 +61,10 @@ export class BookingRequestFormComponent implements OnInit {
   readonly minDate = this.toLocalDate(new Date());
   private readonly serviceCart = inject(ServiceCartService);
   cartMessage = '';
+  acceptedQuote: BookingQuote | null = null;
+  quoteError = '';
+  quoteRequestId = '';
+  private acceptedQuoteId = '';
 
   /** CART-07: keep this request in the cart and send it later with other services (still request only, no payment). */
   async addToCart(): Promise<void> {
@@ -68,6 +89,14 @@ export class BookingRequestFormComponent implements OnInit {
   }
   async ngOnInit(): Promise<void> {
     this.eventId = readOptionalEventId(this.route.snapshot.queryParamMap.get('eventId'));
+    this.quoteRequestId = this.route.snapshot.queryParamMap.get('rfqId')?.trim() ?? '';
+    this.acceptedQuoteId = this.route.snapshot.queryParamMap.get('acceptedQuoteId')?.trim() ?? '';
+    if (!!this.quoteRequestId !== !!this.acceptedQuoteId) {
+      this.quoteError = 'This accepted offer link is incomplete. Return to the event and open the accepted offer again.';
+    }
+    if (this.quoteRequestId && !this.eventId) {
+      this.quoteError = 'This accepted offer is missing its event link. Return to the event and reopen the offer.';
+    }
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) { this.error = 'Could not identify the requested service.'; this.loading = false; return; }
     try {
@@ -84,6 +113,7 @@ export class BookingRequestFormComponent implements OnInit {
       this.guests = this.service.catering?.minGuests ?? this.service.venue?.capacity.min ?? 1;
       this.locationAddress = this.service.venue?.address ?? '';
       this.locationCity = this.service.venue?.city ?? this.service.coverage.cities[0] ?? '';
+      if (this.quoteRequestId && !this.quoteError) await this.prepareAcceptedQuote();
     }
     this.loading = false;
   }
@@ -92,9 +122,17 @@ export class BookingRequestFormComponent implements OnInit {
   get cateringMenu() { return this.service?.catering?.menu ?? []; }
   get durationHours(): number {
     if (!this.startTime || !this.endTime) return 0;
-    const [sh, sm] = this.startTime.split(':').map(Number);
-    const [eh, em] = this.endTime.split(':').map(Number);
-    return Math.max(0, (eh * 60 + em - sh * 60 - sm) / 60);
+    const start = this.minutesFromTime(this.startTime);
+    const end = this.minutesFromTime(this.endTime);
+    if (start === null || end === null || start >= end) return 0;
+    return (end - start) / 60;
+  }
+  get currentTime(): string {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  }
+  get sameDayTimeIsFuture(): boolean {
+    return this.eventDate !== this.minDate || (this.minutesFromTime(this.startTime) ?? -1) > (this.minutesFromTime(this.currentTime) ?? 0);
   }
   get total(): number {
     if (!this.service) return 0;
@@ -102,6 +140,9 @@ export class BookingRequestFormComponent implements OnInit {
     if (this.service.pricing.model === 'per_person') return this.service.pricing.amount * this.guests;
     if (this.service.pricing.model === 'per_hour') return this.service.pricing.amount * this.durationHours;
     return this.service.pricing.amount;
+  }
+  get acceptedQuoteTotal(): number {
+    return this.acceptedQuote?.items.reduce((sum, item) => sum + item.subtotal, 0) ?? 0;
   }
   get minGuests(): number { return this.service?.catering?.minGuests ?? this.service?.venue?.capacity.min ?? 1; }
   get maxGuests(): number | null { return this.service?.catering?.maxGuests ?? this.service?.venue?.capacity.max ?? null; }
@@ -115,7 +156,7 @@ export class BookingRequestFormComponent implements OnInit {
     return this.service?.serviceType === 'venue' ? '/venues' : this.service?.serviceType === 'catering' ? '/catering' : '/services';
   }
   get canSubmit(): boolean {
-    return !!this.service && !!this.eventType.trim() && !!this.eventDate && this.eventDate >= this.minDate && !!this.startTime && !!this.endTime
+    return !!this.service && !this.quoteError && (!this.quoteRequestId || !!this.acceptedQuote) && !!this.eventType.trim() && !!this.eventDate && this.eventDate >= this.minDate && !!this.startTime && !!this.endTime && this.sameDayTimeIsFuture
       && this.durationHours > 0 && this.guestCountWithinCapacity
       && !!this.locationAddress.trim() && !!this.locationCity.trim() && this.menuSelectionSatisfied && this.total > 0 && !this.submitting;
   }
@@ -127,6 +168,11 @@ export class BookingRequestFormComponent implements OnInit {
     this.submitting = true;
     this.error = '';
     try {
+      // Re-read the accepted offer immediately before booking so a changed/replaced award is rejected.
+      if (this.quoteRequestId && !(await this.acceptedQuoteIsStillCurrent(user.id))) {
+        this.quoteError = 'This accepted offer changed after you opened it. Refresh the event’s quote page and try again.';
+        return;
+      }
       const availability = await this.bookingAvailability.check(this.service, {
         date: this.eventDate,
         startTime: this.startTime,
@@ -137,17 +183,20 @@ export class BookingRequestFormComponent implements OnInit {
         this.error = availability.reason;
         return;
       }
-      await this.bookings.create({
+      const booking = {
         customerId: user.id, companyId: this.service.companyId, serviceId: this.service.id,
         serviceType: this.service.serviceType, serviceSnapshot: { name: this.service.name }, eventType: this.eventType,
         ...bookingEventLink(this.eventId),
+        ...(this.acceptedQuote ? { rfqId: this.quoteRequestId, acceptedQuoteId: this.acceptedQuote.id, acceptedQuoteVersion: this.acceptedQuote.version } : {}),
         schedule: { date: this.eventDate, startTime: this.startTime, endTime: this.endTime }, guests: this.guests,
         package: this.selectedPackage ? { id: this.selectedPackage.id, name: this.selectedPackage.name } : { id: '', name: 'No package' },
         menuSelection: this.service.catering?.menu.filter((item) => this.selectedMenuIds.includes(item.id)).map((item) => ({ menuItemId: item.id, name: item.name, pricePerPerson: item.pricePerPerson })) ?? [],
         location: { address: this.locationAddress.trim(), city: this.locationCity.trim() }, notes: this.notes.trim(),
-        pricing: { base: this.total, extras: [], total: this.total, currency: this.service.pricing.currency },
+        pricing: { base: this.acceptedQuote ? this.acceptedQuote.items.reduce((sum, item) => sum + item.subtotal, 0) : this.total, extras: [], total: this.acceptedQuote ? this.acceptedQuote.items.reduce((sum, item) => sum + item.subtotal, 0) : this.total, currency: this.acceptedQuote?.currency ?? this.service.pricing.currency },
         status: 'pending', paymentId: null,
-      });
+      };
+      if (this.acceptedQuote) await this.bookings.createFromAcceptedQuote(booking);
+      else await this.bookings.create(booking);
       await this.router.navigateByUrl('/services/my-bookings');
     } catch {
       this.error = 'Could not verify availability or send the request. Check your connection and try again.';
@@ -156,7 +205,88 @@ export class BookingRequestFormComponent implements OnInit {
     }
   }
 
+  private async prepareAcceptedQuote(): Promise<void> {
+    const user = this.auth.user();
+    if (!user?.id || !this.eventId) return;
+    try {
+      const [requests, event] = await Promise.all([
+        firstValueFrom(this.quoteRequests.list(this.eventId, user.id)),
+        firstValueFrom(this.events.getEvent(this.eventId)),
+      ]);
+      const request = requests.find((item) => item.id === this.quoteRequestId);
+      if (!request || request.customerId !== user.id || request.eventId !== this.eventId || event.id !== this.eventId || event.userId !== user.id) {
+        this.quoteError = 'This offer is not linked to an event owned by your account. No booking was created.';
+        return;
+      }
+      const quote = request.quotes?.find((item) => item.id === this.acceptedQuoteId) as BookingQuote | undefined;
+      if (request.status !== 'awarded' || request.acceptedQuoteId !== this.acceptedQuoteId || !quote || quote.rfqId !== request.id
+        || !request.supplierIds.includes(quote.companyId) || !Number.isInteger(quote.version) || quote.version < 1
+        || request.quotes.some((other) => other.companyId === quote.companyId && other.version > quote.version)) {
+        this.quoteError = 'This quote is no longer the accepted version. Refresh the event’s quote page and open the current accepted offer.';
+        return;
+      }
+      const fulfillment = quote.fulfillment;
+      if (this.service?.status !== 'published' || !fulfillment || fulfillment.serviceId !== this.service?.id || quote.companyId !== this.service?.companyId
+        || !fulfillment.eventType?.trim() || !fulfillment.schedule?.date || !fulfillment.schedule?.startTime || !fulfillment.schedule?.endTime
+        || !Number.isInteger(fulfillment.guests) || fulfillment.guests < 1 || !fulfillment.location?.address?.trim() || !fulfillment.location?.city?.trim()
+        || (fulfillment.packageId && !this.service?.packages.some((item) => item.id === fulfillment.packageId))) {
+        this.quoteError = 'This accepted offer is missing booking details (service/package, date and time, guests, or event location). Ask the supplier to complete the offer before booking. No booking or payment was created.';
+        return;
+      }
+      if (quote.currency !== 'JOD' || !quote.items?.length || quote.items.some((item) => !request.items.some((requested) => requested.itemId === item.itemId)
+        || !Number.isFinite(item.subtotal) || item.subtotal < 0
+        || !Number.isFinite(item.unitPrice) || item.unitPrice < 0 || item.offeredQuantity < 1
+        || Math.abs(item.subtotal - item.unitPrice * item.offeredQuantity) > 0.001)) {
+        this.quoteError = 'The accepted offer has an invalid agreed price. Ask the supplier to correct the quote before booking.';
+        return;
+      }
+      const total = quote.items.reduce((sum, item) => sum + item.subtotal, 0);
+      if (!Number.isFinite(total) || total <= 0) {
+        this.quoteError = 'The accepted offer has no payable total. Ask the supplier to update the quote.';
+        return;
+      }
+      if (fulfillment.schedule.date < this.minDate || this.minutesFromTime(fulfillment.schedule.startTime) === null
+        || this.minutesFromTime(fulfillment.schedule.endTime) === null
+        || this.minutesFromTime(fulfillment.schedule.startTime)! >= this.minutesFromTime(fulfillment.schedule.endTime)!) {
+        this.quoteError = 'The accepted offer has an invalid or past time slot. Ask the supplier to propose a new slot.';
+        return;
+      }
+      this.acceptedQuote = quote;
+      this.eventType = fulfillment.eventType;
+      this.eventDate = fulfillment.schedule.date;
+      this.startTime = fulfillment.schedule.startTime;
+      this.endTime = fulfillment.schedule.endTime;
+      this.guests = fulfillment.guests;
+      this.locationAddress = fulfillment.location.address;
+      this.locationCity = fulfillment.location.city;
+      this.notes = fulfillment.notes ?? '';
+      this.selectedPackageId = fulfillment.packageId ?? '';
+    } catch {
+      this.quoteError = 'Could not verify the accepted offer or its event. Check your connection and reopen the offer; no booking was created.';
+    }
+  }
+
+  private async acceptedQuoteIsStillCurrent(customerId: string): Promise<boolean> {
+    if (!this.eventId) return false;
+    const requests = await firstValueFrom(this.quoteRequests.list(this.eventId, customerId));
+    const request = requests.find((item) => item.id === this.quoteRequestId);
+    const latestQuote = request?.quotes.find((quote) => quote.id === this.acceptedQuoteId);
+    return !!request && request.customerId === customerId && request.eventId === this.eventId
+      && request.status === 'awarded' && request.acceptedQuoteId === this.acceptedQuoteId
+      && !!latestQuote && JSON.stringify(latestQuote) === JSON.stringify(this.acceptedQuote)
+      && !request.quotes.some((quote) => quote.companyId === latestQuote.companyId && quote.version > latestQuote.version)
+      && latestQuote.rfqId === request.id && latestQuote.companyId === this.service?.companyId;
+  }
+
   private toLocalDate(date: Date): string {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
+
+  private minutesFromTime(value: string): number | null {
+    const match = /^(?:[01]\d|2[0-3]):[0-5]\d$/.exec(value);
+    return match ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5)) : null;
+  }
+
+  private readonly quoteRequests = inject(QuoteRequestService);
+  private readonly events = inject(EventService);
 }
