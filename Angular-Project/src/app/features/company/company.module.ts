@@ -6,7 +6,7 @@ import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
 import { SharedModule } from '../../shared/shared.module';
-import { ImageUrlFieldComponent } from '../../shared/components/image-url-field/image-url-field.component';
+import { ImageUploadComponent } from '../../shared/components/image-upload/image-upload.component';
 import { SafeImageComponent } from '../../shared/components/safe-image/safe-image.component';
 import { DeliveryContractsComponent } from '../../core/integration/delivery-contracts.component';
 import { CompanyHomeComponent } from './pages/company-home/company-home.component';
@@ -41,6 +41,6 @@ const routes: Routes = [
     CompanyManageOrdersComponent,
     CompanyFinancialReportsComponent,
   ],
-  imports: [SharedModule, ImageUrlFieldComponent, SafeImageComponent, CompanyProfileEditComponent, RouterModule.forChild(routes)],
+  imports: [SharedModule, ImageUploadComponent, SafeImageComponent, CompanyProfileEditComponent, RouterModule.forChild(routes)],
 })
 export class CompanyModule {}

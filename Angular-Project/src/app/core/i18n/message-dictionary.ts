@@ -1602,4 +1602,13 @@ export const MESSAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "msg.1068": { en: "This product will be hidden from the marketplace. Its existing records will be preserved, and you can restore it later.", ar: "سيُخفى هذا المنتج عن السوق. ستُحفظ سجلاته الحالية، ويمكنك استعادته لاحقًا." },
   "msg.1069": { en: "Restore this product so it can return to the marketplace, subject to existing publication requirements.", ar: "استعد هذا المنتج ليعود إلى السوق، وفقًا لمتطلبات النشر المعمول بها." },
   "msg.1070": { en: "Are you sure you want to permanently delete this product?", ar: "هل أنت متأكد من أنك تريد حذف هذا المنتج نهائيًا؟" },
+  "msg.1071": { en: "Too many photos", ar: "عدد الصور كبير جدًا" },
+  "msg.1072": { en: "Every photo needs to be chosen from your device or a valid photo link.", ar: "يجب اختيار كل صورة من جهازك أو إدخال رابط صورة صالح." },
+  "msg.1073": { en: "The same photo is listed twice.", ar: "تم إدراج الصورة نفسها مرتين." },
+  "msg.1074": { en: "Your photos add up to too much data to save together", ar: "حجم صورك مجتمعة كبير جدًا ليتم حفظها معًا" },
+  "msg.1075": { en: "This picture is too large even after compression. Try a simpler picture.", ar: "هذه الصورة كبيرة جدًا حتى بعد الضغط. جرّب صورة أبسط." },
+  "msg.1076": { en: "The photo needs to be chosen from your device or a valid photo link.", ar: "يجب اختيار الصورة من جهازك أو إدخال رابط صورة صالح." },
+  "msg.1077": { en: "Choose a JPG, PNG or WEBP picture.", ar: "اختر صورة بصيغة JPG أو PNG أو WEBP." },
+  "msg.1078": { en: "Choose a picture up to 10 MB.", ar: "اختر صورة حتى 10 ميغابايت." },
+  "msg.1079": { en: "This file could not be read as a picture.", ar: "تعذّرت قراءة هذا الملف كصورة." },
 };

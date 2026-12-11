@@ -102,9 +102,11 @@ test('SRCH-01: a registered provider replaces the built-in source of its kind (n
   assert.deepEqual(result.failed, []);
 });
 
-test('IMG-01: only http and https links are photos', () => {
-  for (const ok of ['https://example.com/a.jpg', 'http://cdn.example.org/x?y=1']) assert.equal(isImageUrl(ok), true, ok);
-  for (const bad of ['', 'javascript:alert(1)', 'data:image/png;base64,AAA', 'file:///c:/a.png', 'ftp://a.com/x', 'https://localhost/a', 'not a link']) assert.equal(isImageUrl(bad), false, bad);
+test('PROD-13: a photo is an http(s) link or a compressed photo data address; nothing else', () => {
+  for (const ok of ['https://example.com/a.jpg', 'http://cdn.example.org/x?y=1', 'data:image/png;base64,AAA', 'data:image/jpeg;base64,////', 'data:image/webp;base64,AA=='])
+    assert.equal(isImageUrl(ok), true, ok);
+  for (const bad of ['', 'javascript:alert(1)', 'data:image/gif;base64,AAA', 'data:image/png;base64,not base64!', `data:image/jpeg;base64,${'A'.repeat(50_000)}`, 'file:///c:/a.png', 'ftp://a.com/x', 'https://localhost/a', 'not a link'])
+    assert.equal(isImageUrl(bad), false, bad);
   assert.equal(imageLinksError([{ url: 'https://a.com/1.jpg', alt: '' }]), '');
   assert.match(imageLinksError([{ url: 'https://a.com/1.jpg', alt: '' }, { url: 'HTTPS://a.com/1.jpg', alt: '' }]), /twice/);
   assert.match(imageLinksError(Array.from({ length: 9 }, (_, i) => ({ url: `https://a.com/${i}.jpg`, alt: '' }))), /at most 8/);
@@ -121,7 +123,7 @@ test('PROD-12: package form rules and the record it saves', () => {
   assert.match(validatePackage({ ...draft, items: [{ productId: '1', quantity: 1 }, { productId: '' , quantity: 1 }] }, own, '1')['items'], /Choose a product/);
   assert.match(validatePackage({ ...draft, items: [{ productId: '1', quantity: 1 }, { productId: '1', quantity: 2 }] }, own, '1')['items'], /twice/);
   assert.match(validatePackage({ ...draft, items: [{ productId: '1', quantity: 1 }, { productId: '2', quantity: 1 }] }, own, '9')['items'], /another company/);
-  assert.match(validatePackage({ ...draft, photoUrl: 'javascript:1' }, own, '1')['photo'], /valid link/);
+  assert.match(validatePackage({ ...draft, photoUrl: 'javascript:1' }, own, '1')['photo'], /chosen from your device/);
   const record = buildPackageRecord(draft, '1', own) as Record<string, unknown>;
   assert.equal(record['isPackage'], true);
   assert.deepEqual(record['package'], { items: [{ productId: '1', quantity: 10 }, { productId: '2', quantity: 1 }] });

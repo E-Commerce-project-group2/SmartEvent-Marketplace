@@ -8,6 +8,8 @@ import type { Product } from '../../../../core/models/product.model';
 import { CategoryService } from '../../../../core/services/category.service';
 import { buildRecord, emptyDraft, MAX_IMAGES, newestFirst, toDraft, validateDraft } from '../../../../core/services/product-record';
 import type { CompanyOfferMode, ProductDraft } from '../../../../core/services/product-record';
+import { MAX_UPLOAD_IMAGES } from '../../../../core/services/image-links';
+import type { ImageLink } from '../../../../core/services/image-links';
 import { ProductService } from '../../../../core/services/product.service';
 import { StockService } from '../../../../core/services/stock.service';
 import { cargoGapText, unitCargo } from '../../../../core/services/cargo';
@@ -63,6 +65,7 @@ export class ManageProductsComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly maxImages = MAX_IMAGES;
+  readonly maxUploadImages = MAX_UPLOAD_IMAGES;
   readonly conditions = [
     { value: 'new', label: 'New' },
     { value: 'like_new', label: 'Like new' },
@@ -455,10 +458,20 @@ export class ManageProductsComponent implements OnInit {
     this.revalidate();
   }
 
-  /** The photo links, edited by the shared image field (app-image-url-field). */
-  setImages(links: { url: string; alt: string }[]): void {
+  /** The photos, edited by the shared image upload field (app-image-upload). */
+  setImages(links: ImageLink[]): void {
     this.draft.images = links.slice(0, MAX_IMAGES);
     this.revalidate();
+  }
+
+  /** The package's single photoUrl string, wrapped as the one-item list app-image-upload edits. */
+  get packagePhotoImages(): ImageLink[] {
+    return this.packages.draft.photoUrl ? [{ url: this.packages.draft.photoUrl, alt: this.packages.draft.name }] : [];
+  }
+
+  setPackagePhoto(links: ImageLink[]): void {
+    this.packages.draft.photoUrl = links[0]?.url ?? '';
+    this.packages.revalidate();
   }
 
   /** After a failed save, keep the messages in step with what the user types. */

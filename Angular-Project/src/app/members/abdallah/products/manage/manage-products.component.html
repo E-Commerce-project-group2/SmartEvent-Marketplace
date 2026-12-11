@@ -311,9 +311,8 @@
 
     <fieldset class="form-section">
       <legend>{{ 'ui.photos' | t }}</legend>
-      <p class="form-hint">{{ 'ui.paste-the-link-of-each-photo-https' | t }} {{ maxImages }} {{ 'ui.photos-2' | t }}</p>
-      <app-image-url-field idPrefix="pf-img" [links]="draft.images" [max]="maxImages" [showErrors]="false" (linksChange)="setImages($event)"></app-image-url-field>
-      <p id="pf-images-error" class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] }}</p>
+      <app-image-upload idPrefix="pf-img" [images]="draft.images" [max]="maxUploadImages" [fallbackAlt]="draft.name" (imagesChange)="setImages($event)"></app-image-upload>
+      <p id="pf-images-error" class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] | tr }}</p>
           <div class="ai-block">
         <h3 class="ai-title">{{ 'ui.enhance-a-photo-with-ai' | t }}</h3>
         <p class="text-caption text-muted">{{ 'ui.makes-a-photo-brighter-larger-and-sharper' | t }}</p>
@@ -493,10 +492,9 @@
         <textarea id="pk-desc" name="pkDesc" class="form-control" rows="3" [(ngModel)]="packages.draft.description"></textarea>
       </label>
       <p class="form-error" *ngIf="packages.errors['description']" role="alert">{{ packages.errors['description'] }}</p>
-      <label class="form-group form-label" for="pk-photo">{{ 'ui.photo-link-optional' | t }}
-        <input id="pk-photo" name="pkPhoto" class="form-control" type="url" [placeholder]="'ui.https-3' | t" [(ngModel)]="packages.draft.photoUrl" />
-      </label>
-      <p class="form-error" *ngIf="packages.errors['photo']" role="alert">{{ packages.errors['photo'] }}</p>
+      <label class="form-label">{{ 'ui.photo-optional' | t }}</label>
+      <app-image-upload idPrefix="pk-img" [images]="packagePhotoImages" [max]="1" [fallbackAlt]="packages.draft.name" (imagesChange)="setPackagePhoto($event)"></app-image-upload>
+      <p class="form-error" *ngIf="packages.errors['photo']" role="alert">{{ packages.errors['photo'] | tr }}</p>
       <label class="form-group form-label" for="pk-status">{{ 'ui.visibility' | t }}
         <select id="pk-status" name="pkStatus" class="form-select" [(ngModel)]="packages.draft.status" [disabled]="!!packages.editing && packages.editing.status !== 'published' && packages.editing.status !== 'draft'">
           <option value="published">{{ 'ui.published-customers-can-see-it' | t }}</option>
