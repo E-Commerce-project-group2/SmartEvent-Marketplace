@@ -11,6 +11,7 @@ import { CompanyService } from '../data/company.service';
 import { NotificationService } from '../data/notification.service';
 import type { Address, CompanyRecord } from '../data/user-company.models';
 import { BookingService } from '../services/booking.service';
+import type { BookingRecord } from '../models/booking.model';
 import { CategoryService } from '../services/category.service';
 import { UserService } from '../data/user.service';
 import { GOVERNORATES } from '../data/user-company.models';
@@ -25,7 +26,23 @@ import { DELIVERIES_URL } from './delivery-api.config';
 
 export { DELIVERIES_URL } from './delivery-api.config';
 
-export interface ShippableRow { source: ShipmentSource; label: string; legType: 'delivery' | 'return'; governorate: string; quote: LegQuote; problem: string }
+export interface ShippableRow {
+  source: ShipmentSource;
+  label: string;
+  legType: 'delivery' | 'return';
+  governorate: string;
+  quote: LegQuote;
+  problem: string;
+  returnOnly?: boolean;
+  booking?: Pick<BookingRecord, 'serviceSnapshot' | 'serviceType' | 'eventType' | 'schedule' | 'guests' | 'location'>;
+}
+
+function parseJordanLocalDateTime(value: string): number {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return Number.NaN;
+  const instant = Date.parse(`${value}:00+03:00`);
+  if (!Number.isFinite(instant)) return Number.NaN;
+  return new Date(instant + 3 * 60 * 60 * 1000).toISOString().slice(0, 16) === value ? instant : Number.NaN;
+}
 
 /**
  * Supplier side of DEL-01/DEL-02: contracts with Delivery providers and shipment requests on /deliveries.
@@ -264,7 +281,7 @@ export class DeliveryCycleService {
     // used only to resolve a free-text booking city - never the requesting supplier's own governorate as a guess.
     const knownCities = cityGovernorateIndex(companies.map((c) => c.address));
     const rows: ShippableRow[] = [];
-    for (const b of bookings.filter((x) => x.status === 'confirmed')) {
+    for (const b of bookings.filter((x) => ['confirmed', 'completed'].includes(x.status) && x.serviceType !== 'venue')) {
       const customer = await this.users.getById(String(b.customerId)).catch(() => null);
       const source: ShipmentSource = {
         type: 'booking', id: String(b.id), supplierCompanyId: String(b.companyId), customerId: String(b.customerId), status: b.status,
@@ -272,13 +289,22 @@ export class DeliveryCycleService {
       };
       const governorate = resolveGovernorate(b.location?.city, GOVERNORATES, knownCities);
       const contract = governorate ? contractFor(contracts, supplier, governorate) : null;
-      const problem = governorate ? shipmentProblem(source, 'delivery', contract, shipments) : 'The delivery location\'s governorate could not be determined. Ask the customer to confirm a known city or governorate.';
-      rows.push({ source, label: b.bookingNumber || b.id, legType: 'delivery', governorate, quote: quoteLeg(contract), problem });
+      const activeBookingLegs = shipments.filter((s) => String(s['bookingId'] ?? '') === String(b.id) && s['sourceType'] === 'booking'
+        && !['failed', 'cancelled'].includes(String(s['status'])));
+      const hasDelivery = activeBookingLegs.some((s) => s['legType'] === 'delivery');
+      const hasReturn = activeBookingLegs.some((s) => s['legType'] === 'return');
+      if (b.status === 'completed' && !hasDelivery) continue;
+      const returnOnly = hasDelivery && !hasReturn;
+      const problem = governorate
+        ? returnOnly ? '' : shipmentProblem(source, 'delivery', contract, shipments)
+        : 'The delivery location\'s governorate could not be determined. Ask the customer to confirm a known city or governorate.';
+      rows.push({ source, label: b.bookingNumber || b.id, legType: returnOnly ? 'return' : 'delivery', governorate, quote: quoteLeg(contract), problem, returnOnly,
+        booking: { serviceSnapshot: b.serviceSnapshot, serviceType: b.serviceType, eventType: b.eventType, schedule: b.schedule, guests: b.guests, location: b.location } });
     }
     return rows;
   }
 
-  async requestShipment(row: ShippableRow, weightKg: number | null = null, volumeM3: number | null = null, contractId?: string): Promise<string> {
+  async requestShipment(row: ShippableRow, weightKg: number | null = null, volumeM3: number | null = null, contractId?: string, returnPickupLocal?: string): Promise<string> {
     const supplier = this.supplierId();
     const cargoError = cargoProblem(weightKg, volumeM3);
     if (cargoError) throw new Error(cargoError);
@@ -293,23 +319,72 @@ export class DeliveryCycleService {
         ? (await this.rentals.getByCompany(supplier)).find((r) => String(r.id) === row.source.id)
         : await this.bookings.getById(row.source.id).then((b) => (b && String(b.companyId) === supplier ? b : undefined));
     if (!fresh || !me) throw new Error('The order, rental or booking is no longer available.');
-    if (row.source.type === 'rental' && row.legType === 'delivery' &&
-        (!('payment' in fresh) || fresh.payment?.status !== 'paid')) {
-      throw new Error('The customer must pay for the rental before requesting delivery.');
-    }
-    const address = 'delivery' in fresh ? fresh.delivery?.address as Address | undefined : undefined;
-    const governorate = 'location' in fresh
-      ? resolveGovernorate(fresh.location?.city, GOVERNORATES, cityGovernorateIndex(allCompanies.map((c) => c.address)))
+    const isBooking = row.source.type === 'booking';
+    const address = !isBooking && 'delivery' in fresh ? fresh.delivery?.address as Address | undefined : undefined;
+    const booking = isBooking ? fresh as BookingRecord : null;
+    const governorate = booking
+      ? resolveGovernorate(booking.location?.city, GOVERNORATES, cityGovernorateIndex(allCompanies.map((c) => c.address)))
       : address?.governorate ?? '';
     if (governorate !== row.governorate) throw new Error('The delivery address changed. Refresh and choose a carrier again.');
-    if (address) {
-      if (address.city !== row.source.dropoff.city || [address.line1, address.line2].filter(Boolean).join(', ') !== row.source.dropoff.address) {
-        throw new Error('The delivery address changed. Refresh and choose a carrier again.');
-      }
+    const freshAddress = booking ? { address: booking.location?.address ?? '', city: booking.location?.city ?? '' }
+      : address ? { address: [address.line1, address.line2].filter(Boolean).join(', '), city: address.city } : null;
+    if (freshAddress && (freshAddress.city !== row.source.dropoff.city || freshAddress.address !== row.source.dropoff.address)) {
+      throw new Error('The delivery address changed. Refresh and choose a carrier again.');
     }
     const source = { ...row.source, status: fresh.status };
     const contract = contractFor(contractId ? contracts.filter(c => c.id === contractId) : contracts, supplier, governorate);
     if (contractId && !contract) throw new Error('The selected contract is no longer active or does not cover this address.');
+    if (row.source.type === 'booking') {
+      const currentBooking = fresh as BookingRecord;
+      if (!['confirmed', 'completed'].includes(currentBooking.status) || String(currentBooking.companyId) !== supplier) throw new Error('This service booking is no longer active for delivery.');
+      const eventEnd = Date.parse(`${currentBooking.schedule.date}T${currentBooking.schedule.endTime}:00+03:00`);
+      let returnPickupAt: string | null = null;
+      if (returnPickupLocal) {
+        const parsed = parseJordanLocalDateTime(returnPickupLocal);
+        if (!Number.isFinite(eventEnd) || !Number.isFinite(parsed) || parsed <= eventEnd || parsed <= Date.now()) {
+          throw new Error('Choose a future return pickup time after the event ends.');
+        }
+        returnPickupAt = new Date(parsed).toISOString();
+      }
+      const pickup = { name: me.name, phone: me.contact?.phone ?? '', address: me.address?.line1 ?? '', city: me.address?.city ?? '' };
+      const quote = quoteLeg(contract);
+      const activeLegs = shipments.filter((s) => String(s['bookingId'] ?? '') === row.source.id && s['sourceType'] === 'booking'
+        && !['failed', 'cancelled'].includes(String(s['status'])));
+      const existingDelivery = activeLegs.find((s) => s['legType'] === 'delivery');
+      const existingReturn = activeLegs.find((s) => s['legType'] === 'return');
+      if (currentBooking.status === 'completed' && !existingDelivery) throw new Error('A completed booking can only request return collection for an existing delivery.');
+      if (existingReturn && returnPickupAt && String(existingReturn['scheduledPickupAt'] ?? '') !== returnPickupAt) {
+        throw new Error('A return pickup is already scheduled for this booking. Refresh the shipment list to review it.');
+      }
+      const createdLegs: string[] = [];
+      if (!existingDelivery) {
+        const problem = shipmentProblem(source, 'delivery', contract, shipments);
+        if (problem) throw new Error(problem);
+        const number = `SH-B${row.source.id}-D`;
+        const saved = await firstValueFrom(this.http.post<Record<string, unknown>>(DELIVERIES_URL, buildShipment(source, 'delivery', contract!, pickup, quote, new Date().toISOString(), number, weightKg !== null && volumeM3 !== null ? { weightKg, volumeM3 } : null)));
+        if (!saved?.['id']) throw new Error('The service delivery shipment was not saved. Refresh and retry safely.');
+        createdLegs.push('delivery');
+      }
+      if (returnPickupAt && !existingReturn) {
+        const problem = shipmentProblem(source, 'return', contract, shipments);
+        if (problem) throw new Error(problem);
+        const number = `SH-B${row.source.id}-R`;
+        const saved = await firstValueFrom(this.http.post<Record<string, unknown>>(DELIVERIES_URL, buildShipment(source, 'return', contract!, pickup, quote, new Date().toISOString(), number, weightKg !== null && volumeM3 !== null ? { weightKg, volumeM3 } : null, returnPickupAt)));
+        if (!saved?.['id']) throw new Error('Delivery was requested, but the return shipment was not saved. Refresh and retry to finish the return request.');
+        createdLegs.push('return');
+      }
+      if (createdLegs.includes('delivery') || createdLegs.includes('return')) {
+        const provider = await this.companies.getById(contract!.deliveryProviderCompanyId);
+        const requested = createdLegs.length > 1 ? 'delivery and return shipments' : `${createdLegs[0]} shipment`;
+        if (provider) await this.notifications.notifyUser(provider.ownerUserId, 'delivery_due', 'New service shipment', `${row.label}: ${requested} waiting for a driver.`, '/dashboard/service-provider/deliveries').catch(() => false);
+        await this.notifications.notifyUser(source.customerId, 'delivery_due', 'Service delivery requested', `${row.label}: the supplier requested ${requested}.`, '/services/my-bookings').catch(() => false);
+      }
+      return createdLegs.includes('delivery') ? `SH-B${row.source.id}-D` : `SH-B${row.source.id}-R`;
+    }
+    if (row.source.type === 'rental' && row.legType === 'delivery' &&
+        (!('payment' in fresh) || fresh.payment?.status !== 'paid')) {
+      throw new Error('The customer must pay for the rental before requesting delivery.');
+    }
     const problem = shipmentProblem(source, row.legType, contract, shipments);
     if (problem) throw new Error(problem);
     const pickup = { name: me.name, phone: me.contact?.phone ?? '', address: me.address?.line1 ?? '', city: me.address?.city ?? '' };

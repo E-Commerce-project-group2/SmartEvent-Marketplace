@@ -54,7 +54,7 @@ test('DEL-01 + REV-09: an order shipment holds only orderId, runs the full cycle
   const k = contractFor([contract], 'S', 'Amman');
   assert.equal(shipmentProblem(order, 'delivery', k, []), '');
   assert.match(shipmentProblem({ ...order, status: 'placed' }, 'delivery', k, []), /cannot be requested/, 'not before supplier acceptance');
-  assert.match(shipmentProblem(order, 'return', k, []), /Only a rental/);
+  assert.match(shipmentProblem(order, 'return', k, []), /does not support a return leg/);
   const row = buildShipment(order, 'delivery', k!, place, quoteLeg(k), '2026-12-10T09:00:00Z', 'SH-1');
   assert.equal('rentalId' in row, false);
   assert.match(shipmentProblem(order, 'delivery', k, [{ ...row, id: 'x' }]), /already exists/, 'no duplicate leg');
@@ -75,6 +75,20 @@ test('DEL-02: a rental gets a delivery leg after approval and a return leg after
   assert.equal('orderId' in ret, false);
   assert.deepEqual([ret['pickup'], ret['dropoff']], [home, place], 'the return goes from the customer back to the supplier');
   assert.equal(qualifyingDeliveryShipment([walk(ret, 'sh3')], 'P', new Set(), new Set(['R1'])), 'sh3');
+});
+
+test('DEL-02: confirmed service bookings can have an optional scheduled return leg', () => {
+  const booking: ShipmentSource = { type: 'booking', id: 'B7', supplierCompanyId: 'S', customerId: 'C', status: 'confirmed', dropoff: home };
+  assert.equal(shipmentProblem(booking, 'delivery', contract, []), '');
+  assert.equal(shipmentProblem(booking, 'return', contract, []), '');
+  const scheduled = '2026-12-12T22:00:00.000Z';
+  const back = buildShipment(booking, 'return', contract, place, quoteLeg(contract), '2026-12-10T09:00:00.000Z', 'SH-B7-R', null, scheduled);
+  assert.equal(back['sourceType'], 'booking');
+  assert.equal(back['bookingId'], 'B7');
+  assert.equal(back['legType'], 'return');
+  assert.equal(back['scheduledPickupAt'], scheduled);
+  assert.deepEqual([back['pickup'], back['dropoff']], [home, place]);
+  assert.match(shipmentProblem(booking, 'return', contract, [{ ...back, id: 'return-1' }]), /already exists for this booking/);
 });
 
 test('legacy rows holding both ids, or no recordType, are never contracts or shipments', () => {

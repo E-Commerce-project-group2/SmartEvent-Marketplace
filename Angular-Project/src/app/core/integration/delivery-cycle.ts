@@ -159,9 +159,10 @@ export interface ShipmentSource {
 }
 
 /** States (from Yaqeen's order/rental flows) in which a leg may be requested: only after the supplier accepted. */
-export const SHIPPABLE: Record<'order:delivery' | 'rental:delivery' | 'rental:return' | 'booking:delivery', readonly string[]> = {
+export const SHIPPABLE: Record<'order:delivery' | 'rental:delivery' | 'rental:return' | 'booking:delivery' | 'booking:return', readonly string[]> = {
   'order:delivery': ['confirmed', 'shipped'],
   'booking:delivery': ['confirmed'],
+  'booking:return': ['confirmed', 'completed'],
   'rental:delivery': ['approved'],
   'rental:return': ['delivered', 'overdue'],
 };
@@ -207,7 +208,7 @@ export function resolveGovernorate(city: string | null | undefined, governorates
 }
 
 export function shipmentProblem(source: ShipmentSource, legType: 'delivery' | 'return', contract: DeliveryContract | null, existing: readonly Record<string, unknown>[]): string {
-  if (legType === 'return' && source.type !== 'rental') return 'Only a rental has a return leg.';
+  if (legType === 'return' && source.type !== 'rental' && source.type !== 'booking') return 'This transaction does not support a return leg.';
   if (!SHIPPABLE[`${source.type}:${legType}` as keyof typeof SHIPPABLE].includes(source.status)) return `A ${legType} leg cannot be requested for a ${source.type} in status "${source.status}".`;
   if (!contract || contract.status !== 'active' || contract.supplierCompanyId !== String(source.supplierCompanyId)) return 'No active delivery contract covers this address.';
   if (!source.dropoff.address.trim() || !source.dropoff.city.trim()) return 'The delivery address is incomplete.';
@@ -217,7 +218,7 @@ export function shipmentProblem(source: ShipmentSource, legType: 'delivery' | 'r
 }
 
 /** `cargo` (optional, DFD SP61): weight and volume given by the supplier, used by the provider to match a vehicle. Never guessed. */
-export function buildShipment(source: ShipmentSource, legType: 'delivery' | 'return', contract: DeliveryContract, pickup: ShipmentSource['dropoff'], quote: LegQuote, at: string, number: string, cargo: { weightKg: number; volumeM3: number } | null = null): Record<string, unknown> {
+export function buildShipment(source: ShipmentSource, legType: 'delivery' | 'return', contract: DeliveryContract, pickup: ShipmentSource['dropoff'], quote: LegQuote, at: string, number: string, cargo: { weightKg: number; volumeM3: number } | null = null, scheduledPickupAt: string | null = null): Record<string, unknown> {
   const [from, to] = legType === 'delivery' ? [pickup, source.dropoff] : [source.dropoff, pickup];
   return {
     recordType: 'shipment', shipmentNumber: number, sourceType: source.type,
@@ -228,5 +229,6 @@ export function buildShipment(source: ShipmentSource, legType: 'delivery' | 'ret
     deliveryFee: quote.quoteStatus === 'quoted' ? quote.fee : null, feePayer: quote.feePayer, quoteStatus: quote.quoteStatus, currency: 'JOD',
     trackingHistory: [{ status: 'pending', at, note: 'Shipment requested by the supplier.', location: null }], createdAt: at, updatedAt: at,
     ...(cargo ? { cargo: { weightKg: cargo.weightKg, volumeM3: cargo.volumeM3 } } : {}),
+    ...(scheduledPickupAt ? { scheduledPickupAt } : {}),
   };
 }

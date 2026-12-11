@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { listProviderDeliveries, normalizeDeliveryShipment, listShipmentsForOrder, listShipmentsForRental, prepareDeliveryProgressUpdate } from './delivery-rules';
+import { listProviderDeliveries, normalizeDeliveryShipment, listShipmentsForOrder, listShipmentsForRental, prepareDeliveryProgressUpdate, serviceBookingPickupProblem } from './delivery-rules';
 
 const shipment = (overrides: Record<string, unknown> = {}) => ({
   recordType: 'shipment', id: '1', shipmentNumber: 'SHP-1', orderId: 100, rentalId: null, legType: 'delivery',
@@ -62,6 +62,22 @@ test('pickup and delivery transitions require proof notes and set their timestam
   const delivered = prepareDeliveryProgressUpdate(inTransit, { status: 'delivered', note: 'Received by customer', location: 'Zarqa' }, '2026-12-09T12:00:00Z');
   assert.equal(delivered?.deliveredAt, '2026-12-09T12:00:00Z');
   assert.equal(delivered?.deliveryProof?.notes, 'Received by customer');
+});
+
+test('service delivery pickup must be future and before event start; return pickup waits until after event end', () => {
+  const event = { date: '2026-12-20', startTime: '18:00', endTime: '23:00' };
+  const outbound = shipment({ sourceType: 'booking', orderId: null, bookingId: 'B7', legType: 'delivery', scheduledPickupAt: null });
+  assert.equal(serviceBookingPickupProblem(outbound as never, event, '2026-12-20T17:00', 'assigned', Date.parse('2026-12-19T10:00:00Z')), '');
+  assert.match(serviceBookingPickupProblem(outbound as never, event, '2026-12-20T18:00', 'assigned', Date.parse('2026-12-19T10:00:00Z')), /before the event starts/);
+  assert.match(serviceBookingPickupProblem(outbound as never, event, '2026-12-19T09:00', 'assigned', Date.parse('2026-12-19T10:00:00Z')), /future/);
+  assert.match(serviceBookingPickupProblem(outbound as never, event, '2026-02-30T12:00', 'assigned', Date.parse('2026-01-01T10:00:00Z')), /valid Jordan date and time/);
+
+  const back = shipment({ sourceType: 'booking', orderId: null, bookingId: 'B7', legType: 'return', scheduledPickupAt: '2026-12-20T19:30:00.000Z' });
+  assert.match(serviceBookingPickupProblem(back as never, event, '', 'assigned'), /after the event ends/);
+  const afterEvent = { ...back, scheduledPickupAt: '2026-12-21T00:30:00.000Z' };
+  assert.equal(serviceBookingPickupProblem(afterEvent as never, event, '', 'assigned', Date.parse('2026-12-20T18:00:00Z')), '');
+  assert.match(serviceBookingPickupProblem(afterEvent as never, event, '', 'picked_up', Date.parse('2026-12-20T18:00:00Z')), /too early/);
+  assert.equal(serviceBookingPickupProblem(afterEvent as never, event, '', 'picked_up', Date.parse('2026-12-21T00:30:00Z')), '');
 });
 
 test('rejects skipped and repeated transitions and records failed trips as exceptions', () => {

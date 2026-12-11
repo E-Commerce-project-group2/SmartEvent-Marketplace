@@ -1,5 +1,5 @@
 <main class="page-container" lang="en">
-  <app-page-header [title]="'ui.booking-requests' | t" [description]="'ui.review-venue-service-and-catering-requests-and' | t">
+  <app-page-header class="provider-page-heading" [title]="'ui.booking-requests' | t" [description]="'ui.review-venue-service-and-catering-requests-and' | t">
     <a page-actions class="btn btn-secondary" [routerLink]="isDeliveryProvider ? '/dashboard/service-provider/deliveries' : '/dashboard/service-provider/delivery'">{{ (isDeliveryProvider ? 'Delivery management' : 'Hire delivery') | tr }}</a>
   </app-page-header>
   <p *ngIf="notice" class="status-block status-info" role="status">{{ notice | tr }}</p>

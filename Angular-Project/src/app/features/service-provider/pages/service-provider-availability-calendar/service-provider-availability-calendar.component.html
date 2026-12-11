@@ -1,5 +1,5 @@
 <main class="page-container" lang="en">
-  <app-page-header [title]="'ui.availability-calendar' | t" [description]="'ui.review-booked-dates-and-block-days-when' | t"></app-page-header>
+  <app-page-header class="provider-page-heading" [title]="'ui.availability-calendar' | t" [description]="'ui.review-booked-dates-and-block-days-when' | t"></app-page-header>
   <p *ngIf="isLoading" class="status-block status-info" role="status">Loading your services and bookings…</p>
   <p *ngIf="!isLoading && serviceLoadError" class="status-block status-error" role="alert">Could not load your provider account or services. Sign in again or try later.</p>
   <p *ngIf="!isLoading && !serviceLoadError && bookingLoadError" class="status-block status-error" role="alert">Bookings could not be loaded, so availability is hidden. Please try again later.</p>
@@ -13,7 +13,7 @@
       </select>
     </form>
 
-    <div class="grid">
+    <div class="grid provider-calendar-layout">
       <section class="col-8 card card-body calendar-panel">
         <div class="month-toolbar">
           <button type="button" class="btn btn-icon" [attr.aria-label]="'ui.previous-month' | t" (click)="moveMonth(-1)">‹</button>

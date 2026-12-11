@@ -13,7 +13,7 @@ import { ReportSummaryComponent } from './report-summary.component';
   standalone: true,
   imports: [SharedModule, ReportSummaryComponent],
   templateUrl: './seller-dashboard.component.html',
-  styleUrls: ['./dashboard-overview.css', './seller-dashboard.component.css'],
+  styleUrls: ['./dashboard-overview.css', './seller-dashboard.component.css', '../../../features/service-provider/provider-pages-theme.css', '../../../features/service-provider/provider-headings-theme.css'],
 })
 export class SellerDashboardComponent {
   @Input({ required: true }) title!: string;

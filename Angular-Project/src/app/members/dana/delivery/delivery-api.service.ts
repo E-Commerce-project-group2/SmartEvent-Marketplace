@@ -44,13 +44,13 @@ export class DeliveryApiService {
   }
 
   /** Re-reads the record and checks provider ownership/current status before saving. */
-  async updateProgress(current: DeliveryShipment, companyId: string, input: DeliveryProgressInput): Promise<DeliveryShipment | null> {
+  async updateProgress(current: DeliveryShipment, companyId: string, input: DeliveryProgressInput, recordedAt = new Date().toISOString()): Promise<DeliveryShipment | null> {
     if (!companyId.trim()) return null;
     const url = `${DELIVERIES_URL}/${encodeURIComponent(current.id)}`;
     try {
       const latest = normalizeDeliveryShipment(await firstValueFrom(this.http.get<unknown>(url)));
       if (!latest || String(latest.deliveryProviderCompanyId) !== companyId || latest.status !== current.status) return null;
-      const changes = prepareDeliveryProgressUpdate(latest, input, new Date().toISOString());
+      const changes = prepareDeliveryProgressUpdate(latest, input, recordedAt);
       if (!changes) return null;
       const saved = normalizeDeliveryShipment(await firstValueFrom(this.http.put<unknown>(url, changes)));
       return saved && String(saved.deliveryProviderCompanyId) === companyId ? saved : null;
