@@ -22,7 +22,7 @@ type SearchHit = { key: string; name: string; detail: string; route: string[] };
   selector: 'app-home',
   standalone: false,
   templateUrl: './home.component.html',
-  styleUrls: ['../../../../../members/nada/public-pages.css', './home.component.css', './home-motion.css', './home-journey.css', './home-catalog.css', './home-hero.css', './home-bands.css', './home-offers.css'],
+  styleUrls: ['../../../../../members/nada/public-pages.css', './home.component.css', './home-motion.css', './home-journey.css', './home-catalog.css', './home-hero.css', './home-discovery.css', './home-bands.css', './home-offers.css'],
 })
 export class HomeComponent implements OnInit, AfterViewInit {
   readonly language = inject(LanguageService);
