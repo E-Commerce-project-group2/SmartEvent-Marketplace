@@ -118,3 +118,24 @@ test('AIF-28: an event gives the day reminder, a one-week check while requiremen
   assert.match(forU2[1].message ?? '', /1 requirements still have no supplier\. Check on 2027-03-13\.$/);
   assert.deepEqual(eventMilestones({ ...e, requirements: [] }, 'owner').map((r) => r.type), ['event_upcoming']);
 });
+
+// AIF-30: event outcomes from stored records only
+import { eventOutcomes } from './post-event-analytics';
+
+test('AIF-30: supplier performance, booking efficiency, the customer\'s reviews and issues come from the records', () => {
+  const sup = { id: 'c1', name: 'Hall Co' };
+  const links = {
+    orders: [{ id: 'o1', name: 'Chairs', status: 'delivered', supplier: sup, delivery: { method: 'delivery', scheduledOn: '2027-03-01', completedOn: '2027-03-02' } }],
+    rentals: [{ id: 'r1', name: 'Screen', status: 'returned', supplier: sup, delivery: { method: 'pickup', returnOn: '2027-03-05', returnedOn: '2027-03-05' } }],
+    bookings: [{ id: 'b1', name: 'DJ', status: 'cancelled', supplier: { id: 'c2', name: 'Sound Co' } }],
+  };
+  const e = ev({ status: 'completed', requirements: [{ id: 'q', label: 'Stage', category: 'Equipment', quantity: 1, status: 'open', notes: '' }, { id: 'q2', label: 'Chairs', category: 'Equipment', quantity: 1, status: 'done', notes: '' }],
+    tasks: [{ id: 't', title: 'Pay hall', assigneeUserId: '', dueDate: '2027-03-01', status: 'open' }] });
+  const reviews = [{ rating: 2, title: 'Late', status: 'published', sourceRef: { refId: 'o1' } }, { rating: 5, title: 'Great', status: 'published', sourceRef: { refId: 'r1' } },
+    { rating: 4, title: 'Other event', status: 'published', sourceRef: { refId: 'zz' } }, { rating: 1, title: 'Hidden', status: 'hidden', sourceRef: { refId: 'r1' } }];
+  const o = eventOutcomes(e, links, reviews, '2027-03-10');
+  assert.deepEqual(o.suppliers.find((s) => s.id === 'c1'), { id: 'c1', name: 'Hall Co', records: 2, completed: 2, cancelled: 0, late: 1, rating: 3.5, reviews: 2 });
+  assert.deepEqual(o.efficiency, { records: 3, completed: 2, cancelled: 1, completedPct: 67, requirementsLinkedPct: 50 });
+  assert.deepEqual([o.feedback.count, o.feedback.average], [2, 3.5]);
+  assert.deepEqual(o.issues, ['Chairs: late delivery (Hall Co)', 'DJ: cancelled (Sound Co)', 'Requirements without a supplier: Stage', 'Tasks left open after their due date: Pay hall', 'Low rating (2/5): Chairs']);
+});
