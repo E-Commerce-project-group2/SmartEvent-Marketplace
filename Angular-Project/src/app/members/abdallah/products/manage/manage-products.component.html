@@ -73,8 +73,7 @@
         </thead>
         <tbody>
           <tr *ngFor="let p of visible">
-            <td><a [routerLink]="['/products', p.id]">{{ p.name }}</a>
-              <span class="badge badge-warning cargo-flag" *ngIf="p.status !== 'archived' && cargoIncomplete(p)" [title]="'ui.the-weight-or-a-size-of-one' | t">{{ 'ui.no-cargo-info' | t }}</span></td>
+            <td><a [routerLink]="['/products', p.id]">{{ p.name }}</a></td>
             <td class="wrap" data-label="Category">{{ categoryName(p.categoryId) }}</td>
             <td data-label="Offer"><span class="badge">{{ offerLabel(p) | tr }}</span></td>
             <td class="wrap" data-label="Price">
