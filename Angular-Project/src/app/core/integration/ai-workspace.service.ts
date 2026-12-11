@@ -5,6 +5,7 @@ import { EventService } from '../../features/customer/events/services/event.serv
 import { QuoteRequestService } from '../../features/customer/events/services/quote-request.service';
 import { AuthService } from '../auth/auth.service';
 import { CompanyService } from '../data/company.service';
+import { NotificationService } from '../data/notification.service';
 import { CartService } from '../services/cart.service';
 import { compareQuotes, eventSuggestions, newEventProblem, requirementProblem } from './ai-workspace.rules';
 import type { EventSuggestion, QuoteComparisonRow } from './ai-workspace.rules';
@@ -27,6 +28,7 @@ export class AiWorkspaceService {
   private readonly cart = inject(CartService);
   private readonly serviceCart = inject(ServiceCartService);
   private readonly companies = inject(CompanyService);
+  private readonly notifications = inject(NotificationService);
 
   private customer(userId: string): void {
     const u = this.auth.user();
@@ -70,6 +72,13 @@ export class AiWorkspaceService {
       kind: i.kind === 'session' || i.kind === 'break' ? i.kind : 'other',
     }));
     const updated = await firstValueFrom(this.events.updateEvent({ ...event, schedule }));
+    if (updated?.schedule?.length === schedule.length) {
+      for (const member of event.team ?? []) {
+        if (member.userId === userId) continue;
+        void this.notifications.notifyUser(member.userId, 'event_updated', 'Schedule changed', `${event.name}: the event schedule was changed.`,
+          `/events/${encodeURIComponent(event.id)}`, { type: 'event', refId: event.id }).catch(() => false);
+      }
+    }
     return updated?.schedule?.length === schedule.length
       ? { confirmed: true, message: `The schedule of "${event.name}" was saved (${schedule.length} items).` }
       : { confirmed: false, message: 'The schedule was not saved.' };

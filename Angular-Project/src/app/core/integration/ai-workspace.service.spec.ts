@@ -7,6 +7,7 @@ import { EventService } from '../../features/customer/events/services/event.serv
 import { QuoteRequestService } from '../../features/customer/events/services/quote-request.service';
 import { AuthService } from '../auth/auth.service';
 import { CompanyService } from '../data/company.service';
+import { NotificationService } from '../data/notification.service';
 import { CartService } from '../services/cart.service';
 import { AiWorkspaceService } from './ai-workspace.service';
 import { ServiceCartService } from './service-cart.service';
@@ -32,6 +33,7 @@ function setup(user: { id: string; role: string } | null, statuses: Record<strin
       remove: async () => (writes.push('remove'), { items: [] }),
     } },
     { provide: ServiceCartService, useValue: { add: async () => { writes.push('service'); } } },
+    { provide: NotificationService, useValue: { notifyUser: async () => true } },
   ] });
   return { w: injector.get(AiWorkspaceService), writes };
 }

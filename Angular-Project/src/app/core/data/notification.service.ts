@@ -16,6 +16,8 @@ export type NotificationType =
   | 'event_updated'
   | 'event_cancelled'
   | 'event_upcoming'
+  | 'event_milestone'
+  | 'task_due'
   | 'account_review'
   | 'low_stock'
   | 'order_status'

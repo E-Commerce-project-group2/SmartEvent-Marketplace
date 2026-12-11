@@ -3,6 +3,7 @@ import type { OnInit } from '@angular/core';
 import type { NgForm } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
+import { NotificationService } from '../../../../../core/data/notification.service';
 import { EVENT_BUDGET_CATEGORIES, exceedsPlannedBudget, getEventRole, isValidEventDate, isValidEventTimeRange } from '../../event.helpers';
 import type { EventBudget, EventModel, EventScheduleItem } from '../../models/event.model';
 import type { ScheduleProposal } from '../../components/event-schedule-generator/event-schedule-generator.component';
@@ -20,6 +21,7 @@ export class EventDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   private readonly eventService = inject(EventService);
+  private readonly notifications = inject(NotificationService);
 
   private readonly linksSource = inject(EVENT_LINKS_SOURCE, { optional: true });
 
@@ -302,12 +304,24 @@ export class EventDetailsComponent implements OnInit {
         this.scheduleDraft = null;
         this.scheduleSaving = false;
         this.scheduleSaved = true;
+        this.tellTeamScheduleChanged(updatedEvent);
       },
       error: () => {
         this.scheduleSaving = false;
         this.scheduleError = 'Could not save the schedule. Please try again.';
       },
     });
+  }
+
+  /** AIF-28: everyone else in the event team hears that the schedule changed. */
+  private tellTeamScheduleChanged(event: EventModel): void {
+    const me = this.auth.user()?.id;
+    const people = new Set([event.userId, ...(event.team ?? []).map((m) => m.userId)]);
+    for (const userId of people) {
+      if (userId === me) continue;
+      void this.notifications.notifyUser(userId, 'event_updated', 'Schedule changed', `${event.name}: the event schedule was changed.`,
+        `/events/${encodeURIComponent(event.id)}`, { type: 'event', refId: event.id }).catch(() => false);
+    }
   }
 
   get linkedProducts() {

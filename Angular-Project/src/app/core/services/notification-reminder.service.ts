@@ -6,14 +6,10 @@ import type { UserRole } from '../auth/auth.models';
 import { NotificationService } from '../data/notification.service';
 import type { NotificationRecord, NotificationReference } from '../models/notification.model';
 import { TransactionDeadlinesService } from './transaction-deadlines.service';
+import { eventMilestones } from './event-milestones';
+import type { Reminder } from './event-milestones';
 
-interface Reminder {
-  type: 'event_upcoming' | 'delivery_due' | 'return_due' | 'payment_due';
-  date: string;
-  label: string;
-  link: string;
-  relatedRef: NotificationReference;
-}
+export type { Reminder } from './event-milestones';
 
 export type DeadlineReminder = Omit<Reminder, 'type'> & { type: 'delivery_due' | 'return_due' | 'payment_due' };
 
@@ -28,6 +24,8 @@ export const NOTIFICATION_DEADLINES = new InjectionToken<{
 
 const TITLES = {
   event_upcoming: 'Upcoming event',
+  event_milestone: 'One week to go',
+  task_due: 'Task due',
   delivery_due: 'Delivery due',
   return_due: 'Rental return due',
   payment_due: 'Payment due',
@@ -61,16 +59,17 @@ export class NotificationReminderService {
       if (reminder.date !== today && reminder.date !== nextDay) continue;
 
       const { type, date, label, link, relatedRef } = reminder;
-      const key = JSON.stringify([userId, type, relatedRef.type, relatedRef.refId, date]);
+      const message = (reminder as Reminder).message ?? `${label} is scheduled for ${date}.`;
+      const key = JSON.stringify([userId, type, relatedRef.type, relatedRef.refId, date, message]);
       if (this.issued.has(key) || inbox.some((row) => row.recipientUserId === userId &&
         row.type === type && row.relatedRef?.type === relatedRef.type && row.relatedRef.refId === relatedRef.refId &&
-        row.message.endsWith(` ${date}.`))) continue;
+        row.message === message)) continue;
 
       this.issued.add(key);
       let sent = false;
       try {
         sent = await this.notifications.notifyUser(
-          userId, type, TITLES[type], `${label} is scheduled for ${date}.`, link, relatedRef,
+          userId, type, TITLES[type], message, link, relatedRef,
         );
         added = sent || added;
         incomplete = !sent || incomplete;
@@ -84,12 +83,6 @@ export class NotificationReminderService {
   private async eventReminders(userId: string): Promise<Reminder[]> {
     const events = await firstValueFrom(this.events.getAccessibleEvents(userId));
     return events.filter((event) => event.status !== 'cancelled' && event.status !== 'completed')
-      .map((event) => ({
-        type: 'event_upcoming',
-        date: event.date,
-        label: event.name,
-        link: `/events/${encodeURIComponent(event.id)}`,
-        relatedRef: { type: 'event', refId: event.id },
-      }));
+      .flatMap((event) => eventMilestones(event, userId));
   }
 }
