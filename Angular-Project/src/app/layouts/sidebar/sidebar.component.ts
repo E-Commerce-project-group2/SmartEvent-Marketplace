@@ -1,7 +1,6 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { AuthorizationService } from '../../core/auth/authorization.service';
-import { DELIVERY_CATEGORY_SLUG } from '../../core/auth/authorization.models';
 import { LINKS, sidebarLinkVisible } from './sidebar-links';
 
 @Component({
@@ -12,29 +11,15 @@ import { LINKS, sidebarLinkVisible } from './sidebar-links';
 })
 export class SidebarComponent {
   readonly user = inject(AuthService).user;
+  /** Shared with DashboardLayoutComponent, so the shell and the sidebar always agree (approved 2026-12-11). */
   private readonly authz = inject(AuthorizationService);
-
-  /** null while unresolved (or not a service provider): the deliveryOnly/hiddenFromDelivery links stay on their safe
-   * default (hidden / shown) until this is confirmed one way or the other - see sidebarLinkVisible (./sidebar-links.ts). */
-  private readonly isDeliveryProvider = signal<boolean | null>(null);
-
-  constructor() {
-    effect(() => {
-      const u = this.user();
-      this.isDeliveryProvider.set(null);
-      if (u?.role !== 'service_provider') return;
-      void this.authz.context({ fresh: true }).then((ctx) => {
-        if (this.user()?.id === u.id) this.isDeliveryProvider.set(ctx.serviceCategorySlug === DELIVERY_CATEGORY_SLUG);
-      });
-    }, { allowSignalWrites: true });
-  }
 
   /** The menu for the signed-in role (null for customers and guests: they have no dashboard). */
   readonly menu = computed(() => {
     const u = this.user();
     const base = u ? (LINKS[u.role] ?? null) : null;
     if (!base || u?.role !== 'service_provider') return base;
-    const isDelivery = this.isDeliveryProvider();
+    const isDelivery = this.authz.isDeliveryProvider();
     return { ...base, links: base.links.filter((link) => sidebarLinkVisible(link, isDelivery)) };
   });
 }

@@ -1,11 +1,11 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
 import { CompanyService } from '../data/company.service';
 import { ApiError } from '../data/mock-api.service';
 import { UserService } from '../data/user.service';
 import { CategoryService } from '../services/category.service';
 import { AuthService } from './auth.service';
 import { effectiveAccountStatus } from './account-lifecycle';
-import { ANONYMOUS_CONTEXT, buildAiPermissionContext, effectivePermissions, hasCategory, hasPermission, hasRole, isServiceCategorySlug, ownsCompany } from './authorization.models';
+import { ANONYMOUS_CONTEXT, DELIVERY_CATEGORY_SLUG, buildAiPermissionContext, effectivePermissions, hasCategory, hasPermission, hasRole, isServiceCategorySlug, ownsCompany } from './authorization.models';
 import type { AiPermissionContext, AuthorizationContext, Permission, ServiceCategorySlug } from './authorization.models';
 import type { UserRole } from './auth.models';
 
@@ -22,6 +22,27 @@ export class AuthorizationService {
   private readonly users = inject(UserService);
   private readonly companies = inject(CompanyService);
   private readonly categories = inject(CategoryService);
+
+  /**
+   * One shared resolution of "is the signed-in service provider a Delivery-category company", so the dashboard
+   * shell, sidebar and dashboard home all agree and only one set of API calls runs - never a per-component race
+   * where one part of the page already knows the category and another still shows its stale, pre-resolution default.
+   * null until resolved (or for a non-service-provider): every reader must treat null as "not yet known", not "no" -
+   * see sidebarLinkVisible (layouts/sidebar/sidebar-links.ts) and DashboardLayoutComponent for the fail-safe use.
+   */
+  private readonly _isDeliveryProvider = signal<boolean | null>(null);
+  readonly isDeliveryProvider = this._isDeliveryProvider.asReadonly();
+
+  constructor() {
+    effect(() => {
+      const u = this.auth.user();
+      this._isDeliveryProvider.set(null);
+      if (u?.role !== 'service_provider') return;
+      void this.context({ fresh: true }).then((ctx) => {
+        if (this.auth.user()?.id === u.id) this._isDeliveryProvider.set(ctx.serviceCategorySlug === DELIVERY_CATEGORY_SLUG);
+      });
+    }, { allowSignalWrites: true });
+  }
 
   /**
    * Resolves the full context. Signed out, or an account that is not active, gets no permissions.

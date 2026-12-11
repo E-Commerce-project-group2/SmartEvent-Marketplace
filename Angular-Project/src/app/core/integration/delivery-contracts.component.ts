@@ -146,7 +146,8 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
                 <label>{{ 'ui.trip-cargo-kg' | t }} <input class="form-control" type="number" min="0" step="any" [(ngModel)]="cargo[key(r)].kg" /></label>
                 <label>{{ 'ui.trip-cargo-m3' | t }} <input class="form-control" type="number" min="0" step="any" [(ngModel)]="cargo[key(r)].m3" /></label>
               </div>
-              <button type="button" class="btn btn-secondary" (click)="request(r)" [disabled]="busy">{{ 'del.request' | t }}</button>
+              <label>{{ 'ui.pickup-time' | t }} <input class="form-control" type="datetime-local" [(ngModel)]="pickupAt[key(r)]" required /></label>
+              <button type="button" class="btn btn-secondary" (click)="request(r)" [disabled]="busy || !pickupAt[key(r)]">{{ 'del.request' | t }}</button>
             </ng-container>
           </ng-container>
         </li>
@@ -346,6 +347,8 @@ export class DeliveryContractsComponent implements OnInit {
   }
   /** Optional cargo size per row (DFD SP61): helps the provider match a vehicle; empty means "not given", never guessed. */
   cargo: Record<string, { kg: number | null; m3: number | null }> = {};
+  /** The supplier's own chosen pickup time per row (approved 2026-12-11) - required before "Request" is enabled; never guessed for them. */
+  pickupAt: Record<string, string> = {};
   key(r: ShippableRow): string {
     const k = `${r.source.type}-${r.source.id}-${r.legType}`;
     this.cargo[k] ??= { kg: null, m3: null };
@@ -354,9 +357,9 @@ export class DeliveryContractsComponent implements OnInit {
   request(r: ShippableRow): Promise<void> {
     const key = this.key(r);
     const contractId = this.selectedContracts[key];
-    if (!contractId || !this.selectedQuote(r)) return Promise.resolve();
+    if (!contractId || !this.selectedQuote(r) || !this.pickupAt[key]) return Promise.resolve();
     const c = this.cargo[key];
     const num = (v: number | null) => (v === null || (v as unknown) === '' ? null : Number(v));
-    return this.run(() => this.cycle.requestShipment(r, num(c.kg), num(c.m3), contractId), 'Shipment requested. The provider was notified.');
+    return this.run(() => this.cycle.requestShipment(r, num(c.kg), num(c.m3), contractId, this.pickupAt[key]), 'Shipment requested. The provider was notified.');
   }
 }

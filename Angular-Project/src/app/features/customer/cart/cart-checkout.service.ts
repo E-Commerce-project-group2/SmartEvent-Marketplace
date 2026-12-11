@@ -42,6 +42,8 @@ interface CheckoutDraft {
   paidAt?: string;
   /** Results of the service requests sent with this checkout. They are requests: decision 10 has them paid later, after the provider accepts (My Bookings). */
   serviceRequests?: ServiceRequestResult[];
+  /** The customer's requested delivery date/time for purchase lines (`order.delivery.expectedDate`). Optional: a draft without it (older session, or no purchase line) behaves exactly as before. */
+  requestedDeliveryAt?: string | null;
 }
 
 const money = (value: number): number => Math.round(value * 1000) / 1000;
@@ -131,9 +133,10 @@ export class CartCheckoutService {
   }
 
   start(customerId: string, address: Address, quote: Awaited<ReturnType<CartCheckoutService['quote']>>,
-    eventIds: Record<string, string | null> = {}): string {
+    eventIds: Record<string, string | null> = {}, requestedDeliveryAt: string | null = null): string {
     const draft: CheckoutDraft = {
       id: crypto.randomUUID(), customerId, address, quoteKey: quote.key, lines: quote.lines, total: quote.total, eventIds,
+      requestedDeliveryAt,
     };
     this.save(draft);
     return draft.id;
@@ -213,7 +216,7 @@ export class CartCheckoutService {
             quantity: item.quantity, unitPrice, lineTotal: subtotal,
           })),
           pricing: { subtotal: total, deliveryFee: 0, discount: 0, total, currency: 'JOD' },
-          delivery: { method: 'delivery', address, expectedDate: null, deliveredAt: null },
+          delivery: { method: 'delivery', address, expectedDate: draft.requestedDeliveryAt ?? null, deliveredAt: null },
           status: 'placed', statusHistory: [{ status: 'placed', at: paidAt, byUserId: customerId, note: '' }],
           payment: payment(total), checkoutId: id, createdAt: paidAt,
         });

@@ -119,7 +119,10 @@ test('contract acceptance: an active contract can only be ended by either party,
 
 // ---- 5. Fleet assignment (existing behavior preserved, not expanded) ----
 
-const fleet: FleetVehicle[] = [{ id: 'v1', deliveryProviderCompanyId: '11', type: 'Van', plateNumber: 'P1', model: 'M', color: 'White', payloadKg: 500, volumeM3: 3, active: true }];
+const fleet: FleetVehicle[] = [{
+  id: 'v1', deliveryProviderCompanyId: '11', type: 'Van', plateNumber: 'P1', model: 'M', color: 'White', payloadKg: 500, volumeM3: 3,
+  active: true, driverName: 'Test Driver', driverPhone: '+962790000000', createdAt: '2026-12-01T00:00:00.000Z',
+}];
 
 test('fleet assignment: a vehicle already on a same-day trip is excluded, preventing double-booking', () => {
   const otherShipment = { id: 's2', recordType: 'shipment', status: 'assigned', trip: { vehicleId: 'v1', plateNumber: 'P1', scheduledPickupAt: '2026-12-15T09:00:00.000Z', acceptedAt: 'now' } };

@@ -9,8 +9,8 @@ import { NotificationService } from '../data/notification.service';
 import { UserService } from '../data/user.service';
 import { DELIVERIES_URL, DeliveryCycleService } from './delivery-cycle.service';
 import {
-  acceptProblem, applyReplan, buildReplan, buildSettlement, buildTrip, buildVehicle, declineProblem, matchVehicles, normalizeVehicle,
-  pickupProblem, replanProblem, replanResponseProblem, settlementStatement, vehicleProblems,
+  acceptProblem, applyReplan, buildReplan, buildSettlement, buildTrip, buildVehicle, configuredFleet, declineProblem, matchVehicles,
+  normalizeVehicle, pickupProblem, predefinedVehicle, replanProblem, replanResponseProblem, settlementStatement, vehicleProblems,
 } from './delivery-trips';
 import type { FleetVehicle, Replan, SettlementStatement, TripReservation, VehicleDraft, VehicleMatch } from './delivery-trips';
 
@@ -94,6 +94,24 @@ export class DeliveryTripsService {
     await this.put(vehicle.id, { active });
   }
 
+  /** Edits an existing vehicle's own fields (not a new record) - the plate-uniqueness check ignores the vehicle being edited. */
+  async updateVehicle(vehicle: FleetVehicle, draft: VehicleDraft): Promise<void> {
+    const me = await this.providerId();
+    const fresh = normalizeVehicle(await this.one(vehicle.id));
+    if (!fresh || fresh.deliveryProviderCompanyId !== me) throw new Error('This vehicle is not in your fleet.');
+    const problems = vehicleProblems(draft, (await this.fleet()).filter((v) => v.id !== vehicle.id));
+    if (problems.length) throw new Error(problems[0]);
+    await this.put(vehicle.id, {
+      type: draft.type.trim(), plateNumber: draft.plateNumber.trim().toUpperCase(), model: draft.model.trim(), color: draft.color.trim(),
+      payloadKg: draft.payloadKg, volumeM3: draft.volumeM3, driverName: draft.driverName.trim(), driverPhone: draft.driverPhone.trim(),
+    });
+  }
+
+  /** The default vehicle+driver (`predefinedVehicle()`: the oldest configured one), or null when none is configured yet. */
+  async predefinedVehicle(): Promise<FleetVehicle | null> {
+    return predefinedVehicle(await this.fleet());
+  }
+
   // ---- trips (SP61, SP62) ----------------------------------------------------------------------------------------------
 
   /** Raw shipment rows of this provider: the trip, cargo and replan fields are not part of the normalized shipment. */
@@ -104,23 +122,46 @@ export class DeliveryTripsService {
       .sort((a, b) => String(b['createdAt'] ?? '').localeCompare(String(a['createdAt'] ?? '')));
   }
 
-  async match(shipment: Row, pickupAt: string): Promise<VehicleMatch> {
+  /**
+   * Every configured vehicle that is free for the shipment's own `requestedPickupAt` (the supplier's chosen pickup
+   * time) - never an unconfigured or inactive one, and never a time the provider types: there is none to type. The
+   * caller checks `requestedPickupAt` itself first and shows its own "supplier hasn't added one yet" flag; this
+   * never falls back to "now" or any other guessed time.
+   */
+  async match(shipment: Row): Promise<VehicleMatch> {
     const [fleet, shipments] = await Promise.all([this.fleet(), this.shipments()]);
-    return matchVehicles(shipment, fleet, shipments, pickupAt);
+    return matchVehicles(shipment, configuredFleet(fleet), shipments, String(shipment['requestedPickupAt'] ?? ''));
   }
 
-  async accept(shipmentId: string, vehicleId: string, pickupAt: string): Promise<void> {
+  /** Confirms the request with the given vehicle, at the supplier's own requested pickup time - the provider never enters one. */
+  async accept(shipmentId: string, vehicleId: string): Promise<void> {
     const me = await this.providerId();
     const now = new Date();
-    const timeProblem = pickupProblem(pickupAt, now);
-    if (timeProblem) throw new Error(timeProblem);
     const [fresh, fleet, shipments] = await Promise.all([this.one(shipmentId), this.fleet(), this.shipments()]);
+    const pickupAt = String(fresh['requestedPickupAt'] ?? '');
+    if (!pickupAt) throw new Error('The supplier has not added a pickup time to this request yet. Ask them to complete it before accepting.');
+    const timeProblem = pickupProblem(pickupAt, now, fresh['estimatedDeliveryAt'] as string | null | undefined, fresh['legType'] === 'return' ? 'return' : 'delivery');
+    if (timeProblem) throw new Error(timeProblem);
     const vehicle = fleet.find((v) => v.id === vehicleId) ?? null;
-    const problem = acceptProblem(fresh, me, vehicle, matchVehicles(fresh, fleet, shipments, pickupAt));
+    const problem = acceptProblem(fresh, me, vehicle, matchVehicles(fresh, configuredFleet(fleet), shipments, pickupAt));
     if (problem) throw new Error(problem);
     const trip = buildTrip(vehicle!, pickupAt, now.toISOString());
     await this.put(shipmentId, { trip, scheduledPickupAt: trip.scheduledPickupAt, updatedAt: now.toISOString() });
     await this.notifyCompany(fresh['supplierCompanyId'], 'Trip accepted', `${fresh['shipmentNumber']}: pickup planned for ${trip.scheduledPickupAt.slice(0, 16).replace('T', ' ')}.`, this.supplierLink(fresh));
+  }
+
+  /**
+   * "The delivery provider should receive both dates prefilled and only confirm the request and vehicle assignment"
+   * (approved 2026-12-11): one action - no separate accept-then-type-a-driver step, and no pickup time to enter,
+   * since it is already on the shipment from the supplier's own request. The caller passes the default vehicle's id
+   * when it is free, or an additional available vehicle's id when the default is not - either way the vehicle must
+   * already be a candidate match()/accept() returned, so a conflicted or unconfigured vehicle can never be assigned.
+   */
+  async acceptAndAssign(shipmentId: string, vehicleId: string): Promise<void> {
+    const vehicle = configuredFleet(await this.fleet()).find((v) => v.id === vehicleId);
+    if (!vehicle) throw new Error('Choose a configured, available vehicle.');
+    await this.accept(shipmentId, vehicle.id);
+    await this.assignDriver(shipmentId, vehicle.driverName, vehicle.driverPhone);
   }
 
   async decline(shipmentId: string, reason: string): Promise<void> {

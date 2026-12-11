@@ -25,6 +25,8 @@ export class CheckoutComponent implements OnInit {
   addressId = '';
   loading = false;
   errorMessage = '';
+  /** Requested delivery date/time for purchase lines (order.delivery.expectedDate) - never required for a rental, which already has its own dates. */
+  requestedDeliveryAt = '';
 
   constructor(
     public auth: AuthService,
@@ -49,6 +51,11 @@ export class CheckoutComponent implements OnInit {
 
   get selectedAddress(): Address | undefined {
     return this.addresses.find(address => address.id === this.addressId);
+  }
+
+  /** A requested delivery date/time is asked for purchase lines only - a rental already carries its own start/end dates. */
+  get hasPurchaseLines(): boolean {
+    return !!this.quote?.lines.some(line => line.item.mode === 'buy');
   }
 
   async load(): Promise<void> {
@@ -82,9 +89,13 @@ export class CheckoutComponent implements OnInit {
     const customer = this.auth.user();
     const address = this.selectedAddress;
     if (!customer || !address || !this.quote?.lines.length) return;
+    if (this.hasPurchaseLines && !this.requestedDeliveryAt.trim()) {
+      this.errorMessage = 'Choose a requested delivery date and time for your purchase before continuing.';
+      return;
+    }
 
     try {
-      const cartCheckout = this.checkout.start(customer.id, address, this.quote, this.eventIds);
+      const cartCheckout = this.checkout.start(customer.id, address, this.quote, this.eventIds, this.requestedDeliveryAt.trim() || null);
       this.carts.mergeNotice.set(null);
       await this.router.navigate(['/cart/payment'], { queryParams: { cartCheckout } });
     } catch {

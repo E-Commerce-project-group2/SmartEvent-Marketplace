@@ -49,6 +49,10 @@
         <p *ngIf="!addresses.length">{{ 'ui.add-a-delivery-address-to-continue' | t }}</p>
         <a *ngIf="!addresses.length" routerLink="/account/addresses">{{ 'ui.manage-addresses' | t }}</a>
 
+        <label *ngIf="hasPurchaseLines" class="form-group form-label">{{ 'ui.requested-delivery-at' | t }}
+          <input class="form-control" type="datetime-local" [(ngModel)]="requestedDeliveryAt" name="requestedDeliveryAt" required />
+        </label>
+
         <app-pre-checkout-review *ngIf="quote" [lines]="quote.lines" [eventIds]="eventIds"></app-pre-checkout-review>
         <p><strong>{{ 'Due now for purchases' | tr }} {{ dueNow | money }}</strong></p>
         <p *ngIf="summary.total > dueNow">

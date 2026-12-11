@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { contractFor, contractProblem, contractTransition, normalizeContract } from './delivery-cycle';
+import { contractFor, contractForProvider, contractProblem, contractTransition, normalizeContract } from './delivery-cycle';
 import type { DeliveryContract } from './delivery-cycle';
 import { contractAttention, deliveryReport, openExceptions } from './delivery-report';
 
@@ -13,6 +13,14 @@ test('DEL-C1: a proposal is not used for shipments until the provider accepts', 
   assert.equal(proposed.status, 'proposed');
   assert.equal(contractFor([proposed], 'S', 'Amman'), null);
   assert.equal(contractFor([active], 'S', 'Amman')?.id, 'K1');
+});
+
+test('DEL-C5 (Phase 1): contractForProvider never crosses to a different provider than asked', () => {
+  const otherProvider: DeliveryContract = { ...active, id: 'K2', deliveryProviderCompanyId: 'Q' };
+  assert.equal(contractForProvider([active, otherProvider], 'S', 'P', 'Amman')?.id, 'K1');
+  assert.equal(contractForProvider([active, otherProvider], 'S', 'P', 'Zarqa'), null, 'the governorate still has to be covered');
+  assert.equal(contractForProvider([otherProvider], 'S', 'P', 'Amman'), null, 'a contract with a different provider is never returned');
+  assert.equal(contractForProvider([{ ...active, status: 'ended' }], 'S', 'P', 'Amman'), null, 'an ended contract is never reused');
 });
 
 test('DEL-C2: only the provider accepts or declines, only the supplier withdraws', () => {

@@ -70,7 +70,10 @@
               {{ quote.carrierCost | currency:'JOD':'code':'1.2-2' }} &middot; {{ ('del.payer.' + quote.feePayer) | t }}
             </p>
             <ng-template #pendingFee><p>{{ 'del.feePending' | t }}</p></ng-template>
-            <button class="btn btn-primary" type="submit" [disabled]="requestingShipment || saving">
+            <label for="order-pickup-at">{{ 'ui.pickup-time' | t }}</label>
+            <input id="order-pickup-at" class="form-control" type="datetime-local" name="pickupAt" [(ngModel)]="requestedPickupAt"
+              [disabled]="requestingShipment || saving" required />
+            <button class="btn btn-primary" type="submit" [disabled]="requestingShipment || saving || !requestedPickupAt">
               {{ (requestingShipment ? 'ui.saving' : 'del.request') | t }}
             </button>
           </ng-container>

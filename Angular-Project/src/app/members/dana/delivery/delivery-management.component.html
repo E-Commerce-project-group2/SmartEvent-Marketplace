@@ -1,42 +1,209 @@
 <main class="manage-page" lang="en">
   <header class="page-heading">
-    <p class="eyebrow">{{ 'ui.service-provider' | t }}</p>
-    <h1>{{ 'ui.delivery-management-2' | t }}</h1>
-    <p>{{ 'ui.review-shipments-assigned-to-your-delivery-company' | t }}</p>
-    <button type="button" class="secondary-button" [disabled]="loading || !!busyId" (click)="load()">{{ 'dash.refresh' | t }}</button>
+    <span class="heading-icon" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3z"/><path d="M14 11h4l3 3v2h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg>
+    </span>
+    <div class="heading-text">
+      <h1>{{ 'ui.delivery-management-2' | t }}</h1>
+      <p>{{ 'ui.review-shipments-assigned-to-your-delivery-company' | t }}</p>
+    </div>
   </header>
 
   <p *ngIf="notice && !selectedShipment" class="notice" role="status">{{ notice | tr }}</p>
   <p *ngIf="error && !selectedShipment" class="error" role="alert">{{ error | tr }}</p>
   <p *ngIf="loading" role="status">{{ 'ui.loading-delivery-requests' | t }}</p>
 
-  <label class="filter-field">{{ 'ui.status' | t }}
-    <select [(ngModel)]="filter" name="deliveryStatus">
-      <option value="all">{{ 'ui.all-statuses' | t }}</option>
-      <option *ngFor="let status of statuses" [value]="status">{{ statusLabel(status) | titlecase }}</option>
-    </select>
-  </label>
+  <nav class="tab-bar" role="tablist" aria-label="Delivery views">
+    <button type="button" role="tab" [attr.aria-selected]="tab === 'requests'" [class.active]="tab === 'requests'" (click)="tab = 'requests'">
+      <svg class="tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+      {{ 'ui.trip-requests' | t }}<span class="tab-count">{{ pending.length }}</span>
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="tab === 'active'" [class.active]="tab === 'active'" (click)="tab = 'active'">
+      <svg class="tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 11h4l3 3v2h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg>
+      {{ 'ui.tab-active-deliveries' | t }}<span class="tab-count">{{ activeDeliveries.length }}</span>
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="tab === 'completed'" [class.active]="tab === 'completed'" (click)="tab = 'completed'">
+      <svg class="tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+      {{ 'ui.tab-completed' | t }}<span class="tab-count">{{ completedShipments.length }}</span>
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="tab === 'returns'" [class.active]="tab === 'returns'" (click)="tab = 'returns'">
+      <svg class="tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h11a5 5 0 0 1 0 10h-2"/><path d="m7 5-4 5 4 5"/></svg>
+      {{ 'ui.tab-returns' | t }}<span class="tab-count">{{ returnShipments.length }}</span>
+    </button>
+  </nav>
 
-  <section *ngIf="!loading && filtered.length" class="table-container" [attr.aria-label]="'ui.assigned-delivery-shipments' | t">
-    <table class="data-table shipment-table">
-      <thead><tr>
-        <th scope="col">{{ 'Shipment' | tr }}</th>
-        <th scope="col">{{ 'Trip type' | tr }}</th>
-        <th scope="col">{{ 'Route' | tr }}</th>
-        <th scope="col">{{ 'ui.status' | t }}</th>
-        <th scope="col">{{ 'Actions' | tr }}</th>
-      </tr></thead>
-      <tbody>
-        <tr *ngFor="let shipment of filtered">
-          <th scope="row">{{ shipment.shipmentNumber }}</th>
-          <td>{{ legLabel(shipment) | tr }}</td>
-          <td>{{ shipment.pickup.city }} &rarr; {{ shipment.dropoff.city }}</td>
-          <td><span class="status" [attr.data-status]="shipment.status">{{ statusLabel(shipment.status) | titlecase }}</span></td>
-          <td><button type="button" class="btn btn-secondary" (click)="openDetails(shipment)">{{ 'View details' | tr }}</button></td>
-        </tr>
-      </tbody>
-    </table>
+  <!-- Trip requests -->
+  <section class="panel" *ngIf="!loading && tab === 'requests'">
+    <h2>{{ 'ui.trip-requests' | t }}</h2>
+    <p class="panel-subtitle">{{ 'ui.trip-requests-subtitle' | t }}</p>
+    <p *ngIf="!pending.length" class="text-muted">{{ 'ui.trip-no-requests' | t }}</p>
+
+    <article class="request-card" *ngFor="let s of pending">
+      <div class="request-header">
+        <span class="request-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+        </span>
+        <div class="request-main">
+          <div class="request-title"><strong>{{ s['shipmentNumber'] }}</strong><span class="badge-leg">{{ $any(s['legType']) | tr }}</span></div>
+          <p class="request-supplier text-muted">{{ supplierName(s['supplierCompanyId']) }}</p>
+          <p class="request-route">{{ $any(s['pickup'])?.city }} &rarr; {{ $any(s['dropoff'])?.city }}</p>
+        </div>
+        <div class="request-actions">
+          <button type="button" class="accept-btn" (click)="acceptAndAssign(s)" [disabled]="tripBusy || !readyToAccept(s)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
+            {{ 'ui.trip-accept-assign' | t }}
+          </button>
+          <button type="button" class="decline-btn" (click)="openDeclineModal(s)" [disabled]="tripBusy">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            {{ 'ui.trip-decline' | t }}
+          </button>
+        </div>
+      </div>
+
+      <div class="request-info">
+      <div class="request-col">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 11h4l3 3v2h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg>
+        <span>
+          <small>{{ 'ui.pickup-time' | t }}</small>
+          <strong *ngIf="pickupAt(s); else noPickup">{{ pickupAt(s) | date:'d MMM y, h:mm a' }}</strong>
+          <ng-template #noPickup><strong class="text-muted">&mdash;</strong></ng-template>
+        </span>
+      </div>
+
+      <div class="request-col">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <span>
+          <small>{{ requestedLabel(s['legType']) | t }}</small>
+          <strong *ngIf="requestedAt(s); else noDate">{{ requestedAt(s) | date:'d MMM y, h:mm a' }}</strong>
+          <ng-template #noDate><strong class="text-muted">{{ 'ui.requested-not-specified' | t }}</strong></ng-template>
+        </span>
+      </div>
+
+      <div class="request-col">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/></svg>
+        <span>
+          <small>{{ 'ui.cargo' | t }}</small>
+          <ng-container *ngIf="cargo(s) as c; else noCargo"><strong>{{ c.weightKg }} {{ 'ui.unit-kg' | t }} · {{ c.volumeM3 }} {{ 'ui.unit-m3' | t }}</strong></ng-container>
+          <ng-template #noCargo><strong class="text-muted">{{ 'ui.trip-cargo-unknown' | t }}</strong></ng-template>
+        </span>
+      </div>
+
+      <div class="request-col vehicle-col">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 11h4l3 3v2h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg>
+        <span>
+          <small>{{ 'ui.suggested-vehicle' | t }}</small>
+          <ng-container *ngIf="vehicle && pickupAt(s) && defaultAvailable(s)">
+            <strong>{{ vehicle.type }} ({{ vehicle.plateNumber }})</strong>
+            <svg class="ok-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+            <small>{{ 'ui.driver' | t }} {{ vehicle.driverName }} · {{ vehicle.driverPhone }}</small>
+          </ng-container>
+          <ng-container *ngIf="vehicle && pickupAt(s) && !defaultAvailable(s) && otherCandidates(s).length">
+            <p class="text-muted conflict-note">{{ 'ui.trip-default-unavailable' | t }}</p>
+            <select class="form-control" [name]="'alt' + s['id']" [(ngModel)]="chosenVehicleId[id(s)]">
+              <option *ngFor="let v of otherCandidates(s)" [value]="v.id">{{ v.plateNumber }} · {{ v.type }}</option>
+            </select>
+          </ng-container>
+          <ng-container *ngIf="vehicle && pickupAt(s) && !matches[id(s)]?.candidates?.length">
+            <strong class="text-danger">{{ matchReason(s) | tr }}</strong>
+          </ng-container>
+          <strong *ngIf="!vehicle || !pickupAt(s)" class="text-muted">&mdash;</strong>
+        </span>
+      </div>
+
+      <div class="request-col">
+        <small class="fee-label">{{ 'ui.delivery-fee-2' | t }}</small>
+        <strong>{{ s['deliveryFee'] ?? 0 }} {{ s['currency'] || 'JOD' }} · {{ 'ui.paid-by' | t }} {{ $any(s['feePayer']) | titlecase }}</strong>
+      </div>
+      </div>
+
+      <p class="error card-warning" *ngIf="cardWarning(s)">{{ cardWarning(s) | t }}</p>
+    </article>
+
+    <div class="how-it-works" *ngIf="pending.length">
+      <strong>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>
+        {{ 'ui.how-it-works' | t }}
+      </strong>
+      <div class="how-steps">
+        <div class="how-step">
+          <span class="how-step-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+          <span>{{ 'ui.how-step-1' | t }}</span>
+        </div>
+        <span class="how-arrow" aria-hidden="true">&rsaquo;</span>
+        <div class="how-step">
+          <span class="how-step-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 11h4l3 3v2h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg></span>
+          <span>{{ 'ui.how-step-2' | t }}</span>
+        </div>
+        <span class="how-arrow" aria-hidden="true">&rsaquo;</span>
+        <div class="how-step">
+          <span class="how-step-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"/><rect x="3" y="11" width="18" height="6" rx="1.5"/><circle cx="7" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg></span>
+          <span>{{ 'ui.how-step-3' | t }}</span>
+        </div>
+        <span class="how-arrow" aria-hidden="true">&rsaquo;</span>
+        <div class="how-step">
+          <span class="how-step-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></span>
+          <span>{{ 'ui.how-step-4' | t }}</span>
+        </div>
+      </div>
+    </div>
   </section>
+
+  <!-- Decline modal: the reason is asked only here, never shown inline on the card -->
+  <app-modal [open]="!!declineModalShipment" [title]="'ui.trip-decline' | t" [closeOnBackdrop]="!tripBusy" (closed)="closeDeclineModal()">
+    <ng-container *ngIf="declineModalShipment as s">
+      <p *ngIf="tripError" class="error" role="alert">{{ tripError | tr }}</p>
+      <p>{{ s['shipmentNumber'] }} · {{ $any(s['legType']) | tr }}</p>
+      <label>{{ 'ui.trip-decline-reason' | t }}
+        <textarea class="form-control" name="declineReason" rows="3" maxlength="500" [(ngModel)]="reasons[id(s)]" required></textarea>
+      </label>
+      <div modal-footer class="actions">
+        <button type="button" class="danger-button" (click)="declineRequest(s)" [disabled]="tripBusy || !(reasons[id(s)] || '').trim()">{{ 'ui.trip-decline' | t }}</button>
+        <button type="button" class="secondary-button" (click)="closeDeclineModal()" [disabled]="tripBusy">{{ 'ui.close' | t }}</button>
+      </div>
+    </ng-container>
+  </app-modal>
+
+  <!-- Active deliveries / Returns / Completed: compact cards, same details modal -->
+  <section class="panel" *ngIf="!loading && tab !== 'requests'">
+    <ng-container [ngSwitch]="tab">
+      <ng-container *ngSwitchCase="'active'"><h2>{{ 'ui.tab-active-deliveries' | t }}</h2>
+        <p *ngIf="!activeDeliveries.length" class="text-muted">{{ 'ui.no-assigned-shipments' | t }}</p>
+        <article class="request-card simple-card" *ngFor="let shipment of activeDeliveries"><ng-container *ngTemplateOutlet="shipmentCard; context: { shipment: shipment }"></ng-container></article>
+      </ng-container>
+      <ng-container *ngSwitchCase="'returns'"><h2>{{ 'ui.tab-returns' | t }}</h2>
+        <p *ngIf="!returnShipments.length" class="text-muted">{{ 'ui.no-assigned-shipments' | t }}</p>
+        <article class="request-card simple-card" *ngFor="let shipment of returnShipments"><ng-container *ngTemplateOutlet="shipmentCard; context: { shipment: shipment }"></ng-container></article>
+      </ng-container>
+      <ng-container *ngSwitchCase="'completed'"><h2>{{ 'ui.tab-completed' | t }}</h2>
+        <p *ngIf="!completedShipments.length" class="text-muted">{{ 'ui.no-assigned-shipments' | t }}</p>
+        <article class="request-card simple-card" *ngFor="let shipment of completedShipments"><ng-container *ngTemplateOutlet="shipmentCard; context: { shipment: shipment }"></ng-container></article>
+      </ng-container>
+    </ng-container>
+  </section>
+
+  <ng-template #shipmentCard let-shipment="shipment">
+    <div class="request-header">
+      <span class="request-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3z"/><path d="M14 11h4l3 3v2h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg>
+      </span>
+      <div class="request-main">
+        <div class="request-title"><strong>{{ shipment.shipmentNumber }}</strong><span class="badge-leg">{{ legLabel(shipment) | tr }}</span><span class="status" [attr.data-status]="shipment.status">{{ statusLabel(shipment.status) | titlecase }}</span></div>
+        <p class="request-supplier text-muted">{{ supplierName(shipment.supplierCompanyId) }}</p>
+        <p class="request-route">{{ shipment.pickup.city }} &rarr; {{ shipment.dropoff.city }}</p>
+      </div>
+      <div class="request-actions"><button type="button" class="btn btn-secondary" (click)="openDetails(shipment)">{{ 'View details' | tr }}</button></div>
+    </div>
+    <div class="request-info">
+      <div class="request-col">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <span>
+          <small>{{ requestedLabel(shipment.legType) | t }}</small>
+          <strong *ngIf="shipment.estimatedDeliveryAt; else noDate2">{{ shipment.estimatedDeliveryAt | date:'d MMM y, h:mm a' }}</strong>
+          <ng-template #noDate2><strong class="text-muted">{{ 'ui.requested-not-specified' | t }}</strong></ng-template>
+        </span>
+      </div>
+    </div>
+  </ng-template>
 
   <app-modal [open]="!!selectedShipment" [title]="selectedShipment?.shipmentNumber || ('ui.shipment-details' | t)"
     size="lg" [closeOnBackdrop]="!busyId" (closed)="closeDetails()">
@@ -51,10 +218,11 @@
         <span *ngIf="shipment.orderId">{{ 'ui.order-id' | t }} {{ shipment.orderId }}</span>
         <span *ngIf="shipment.rentalId">{{ 'ui.rental-id' | t }} {{ shipment.rentalId }}</span>
         <span *ngIf="shipment.bookingId">{{ 'ui.booking-id' | t }} {{ shipment.bookingId }}</span>
-        <span>{{ 'ui.supplier-company' | t }} {{ shipment.supplierCompanyId }}</span>
-        <span *ngIf="shipment.contractId">{{ 'ui.contract' | t }} {{ shipment.contractId }}</span>
+        <span>{{ requestedLabel(shipment.legType) | t }}:
+          <ng-container *ngIf="shipment.estimatedDeliveryAt; else noDate4">{{ shipment.estimatedDeliveryAt | date:'medium' }}</ng-container>
+          <ng-template #noDate4>{{ 'ui.requested-not-specified' | t }}</ng-template>
+        </span>
         <span *ngIf="shipment.scheduledPickupAt">{{ 'ui.pickup-2' | t }} {{ shipment.scheduledPickupAt | date:'medium' }}</span>
-        <span *ngIf="shipment.estimatedDeliveryAt">{{ 'ui.estimated-arrival' | t }} {{ shipment.estimatedDeliveryAt | date:'medium' }}</span>
       </div>
       <p *ngIf="hasAmbiguousSource(shipment)" class="error" role="alert">{{ 'ui.both-orderid-and-rentalid-are-set-add' | t }}</p>
 
@@ -71,15 +239,7 @@
 
       <section *ngIf="nextStatus(shipment) as next" class="update-panel">
         <h3>{{ 'ui.update-this-trip' | t }}</h3>
-        <p class="text-muted">{{ 'Fields marked * are required. Reporting an exception only requires an update note.' | tr }}</p>
-        <div *ngIf="next === 'assigned'" class="form-grid">
-          <label>{{ 'ui.vehicle-type' | t }} <span aria-hidden="true">*</span><input [name]="'vehicle-type-' + shipment.id" [(ngModel)]="assignmentFor(shipment).type" maxlength="60" required /></label>
-          <label>{{ 'ui.plate-number' | t }} <span aria-hidden="true">*</span><input [name]="'vehicle-plate-' + shipment.id" [(ngModel)]="assignmentFor(shipment).plateNumber" maxlength="40" required /></label>
-          <label>{{ 'ui.vehicle-model' | t }} <span aria-hidden="true">*</span><input [name]="'vehicle-model-' + shipment.id" [(ngModel)]="assignmentFor(shipment).model" maxlength="80" required /></label>
-          <label>{{ 'ui.vehicle-color' | t }} <span aria-hidden="true">*</span><input [name]="'vehicle-color-' + shipment.id" [(ngModel)]="assignmentFor(shipment).color" maxlength="40" required /></label>
-          <label>{{ 'ui.driver-name' | t }} <span aria-hidden="true">*</span><input [name]="'driver-name-' + shipment.id" [(ngModel)]="assignmentFor(shipment).driverName" maxlength="100" required /></label>
-          <label>{{ 'ui.driver-phone' | t }} <span aria-hidden="true">*</span><input [name]="'driver-phone-' + shipment.id" [(ngModel)]="assignmentFor(shipment).driverPhone" maxlength="40" required /></label>
-        </div>
+        <p class="text-muted">{{ 'Reporting an exception only requires an update note.' | tr }}</p>
         <div class="form-grid">
           <label>{{ 'ui.update-note-handoff-proof' | t }} <span aria-hidden="true">*</span><textarea [name]="'delivery-note-' + shipment.id" [(ngModel)]="note[shipment.id]" rows="2" maxlength="500" required></textarea></label>
           <label>{{ 'ui.current-city-manual-update-no-gps-feed' | t }} {{ '(optional)' | tr }}<input [name]="'delivery-location-' + shipment.id" [(ngModel)]="location[shipment.id]" maxlength="80" /></label>
@@ -95,12 +255,7 @@
       </section>
     </article>
     <ng-container modal-footer>
-      <button type="button" class="btn btn-secondary" [disabled]="loading || !!busyId" (click)="load()">{{ 'dash.refresh' | t }}</button>
       <button type="button" class="btn btn-secondary" [disabled]="!!busyId" (click)="closeDetails()">{{ 'ui.close' | t }}</button>
     </ng-container>
   </app-modal>
-
-  <section *ngIf="!loading && !error && !filtered.length" class="empty-state" role="status">
-    <h2>{{ 'ui.no-assigned-shipments' | t }}</h2><p>{{ 'ui.new-deliveries-assigned-to-your-provider-company' | t }}</p>
-  </section>
 </main>

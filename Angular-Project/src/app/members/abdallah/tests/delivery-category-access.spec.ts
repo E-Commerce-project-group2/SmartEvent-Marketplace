@@ -35,9 +35,9 @@ function serviceProviderLinks(): SidebarLink[] {
   return section!.links;
 }
 
-test('sidebar config: Deliveries, Delivery contracts and Trips and fleet are deliveryOnly', () => {
+test('sidebar config: Deliveries, Delivery contracts and Schedule are deliveryOnly', () => {
   const links = serviceProviderLinks();
-  for (const label of ['Deliveries', 'Delivery contracts', 'Trips and fleet']) {
+  for (const label of ['Deliveries', 'Delivery contracts', 'Schedule']) {
     const link = links.find((l) => l.label === label);
     assert.ok(link, `${label} exists`);
     assert.equal(link!.deliveryOnly, true, `${label} is deliveryOnly`);
@@ -68,15 +68,15 @@ test('sidebar config: Services, Bookings, Calendar and Quote requests are hidden
   }
 });
 
-test('sidebar config: a Delivery-category provider sees exactly Deliveries, Delivery contracts and Trips and fleet among the four, never Hire delivery', () => {
+test('sidebar config: a Delivery-category provider sees exactly Deliveries, Delivery contracts and Schedule among the four, never Hire delivery', () => {
   const visible = serviceProviderLinks().filter((l) => sidebarLinkVisible(l, true)).map((l) => l.label);
-  assert.deepEqual(visible.filter((l) => ['Deliveries', 'Delivery contracts', 'Hire delivery', 'Trips and fleet'].includes(l)).sort(),
-    ['Deliveries', 'Delivery contracts', 'Trips and fleet']);
+  assert.deepEqual(visible.filter((l) => ['Deliveries', 'Delivery contracts', 'Hire delivery', 'Schedule'].includes(l)).sort(),
+    ['Deliveries', 'Delivery contracts', 'Schedule']);
 });
 
 test('sidebar config: a non-Delivery provider sees exactly Hire delivery among the four, never the other three', () => {
   const visible = serviceProviderLinks().filter((l) => sidebarLinkVisible(l, false)).map((l) => l.label);
-  assert.deepEqual(visible.filter((l) => ['Deliveries', 'Delivery contracts', 'Hire delivery', 'Trips and fleet'].includes(l)), ['Hire delivery']);
+  assert.deepEqual(visible.filter((l) => ['Deliveries', 'Delivery contracts', 'Hire delivery', 'Schedule'].includes(l)), ['Hire delivery']);
 });
 
 test('sidebar config: the equipment company section is untouched - its own "Delivery" link carries no category flag (that route is not guarded here)', () => {

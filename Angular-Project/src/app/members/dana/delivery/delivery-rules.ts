@@ -26,6 +26,8 @@ export interface DeliveryShipment {
   dropoff: DeliveryParty;
   vehicle: DeliveryVehicle | null;
   driver: DeliveryDriver | null;
+  /** The pickup time the supplier chose when requesting this shipment (approved 2026-12-11) - never typed by the provider, who only confirms it on accept. Null until the supplier adds one. */
+  requestedPickupAt?: string | null;
   scheduledPickupAt?: string | null;
   pickedUpAt?: string | null;
   estimatedDeliveryAt?: string | null;
@@ -158,6 +160,7 @@ export function normalizeDeliveryShipment(value: unknown): DeliveryShipment | nu
     contractId: (item['contractId'] as DeliveryIdentifier | null | undefined) ?? null,
     customerId: (item['customerId'] as DeliveryIdentifier | null | undefined) ?? null,
     status: status as DeliveryStatus, pickup, dropoff, vehicle: vehicle(item['vehicle']), driver: driver(item['driver']),
+    requestedPickupAt: text(item['requestedPickupAt']) || null,
     scheduledPickupAt: text(item['scheduledPickupAt']) || null, pickedUpAt: text(item['pickedUpAt']) || null,
     estimatedDeliveryAt: text(item['estimatedDeliveryAt']) || null, deliveredAt: text(item['deliveredAt']) || null,
     deliveryFee: typeof item['deliveryFee'] === 'number' ? item['deliveryFee'] : 0,

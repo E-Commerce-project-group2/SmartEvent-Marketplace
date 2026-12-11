@@ -24,6 +24,10 @@ export interface FleetVehicle {
   payloadKg: number;
   volumeM3: number;
   active: boolean;
+  /** The one driver permanently assigned to this vehicle (Phase 1 simplification: no per-shipment driver typing). */
+  driverName: string;
+  driverPhone: string;
+  createdAt: string;
 }
 
 export interface VehicleDraft {
@@ -33,6 +37,8 @@ export interface VehicleDraft {
   color: string;
   payloadKg: number | null;
   volumeM3: number | null;
+  driverName: string;
+  driverPhone: string;
 }
 
 export interface Cargo {
@@ -72,6 +78,8 @@ export function vehicleProblems(draft: VehicleDraft, fleet: readonly FleetVehicl
   if (!draft.model.trim()) problems.push('Enter the vehicle model.');
   if (!positive(draft.payloadKg)) problems.push('Enter the payload in kg (from the vehicle documents).');
   if (!positive(draft.volumeM3)) problems.push('Enter the cargo volume in cubic metres.');
+  if (!draft.driverName.trim()) problems.push('Enter the driver name.');
+  if (!draft.driverPhone.trim()) problems.push('Enter the driver phone.');
   const plate = draft.plateNumber.trim().toUpperCase();
   if (plate && fleet.some((v) => v.plateNumber.trim().toUpperCase() === plate)) problems.push('A vehicle with this plate number is already in your fleet.');
   return problems;
@@ -80,7 +88,8 @@ export function vehicleProblems(draft: VehicleDraft, fleet: readonly FleetVehicl
 export function buildVehicle(draft: VehicleDraft, providerId: string, at: string): Row {
   return {
     recordType: 'vehicle', deliveryProviderCompanyId: providerId, type: draft.type.trim(), plateNumber: draft.plateNumber.trim().toUpperCase(),
-    model: draft.model.trim(), color: draft.color.trim(), payloadKg: draft.payloadKg, volumeM3: draft.volumeM3, active: true, createdAt: at,
+    model: draft.model.trim(), color: draft.color.trim(), payloadKg: draft.payloadKg, volumeM3: draft.volumeM3, active: true,
+    driverName: draft.driverName.trim(), driverPhone: draft.driverPhone.trim(), createdAt: at,
   };
 }
 
@@ -91,7 +100,22 @@ export function normalizeVehicle(row: unknown): FleetVehicle | null {
   return {
     id: text(r['id']), deliveryProviderCompanyId: text(r['deliveryProviderCompanyId']), type: text(r['type']), plateNumber: text(r['plateNumber']),
     model: text(r['model']), color: text(r['color']), payloadKg: r['payloadKg'] as number, volumeM3: r['volumeM3'] as number, active: r['active'] !== false,
+    driverName: text(r['driverName']), driverPhone: text(r['driverPhone']), createdAt: text(r['createdAt']),
   };
+}
+
+/**
+ * Simplified fleet (approved 2026-12-11): active vehicles with a driver on file are the only ones ever offered for
+ * a trip. An active vehicle with no driver saved yet is not a valid configuration - never auto-assigned, never
+ * offered as a fallback either.
+ */
+export function configuredFleet(fleet: readonly FleetVehicle[]): FleetVehicle[] {
+  return fleet.filter((v) => v.active && v.driverName.trim() && v.driverPhone.trim());
+}
+
+/** The one default vehicle: the oldest configured vehicle, deterministically - not a fleet-management list. */
+export function predefinedVehicle(fleet: readonly FleetVehicle[]): FleetVehicle | null {
+  return [...configuredFleet(fleet)].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ?? null;
 }
 
 // ---- SP61 match --------------------------------------------------------------------------------------------------------
@@ -154,10 +178,24 @@ export function acceptProblem(shipment: Row, providerId: string, vehicle: FleetV
   return '';
 }
 
-export function pickupProblem(pickupAt: string, now: Date): string {
+/**
+ * `requestedBy` is the shipment's own `estimatedDeliveryAt` (the customer's requested date for this leg, when the
+ * source transaction recorded one) - absent for a legacy shipment or a source that never had one, never fabricated,
+ * and then skipped here exactly as before. A delivery leg must be picked up by that date; a return leg, which
+ * collects an item the customer still has, must not be picked up before it.
+ */
+export function pickupProblem(pickupAt: string, now: Date, requestedBy?: string | null, legType: 'delivery' | 'return' = 'delivery'): string {
   const t = Date.parse(pickupAt);
   if (!Number.isFinite(t)) return 'Choose a pickup date and time.';
-  return t < now.getTime() ? 'The pickup time is in the past.' : '';
+  if (t < now.getTime()) return 'The pickup time is in the past.';
+  if (requestedBy) {
+    const deadline = Date.parse(requestedBy);
+    if (Number.isFinite(deadline)) {
+      if (legType === 'delivery' && t > deadline) return 'The pickup time is after the customer\'s requested delivery date.';
+      if (legType === 'return' && t < deadline) return 'The pickup time is before the customer\'s requested return date.';
+    }
+  }
+  return '';
 }
 
 export function buildTrip(vehicle: FleetVehicle, pickupAt: string, at: string): TripReservation {

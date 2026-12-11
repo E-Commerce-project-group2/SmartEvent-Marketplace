@@ -26,6 +26,8 @@ export class CompanyManageOrdersComponent implements OnInit {
   shipmentRow: ShippableRow | null = null;
   carrierOptions: { contract: DeliveryContract; name: string }[] = [];
   selectedContractId = '';
+  /** The pickup time you choose for the delivery provider (approved 2026-12-11) - required before requesting; the provider only confirms it, never retypes it. */
+  requestedPickupAt = '';
   requestingShipment = false;
   shipmentRequestError = '';
   shipmentMessage = '';
@@ -76,6 +78,7 @@ export class CompanyManageOrdersComponent implements OnInit {
     this.actionError = '';
     this.selectedOrder = order;
     this.selectedContractId = '';
+    this.requestedPickupAt = '';
     this.shipmentRequestError = '';
     this.shipmentMessage = '';
     void this.loadShipments();
@@ -131,15 +134,16 @@ export class CompanyManageOrdersComponent implements OnInit {
 
   async requestDelivery(): Promise<void> {
     const row = this.shipmentRow;
-    if (!row || !this.selectedQuote || this.requestingShipment || this.saving) return;
+    if (!row || !this.selectedQuote || !this.requestedPickupAt || this.requestingShipment || this.saving) return;
 
     this.requestingShipment = true;
     this.shipmentRequestError = '';
     this.shipmentMessage = '';
     try {
-      await this.deliveryCycle.requestShipment(row, null, null, this.selectedContractId);
+      await this.deliveryCycle.requestShipment(row, null, null, this.selectedContractId, this.requestedPickupAt);
       this.shipmentMessage = 'Shipment requested. The provider was notified.';
       this.selectedContractId = '';
+      this.requestedPickupAt = '';
       await this.loadShipments();
     } catch (error) {
       this.shipmentRequestError = error instanceof Error ? error.message : 'Could not request this shipment.';

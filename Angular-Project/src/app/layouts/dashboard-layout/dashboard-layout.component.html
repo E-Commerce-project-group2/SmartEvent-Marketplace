@@ -1,21 +1,28 @@
-<div class="dashboard-sidebar" [class.menu-open]="menuOpen">
-  <button class="dashboard-menu" type="button" (click)="menuOpen = !menuOpen"
-    [attr.aria-expanded]="menuOpen" aria-controls="dashboard-navigation">
-    <span>{{ 'ui.dashboard-menu' | t }}</span><span class="menu-mark" aria-hidden="true"></span>
-  </button>
-  <div id="dashboard-navigation" (click)="closeMenuAfterNavigation($event)">
-    <app-sidebar></app-sidebar>
-  </div>
-</div>
-<div class="dashboard-content">
-  <div class="dashboard-toolbar">
-    <app-topbar></app-topbar>
-    <div class="dashboard-notifications">
-      <ng-container *ngComponentOutlet="notificationBell; inputs: notificationBellInputs"></ng-container>
+<ng-container *ngIf="ready(); else resolvingWorkspace">
+  <div class="dashboard-sidebar" [class.menu-open]="menuOpen">
+    <button class="dashboard-menu" type="button" (click)="menuOpen = !menuOpen"
+      [attr.aria-expanded]="menuOpen" aria-controls="dashboard-navigation">
+      <span>{{ 'ui.dashboard-menu' | t }}</span><span class="menu-mark" aria-hidden="true"></span>
+    </button>
+    <div id="dashboard-navigation" (click)="closeMenuAfterNavigation($event)">
+      <app-sidebar></app-sidebar>
     </div>
   </div>
-  <main [class.admin-workspace]="user()?.role === 'admin'"
-    [class.admin-tools-workspace]="page.activatedRouteData['adminTool'] === true">
-    <router-outlet #page="outlet"></router-outlet>
-  </main>
-</div>
+  <div class="dashboard-content">
+    <div class="dashboard-toolbar">
+      <app-topbar></app-topbar>
+      <div class="dashboard-notifications">
+        <ng-container *ngComponentOutlet="notificationBell; inputs: notificationBellInputs"></ng-container>
+      </div>
+    </div>
+    <main [class.admin-workspace]="user()?.role === 'admin'"
+      [class.admin-tools-workspace]="page.activatedRouteData['adminTool'] === true">
+      <router-outlet #page="outlet"></router-outlet>
+    </main>
+  </div>
+</ng-container>
+<ng-template #resolvingWorkspace>
+  <div class="dashboard-content dashboard-resolving">
+    <app-loading></app-loading>
+  </div>
+</ng-template>

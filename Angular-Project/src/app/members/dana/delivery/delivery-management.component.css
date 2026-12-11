@@ -1,8 +1,11 @@
 :host { display: block; }
-.manage-page { max-width: var(--container-max); margin: 0 auto; padding: var(--space-7) var(--space-5); }
-.page-heading { margin-bottom: var(--space-6); }
-.page-heading h1 { margin: var(--space-2) 0; color: var(--text-primary); }
+.manage-page { width: 100%; padding: var(--space-6) 0; }
+.page-heading { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-6); }
+.page-heading h1 { margin: 0; color: var(--primary); font-family: var(--font-heading); font-size: 2rem; }
 .page-heading p:last-of-type, .shipment-meta, .fee, .vehicle { color: var(--text-muted); }
+.heading-icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: var(--radius-control); background: var(--primary); color: var(--gold); }
+.heading-text { flex: 1 1 auto; }
+.heading-text p { margin: var(--space-1) 0 0; color: var(--text-muted); }
 .eyebrow { margin: 0; color: var(--gold); font-weight: 700; }
 .filter-field, .form-grid label { display: grid; gap: var(--space-2); color: var(--text-primary); font-weight: 600; }
 .filter-field { max-width: 260px; margin-bottom: var(--space-5); }
@@ -12,7 +15,7 @@
 .empty-state { display: grid; gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); }
 .card-heading { display: flex; align-items: start; justify-content: space-between; gap: var(--space-4); }
 .card-heading h3, .empty-state h2 { margin: var(--space-2) 0 0; color: var(--text-primary); }
-.status { padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); background: var(--warning-bg); color: var(--warning); font-weight: 700; }
+.status { padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); background: var(--warning-bg); color: var(--warning); font-weight: 700; white-space: nowrap; }
 .status[data-status='delivered'] { background: var(--success-bg); color: var(--success); }
 .status[data-status='failed'], .status[data-status='cancelled'] { background: var(--danger-bg); color: var(--danger); }
 .shipment-meta { display: flex; flex-wrap: wrap; gap: var(--space-4); }
@@ -31,4 +34,84 @@
 .notice { background: var(--success-bg); color: var(--success); }
 .error { background: var(--danger-bg); color: var(--danger); }
 .exception { border-color: var(--danger); }
-@media (max-width: 650px) { .manage-page { padding: var(--space-5) var(--space-4); } .route-grid, .form-grid { grid-template-columns: 1fr; } .card-heading { display: block; } }
+
+/* ---- Tabs: equal width, spanning the full page ---- */
+.tab-bar { display: flex; gap: var(--space-3); margin-bottom: var(--space-5); }
+.tab-bar button { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-height); padding: var(--space-3) var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; font-weight: 700; cursor: pointer; }
+.tab-bar button.active { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.tab-bar .tab-icon { flex: none; }
+.tab-bar button.active .tab-icon { color: var(--on-primary); }
+.tab-count { min-width: 1.6em; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--gold) 22%, var(--background)); color: var(--gold-hover, var(--gold)); font-size: .8rem; font-weight: 700; text-align: center; }
+.tab-bar button.active .tab-count { background: var(--gold); color: var(--primary); }
+
+.panel { padding: var(--space-6); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); }
+.panel h2 { margin: 0; color: var(--primary); font-family: var(--font-heading); }
+.panel-subtitle { margin: var(--space-1) 0 var(--space-5); color: var(--text-muted); }
+
+/*
+ * Trip request card: a header row (icon, shipment summary, actions) and, below it, a CSS Grid of info columns.
+ * The grid's track minimum (minmax(Xrem, 1fr)) is the actual fix for the compression bug: a column is never asked
+ * to shrink below a width its content can read at - auto-fit drops to fewer columns per row instead, based on the
+ * real available width inside the dashboard's own sidebar+padding, not a guessed viewport breakpoint.
+ */
+.request-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); }
+.request-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.request-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--gold) 18%, var(--background)); color: var(--gold-hover, var(--gold)); }
+.request-main { flex: 1 1 14rem; min-width: 12rem; }
+.request-title { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; color: var(--text-primary); font-weight: 700; }
+.badge-leg { padding: 0 var(--space-2); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--gold) 18%, var(--background)); color: var(--gold-hover, var(--gold)); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.request-supplier, .request-route { margin: var(--space-1) 0 0; font-size: .9rem; }
+.request-route { color: var(--text-muted); }
+
+.request-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-3) var(--space-5); padding-block-start: var(--space-3); border-block-start: 1px solid var(--border-color); }
+.request-col { display: flex; align-items: flex-start; gap: var(--space-2); padding-inline-start: var(--space-4); border-inline-start: 1px solid var(--border-color); color: var(--text-muted); }
+.request-col:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.request-col span { display: grid; gap: var(--space-1); min-width: 0; }
+.request-col small { font-size: .75rem; }
+/* Normal word wrapping only - never break a date or plate number letter-by-letter because a track got tight. */
+.request-col strong { color: var(--text-primary); overflow-wrap: normal; word-break: normal; }
+.request-col .text-danger { color: var(--danger); }
+.vehicle-col { padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: color-mix(in srgb, var(--text-muted) 6%, var(--surface)); }
+.vehicle-col .ok-icon { color: var(--success); }
+.conflict-note { margin: 0; font-size: .8rem; }
+.fee-label { display: block; }
+
+/* A missing-data warning is always its own full-width row below the card's information, never squeezed beside it. */
+.card-warning { margin: 0; padding: var(--space-2) var(--space-3); font-size: .85rem; }
+
+.request-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-2); flex: none; margin-inline-start: auto; }
+.accept-btn, .decline-btn { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-height); padding: var(--space-2) var(--space-4); border-radius: var(--radius-control); font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.accept-btn { border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary); }
+.decline-btn { border: 1px solid var(--danger); background: var(--surface); color: var(--danger); }
+.accept-btn:disabled, .decline-btn:disabled { opacity: .6; cursor: wait; }
+
+.simple-card .request-title .status { margin-inline-start: var(--space-2); }
+
+/* ---- How it works: four evenly distributed steps with large gold icons and arrows between them ---- */
+.how-it-works { margin-top: var(--space-5); padding: var(--space-5); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: color-mix(in srgb, var(--gold) 8%, var(--background)); }
+.how-it-works > strong { display: flex; align-items: center; gap: var(--space-2); color: var(--primary); }
+.how-steps { display: flex; align-items: flex-start; gap: var(--space-3); margin: var(--space-5) 0 0; }
+.how-step { flex: 1 1 0; display: grid; justify-items: center; gap: var(--space-2); text-align: center; color: var(--text-primary); font-weight: 600; }
+.how-step-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--gold) 20%, var(--background)); color: var(--gold-hover, var(--gold)); }
+.how-arrow { flex: none; align-self: center; margin-top: 28px; font-size: 1.5rem; line-height: 1; color: var(--gold-hover, var(--gold)); }
+
+/* The info grid (auto-fit/minmax) already reflows to fewer columns on its own as the real container narrows - no
+   guessed breakpoint needed for it. These breakpoints only cover parts a grid track can't reflow by itself. */
+@media (max-width: 900px) {
+  .how-steps { flex-wrap: wrap; }
+  .how-step { flex-basis: 40%; }
+  .how-arrow { display: none; }
+}
+@media (max-width: 700px) {
+  .request-header { align-items: flex-start; }
+  .request-actions { flex-basis: 100%; margin-inline-start: 0; justify-content: flex-end; }
+  .request-col:not(:first-child) { border-inline-start: 0; padding-inline-start: 0; }
+}
+@media (max-width: 650px) {
+  .manage-page { padding: var(--space-5) 0; }
+  .route-grid, .form-grid { grid-template-columns: 1fr; }
+  .card-heading { display: block; }
+  .panel { padding: var(--space-4); }
+  .tab-bar { flex-wrap: wrap; }
+  .tab-bar button { flex: 1 1 45%; }
+}
