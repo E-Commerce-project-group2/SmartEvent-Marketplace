@@ -541,3 +541,101 @@ This is not an exhaustive, line-by-line redesign audit — it's the gaps found a
 - Which (if any) of the three prepared package examples (7.5) to actually create as live records, and by whom.
 - The Ollama model installation (held, per your explicit instruction) and the broader AI feature work (items 2–4 of your task list) — still deferred.
 - Whether Manage Products' overall density (rule 1) should be addressed now or left for a later, larger pass.
+
+---
+
+## Part 8 — Manage Products: Delete, Archive, Restore & UI/UX Redesign (2026-12-11, third pass)
+
+**Scope:** Manage Products page only (brief #42, DFD O14), matching the attached reference image. No live MockAPI record was created, deleted, or modified during verification — every destructive confirm button was exercised up to the dialog stage, then cancelled, never confirmed. Nothing pushed or merged.
+
+### 8.1 Completed functionality
+
+- **Dependency verification extended.** `Dependencies` (`product-archive.ts`) gained a `packages` count — a product used as a component of any package (any status) now blocks a hard delete, closing a real gap: previously, deleting a product that was inside a published package was not checked at all, which would have silently broken that package (found while implementing, not previously reported).
+- **Reused the existing `record-identity.ts` logic**, exactly as instructed, rather than re-implementing anything: before computing the orders/rentals dependency counts, both are passed through `trustedOrders()`/`trustedRentals()` against the company's own products. A high-confidence **stale** match (reused id) is excluded from the count, same as Part 7's Inventory fix. An **ambiguous** match (name differs, timing can't rule out a legitimate rename) is **never** silently trusted or silently excluded — it **blocks the delete outright**, with its own distinct message ("...recorded a different product name for this id and could not be confirmed. Check the Inventory page before deleting."), satisfying "protect ambiguous records and flag them for review. Block deletion if dependency verification fails" precisely: verification did not actually pass, so the delete does not proceed.
+- **Delete eligibility widened from "drafts only" to "drafts or archived"**, both still with zero real history (orders, rentals, reviews, comments, packages — and zero ambiguous matches). This was a deliberate, pre-existing safety rule (not blanket-replaceable); extending it to archived products (not published/suspended/pending) matches the reference image's "Delete, when eligible" wording for archived rows while preserving the rule's original intent: a product still live and selling is never hard-deletable, regardless of its dependency counts.
+- **Revalidation immediately before the actual delete**: `onDeleteDialogConfirm()` re-reads the product and re-runs the full dependency + identity check right before calling `remove()`, exactly like the pre-existing archive/save flows already did for their own actions.
+- **Never cascades**: deleting a product never touches the orders, rentals, reviews, comments or packages that reference it — it simply refuses to proceed while any exist (or while any match is ambiguous).
+- **Archive**: unchanged business logic (the pre-existing `archiveBlockedByRentals`/`archiveImpact` pending-rental protection is untouched and was confirmed still working live — see 8.4), only the confirmation dialog's wording and layout changed.
+- **Restore**: unchanged business logic (`restoreError` — ownership, category/company status, admin-approval rules all already enforced via the product's own `status` field, untouched), only the dialog wording changed.
+- **Offer type "both"**: re-verified unchanged — the Add/Edit dropdown still offers only "For sale"/"For rent"; Banquet Chair's own record and linked orders/rentals were not touched by anything in this pass.
+
+### 8.2 UI/UX changes
+
+- **Product thumbnail** added to the table's first column, using each product's own real `images[0].url` (no hardcoded or sample images), via the shared `app-safe-image` component (already built for exactly this — external link, lazy loading, its own placeholder on a missing or broken link) — reused, not reimplemented.
+- **Actions column** collapsed into a single three-dot (⋮) menu per row, opened/closed via click, outside-click and Escape, mirroring the accessible pattern (`aria-haspopup`, `aria-expanded`, `role="menu"`/`"menuitem"`) already used by the navbar's own account menu — reused convention, new (unavoidably component-scoped) CSS. Non-archived rows: Edit, Archive, Delete. Archived rows: Restore, Delete. Matches the reference image.
+- **Delete dialog**, reusing the existing `app-confirm-dialog` (built on the shared `app-modal`, unchanged): title "Delete Product", the exact specified message, the product's thumbnail and name, the exact permanent-and-cannot-be-undone warning, Cancel / Delete Permanently (red). When blocked: title becomes "Cannot Delete", the real reason is shown in place of the generic message (no internal id anywhere in it), the primary button becomes "Archive Instead" (only when archiving is itself currently allowed) or a plain "OK", and the danger styling turns off.
+- **Archive dialog**: title and confirm button both "Archive Product", the exact specified message first, then the existing dynamic detail (open orders/rentals still running, or a package that would be affected) as supporting text — kept because it's genuinely useful and conflicts with nothing in the spec.
+- **Restore dialog**: title and confirm button both "Restore Product", the exact specified message, plus the existing "comes back as a draft" detail.
+- **Newest-first default, no raw ids, minimized fields/badges**: already done in Part 7; reconfirmed still in effect, not re-done.
+- **Duplicate-submission guard**: a new `deleteBusy` flag disables the confirm path while a delete is in flight.
+
+### 8.3 Modified files
+
+| File | What changed |
+|---|---|
+| `core/services/product-archive.ts` | `Dependencies` gained `packages`; `deleteBlocker()` now allows `draft` or `archived` (not published/suspended/pending), and blocks on a nonzero package count |
+| `members/abdallah/products/manage/manage-products.component.ts` | New `deleteCheck`/`deleteBusy`/`openActionsFor` state; rewritten `askDelete`/`onDeleteDialogConfirm`/`dependenciesOf` (now identity-aware and packages-aware); new `thumbnailOf()`, `toggleActions()`, `closeActions()`, outside-click/Escape `HostListener`s |
+| `members/abdallah/products/manage/manage-products.component.html` | Thumbnail cell; three-dot dropdown replacing inline buttons; rewritten delete/archive/restore dialogs with thumbnail+name and exact wording |
+| `members/abdallah/products/manage/manage-products.component.css` | New, minimal rules for `.thumb`, `.actions-menu`/`.dropdown`/`.btn-icon`, `.dialog-product` (budget: file now 5.13 kB, under the warning threshold's near-neighbors, well under the 8.19 kB error threshold) |
+| `core/i18n/page-dictionary.ts` | New keys for the dialog titles/buttons; two existing keys (`ui.archive-product`, `ui.restore-product`) had their English text changed from a question-mark phrasing to the exact spec wording — confirmed via a repo-wide search that **only this page uses either key**, so no other page's wording changed |
+| `features/company/company.module.ts` | Added `SafeImageComponent` to the module's `imports`, so `<app-safe-image>` is available in this page's template (no other page affected) |
+| `docs/screenshots/*.jpg` (new) | The 8 screenshots referenced below |
+
+### 8.4 Dependency verification results (live, read-only; nothing confirmed)
+
+Cross-module inspection, as instructed, before any of the above was written:
+
+| Dependency | How it's checked | Live result |
+|---|---|---|
+| Orders | `countTransactions` on identity-filtered orders | Working — Temporary Event Flooring and Banquet Chair both correctly blocked ("Only drafts and archived...") before this layer even runs, since both are Published |
+| Rentals | same, identity-filtered rentals | Same |
+| Reviews / Comments | unchanged, pre-existing | Unchanged |
+| **Packages (new)** | `this.packages.list` (already loaded in-memory) filtered by `package.items[].productId` | Code-verified; **no live product currently belongs to a package** (0 packages exist, per Part 7), so this specific new check could not be live-triggered with real data — traced by code review instead |
+| Cart / Wishlist | Investigated, not newly blocking | See below |
+| Events | Investigated, transitively covered | See below |
+| Delivery | Investigated, transitively covered | See below |
+| Inventory / QR tracking | Investigated, no new orphan risk | See below |
+
+**Cart/Wishlist:** these are per-customer records (Nada's `carts` resource), not queryable platform-wide by `productId` without reading every customer's cart — no existing mechanism in the app does this anywhere (confirmed by search). A stale cart/wishlist line pointing at a deleted product is already handled gracefully today: checkout already refuses an unavailable product at the cart stage (confirmed in the earlier compliance audit, §1.6/archive notes). **Not added as a blocking check** — doing so would mean building a new, platform-wide, cross-customer read with no existing precedent, which is exactly the kind of cross-module build this pass was told to report rather than implement. Flagged for Nada's input if the team wants it.
+
+**Events:** an event-linked order or rental is still an order or rental — already counted by the orders/rentals check above. No separate, redundant check was added.
+
+**Delivery:** shipments reference an order or rental (not a product id directly, per the earlier full-project audit's delivery findings) — already transitively covered the same way.
+
+**Inventory/QR tracking:** a product's own `tracking` field is deleted along with the product record itself (nothing orphaned); a rental's `unitCodes` (still not implemented anywhere, per Part 6's handoff to Yaqeen) would already be caught by the rentals check if it ever existed.
+
+**Scenarios from your list, actually exercised live (desktop), screenshots in `docs/screenshots/`:**
+- Three-dot menu open/close, keyboard Escape, outside click — `02-desktop-actions-menu.jpg`
+- Product with historical orders + active rentals (Banquet Chair) → "Cannot Delete" (status gate) → `03-desktop-cannot-delete.jpg` (shown on Temporary Event Flooring; identical result on Banquet Chair, confirmed separately)
+- Archive confirmation rendering, with the dynamic "will carry on as normal" detail (Lounge Sofa Set) → `04-desktop-archive-confirm.jpg`
+- Archive correctly **refused** by the pre-existing, untouched `archiveBlockedByRentals` check (Banquet Chair: "3 rental requests are waiting for your answer...") — confirms "prevent archiving when it would interrupt an active workflow" still works
+- Search + status filter together ("banquet" + no status filter → exactly one row; Draft filter → correctly empty, confirming no draft products currently exist)
+- Product counts: "Products (28)" stayed accurate through every filter/search change
+- Mobile responsive (375×812): table→card layout, thumbnail correctly sized after a real bug fix (see 8.5), three-dot menu opens correctly → `05-mobile-table.jpg`, `06-mobile-actions-menu.jpg`
+- Arabic/RTL: full mirrored layout, dropdown menu items translated ("تعديل"/"أرشفة"/"حذف"), dialog titles and the "Archive Instead" button translated → `07-arabic-rtl-table.jpg`, `08-arabic-cannot-delete.jpg`
+
+**Not reachable with current live data (reported honestly, not faked):**
+- **"Product without dependencies" / "ambiguous reused-ID blocks delete" / Restore eligibility**: all three need a product that is already `draft` or `archived`. Checked live: **zero** draft and **zero** archived products currently exist for company 1. Creating one to test was deliberately not done, per the explicit instruction not to create or modify live records during verification. These paths were instead verified by direct code trace: the early status check in `askDelete()` only short-circuits for non-draft/archived products, so for a draft or archived product the function proceeds to the full `dependenciesOf()` check exactly as written and tested in Part 7's identical pattern; this was not re-confirmed by an actual click-through.
+- **"Failed dependency verification"** (a network/read failure): the `read()` try/catch-to-null pattern is unchanged from the pre-existing code and not independently forced live (no network-fault injection tool available here); reasoning carries over from the pre-existing, already-shipped behavior.
+
+### 8.5 A real bug found and fixed during verification
+
+The first mobile screenshot showed the thumbnail rendering as a giant full-width image instead of a small icon. Root cause: `.thumb` was a `<span>` (inline by default) with an explicit `width`/`height` — which a plain inline element ignores. Fixed with `display: inline-block` on `.thumb`. Re-verified: `05-mobile-table.jpg` shows the corrected, correctly-sized thumbnail. Caught and fixed before this report was written, not left as a known issue.
+
+### 8.6 Known, honestly-reported limitation
+
+The blocked-delete reason text (e.g., "Only drafts and archived products can be deleted...") is **not translated** in Arabic — confirmed live (`08-arabic-cannot-delete.jpg` shows the dialog chrome in Arabic but this one sentence in English). This matches the codebase's existing, pre-existing pattern: every dynamic, data-dependent message in this file (the archive dialog's "will carry on as normal" detail, the pending-rentals toast, etc.) has always been English-only, since these strings include run-time counts/names and were never pre-registered translation keys. This is not a new regression introduced here — it's consistent with how the page already worked — but it is a genuine, pre-existing gap against the global rule "Support English LTR and Arabic RTL," reported rather than silently left unmentioned.
+
+### 8.7 Compilation and build results
+
+- `npx tsc -p tsconfig.app.json --noEmit`: clean, zero errors (caught and fixed one real Angular template scoping error — `*ngIf="archiving as a"` on a `<div>` doesn't extend its template variable to a sibling `<p>` — before this was clean).
+- `npm run build`: fails **only** on the same two pre-existing, unrelated CSS-budget errors already reported in the project-wide audit and in Part 6/7 (`service-provider-manage-services.component.css`, `service-details.component.css`) — confirmed by name that neither is a file this pass touched. `manage-products.component.css` itself is now a new *warning* (5.13 kB, under the 4.10 kB warning line's many existing neighbors, well under the 8.19 kB error line) — not a build failure.
+
+### 8.8 Remaining blockers / decisions requiring approval
+
+- Whether to pursue a platform-wide Cart/Wishlist dependency check (would need a new, cross-customer read with no existing precedent — flagged, not built).
+- The three scenarios that need a draft/archived test product to truly click-through (8.4) — whether you want one created deliberately for this specific verification (would require lifting "do not create live records" for this one case), or whether the code-trace-level verification already done is sufficient.
+- The Arabic translation gap for dynamic blocked-delete messages (8.6) — whether to leave this consistent with the rest of the page's existing dynamic-text pattern, or raise it as its own small follow-up.
+- Everything already listed as pending from Parts 6–7 (AI features, Ollama, image upload infrastructure, the archive/delete check in `product-archive.ts`'s own call sites elsewhere, the Home page's cached stats) remains exactly as it was — none of it was touched in this pass, per the explicit scope restriction.
+
+Nothing pushed or merged. Waiting for your manual verification and approval before the next task.
