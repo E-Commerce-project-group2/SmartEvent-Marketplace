@@ -65,3 +65,56 @@ test('AIF-10 background removal workflow: uses ComfyUI\'s own nodes and fills ev
   assert.equal(filled['model']!.inputs['bg_removal_name'], 'birefnet.safetensors');
   assert.doesNotMatch(JSON.stringify(filled), /%[A-Z]+%/);
 });
+
+// AIF-25 / AIF-26 / AIF-28: event team, tasks and milestone reminders
+import { addMember, canTickTask, changeRole, everyone, removeMember, sortTasks, taskProblem, taskProgress } from '../../features/customer/events/components/event-team/event-team.rules';
+import { eventMilestones } from '../services/event-milestones';
+import type { EventModel, EventTask } from '../../features/customer/events/models/event.model';
+
+const ev = (over: Partial<EventModel> = {}): EventModel => ({
+  id: 'e1', userId: 'owner', name: 'Gala', type: 'Conference', date: '2027-03-20', startTime: '09:00', endTime: '17:00', attendees: 100,
+  venue: { mode: 'undecided', bookingId: null, address: '' }, description: '', budget: { total: 0, currency: 'JOD', allocations: [] },
+  requirements: [], schedule: [], tasks: [], team: [{ userId: 'owner', role: 'owner' }], status: 'planning', createdAt: '', ...over,
+});
+
+test('AIF-26: only the owner invites, nobody twice, and removing a person unassigns their open tasks', () => {
+  const e = ev();
+  const team = addMember(e, 'owner', { id: 'u2', name: 'Lina' }, 'editor');
+  assert.deepEqual(team.at(-1), { userId: 'u2', role: 'editor', name: 'Lina' });
+  assert.throws(() => addMember(e, 'u2', { id: 'u3', name: 'X' }, 'viewer'), /Only the event owner/);
+  assert.throws(() => addMember({ ...e, team }, 'owner', { id: 'u2', name: 'Lina' }, 'viewer'), /already/);
+  assert.throws(() => addMember(e, 'owner', { id: 'owner', name: 'Me' }, 'viewer'), /already/);
+  const withRole = changeRole({ ...e, team }, 'owner', 'u2', 'viewer');
+  assert.equal(withRole.find((m) => m.userId === 'u2')?.role, 'viewer');
+  assert.throws(() => changeRole({ ...e, team }, 'owner', 'owner', 'viewer'), /owner role/);
+  const tasks: EventTask[] = [{ id: 't1', title: 'Chairs', assigneeUserId: 'u2', dueDate: '', status: 'open' }, { id: 't2', title: 'Hall', assigneeUserId: 'u2', dueDate: '', status: 'done' }];
+  const after = removeMember({ ...e, team, tasks }, 'owner', 'u2');
+  assert.deepEqual([after.team.length, after.tasks[0].assigneeUserId, after.tasks[1].assigneeUserId], [1, '', 'u2']);
+  assert.deepEqual(everyone({ ...e, team }).map((m) => m.role), ['owner', 'editor']);
+});
+
+test('AIF-25: task checks, who may tick a task, progress and order', () => {
+  const e = ev({ team: [{ userId: 'owner', role: 'owner' }, { userId: 'v', role: 'viewer' }] });
+  assert.equal(taskProblem(e, { title: ' ', assigneeUserId: '', dueDate: '' }), 'Enter what needs to be done.');
+  assert.equal(taskProblem(e, { title: 'Book DJ', assigneeUserId: 'stranger', dueDate: '' }), 'Choose someone from the event team.');
+  assert.equal(taskProblem(e, { title: 'Book DJ', assigneeUserId: 'v', dueDate: '2027-03-01' }), '');
+  const mine: EventTask = { id: 'a', title: 'A', assigneeUserId: 'v', dueDate: '2027-03-01', status: 'open' };
+  const other: EventTask = { ...mine, id: 'b', assigneeUserId: 'owner' };
+  assert.deepEqual([canTickTask('viewer', 'v', mine), canTickTask('viewer', 'v', other), canTickTask('editor', 'x', other), canTickTask(null, 'v', mine)], [true, false, true, false]);
+  const list: EventTask[] = [{ ...mine, id: '1', status: 'done' }, { ...mine, id: '2', dueDate: '' }, { ...mine, id: '3', dueDate: '2027-02-01' }];
+  assert.deepEqual(taskProgress(list, '2027-02-10'), { total: 3, done: 1, overdue: 1, pct: 33 });
+  assert.deepEqual(sortTasks(list).map((t) => t.id), ['3', '2', '1']);
+  assert.equal(taskProgress([], '2027-02-10').pct, null);
+});
+
+test('AIF-28: an event gives the day reminder, a one-week check while requirements are open, and the member\'s own task due dates', () => {
+  const e = ev({
+    requirements: [{ id: 'r', label: 'Chairs', category: 'Equipment', quantity: 10, status: 'open', notes: '' }],
+    tasks: [{ id: 't', title: 'Confirm menu', assigneeUserId: 'u2', dueDate: '2027-03-10', status: 'open' },
+      { id: 'x', title: 'Done one', assigneeUserId: 'u2', dueDate: '2027-03-11', status: 'done' }],
+  });
+  const forU2 = eventMilestones(e, 'u2');
+  assert.deepEqual(forU2.map((r) => [r.type, r.date]), [['event_upcoming', '2027-03-20'], ['event_milestone', '2027-03-13'], ['task_due', '2027-03-10']]);
+  assert.match(forU2[1].message ?? '', /1 requirements still have no supplier\. Check on 2027-03-13\.$/);
+  assert.deepEqual(eventMilestones({ ...e, requirements: [] }, 'owner').map((r) => r.type), ['event_upcoming']);
+});

@@ -332,6 +332,8 @@
         }
       </div>
       <app-event-money class="panel schedule-panel budget-ledger" [event]="event" [links]="links"></app-event-money>
+      <app-event-tasks id="event-tasks" class="panel schedule-panel" [event]="event" (changed)="event = $event"></app-event-tasks>
+      <app-event-team class="panel schedule-panel" [event]="event" (changed)="event = $event"></app-event-team>
       <app-event-team-messages class="panel schedule-panel" [event]="event"></app-event-team-messages>
 
       <details #report class="panel schedule-panel event-report">
