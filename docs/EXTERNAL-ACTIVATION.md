@@ -1,32 +1,8 @@
 # External activation steps
 
-Everything below is already implemented in the Angular code. Each item only needs an outside resource that cannot be created from the repository. Checked on 2026-12-09 with read-only `GET` requests: no `disputes` or AI audit collection exists in any of the five configured MockAPI projects (all answered HTTP 404).
+Everything below is already implemented in the Angular code. Each item only needs an outside resource that cannot be created from the repository. Checked on 2026-12-09 with read-only `GET` requests: no AI audit collection exists in any of the five configured MockAPI projects (all answered HTTP 404).
 
 MockAPI collections are created in the MockAPI dashboard (there is no API for creating a collection). MockAPI does not enforce authorization, ownership or status rules: the checks in the code guide honest users only.
-
-## 1. Disputes resource
-
-- **Create**: a collection named `disputes` in an approved team MockAPI project.
-- **Configure**: `disputesUrl: 'https://<project>.mockapi.io/<prefix>/disputes'` in `environment.ts` and `environment.development.ts`.
-- **Schema** (`core/integration/disputes/dispute.rules.ts`):
-
-| Field | Type | Rule |
-|---|---|---|
-| `id` | string | MockAPI id |
-| `customerId` | string | `users.id` of the claimant |
-| `companyId` | string | supplier `companies.id` (copied from the transaction) |
-| `sourceType` | `'order' \| 'rental' \| 'booking'` | exactly one transaction |
-| `sourceId` | string | id in `orders`, `rentals` or `bookings` |
-| `sourceLabel` | string | e.g. `Order SE-0012` |
-| `reason` | `'not_delivered' \| 'damaged' \| 'not_as_described' \| 'late' \| 'billing' \| 'other'` | |
-| `description` | string | 20 to 1500 characters |
-| `status` | `'open' \| 'under_review' \| 'resolved' \| 'rejected'` | open -> under_review / resolved / rejected; under_review -> resolved / rejected; resolved and rejected are final |
-| `resolution` | string | required decision note when resolved or rejected |
-| `history` | `{ status, at, byRole: 'customer' \| 'admin', note }[]` | append only |
-| `createdAt`, `updatedAt` | ISO string | |
-
-- **Fixture** (one row for a test): `{ "customerId": "<test customer>", "companyId": "<its supplier>", "sourceType": "order", "sourceId": "<an order of that customer>", "sourceLabel": "Order …", "reason": "late", "description": "The delivery arrived two days after the agreed date.", "status": "open", "resolution": "", "history": [{ "status": "open", "at": "…", "byRole": "customer", "note": "" }], "createdAt": "…", "updatedAt": "…" }`.
-- **Verify after activation**: customer opens a dispute at `/account/disputes`; a second one on the same transaction is refused; supplier sees it read-only at `/dashboard/company/disputes` or `/dashboard/service-provider/disputes`; admin moves it to under review and resolves it with a note at `/dashboard/admin/disputes`; a resolved dispute cannot change. No refund or penalty is applied (none is approved).
 
 ## 2. AI operational audit store
 
@@ -81,4 +57,4 @@ The `Delivery` category exists (`categories` id 15). Two approved companies now 
 
 ## 8. Shared resources that still need a collection
 
-`disputes` (§1), `aiAudit` (§2) and `faq` (§7) were checked with read-only `GET` requests on 2026-12-09 in all configured MockAPI projects and answered 404. No collection was created and no shared record was written by this work.
+`aiAudit` (§2) and `faq` (§7) were checked with read-only `GET` requests on 2026-12-09 in all configured MockAPI projects and answered 404. No collection was created and no shared record was written by this work.

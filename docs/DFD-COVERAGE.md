@@ -59,9 +59,9 @@ Updated again on 2026-12-09 after the final 18-gap closure (decisions approved b
 
 1. **Needs an external action (⛔ 4):**
    - C02 passkey: Identity Platform upgrade and a passkey-capable OIDC provider in the Firebase console (EXTERNAL-ACTIVATION §4)
-   - AD27 `disputes` collection (§1), AD46 `aiAudit` collection (§2), AD51 `faq` collection (§7): created in the MockAPI dashboard by the team
+   - AD46 `aiAudit` collection (§2), AD51 `faq` collection (§7): created in the MockAPI dashboard by the team
 2. **Architectural limit (🟡 1):** C19 event membership is checked in the browser only; server-side enforcement needs a backend that the approved architecture does not include.
-3. **Resolved in the final closure:** C14, C22, C23, C46, ED04, O08, O32, O44, SP07, SP14, SP33, SP38, AD10 (see rows). The REV-10 dispute metric reads the `disputes` collection, so scores stay "Insufficient data" until it exists.
+3. **Resolved in the final closure:** C14, C22, C23, C46, ED04, O08, O32, O44, SP07, SP14, SP33, SP38, AD10 (see rows).
 
 **Not verified in a browser.** These pages need signed-in test accounts, so they were checked only with unit tests, `tsc`, the build and the translation check. A signed-out visit to an admin page redirects to login as expected.
 
@@ -110,7 +110,7 @@ Updated again on 2026-12-09 after the final 18-gap closure (decisions approved b
 | 37 | RFQ & supplier bidding | ✅ | Customer: `event-quotes`. Suppliers: `/dashboard/company|service-provider/quote-requests` (`supplier-rfq`, 7 tests): send a quote, revise it as a new version when asked. Customer is notified. Not atomic (MockAPI). |
 | 38 | Checkout & mock payment | ✅ | `payment`, master order (`master-order-reconcile`, tests). The duplicate guard is client-side only. |
 | 39 | Order tracking | ✅ | `order-details`, `rental-order-details` (status history). |
-| 40 | Rental return & deposit | ✅ | `rental-return-settlement`, inspection in `company-manage-rentals`. Customer page `/account/deposits` (`refund-policy`, tests C40-1..2): held / refunded / partly refunded / kept, late fee, damage and balance from the recorded inspection, with a link to open a dispute. Saving disputes needs the `disputes` collection (AD27, §1). |
+| 40 | Rental return & deposit | ✅ | `rental-return-settlement`, inspection in `company-manage-rentals`. Customer page `/account/deposits` (`refund-policy`, tests C40-1..2): held / refunded / partly refunded / kept, late fee, damage and balance from the recorded inspection. Questions about a deduction go to the company. |
 | 41 | Cancellation & refund | ✅ | Customer cancels a sale order while it is still `placed` (`OrderService.cancelByCustomer`, order details page; mock payment marked refunded). After the supplier confirms, only the supplier cancels. Rentals and bookings already cancellable. |
 | 42 | Digital contract | ✅ | Rental agreement e-signature (`e-signature/`, tests). A simple signature only, not legally verified. |
 | 43 | Notifications | ✅ | `notification-center`, polling every 30 s (labelled as polling). Push needs an external service. |
@@ -184,7 +184,7 @@ Updated again on 2026-12-09 after the final 18-gap closure (decisions approved b
 | O41 | Reviews & ratings | ✅ | Reviews shown on products and the company profile. |
 | O42 | Company dashboard | ✅ | `company-home`. |
 | O43 | Financial reports | ✅ | `company-financial-reports`. Revenue excludes the deposit and subtracts non-deposit refunds (`paid-revenue`, 7 tests). |
-| O44 | Supplier performance & quality score | ✅ | REV-10 approved weights 40/25/20/10/5, at least 5 completed transactions and evidence for every metric or "Insufficient data", four grades (`supplier-quality`, tests REV10-1..7). Shown in admin company management, company and provider profiles (`app-supplier-score`) and the AI product comparison. The dispute metric needs the `disputes` collection; until then the score is "Insufficient data". |
+| O44 | Supplier performance & quality score | ✅ | REV-10 approved weights 35/20/15/10/10/10 (reviews, success, on time, cancellations, equipment condition, pricing transparency), at least 5 completed transactions and evidence for every metric or "Insufficient data", four grades (`supplier-quality`, tests REV10-1..7). Shown in admin company management, company and provider profiles (`app-supplier-score`) and the AI product comparison. |
 
 ## Service providers (SP01–SP69)
 
@@ -206,7 +206,7 @@ Updated again on 2026-12-09 after the final 18-gap closure (decisions approved b
 | SP12 | RFQ & quotation | ✅ | `/dashboard/service-provider/quote-requests` (same as O35–O36). |
 | SP13 | Negotiation & award | ✅ | Revision as a new version; award shown to the supplier (same as O37–O38). |
 | SP14 | Contract & mock payment | ✅ | Decision 10 (Tariq): provider acceptance holds the slot; the customer accepts the booking terms and the exact total (service + customer delivery charge; a pending fee blocks payment), pays with the mock payment; the payment is linked to the checkoutId and added to the master order as an allocation; execution of new bookings waits for payment (`service-payment`, tests SP14-1..5). |
-| SP15 | Execution & completion | ✅ | `booking-execution-rules` (customer confirms or disputes). |
+| SP15 | Execution & completion | ✅ | `booking-execution-rules` (customer confirms completion). |
 | SP16 | Modification & cancellation | ✅ | `booking-reschedule-rules`, `my-bookings`. |
 | SP17 | Reviews & quality | ✅ | Reviews + `supplier-quality`. |
 | SP18 | Dashboard & financial reports | ✅ | `/dashboard/service-provider/reports` (`provider-finance`, test): booked values per month; labelled as booked, not received. |
@@ -332,7 +332,7 @@ Updated again on 2026-12-09 after the final 18-gap closure (decisions approved b
 | AD24 | Service booking monitoring | ✅ | `admin-manage-bookings`. |
 | AD25 | Master order reconciliation | ✅ | `admin-master-orders`, `master-order-reconcile` (tests). |
 | AD26 | RFQ & quotation oversight | ✅ | `/dashboard/admin/rfqs` (read-only): invited, responded, versions, open revisions, accepted total. |
-| AD27 | Cancellation & dispute review | ⛔ | `admin-disputes` built. Needs the `disputes` collection (§1); checked 404 on 2026-12-09. |
+| AD27 | Cancellation & dispute review | — | Removed: disputes are not part of the platform (team decision, 2026-12-11). |
 | AD28 | Rental return & deposit review | ✅ | `/dashboard/admin/money-review` (`money-oversight`, test AD28-1): deposits held/deducted/refunded; deductions without inspection, damage without a damaged condition and deposits held after return are flagged. Read only. |
 | AD29 | Delivery provider eligibility | ✅ | Approval + Delivery category (`admin-provider-categories`). |
 | AD30 | Contract monitoring | ✅ | `/dashboard/admin/delivery`: every contract with status, fee, payer, end reason; stale proposals and unused active contracts flagged. |
@@ -344,7 +344,7 @@ Updated again on 2026-12-09 after the final 18-gap closure (decisions approved b
 | AD36 | Delivery contract closure review | ✅ | Ended contracts with who ended them and why. |
 | AD37 | Mock payment monitoring | ✅ | `admin-master-orders`, `admin-transactions.service`. Paid bookings count with the amount paid; legacy standalone checkouts are shown as such (tests `master-order-reconcile`, `direct-rental-master-order`). |
 | AD38 | Allocation reconciliation | ✅ | `master-order-reconcile` (tests): booking allocations are added to the master totals once; rental date changes after checkout are taken into account. |
-| AD39 | Refund oversight | ✅ | `/dashboard/admin/money-review` (test AD39-1): all mock refunds; excess, duplicate, refunds on live transactions, cancelled-without-refund and non-mock payments are flagged. Read only; dispute refunds need the disputes collection. |
+| AD39 | Refund oversight | ✅ | `/dashboard/admin/money-review` (test AD39-1): all mock refunds; excess, duplicate, refunds on live transactions, cancelled-without-refund and non-mock payments are flagged. Read only. |
 | AD40 | Platform sales & rental reports | ✅ | `admin-reports-analytics`. |
 | AD41 | Service & delivery reports | ✅ | Service bookings in reports + platform delivery report on `/dashboard/admin/delivery`. |
 | AD42 | User & company analytics | ✅ | `admin-reports-analytics`. |

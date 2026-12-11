@@ -2,7 +2,7 @@ import { normalizeCondition, conditionChange } from '../services/condition';
 
 /**
  * REV-10 / O44: supplier quality score. Weights and rules approved by Tariq on 2026-12-09, changed by Tariq on 2026-12-11
- * (disputes removed from the platform; equipment condition and pricing transparency added). No team or instructor approval
+ * (equipment condition and pricing transparency added). No team or instructor approval
  * is recorded here. Pure and deterministic: the same evidence always gives the same score and the same explanation.
  *
  *   Published reviews ......................... 35 %   (average of published verified reviews, 1–5 mapped to 0–100)
