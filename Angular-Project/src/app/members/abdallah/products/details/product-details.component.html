@@ -156,7 +156,9 @@
     <div class="tabs" role="tablist" [attr.aria-label]="'ui.specifications' | t">
       <button type="button" role="tab" [attr.aria-selected]="activeTab === 'specs'" [class.active]="activeTab === 'specs'" (click)="activeTab = 'specs'">{{ 'ui.specifications' | t }}</button>
       <button type="button" role="tab" [attr.aria-selected]="activeTab === 'reviews'" [class.active]="activeTab === 'reviews'" (click)="activeTab = 'reviews'">{{ 'ui.reviews-2' | t }} ({{ product.rating.count }})</button>
-      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'comments'" [class.active]="activeTab === 'comments'" (click)="activeTab = 'comments'">{{ 'ui.comments' | t }}</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'comments'" [class.active]="activeTab === 'comments'" (click)="activeTab = 'comments'">
+        {{ 'ui.comments' | t }} @if (commentCount !== null) { ({{ commentCount }}) }
+      </button>
     </div>
 
     <div class="information-grid" *ngIf="activeTab === 'specs'">
@@ -176,7 +178,10 @@
 
     <ensemble-review-panel *ngIf="activeTab === 'reviews'" [target]="{ targetType: 'product', targetId: product.id, companyId: product.companyId }"></ensemble-review-panel>
     <!-- PROD-04 comments slot (members/nada/INTEGRATION.md). It shows nothing until the root providers register ENSEMBLE_COMMENTS. -->
-    <ensemble-comment-thread *ngIf="activeTab === 'comments'" [target]="{ type: 'product', id: product.id }"></ensemble-comment-thread>
+    <div [hidden]="activeTab !== 'comments'">
+      <ensemble-comment-thread [target]="{ type: 'product', id: product.id }"
+        (commentCountChange)="commentCount = $event"></ensemble-comment-thread>
+    </div>
 
     <section class="similar-section" *ngIf="similar.length"><h2>{{ 'ui.similar-products' | t }}</h2><div class="similar-grid">
       <app-product-card *ngFor="let item of similar" [name]="item.name" [category]="categoryName" [imageUrl]="similarImage(item)" [link]="['/products', item.id]" [price]="item.sale?.price ?? item.rental?.dailyPrice ?? null" [priceSuffix]="item.sale ? '' : '/ day'"></app-product-card>

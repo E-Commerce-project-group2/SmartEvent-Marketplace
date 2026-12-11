@@ -6,13 +6,20 @@ import type { DashboardReport } from '../../../core/services/report.service';
 import { ReportToolsComponent } from './report-tools.component';
 import type { ReportCell, ReportData } from './report-data';
 import { SellerActivityReportComponent } from './seller-activity-report.component';
+import { SafeImageComponent } from '../../../shared/components/safe-image/safe-image.component';
+import { DashboardIconComponent } from './dashboard-icon.component';
+
+const BREAKDOWN_COLORS = ['var(--primary)', 'var(--gold)', 'var(--warning)', 'var(--warning-bg)'];
+const CHART_WIDTH = 600;
+const CHART_HEIGHT = 144;
+const CHART_INSET = 7;
 
 @Component({
   selector: 'app-report-summary',
   standalone: true,
-  imports: [CommonModule, SharedModule, ReportToolsComponent, SellerActivityReportComponent],
+  imports: [CommonModule, SharedModule, ReportToolsComponent, SellerActivityReportComponent, SafeImageComponent, DashboardIconComponent],
   templateUrl: './report-summary.component.html',
-  styleUrls: ['./report-summary.component.css'],
+  styleUrls: ['./report-summary.component.css', './dashboard-panels.css'],
 })
 export class ReportSummaryComponent implements OnChanges {
   @Input({ required: true }) report!: DashboardReport;
@@ -24,10 +31,17 @@ export class ReportSummaryComponent implements OnChanges {
   @Input() topColumnLabel: string | null = null;
   @Input() topValueLabel: string | null = null;
   exportData: ReportData | null = null;
+  revenueMonths: string[] = [];
+  revenueAxis: number[] = [];
+  revenueSeries: { key: string; path: string; points: { x: number; y: number }[] }[] = [];
+  breakdownColors = BREAKDOWN_COLORS;
+  breakdownFill = '';
+  breakdownTotal: number | null = null;
 
   ngOnChanges(): void {
     if (!this.report || !this.dashboardView) return;
     const { metrics, breakdown, revenueByMonth, topProducts, topProductsTitle } = this.report;
+    this.prepareCharts();
     const row = (section: string, label: string, value: number | null, currency?: 'JOD'): ReportCell[] =>
       [section, label, currency ? '' : value, currency ? value : ''];
     const named = [
@@ -51,8 +65,41 @@ export class ReportSummaryComponent implements OnChanges {
     };
   }
 
-  get maximum(): number {
-    return Math.max(1, ...this.report.breakdown.map(({ value }) => value ?? 0));
+  private prepareCharts(): void {
+    const months = this.report.revenueByMonth.slice(-12);
+    const amounts = months.flatMap(({ sales, rentals }) => [sales ?? 0, rentals ?? 0]);
+    const top = Math.max(1, ...amounts);
+    const bottom = Math.min(0, ...amounts);
+    const span = top - bottom;
+    this.revenueMonths = months.map(({ month }) => month);
+    this.revenueAxis = [top, bottom + span / 2, bottom];
+    this.revenueSeries = (['sales', 'rentals'] as const).map(key => {
+      const points: { x: number; y: number }[] = [];
+      const commands: string[] = [];
+      let started = false;
+      months.forEach((month, i) => {
+        const amount = month[key];
+        if (amount === null) { started = false; return; }
+        const x = (i + .5) / months.length * CHART_WIDTH;
+        const y = CHART_INSET + (top - amount) / span * (CHART_HEIGHT - CHART_INSET * 2);
+        points.push({ x, y });
+        commands.push(`${started ? 'L' : 'M'} ${x} ${y}`);
+        started = true;
+      });
+      return { key, path: commands.join(' '), points };
+    });
+
+    const counts = this.report.breakdown.map(({ value }) => value);
+    const total = counts.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+    this.breakdownTotal = counts.includes(null) ? null : total;
+    let end = 0;
+    const segments = counts.flatMap((value, i) => {
+      if (!value || !total) return [];
+      const start = end;
+      end += value / total * 100;
+      return [`${BREAKDOWN_COLORS[i % BREAKDOWN_COLORS.length]} ${start}% ${end}%`];
+    });
+    this.breakdownFill = segments.length ? `conic-gradient(${segments.join(', ')})` : '';
   }
 
 }

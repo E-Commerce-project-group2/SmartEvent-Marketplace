@@ -1,0 +1,92 @@
+.admin-transaction-workspace > .admin-transaction-back {
+  display: inline-flex;
+  margin-block-end: var(--space-3);
+}
+
+.admin-transaction-back::before {
+  content: '';
+  inline-size: .5rem;
+  block-size: .5rem;
+  flex: none;
+  border-block-end: 2px solid currentColor;
+  border-inline-start: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.admin-transaction-back:dir(rtl)::before { transform: rotate(-45deg); }
+
+:host ::ng-deep .admin-workspace.admin-transaction-workspace {
+  & > * > h2 {
+    margin-block: var(--space-5) var(--space-3);
+    padding-block-end: var(--space-2);
+    border-block-end: 1px solid var(--admin-gold-edge);
+  }
+
+  & .tool-stats > div {
+    border-color: var(--admin-gold-edge);
+    border-block-start-color: var(--gold);
+    border-radius: 1rem;
+    background: var(--admin-panel);
+  }
+
+  & app-admin-master-orders > .record {
+    border-color: var(--admin-gold-edge);
+    border-radius: 1rem;
+    background: var(--admin-panel);
+  }
+
+  & app-admin-master-orders .record .tool-stats { margin: 0; }
+
+  & app-admin-master-orders .reconciliation-result {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid currentColor;
+    border-radius: var(--radius-card);
+    background: var(--warning-bg);
+    color: var(--warning);
+
+    &[data-state='match'] { background: var(--success-bg); color: var(--success); }
+    &[data-state='mismatch'] { background: var(--danger-bg); color: var(--danger); }
+  }
+
+  & app-admin-delivery .table-container {
+    overflow-x: auto;
+    border-color: var(--admin-gold-edge);
+    border-radius: 1rem;
+    background: var(--surface);
+  }
+
+  & :is(app-admin-delivery, app-admin-risks) > .card-body {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+    margin-block: var(--space-3);
+    padding: var(--space-4);
+    border-inline-start: 3px solid var(--gold);
+    background: var(--admin-panel);
+  }
+
+  & :is(app-admin-delivery, app-admin-risks) > .card-body :is(h3, p, ul) { margin: 0; }
+  & :is(app-admin-delivery, app-admin-risks) > .card-body h3 { color: var(--primary); }
+  & app-admin-delivery > .card-body label { width: 100%; max-width: 42rem; }
+  & app-admin-delivery > .card-body textarea { display: block; width: 100%; margin-block-start: var(--space-1); }
+
+  & app-admin-risks .tool-stats > div:nth-child(1) { border-block-start-color: var(--danger); background: var(--danger-bg); }
+  & app-admin-risks .tool-stats > div:nth-child(2) { border-block-start-color: var(--warning); background: var(--warning-bg); }
+  & app-admin-risks .tool-stats > div:nth-child(3) { border-block-start-color: var(--info); background: var(--info-bg); }
+  & app-admin-risks .tool-filter label { flex: 0 1 21rem; }
+  & app-admin-risks .tool-filter select {
+    min-block-size: var(--control-height);
+    padding-inline: var(--space-3);
+    border: 1px solid var(--input-border);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--primary);
+    font: inherit;
+  }
+
+  @media (max-width: 560px) {
+    & :is(app-admin-master-orders, app-admin-delivery, app-admin-risks) .tool-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}

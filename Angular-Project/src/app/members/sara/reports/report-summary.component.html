@@ -1,70 +1,114 @@
-<app-report-tools *ngIf="exportData as data; else activity" [data]="data" [title]="reportTitle | t">
-  <dl class="metrics" [class.metrics-showcase]="showcase">
-    <div class="metric" *ngFor="let item of report.metrics" [class.metric-unavailable]="item.value === null"
-      [class.metric-revenue]="showcase && item.value !== null && item.currency">
-      <dt>{{ item.label | tr }}</dt>
-      <dd *ngIf="item.value === null; else availableMetric">{{ 'Unavailable' | tr }}</dd>
-      <ng-template #availableMetric>
-        <dd *ngIf="item.currency; else countMetric">
-          <bdi class="metric-amount" dir="ltr">
-            <span>{{ item.value | number:'1.3-3' }}</span><span class="metric-currency">{{ item.currency }}</span>
-          </bdi>
-        </dd>
-        <ng-template #countMetric><dd>{{ item.value | number }}</dd></ng-template>
-      </ng-template>
-    </div>
-  </dl>
-  <div class="report-tables">
-    <div class="table-container">
-      <table class="data-table">
-        <caption>{{ 'dash.breakdown' | t }}</caption>
-        <thead><tr><th scope="col">{{ 'dash.metric' | t }}</th><th scope="col">{{ 'dash.count' | t }}</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let item of report.breakdown">
-            <th scope="row">{{ item.label | tr }}</th>
-            <td>
-              <span>{{ item.value === null ? ('Unavailable' | tr) : (item.value | number) }}</span>
-              <meter *ngIf="item.value !== null" [attr.aria-label]="item.label" min="0" [max]="maximum" [value]="item.value"></meter>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="table-container" *ngIf="report.topProducts as products; else missingRequests">
-      <table class="data-table" *ngIf="products.length; else noRequests">
-        <caption>{{ report.topProductsTitle | tr }}</caption>
-        <thead><tr>
-          <th scope="col" *ngIf="topColumnLabel; else defaultColLabel">{{ topColumnLabel | tr }}</th><ng-template #defaultColLabel><th scope="col">{{ 'dash.product' | t }}</th></ng-template>
-          <th scope="col" *ngIf="topValueLabel; else defaultValLabel">{{ topValueLabel | tr }}</th><ng-template #defaultValLabel><th scope="col">{{ 'dash.unitsRequested' | t }}</th></ng-template>
-        </tr></thead>
-        <tbody><tr *ngFor="let item of products">
-          <th scope="row">{{ item.label | tr }}</th><td>{{ item.quantity | number }}</td>
-        </tr></tbody>
-      </table>
-      <ng-template #noRequests>
-        <h2>{{ report.topProductsTitle | tr }}</h2><p>{{ 'dash.noRank' | t }}</p>
-      </ng-template>
-    </div>
-    <ng-template #missingRequests>
-      <div class="table-container">
-        <h2>{{ report.topProductsTitle | tr }}</h2><p>{{ 'dash.noIds' | t }}</p>
+<app-report-tools *ngIf="exportData as data; else activity" class="dashboard-report" [data]="data" [title]="reportTitle | t"
+  [showReportDownloads]="false">
+  <div dashboard-content class="dashboard-figures">
+    <dl class="metrics" [class.metrics-showcase]="showcase">
+      <div class="metric" *ngFor="let item of report.metrics" [class.metric-unavailable]="item.value === null"
+        [class.metric-revenue]="item.value !== null && item.currency">
+          <dt><span class="metric-icon" aria-hidden="true"><app-dashboard-icon [name]="item.label"></app-dashboard-icon></span>{{ item.label | tr }}</dt>
+          <dd *ngIf="item.value === null; else availableMetric">{{ 'Unavailable' | tr }}</dd>
+          <ng-template #availableMetric>
+            <dd *ngIf="item.currency; else countMetric">
+              <bdi class="metric-amount" dir="ltr">
+                <span>{{ item.value | number:'1.3-3' }}</span><span class="metric-currency">{{ item.currency }}</span>
+              </bdi>
+            </dd>
+            <ng-template #countMetric><dd>{{ item.value | number }}</dd></ng-template>
+          </ng-template>
       </div>
-    </ng-template>
-    <div class="table-container revenue" *ngIf="report.revenueByMonth.length">
-      <table class="data-table">
-        <caption>{{ 'dash.revenueMonth' | t }}</caption>
-        <thead><tr><th scope="col">{{ 'dash.month' | t }}</th><th scope="col">{{ 'dash.sales' | t }}</th><th scope="col">{{ 'dash.rentals' | t }}</th></tr></thead>
-        <tbody><tr *ngFor="let month of report.revenueByMonth">
-          <th scope="row">{{ month.month }}</th>
-          <td>{{ month.sales === null ? ('Unavailable' | tr) : (month.sales | money) }}</td>
-          <td>{{ month.rentals === null ? ('Unavailable' | tr) : (month.rentals | money) }}</td>
-        </tr></tbody>
-      </table>
+    </dl>
+
+    <div class="report-tables">
+      <section class="dashboard-panel revenue" *ngIf="revenueMonths.length">
+        <header class="panel-heading">
+          <app-dashboard-icon name="chart"></app-dashboard-icon>
+          <h2>{{ 'dash.revenueMonth' | t }}</h2>
+        </header>
+        <ul class="chart-key">
+          <li><span class="sales-dot"></span>{{ 'dash.sales' | t }}</li>
+          <li><span class="rentals-dot"></span>{{ 'dash.rentals' | t }}</li>
+          <li class="chart-currency">JOD</li>
+        </ul>
+        <div class="revenue-chart" aria-hidden="true">
+          <div class="chart-axis"><span *ngFor="let value of revenueAxis">{{ value | number:'1.0-2' }}</span></div>
+          <div class="plot">
+            <svg viewBox="0 0 600 144" preserveAspectRatio="none">
+              <path class="chart-grid" d="M0 7H600 M0 72H600 M0 137H600"></path>
+              <g *ngFor="let series of revenueSeries" [class.sales]="series.key === 'sales'">
+                <path class="chart-line" [attr.d]="series.path"></path>
+                <circle *ngFor="let point of series.points" [attr.cx]="point.x" [attr.cy]="point.y" r="4"></circle>
+              </g>
+            </svg>
+            <div class="plot-months" [style.grid-template-columns]="'repeat(' + revenueMonths.length + ', minmax(0, 1fr))'">
+              <bdi *ngFor="let month of revenueMonths; index as i" [class.tick-sparse]="revenueMonths.length > 6 && i % 2">{{ month | slice:5 }}</bdi>
+            </div>
+          </div>
+        </div>
+        <details class="revenue-data">
+          <summary>{{ 'ui.view-details' | t }}</summary>
+          <div class="table-container">
+            <table class="data-table" [attr.aria-label]="'dash.revenueMonth' | t">
+              <thead><tr><th scope="col">{{ 'dash.month' | t }}</th><th scope="col">{{ 'dash.sales' | t }}</th><th scope="col">{{ 'dash.rentals' | t }}</th></tr></thead>
+              <tbody><tr *ngFor="let month of report.revenueByMonth">
+                <th scope="row">{{ month.month }}</th>
+                <td>{{ month.sales === null ? ('Unavailable' | tr) : (month.sales | money) }}</td>
+                <td>{{ month.rentals === null ? ('Unavailable' | tr) : (month.rentals | money) }}</td>
+              </tr></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section class="dashboard-panel breakdown">
+        <header class="panel-heading">
+          <app-dashboard-icon name="chart"></app-dashboard-icon>
+          <h2>{{ 'dash.breakdown' | t }}</h2>
+        </header>
+        <div class="breakdown-content">
+          <div class="breakdown-ring" aria-hidden="true" [style.background]="breakdownFill || null">
+            <div class="breakdown-centre"><strong *ngIf="breakdownTotal !== null">{{ breakdownTotal | number }}</strong></div>
+          </div>
+          <dl class="breakdown-legend">
+            <div *ngFor="let item of report.breakdown; index as i">
+              <dt><span [style.background]="breakdownColors[i % breakdownColors.length]"></span>{{ item.label | tr }}</dt>
+              <dd>{{ item.value === null ? ('Unavailable' | tr) : (item.value | number) }}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
     </div>
+
+    <section class="dashboard-panel dashboard-ranking">
+      <header class="panel-heading">
+        <app-dashboard-icon [name]="topColumnLabel ? 'delivery' : 'box'"></app-dashboard-icon>
+        <h2>{{ report.topProductsTitle | tr }}</h2>
+      </header>
+      <ng-container *ngIf="report.topProducts as products; else missingRequests">
+        <ng-container *ngIf="products.length; else noRequests">
+          <div class="table-container" *ngIf="topColumnLabel; else productGallery">
+            <table class="data-table">
+              <thead><tr><th scope="col">{{ topColumnLabel | tr }}</th><th scope="col">{{ topValueLabel | tr }}</th></tr></thead>
+              <tbody><tr *ngFor="let item of products"><th scope="row">{{ item.label | tr }}</th><td>{{ item.quantity | number }}</td></tr></tbody>
+            </table>
+          </div>
+          <ng-template #productGallery>
+            <ul class="ranked-products">
+              <li *ngFor="let item of products">
+                <app-safe-image *ngIf="item.imageUrl; else productIcon" [src]="item.imageUrl"></app-safe-image>
+                <ng-template #productIcon><div class="product-placeholder"><app-dashboard-icon name="box"></app-dashboard-icon></div></ng-template>
+                <strong dir="auto">{{ item.label }}</strong>
+                <small>{{ item.quantity | number }} · {{ 'dash.unitsRequested' | t }}</small>
+              </li>
+            </ul>
+          </ng-template>
+        </ng-container>
+        <ng-template #noRequests><p>{{ 'dash.noRank' | t }}</p></ng-template>
+      </ng-container>
+      <ng-template #missingRequests><p>{{ 'dash.noIds' | t }}</p></ng-template>
+    </section>
+    <details class="dashboard-unavailable" *ngIf="report.unavailable.length">
+      <summary>{{ 'dash.awaiting' | t }}</summary>
+      <ul><li *ngFor="let item of report.unavailable">{{ item | tr }}</li></ul>
+    </details>
   </div>
-  <details *ngIf="report.unavailable.length">
-    <summary>{{ 'dash.awaiting' | t }}</summary>
-    <ul><li *ngFor="let item of report.unavailable">{{ item | tr }}</li></ul>
-  </details>
 </app-report-tools>
 <ng-template #activity><app-seller-activity-report [report]="report"></app-seller-activity-report></ng-template>

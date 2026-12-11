@@ -1,10 +1,69 @@
-.quantity{max-width:112px}.line-actions{margin-top:16px}h2 a{color:inherit;text-underline-offset:3px}
-.product-image{display:block;max-width:120px;max-height:100px;object-fit:cover;border-radius:8px}
-.supplier-group + .supplier-group{margin-top:24px}
-.supplier-title{margin:0 0 12px;color:var(--primary)}
-.supplier-group h3 a{color:inherit;text-underline-offset:3px}
-.event-guidance{margin:16px 0;padding:12px 14px;border-inline-start:3px solid var(--gold);background:var(--background)}
+.cart-shell{background:#f7f4ed}
+.cart-wrap{max-width:1160px}
+.cart-heading{
+  position:relative;margin-block-end:26px;padding:clamp(24px,5vw,52px);
+  border-radius:16px;background:linear-gradient(118deg,#111d35 45%,#233654);
+  color:#f7f4ed;
+}
+.cart-heading::before{content:"";display:block;inline-size:44px;block-size:2px;margin-block-end:14px;background:#c6a366}
+.cart-heading h1{margin:0;color:inherit}
+.cart-heading .intro{max-inline-size:52ch;margin:10px 0 0;color:#e7edf6}
+.cart-grid{grid-template-columns:minmax(0,1.85fr) minmax(280px,1fr);gap:clamp(16px,3vw,32px)}
+.cart-grid-services-only{grid-template-columns:minmax(0,1fr)}
+.cart-items{min-inline-size:0}
+.cart-empty{padding-block:clamp(28px,6vw,60px)}
+.cart-empty h2{margin-block-end:18px}
+.supplier-group + .supplier-group{margin-block-start:24px}
+.supplier-title{margin:0 0 10px;font-size:clamp(1.2rem,2.2vw,1.55rem)}
+.cart-item{display:grid;gap:16px;align-items:start}
+.cart-item:has(.cart-item-media){grid-template-columns:clamp(88px,13vw,142px) minmax(0,1fr)}
+.cart-item-media{aspect-ratio:1;overflow:hidden;border-radius:10px;background:#eee8dd}
+.product-image{display:block;width:100%;height:100%;object-fit:cover}
+.cart-item-content{min-inline-size:0}
+.cart-item-heading{align-items:start}
+.cart-item-heading h3,.cart-service h3{margin:0;color:var(--navy);font-size:1.1rem;overflow-wrap:anywhere}
+.cart-item-heading a,.cart-service h3 a{color:inherit;text-underline-offset:3px}
+.cart-item-content p{margin:8px 0;font-size:.9rem}
+.cart-mode{background:#e7edf6;color:var(--navy)}
+.cart-mode-rental{background:#fbedd5;color:#805000}
+.cart-item-total{
+  align-items:end;margin-block-start:14px;padding-block-start:12px;border-block-start:1px solid var(--line);
+}
+.cart-item-total strong,.cart-service-total strong{color:var(--navy);font-size:1.05rem}
+.quantity{inline-size:100px}
+.line-actions{margin-block-start:12px;gap:8px}
+.line-actions .secondary,.cart-service .secondary{border-color:var(--line)}
+.line-actions .secondary:not(:disabled):hover,.cart-service .secondary:not(:disabled):hover{background:#f4ecdc;color:var(--navy);border-color:var(--gold)}
+.line-actions [aria-pressed="true"]{color:#805000;background:#fbedd5;border-color:#d7ba86}
+.cart-summary{border-block-start:3px solid #c6a366;box-shadow:0 10px 25px #111d350d}
+.cart-summary h2{font-size:clamp(1.4rem,2.5vw,1.75rem)}
+.cart-summary dl{row-gap:12px;margin:18px 0}
+.cart-summary dt,.cart-summary dd{margin:0;font-size:.9rem}
+.cart-summary dd{text-align:end;color:var(--navy);font-weight:650}
+.cart-summary .cart-estimated-total{padding-block-start:12px;border-block-start:1px solid var(--line);font-size:1rem;color:var(--navy)}
+.cart-summary > .muted{font-size:.875rem}
+.cart-checkout-actions{display:grid;gap:8px;margin-block-start:16px}
+.cart-checkout-actions > .button,.cart-summary > button{inline-size:100%;box-sizing:border-box}
+.cart-checkout-actions > .button:first-child{border-color:var(--gold);background:var(--gold);color:var(--navy)}
+.cart-checkout-actions > .button:first-child:hover{background:#d6b77e}
+.event-guidance{margin-block:16px;padding:12px 14px;border-inline-start:3px solid var(--gold);border-radius:8px;background:var(--ivory)}
 .event-guidance h3,.event-guidance p{margin:0 0 8px}
 .event-guidance ul{margin:0 0 8px;padding-inline-start:20px}
-.event-guidance a{color:var(--primary);text-underline-offset:3px}
-.event-guidance .equipment-search{display:block;font-size:.875rem;margin-bottom:4px}
+.event-guidance a{color:var(--navy);text-underline-offset:3px}
+.event-guidance .equipment-search{display:block;font-size:.875rem;margin-block-end:4px}
+.service-lines{margin-block-start:22px;border-block-start:2px solid var(--gold)}
+.cart-grid-services-only .service-lines{margin-block-start:0}
+.service-lines .intro{margin-block-end:16px}
+.cart-service{margin-block-end:12px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#faf7f1}
+.cart-service p{margin:8px 0;color:var(--muted);font-size:.9rem}
+.cart-service-total{margin-block-start:10px}
+@media(min-width:900px){
+  .cart-summary:not(:has(.event-guidance)){position:sticky;inset-block-start:96px}
+}
+@media(max-width:760px){
+  .cart-grid{grid-template-columns:1fr}
+}
+@media(max-width:430px){
+  .cart-item:has(.cart-item-media){grid-template-columns:1fr}
+  .cart-item-media{inline-size:90px}
+}

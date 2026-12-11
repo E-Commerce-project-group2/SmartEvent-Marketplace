@@ -1,0 +1,70 @@
+:host ::ng-deep .admin-workspace {
+  & > * > app-page-header > .page-header,
+  & > * > .overview-heading {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    align-items: center;
+    gap: var(--space-4);
+    min-block-size: clamp(9rem, 15vw, 12rem);
+    padding: clamp(1rem, 3vw, 2.25rem);
+    border: 1px solid var(--admin-gold-edge);
+    border-radius: 1.25rem;
+    background: radial-gradient(ellipse at 25% 0%, var(--warning-bg), transparent 70%), #fcf8f1;
+    box-shadow: var(--admin-shadow);
+
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset-block: 0;
+      inset-inline-end: 0;
+      inline-size: 50%;
+      block-size: auto;
+      border-inline-start: .55rem solid var(--gold);
+      border-block-end: .24rem solid var(--gold);
+      border-end-start-radius: 72% 125%;
+      background: url('/ensemble-public/reception.webp') 70% 65% / cover no-repeat;
+    }
+
+    & > div:first-child {
+      --admin-icon-size: clamp(2.55rem, 4.5vw, 3.75rem);
+      position: relative;
+      flex: 1 1 22rem;
+      min-inline-size: 0;
+      max-inline-size: 55%;
+      padding-inline-start: calc(var(--admin-icon-size) + var(--space-3));
+    }
+
+    & > div:first-child::before {
+      content: '';
+      position: absolute;
+      inset-inline-start: 0;
+      inset-block-start: 0;
+      inline-size: var(--admin-icon-size);
+      aspect-ratio: 1;
+      border: 1px solid var(--gold);
+      border-radius: .9rem;
+      background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e0bc7e' d='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'/%3E%3C/svg%3E") center / 51% no-repeat;
+    }
+
+    & h1 {
+      margin: 0;
+      color: var(--primary);
+      font: 600 clamp(1.7rem, 3.4vw, 3.05rem)/1.12 var(--font-heading);
+      overflow-wrap: anywhere;
+    }
+
+    & .page-description { margin: var(--space-2) 0 0; color: var(--text-primary); }
+    & .page-actions:empty { display: none; }
+    & .page-actions { flex-wrap: wrap; }
+
+    @media (max-width: 760px) {
+      align-items: flex-start;
+      min-block-size: 8.5rem;
+      flex-wrap: wrap;
+      &::before { opacity: .23; inline-size: 44%; }
+      & > div:first-child { flex-basis: 100%; max-inline-size: none; }
+    }
+  }
+}

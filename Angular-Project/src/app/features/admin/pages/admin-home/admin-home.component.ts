@@ -7,7 +7,7 @@ import type { DashboardReport } from '../../../../core/services/report.service';
   selector: 'app-admin-home',
   standalone: false,
   templateUrl: './admin-home.component.html',
-  styleUrls: ['./admin-home.component.css', '../../admin-page.css'],
+  styleUrls: ['../../../../members/sara/reports/dashboard-overview.css', '../../admin-page.css'],
 })
 export class AdminHomeComponent {
   private readonly reports = inject(ReportService);

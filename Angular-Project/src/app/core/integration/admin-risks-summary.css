@@ -1,0 +1,70 @@
+.risk-summary {
+  margin-block: var(--space-5);
+  border: 1px solid var(--border-color);
+  border-inline-start: 3px solid var(--gold);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.summary-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.summary-heading h2 {
+  margin: 0;
+  color: var(--primary);
+  font: 600 var(--h3-size)/var(--h3-line) var(--font-heading);
+}
+
+.summary-results {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-block-start: 1px solid var(--border-color);
+}
+
+.summary-results p { margin: 0; overflow-wrap: anywhere; }
+.summary-feedback { margin: 0; padding: 0 var(--space-5) var(--space-4); color: var(--text-muted); }
+.summary-feedback[role='alert'] { color: var(--danger); }
+.summary-text { padding-block: var(--space-1); }
+.summary-bullet { padding-inline-start: var(--space-3); border-inline-start: 2px solid var(--gold); }
+
+.summary-finding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--background);
+}
+
+.summary-finding p { flex: 1 1 16rem; min-inline-size: 0; }
+.summary-level {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--selected-bg);
+  color: var(--primary);
+  font-size: var(--caption-size);
+  font-weight: 600;
+}
+.summary-level[data-level='high'] { background: var(--danger-bg); color: var(--danger); }
+.summary-level[data-level='medium'] { background: var(--warning-bg); color: var(--warning); }
+
+.summary-priority {
+  margin-block-start: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 3px solid var(--gold);
+  border-radius: var(--radius-control);
+  background: var(--selected-bg);
+}
+.summary-priority h3 { margin: 0 0 var(--space-1); font-size: var(--body-size); }
+
+@media (max-width: 40rem) {
+  .summary-heading, .summary-results, .summary-feedback { padding-inline: var(--space-4); }
+}

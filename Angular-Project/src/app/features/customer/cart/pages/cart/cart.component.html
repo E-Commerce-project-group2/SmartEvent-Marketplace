@@ -1,7 +1,8 @@
-<section class="shell"><div class="wrap">
-  <span class="eyebrow">Ensemble</span>
-  <h1>{{ 'ui.shopping-cart' | t }}</h1>
-  <p class="intro">{{ 'ui.review-your-equipment-before-continuing-to-checkout' | t }}</p>
+<section class="shell cart-shell"><div class="wrap cart-wrap">
+  <header class="cart-heading">
+    <h1>{{ 'ui.shopping-cart' | t }}</h1>
+    <p class="intro">{{ 'ui.review-your-equipment-before-continuing-to-checkout' | t }}</p>
+  </header>
   @if (loading) { <p role="status">{{ 'ui.loading-your-cart' | t }}</p> }
   @if (mergeNotice(); as merged) {
     @if (!loading && !isGuest) {
@@ -24,25 +25,28 @@
   @if (error) { <p class="error" role="alert">{{ error | tr }}</p> }
   @if (!loading && !cart && error) {
     <button type="button" (click)="load()">{{ 'common.retry' | t }}</button>
-  } @else if (!loading && !items.length) {
-    <div class="panel empty"><h2>{{ (serviceItems.length ? 'No equipment in your cart' : 'Your cart is empty') | tr }}</h2><a class="button" routerLink="/products">{{ 'ui.explore-equipment' | t }}</a></div>
+  } @else if (!loading && !items.length && !serviceItems.length) {
+    <div class="panel empty cart-empty"><h2>{{ 'Your cart is empty' | tr }}</h2><a class="button" routerLink="/products">{{ 'ui.explore-equipment' | t }}</a></div>
   } @else if (!loading) {
-    <div class="grid">
-      <div>
+    <div class="grid cart-grid" [class.cart-grid-services-only]="!items.length">
+      <div class="cart-items">
         @for (group of supplierGroups; track group.id) {
           <section class="supplier-group" [attr.aria-label]="group.name">
             <h2 class="supplier-title">{{ group.name }}</h2>
             @for (item of group.items; track item.lineId) {
-              <article class="panel">
+              <article class="panel cart-item">
                 @let check = checks.get(item.lineId);
-                <div class="row"><h3><a [routerLink]="['/products', item.productId]">{{ (check?.product?.name || ('Equipment #' + item.productId)) | tr }}</a></h3><span class="badge">{{ (item.mode === 'rent' ? 'Rental' : 'Purchase') | tr }}</span></div>
-                @if (check?.product?.imageUrl; as imageUrl) { <img class="product-image" [src]="imageUrl" alt="" loading="lazy"> }
+                @if (check?.product?.imageUrl; as imageUrl) {
+                  <div class="cart-item-media"><img class="product-image" [src]="imageUrl" alt="" loading="lazy"></div>
+                }
+                <div class="cart-item-content">
+                <div class="row cart-item-heading"><h3><a [routerLink]="['/products', item.productId]">{{ (check?.product?.name || ('Equipment #' + item.productId)) | tr }}</a></h3><span class="badge cart-mode" [class.cart-mode-rental]="item.mode === 'rent'">{{ (item.mode === 'rent' ? 'Rental' : 'Purchase') | tr }}</span></div>
                 @if (item.rental) { <p>{{ item.rental.startDate }} – {{ item.rental.endDate }} · {{ days(item) }} {{ 'ui.days-2' | t }}</p> }
                 @if (item.eventId) { <p class="muted">{{ 'ui.linked-to-event' | t }}{{ item.eventId }}</p> }
                 <p class="muted">{{ unitPrice(item) | money }} {{ item.mode === 'rent' ? 'per day' : 'per unit' }}</p>
                 @if (unitPrice(item) !== item.unitPriceAtAdd) { <p class="notice">{{ 'ui.price-updated-from' | t }} {{ item.unitPriceAtAdd | money }}.</p> }
                 @if (check?.message; as message) { <p [class.error]="check?.status === 'unavailable'" [class.notice]="check?.status !== 'unavailable'">{{ message | tr }}</p> }
-                <div class="row">
+                <div class="row cart-item-total">
                   <label class="quantity">{{ 'ui.quantity' | t }} <input #quantity type="number" min="1" step="1" [value]="item.quantity" [disabled]="busy" (change)="setQuantity(item, quantity)"></label>
                   <strong>{{ lineTotal(item) | money }}</strong>
                 </div>
@@ -52,12 +56,15 @@
                   }
                   <button class="secondary" type="button" [disabled]="busy" (click)="remove(item)">{{ 'ui.remove-item' | t }}</button>
                 </div>
+                </div>
               </article>
             }
           </section>
         }
+        <ng-container *ngTemplateOutlet="bookingRequests"></ng-container>
       </div>
-      <aside class="panel summary">
+      @if (items.length) {
+      <aside class="panel summary cart-summary">
         <h2>{{ 'ui.order-summary' | t }}</h2>
         @let charges = rentalCharges;
         <dl>
@@ -68,8 +75,8 @@
               <dt>{{ 'ui.refundable-rental-deposit' | t }}</dt><dd>{{ charges.deposit | money }}</dd>
             }
             @if (!unavailable && !unverified) {
-              <dt><strong>{{ 'ui.estimated-due-at-checkout' | t }}</strong></dt>
-              <dd><strong>{{ (subtotal + charges.delivery + charges.deposit) | money }}</strong></dd>
+              <dt class="cart-estimated-total"><strong>{{ 'ui.estimated-due-at-checkout' | t }}</strong></dt>
+              <dd class="cart-estimated-total"><strong>{{ (subtotal + charges.delivery + charges.deposit) | money }}</strong></dd>
             }
           }
         </dl>
@@ -101,31 +108,36 @@
         @if (unavailable) { <p class="error">{{ 'ui.update-or-remove-unavailable-items-to-continue' | t }}</p> }
         @if (busy) { <span role="status">{{ 'ui.updating-cart' | t }}</span> }
         @else if (!unavailable && !unverified) {
-          <div class="actions">
+          <div class="actions cart-checkout-actions">
           <a class="button" routerLink="/cart/checkout">{{ (isGuest ? 'ui.guest-sign-in-checkout' : 'ui.continue-to-checkout') | t }}</a>
           @if (isGuest) { <a class="button secondary" routerLink="/auth/register" [queryParams]="{ returnUrl: '/cart/checkout' }">{{ 'login.create' | t }}</a> }
           </div>
         }
         @else { <button type="button" disabled>{{ 'ui.continue-to-checkout' | t }}</button> }
       </aside>
+      }
     </div>
   }
-  @if (!loading && serviceItems.length) {
+  <ng-template #bookingRequests>
+  @if (serviceItems.length) {
     <section class="panel service-lines" aria-labelledby="service-lines-title">
       <h2 id="service-lines-title">{{ 'ui.services-venues-and-catering' | t }}</h2>
       <p class="intro">{{ 'ui.these-are-sent-as-booking-requests-no' | t }}</p>
       @for (line of serviceItems; track line.lineId) {
-        <article class="line">
+        <article class="line cart-service">
           <div class="row"><h3><a [routerLink]="['/services', line.serviceId]">{{ (serviceNames[line.serviceId] || ('Service #' + line.serviceId)) | tr }}</a></h3><span class="badge">{{ line.serviceType }}</span></div>
           <p>{{ line.schedule.date }} · {{ line.schedule.startTime }}–{{ line.schedule.endTime }} · {{ line.guests }} {{ 'ui.guests' | t }} {{ line.location.city }}</p>
-          <p>{{ 'ui.estimated' | t }} {{ line.estimatedTotalAtAdd | money }}</p>
-          <button type="button" class="link" (click)="removeService(line.lineId)" [disabled]="busy">{{ 'ui.remove' | t }}</button>
+          <div class="row cart-service-total">
+            <strong>{{ 'ui.estimated' | t }} {{ line.estimatedTotalAtAdd | money }}</strong>
+            <button type="button" class="secondary" (click)="removeService(line.lineId)" [disabled]="busy">{{ 'ui.remove' | t }}</button>
+          </div>
         </article>
       }
       @for (r of serviceResults; track r.lineId) { <p [class.error]="!r.ok" role="status">{{ r.serviceName }}: {{ r.message | tr }}</p> }
       <button type="button" (click)="requestServices()" [disabled]="busy">{{ (busy ? 'Sending…' : 'Send booking requests') | tr }}</button>
     </section>
   }
+  </ng-template>
   @if (!loading && !serviceItems.length && serviceResults.length) {
     @for (r of serviceResults; track r.lineId) { <p [class.error]="!r.ok" role="status">{{ r.serviceName }}: {{ r.message | tr }}</p> }
   }

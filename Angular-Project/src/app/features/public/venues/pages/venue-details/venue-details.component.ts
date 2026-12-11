@@ -4,6 +4,8 @@ import { ActivatedRoute } from '@angular/router';
 import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
 import type { ServiceRecord } from '../../../../../core/models/service.model';
 import { LanguageService } from '../../../../../core/i18n/language.service';
+import { categoryServiceImage, serviceGalleryImages } from '../../../services/service-images';
+import { formatTimeForDisplay } from '../../../../../members/dana/utils/time-display';
 
 @Component({
   selector: 'app-venue-details',
@@ -20,6 +22,15 @@ export class VenueDetailsComponent implements OnInit {
   mapFrameUrl: SafeResourceUrl | null = null;
   mapOpenUrl = '';
   mapIsApproximate = false;
+  selectedPhotoIndex = 0;
+
+  get galleryImages(): { url: string; alt: string }[] {
+    return serviceGalleryImages(this.venue, 'venue-space-booking');
+  }
+
+  get currentPhoto(): { url: string; alt: string } | null {
+    return this.galleryImages[this.selectedPhotoIndex] ?? this.galleryImages[0] ?? null;
+  }
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
@@ -73,12 +84,20 @@ export class VenueDetailsComponent implements OnInit {
     return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
   }
 
+  selectPhoto(index: number): void {
+    if (index >= 0 && index < this.galleryImages.length) this.selectedPhotoIndex = index;
+  }
+
   priceLabel(): string {
     const price = this.venue?.pricing;
     if (!price) return '';
     const unit = price.model === 'per_hour' ? 'per hour'
       : price.model === 'per_person' ? 'per person' : 'per booking';
     return `${price.amount} ${price.currency} ${unit}`;
+  }
+
+  formatOpeningTime(time: string): string {
+    return formatTimeForDisplay(time);
   }
 
   ratingCountLabel(count: number): string {
@@ -89,6 +108,6 @@ export class VenueDetailsComponent implements OnInit {
   useFallback(event: Event): void {
     const image = event.currentTarget as HTMLImageElement;
     image.onerror = null;
-    image.src = '/ensemble-public/venue.webp';
+    image.src = this.venue ? categoryServiceImage(this.venue, 'venue-space-booking') : '/ensemble-public/venue.webp';
   }
 }

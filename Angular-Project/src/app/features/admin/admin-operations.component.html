@@ -35,28 +35,33 @@
       <p class="record-meta">{{ row.kind | tr }} · {{ row.reference || '#' + row.id }}</p>
       <p>{{ row.company }} <ng-container *ngIf="row.customer">· {{ row.customer }}</ng-container></p>
       <p *ngIf="row.date">{{ row.date | date:'mediumDate' }} <ng-container *ngIf="row.time">· {{ row.time }}</ng-container></p>
-      <details *ngIf="row.checkoutId || row.eventId || row.endDate || row.deliveryDate || row.returnDate || row.quantity !== undefined ||
+      <details class="record-details"
+        *ngIf="row.checkoutId || row.eventId || row.endDate || row.deliveryDate || row.returnDate || row.quantity !== undefined ||
         row.total !== undefined || row.location || row.paymentStatus || row.notes">
-        <summary>{{ 'ui.details' | t }}</summary>
-        <dl>
-          <ng-container *ngIf="row.checkoutId"><dt>{{ 'ui.checkout-id' | t }}</dt><dd>{{ row.checkoutId }}</dd></ng-container>
-          <ng-container *ngIf="row.eventId"><dt>{{ 'ui.linked-event-id' | t }}</dt><dd>{{ row.eventId }}</dd></ng-container>
-          <ng-container *ngIf="row.endDate"><dt>{{ 'ui.end-date' | t }}</dt><dd>{{ row.endDate | date:'mediumDate' }}</dd></ng-container>
-          <ng-container *ngIf="row.deliveryDate"><dt>{{ 'ui.delivery-date' | t }}</dt><dd>{{ row.deliveryDate | date:'mediumDate' }}</dd></ng-container>
-          <ng-container *ngIf="row.returnDate"><dt>{{ 'ui.return-date' | t }}</dt><dd>{{ row.returnDate | date:'mediumDate' }}</dd></ng-container>
-          <ng-container *ngIf="row.quantity !== undefined"><dt>{{ (row.quantityLabel || 'Quantity') | tr }}</dt><dd>{{ row.quantity | number }}</dd></ng-container>
-          <ng-container *ngIf="row.total !== undefined"><dt>{{ (row.amountLabel || 'Total') | tr }}</dt><dd>{{ row.total | currency:'JOD' }}</dd></ng-container>
-          <ng-container *ngIf="row.paymentStatus"><dt>{{ 'ui.payment-status' | t }}</dt><dd>{{ row.paymentStatus | tr }}</dd></ng-container>
-          <ng-container *ngIf="row.location"><dt>{{ 'reg.location' | t }}</dt><dd>{{ row.location }}</dd></ng-container>
-          <ng-container *ngIf="row.notes"><dt>{{ 'ui.notes' | t }}</dt><dd>{{ row.notes }}</dd></ng-container>
-        </dl>
+        <summary>
+          <app-dashboard-icon [name]="view === 'bookings' ? 'calendar' : 'orders'"></app-dashboard-icon>{{ 'ui.details' | t }}
+        </summary>
+        <div class="record-details-body">
+          <dl class="record-details-facts">
+            <div *ngIf="row.checkoutId"><dt>{{ 'ui.checkout-id' | t }}</dt><dd>{{ row.checkoutId }}</dd></div>
+            <div *ngIf="row.eventId"><dt>{{ 'ui.linked-event-id' | t }}</dt><dd>{{ row.eventId }}</dd></div>
+            <div *ngIf="row.endDate"><dt>{{ 'ui.end-date' | t }}</dt><dd>{{ row.endDate | date:'mediumDate' }}</dd></div>
+            <div *ngIf="row.deliveryDate"><dt>{{ 'ui.delivery-date' | t }}</dt><dd>{{ row.deliveryDate | date:'mediumDate' }}</dd></div>
+            <div *ngIf="row.returnDate"><dt>{{ 'ui.return-date' | t }}</dt><dd>{{ row.returnDate | date:'mediumDate' }}</dd></div>
+            <div *ngIf="row.quantity !== undefined"><dt>{{ (row.quantityLabel || 'Quantity') | tr }}</dt><dd>{{ row.quantity | number }}</dd></div>
+            <div *ngIf="row.total !== undefined"><dt>{{ (row.amountLabel || 'Total') | tr }}</dt><dd>{{ row.total | currency:'JOD' }}</dd></div>
+            <div *ngIf="row.paymentStatus"><dt>{{ 'ui.payment-status' | t }}</dt><dd>{{ row.paymentStatus | tr }}</dd></div>
+            <div *ngIf="row.location"><dt>{{ 'reg.location' | t }}</dt><dd>{{ row.location }}</dd></div>
+            <div *ngIf="row.notes"><dt>{{ 'ui.notes' | t }}</dt><dd>{{ row.notes }}</dd></div>
+          </dl>
+        </div>
       </details>
       <app-admin-ai-review
         [review]="view === 'catalog' ? 'catalog' : view === 'bookings' ? 'booking' : 'transaction'"
         [ref]="row.id" [allowImage]="view === 'catalog' || row.kind === 'rental'" [facts]="aiFacts(row)">
       </app-admin-ai-review>
       <button *ngIf="view === 'catalog' && (row.status === 'published' || row.status === 'suspended')"
-        class="btn" [class.btn-danger]="row.status === 'published'" [class.btn-secondary]="row.status === 'suspended'"
+        class="btn" [class.btn-danger]="row.status === 'published'" [class.btn-success]="row.status === 'suspended'"
         [disabled]="records.saving" (click)="change(row)">
         {{ (row.status === 'published' ? 'Suspend' : 'Restore') | tr }}
       </button>

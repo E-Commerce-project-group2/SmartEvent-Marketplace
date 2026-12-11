@@ -33,3 +33,92 @@
 .analysis-table th:first-child { width: 30%; }
 .analysis-table tbody th { background: transparent; }
 .analysis-downloads, .report-downloads { margin-block-start: var(--space-3); }
+
+.dashboard-ai-art { display: none; }
+
+:host(.dashboard-report) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+:host(.dashboard-report) .report-tools {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-block-size: 12rem;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--surface));
+  border-radius: calc(var(--radius-card) * 1.5);
+  background: radial-gradient(ellipse at bottom right, var(--warning-bg), var(--surface) 80%);
+  box-shadow: 0 .25rem .65rem color-mix(in srgb, var(--warning) 12%, transparent);
+}
+
+:host(.dashboard-report) .report-tools:has(.dashboard-ai-art) .report-actions {
+  flex-direction: column;
+  align-items: flex-start;
+  min-block-size: 9rem;
+  max-inline-size: 70%;
+}
+
+:host(.dashboard-report) .report-actions .btn-primary { border-radius: var(--radius-pill); }
+
+:host(.dashboard-report) .dashboard-ai-art {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  inline-size: min(46%, 13rem);
+  block-size: 7.75rem;
+  pointer-events: none;
+  border-start-start-radius: 75%;
+  background: linear-gradient(150deg, var(--warning-bg), var(--gold));
+}
+
+.dashboard-ai-sheet {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline-start: 0;
+  display: flex;
+  align-items: end;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  inline-size: 3.5rem;
+  block-size: 2.7rem;
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  transform: rotate(-8deg);
+}
+.dashboard-ai-sheet i { inline-size: .55rem; block-size: 34%; background: var(--gold); }
+.dashboard-ai-sheet i:nth-child(2) { block-size: 60%; }
+.dashboard-ai-sheet i:nth-child(3) { block-size: 90%; background: var(--warning); }
+
+.dashboard-ai-mascot {
+  position: absolute;
+  inset-inline-end: var(--space-2);
+  inset-block-end: var(--space-3);
+  inline-size: min(54%, 5.5rem);
+  aspect-ratio: 1.1;
+  border: 3px solid color-mix(in srgb, var(--gold) 68%, var(--surface));
+  border-radius: 32% 40% 34% 38%;
+  background: linear-gradient(140deg, var(--surface), var(--warning-bg) 58%, var(--gold));
+  box-shadow: 0 .28rem .75rem color-mix(in srgb, var(--warning) 36%, transparent);
+  transform: rotate(9deg);
+}
+.dashboard-ai-mascot i {
+  position: absolute;
+  inset: 16% 10% 29%;
+  border-radius: 30%;
+  background: radial-gradient(circle at 28% 48%, var(--gold-hover) 0 8%, transparent 10%),
+    radial-gradient(circle at 72% 48%, var(--gold-hover) 0 8%, transparent 10%), var(--primary);
+}
+
+@media (min-width: 1100px) {
+  :host(.dashboard-report) { grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr); }
+  :host(.dashboard-report) .report-tools { grid-area: 3 / 2 / 4 / 3; }
+  :host(.dashboard-report) .report-tools:has(.analysis-result) { grid-area: 4 / 1 / 5 / -1; }
+  :host(.dashboard-report) > .report-feedback { grid-column: 1 / -1; }
+}

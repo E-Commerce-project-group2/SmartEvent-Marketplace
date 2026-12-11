@@ -11,6 +11,7 @@ import { CompanyService } from '../../../../../core/data/company.service';
 import { NotificationService } from '../../../../../core/data/notification.service';
 import { hasSameDuration } from '../../../../../core/services/booking-reschedule-rules';
 import type { BookingRecord } from '../../../../../core/models/booking.model';
+import { formatTimeForDisplay } from '../../../../../members/dana/utils/time-display';
 
 @Component({
   selector: 'app-my-bookings',
@@ -117,6 +118,8 @@ export class MyBookingsComponent implements OnInit {
     const labels: Record<string, string> = { pending: 'Pending', confirmed: 'Confirmed', rejected: 'Rejected', completed: 'Completed', cancelled: 'Cancelled' };
     return labels[status] ?? status;
   }
+
+  formatTime(time: string | null | undefined): string { return formatTimeForDisplay(time); }
 
   beginReschedule(booking: BookingRecord): void {
     this.reschedulingId = booking.id;

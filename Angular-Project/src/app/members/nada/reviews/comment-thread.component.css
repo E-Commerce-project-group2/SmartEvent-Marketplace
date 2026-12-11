@@ -1,0 +1,75 @@
+.comment-reply-context{
+  margin:0;margin-inline-end:44px;padding:8px 12px;border-inline-start:2px solid var(--gold);
+  border-radius:6px;background:#fbedd5;color:var(--navy);font-size:.875rem;
+}
+.comment-voice{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--muted)}
+.comment-voice button{gap:7px}
+.comment-voice .voice-record{border-color:var(--gold);background:#fbedd5;color:var(--navy)}
+.comment-voice .voice-record:not(:disabled):hover{background:#f3dfb7;color:var(--navy)}
+.voice-recording-meter{
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;
+  inline-size:min(100%,23rem);padding:9px 13px;box-sizing:border-box;
+  border:1px solid #c6a366;border-radius:14px;background:var(--navy);color:#f7f4ed;
+}
+.voice-recording-meter .voice-stop{
+  inline-size:44px;padding:0;border-radius:50%;border-color:#d6b77e;background:#d6b77e;color:#111d35;
+}
+.voice-recording-meter .voice-stop:hover{background:#f2d39b}
+.voice-recording-meter .voice-stop:focus-visible{outline-color:#f2d39b}
+.voice-recording-body{min-inline-size:0}
+.voice-recording-info{
+  display:flex;justify-content:space-between;gap:8px;
+  font-size:.8rem;font-weight:650;
+}
+.voice-recording-info time{color:#f2d39b;font-variant-numeric:tabular-nums}
+.voice-wave{display:flex;gap:3px;align-items:center;block-size:30px;overflow:hidden}
+.voice-wave > span{flex:1;min-inline-size:1px;max-inline-size:6px;border-radius:4px;background:#d6b77e}
+@media(prefers-reduced-motion:no-preference){.voice-wave > span{transition:height .1s ease}}
+.comment-voice .voice-discard{border-color:transparent;background:transparent;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.comment-voice .voice-discard:not(:disabled):hover{background:#efe7d7;color:var(--navy)}
+.comment-voice-player{margin-block:8px}
+.comment-replies-toggle{
+  gap:8px;margin-block-start:6px;margin-inline-start:clamp(8px,3vw,28px);
+  padding-inline:8px;border-color:transparent;background:transparent;
+}
+.comment-replies-toggle:hover{background:var(--ivory);color:var(--navy);border-color:var(--gold)}
+.comment-replies-count{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.feedback-entry .comment-action{
+  min-inline-size:44px;gap:7px;padding-inline:12px;border-color:var(--line);
+  background:#fff;color:var(--navy);
+}
+.feedback-entry .comment-action:not(:disabled):hover{background:#f4ecdc;border-color:var(--gold)}
+.feedback-entry .comment-action[aria-pressed="true"]{background:#fbedd5;border-color:var(--gold);color:#805000}
+.feedback-entry .comment-action:disabled{opacity:.65}
+.comment-like-icon{display:block;object-fit:contain;pointer-events:none}
+.comment-reaction-totals{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle}
+.comment-reaction-total{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 7px;
+  border:1px solid var(--line);border-radius:20px;background:#fff;color:var(--navy);font-size:.8rem;
+}
+.reaction-count-label{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.comment-reactions{
+  display:inline-flex;align-items:center;gap:6px;min-inline-size:0;max-inline-size:100%;
+  vertical-align:middle;
+}
+.comment-like{flex:none;user-select:none;-webkit-touch-callout:none}
+.comment-reaction-picker{
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;
+  flex:0 1 340px;inline-size:340px;min-inline-size:0;
+  gap:clamp(1px,0.4vw,4px);box-sizing:border-box;padding:3px;
+  border:1px solid #c6a366;border-radius:30px;background:#111d35;box-shadow:0 4px 12px #111d3526;
+}
+.comment-reaction-picker .reaction-choice{
+  min-inline-size:0;min-height:44px;inline-size:100%;padding:0;border:1px solid transparent;border-radius:50%;
+  background:transparent;color:#fff;
+}
+.comment-reaction-picker img{inline-size:min(30px,94%);block-size:auto;aspect-ratio:1;object-fit:contain;pointer-events:none}
+.comment-reaction-picker .reaction-choice:not(:disabled):hover,
+.comment-reaction-picker .reaction-choice[aria-pressed="true"]{border-color:var(--gold);background:#fbedd5}
+.comment-reaction-picker .reaction-choice:focus-visible{outline-color:#f2d39b}
+@media(prefers-reduced-motion:no-preference){
+  .comment-reaction-picker{animation:reaction-picker-in .16s ease-out both}
+  .comment-reaction-picker img{transition:transform .16s ease}
+  .comment-reaction-picker .reaction-choice:is(:hover,:focus-visible) img{transform:translateY(-2px) scale(1.12)}
+  @keyframes reaction-picker-in{from{opacity:.55}to{opacity:1}}
+}

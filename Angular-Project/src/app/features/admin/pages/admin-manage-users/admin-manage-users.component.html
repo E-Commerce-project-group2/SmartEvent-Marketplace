@@ -3,7 +3,7 @@
   <label>{{ 'ui.search-by-name-or-email' | t }} <input type="search" [(ngModel)]="query"></label>
   <label>{{ 'ui.role' | t }} <select [(ngModel)]="role">
     <option value="">{{ 'ui.all-roles' | t }}</option>
-    <option *ngFor="let option of roles" [value]="option">{{ option.replace('_', ' ') }}</option>
+    <option *ngFor="let option of roles" [value]="option">{{ roleLabels[option] | t }}</option>
   </select></label>
   <label>{{ 'ui.status' | t }} <select [(ngModel)]="status">
     <option value="">{{ 'ui.all-statuses' | t }}</option>
@@ -22,7 +22,10 @@
       <h2>{{ user.name }}</h2>
       <span class="record-status" [attr.data-status]="user.status">{{ user.status | tr }}</span>
     </header>
-    <p class="record-meta">{{ user.role.replace('_', ' ') }} · {{ user.email }}</p>
+    <p class="record-meta user-identity">
+      <span class="role-badge" [attr.data-role]="user.role">{{ roleLabels[user.role] | t }}</span>
+      <bdi>{{ user.email }}</bdi>
+    </p>
     <p *ngIf="user.statusReason">{{ user.statusReason }}</p>
     <app-admin-ai-review review="account" [ref]="user.id"
       [facts]="{ role: user.role, status: user.status, emailVerified: user.emailVerified, hasLinkedCompany: !!user.companyId }">
@@ -32,7 +35,7 @@
         <label>{{ 'ui.reason-for-suspension' | t }} <input [(ngModel)]="reasons[user.id]" maxlength="250"></label>
         <button class="btn btn-danger" [disabled]="records.saving || !reasons[user.id]?.trim()" (click)="change(user, 'suspended')">{{ 'ui.suspend' | t }}</button>
       </div>
-      <button *ngIf="user.status === 'suspended'" class="btn btn-secondary" [disabled]="records.saving"
+      <button *ngIf="user.status === 'suspended'" class="btn btn-success" [disabled]="records.saving"
         (click)="change(user, 'active')">{{ 'ui.reactivate' | t }}</button>
     </ng-container>
   </article>
