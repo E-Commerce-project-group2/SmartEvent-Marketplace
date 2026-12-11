@@ -49,8 +49,8 @@ export class ProductsListingComponent implements OnInit {
   /** Id of the product whose "Add to cart" is in flight, so only that one card shows busy. */
   cartBusyId: string | null = null;
 
-  readonly pageSizeOptions = [9, 18, 27];
-  pageSize = 9;
+  readonly pageSizeOptions = [12, 24, 36];
+  pageSize = 12;
   page = 1;
   readonly conditions: { value: ProductCondition; label: string }[] = [
     { value: 'new', label: 'New' },
@@ -415,9 +415,35 @@ export class ProductsListingComponent implements OnInit {
     return p.offerType === 'both' ? 'Sale + rental' : p.offerType === 'sale' ? 'For sale' : 'For rent';
   }
 
-  /** The inline SVG path for a category's existing `icon` keyword (core/models/category.model.ts), or the fallback. */
+  /** The inline SVG path for a category's existing `icon` keyword (core/models/category.model.ts) -- the fallback
+   * shown only when no product photo is available yet for that category's thumbnail (below). */
   iconPathFor(icon: string): string {
     return CATEGORY_ICON_PATHS[icon] ?? CATEGORY_ICON_PATHS[DEFAULT_CATEGORY_ICON];
+  }
+
+  /** A real product's own first photo as the category shortcut's thumbnail -- never a fabricated image. '' (no
+   * product yet in that category) falls back to the category's icon in the template. */
+  categoryThumbnail(categoryId: string): string {
+    return this.products.find((p) => p.categoryId === categoryId)?.images?.[0]?.url ?? '';
+  }
+
+  get allProductsThumbnail(): string {
+    return this.products[0]?.images?.[0]?.url ?? '';
+  }
+
+  get packagesThumbnail(): string {
+    return this.packages[0]?.images?.[0]?.url ?? '';
+  }
+
+  /** A compact label for the shortcut/sidebar tiles, derived from the category's own name -- filtering and the API
+   * always use category.id/category.name; this only shortens what is displayed. */
+  shortCategoryLabel(category: Category): string {
+    const name = this.arabic && category.nameAr ? category.nameAr : category.name;
+    if (!this.arabic) {
+      const head = name.split(/[,&]/)[0].replace(/\s+(Equipment|Devices|Supplies)$/i, '').trim();
+      if (head) return head;
+    }
+    return name.length > 16 ? `${name.slice(0, 15)}…` : name;
   }
 
   /** "New" only when the product's own createdAt says so (PROD-03 redesign rule 5: never a badge the data doesn't justify). */

@@ -11,16 +11,17 @@
 
   <div class="catalog">
     <aside id="product-filters" class="filters" [class.open]="filtersOpen" [attr.aria-label]="'ui.product-filters' | t">
-      <div class="card card-body sidebar-section">
-        <h2 class="filters-title">{{ 'ui.categories' | t }}</h2>
-        <ul class="category-list" role="list">
-          <li><button type="button" [class.active]="!categoryId && !showPackagesOnly" (click)="selectCategory('')">{{ 'ui.all-products' | t }}</button></li>
-          <li *ngFor="let category of categories"><button type="button" [class.active]="categoryId === category.id" (click)="selectCategory(category.id)">{{ category | localName }}</button></li>
-          <li><button type="button" [class.active]="showPackagesOnly" (click)="selectPackagesOnly()">{{ 'ui.packages' | t }}</button></li>
-        </ul>
-      </div>
+      <div class="card card-body sidebar-panel">
+        <div class="sidebar-section">
+          <h2 class="filters-title">{{ 'ui.categories' | t }}</h2>
+          <ul class="category-list" role="list">
+            <li><button type="button" [class.active]="!categoryId && !showPackagesOnly" (click)="selectCategory('')">{{ 'ui.all-products' | t }}</button></li>
+            <li *ngFor="let category of categories"><button type="button" [class.active]="categoryId === category.id" [attr.title]="category | localName" (click)="selectCategory(category.id)">{{ shortCategoryLabel(category) }}</button></li>
+            <li><button type="button" [class.active]="showPackagesOnly" (click)="selectPackagesOnly()">{{ 'ui.packages' | t }}</button></li>
+          </ul>
+        </div>
 
-      <div class="card card-body sidebar-section">
+        <div class="sidebar-section">
         <div class="filters-head">
           <h2 class="filters-title">{{ 'ui.filters' | t }}</h2>
           <button type="button" class="btn btn-link" (click)="clear()" [disabled]="!activeFilters && sort === 'newest' && !selectedDate">{{ 'ui.clear-all' | t }}</button>
@@ -46,6 +47,7 @@
 
         <div class="form-group">
           <label class="form-label" for="min-price">{{ 'ui.price-range' | t }}</label>
+          <div class="price-readout" aria-hidden="true"><span>{{ (minPrice ?? 0) | money }}</span><span>{{ (maxPrice ?? priceCeiling) | money }}</span></div>
           <div class="price-slider">
             <input type="range" class="range-min" min="0" [max]="priceCeiling" [value]="minPrice ?? 0" (input)="onMinPriceSlider($any($event.target).valueAsNumber)" [attr.aria-label]="'ui.min-price-jod' | t" />
             <input type="range" class="range-max" min="0" [max]="priceCeiling" [value]="maxPrice ?? priceCeiling" (input)="onMaxPriceSlider($any($event.target).valueAsNumber)" [attr.aria-label]="'ui.max-price-jod' | t" />
@@ -110,6 +112,7 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M7 12h10M10 19h4"/></svg>
           {{ 'ui.apply-filters' | t }}
         </button>
+        </div>
       </div>
     </aside>
 
@@ -135,15 +138,24 @@
 
       <nav class="category-shortcuts" aria-label="Product categories">
         <button type="button" class="shortcut" [class.active]="!categoryId && !showPackagesOnly" [attr.aria-current]="(!categoryId && !showPackagesOnly) ? 'true' : null" (click)="selectCategory('')">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor('package')"/></svg>
+          <span class="shortcut-thumb">
+            <ng-container *ngIf="allProductsThumbnail as thumb; else allIcon"><app-safe-image [src]="thumb" alt="" [eager]="true"></app-safe-image></ng-container>
+            <ng-template #allIcon><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor('package')"/></svg></ng-template>
+          </span>
           {{ 'ui.all-categories' | t }}
         </button>
-        <button type="button" class="shortcut" *ngFor="let category of categories" [class.active]="categoryId === category.id" [attr.aria-current]="categoryId === category.id ? 'true' : null" (click)="selectCategory(category.id)">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor(category.icon)"/></svg>
-          {{ category | localName }}
+        <button type="button" class="shortcut" *ngFor="let category of categories" [class.active]="categoryId === category.id" [attr.aria-current]="categoryId === category.id ? 'true' : null" [attr.title]="category | localName" (click)="selectCategory(category.id)">
+          <span class="shortcut-thumb">
+            <ng-container *ngIf="categoryThumbnail(category.id) as thumb; else catIcon"><app-safe-image [src]="thumb" alt="" [eager]="true"></app-safe-image></ng-container>
+            <ng-template #catIcon><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor(category.icon)"/></svg></ng-template>
+          </span>
+          {{ shortCategoryLabel(category) }}
         </button>
         <button type="button" class="shortcut" [class.active]="showPackagesOnly" [attr.aria-current]="showPackagesOnly ? 'true' : null" (click)="selectPackagesOnly()">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor('package')"/></svg>
+          <span class="shortcut-thumb">
+            <ng-container *ngIf="packagesThumbnail as thumb; else pkgIcon"><app-safe-image [src]="thumb" alt="" [eager]="true"></app-safe-image></ng-container>
+            <ng-template #pkgIcon><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor('package')"/></svg></ng-template>
+          </span>
           {{ 'ui.packages' | t }}
         </button>
       </nav>

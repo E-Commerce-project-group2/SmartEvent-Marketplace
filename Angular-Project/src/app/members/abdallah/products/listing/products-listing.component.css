@@ -12,15 +12,18 @@
 .search-icon { position: absolute; top: 50%; inset-inline-start: var(--space-3); transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
 .sort { margin: 0; min-width: 190px; }
 
-.category-shortcuts { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-3); margin-bottom: var(--space-3); scrollbar-width: thin; }
-.shortcut { flex: none; display: flex; flex-direction: row; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; font-size: var(--caption-size); white-space: nowrap; cursor: pointer; }
+.category-shortcuts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+.shortcut { flex: none; display: flex; flex-direction: row; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); border: 1px solid var(--border-color); border-radius: var(--radius-pill); background: var(--surface); color: var(--text-primary); font: inherit; font-size: var(--caption-size); white-space: nowrap; cursor: pointer; }
 .shortcut.active { border-color: var(--primary); background: var(--selected-bg); color: var(--primary); font-weight: 600; }
 .shortcut:hover:not(.active) { border-color: var(--primary); }
+.shortcut-thumb { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: var(--background); flex: none; }
+.shortcut-thumb app-safe-image { display: block; width: 100%; height: 100%; }
 .count { margin: 0 0 var(--space-3); }
 
 .catalog { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
-.filters { position: sticky; top: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
-.sidebar-section { border-radius: var(--radius-card); }
+.filters { position: sticky; top: var(--space-4); }
+.sidebar-panel { border-radius: var(--radius-card); display: flex; flex-direction: column; gap: var(--space-4); }
+.sidebar-section + .sidebar-section { padding-top: var(--space-4); border-top: 1px solid var(--border-color); }
 .filters-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: var(--space-3); margin-bottom: var(--space-2); border-bottom: 1px solid var(--border-color); }
 .filters-title { margin: 0; font-size: var(--h3-size); line-height: var(--h3-line); }
 .filters-head .btn-link { padding: var(--space-2); border-radius: var(--radius-control); text-decoration: none; }
@@ -40,7 +43,8 @@
 .offer-switch button { flex: 1; min-height: var(--control-height); padding: var(--space-2); border: 0; border-radius: var(--radius-control); color: var(--text-primary); background: transparent; font: inherit; font-size: var(--caption-size); cursor: pointer; }
 .offer-switch button.active { background: var(--primary); color: var(--on-primary); }
 
-.price-slider { position: relative; height: 28px; margin-top: var(--space-2); }
+.price-readout { display: flex; justify-content: space-between; font-weight: 700; font-size: var(--caption-size); margin-top: var(--space-2); }
+.price-slider { position: relative; height: 28px; margin-top: var(--space-1); }
 .price-slider-track { position: absolute; top: 50%; inset-inline: 0; height: 4px; transform: translateY(-50%); border-radius: var(--radius-pill); background: var(--border-color); }
 .price-slider-track::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: var(--min-pct, 0%); inset-inline-end: calc(100% - var(--max-pct, 100%)); background: var(--gold); border-radius: inherit; }
 .price-slider input[type="range"] { position: absolute; inset-inline: 0; top: 50%; width: 100%; margin: 0; transform: translateY(-50%); background: transparent; appearance: none; -webkit-appearance: none; pointer-events: none; }
@@ -54,7 +58,7 @@
 .filters-done { display: flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; }
 
 .card-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-.results .card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); align-items: stretch; }
+.results .card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); align-items: stretch; }
 .results app-product-card { min-width: 0; }
 
 /* Image: contain (not cover), so no product photo is ever cropped; the frame keeps a steady ratio so every card lines up. */
