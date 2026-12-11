@@ -7,6 +7,8 @@ import { AuthorizationService } from '../../auth/authorization.service';
 import { AiAgentService } from './ai-agent.service';
 import type { StructuredRequest } from './ai-agent.service';
 import { AiCartService } from '../../integration/ai-cart-proposal';
+import type { CartAddOutcome, CartProposal, CartProposalInput, ProposalCheck } from '../../integration/ai-cart-proposal';
+import type { WriteOutcome } from '../../integration/ai-workspace.service';
 import { AiWorkspaceService } from '../../integration/ai-workspace.service';
 import { AiCatalogService } from './ai-catalog.service';
 import { AiGatewayService } from './ai-gateway.service';
@@ -109,6 +111,35 @@ export class AiService {
     if (!ai) throw new AiError('input', 'The assistant is not available for this account.');
     this.scopeTo(ai.userId, ai.companyId);
     return { userId: ai.userId, role: ai.role, companyId: ai.companyId, capabilities: ai.capabilities, serviceCategorySlug: ai.serviceCategorySlug };
+  }
+
+  /**
+   * Card actions on AI results (customers only). The customer's click is the confirmation; every price, stock figure and date is read
+   * again from the real records by AiCartService and AiWorkspaceService, never taken from the model.
+   */
+  async previewCart(input: CartProposalInput): Promise<ProposalCheck> {
+    await this.customerId();
+    return this.cartAccess.propose(input);
+  }
+  async addToCart(input: CartProposalInput, shown: CartProposal): Promise<CartAddOutcome> {
+    return this.cartAccess.add(await this.customerId(), input, shown);
+  }
+  async myOpenEvents(): Promise<{ id: string; name: string; date: string }[]> {
+    return this.workspace.openEvents(await this.customerId());
+  }
+  async addToEvent(eventId: string, requirement: { label: string; category: string; quantity: number; notes?: string }): Promise<WriteOutcome> {
+    return this.workspace.addRequirement(await this.customerId(), eventId, requirement);
+  }
+  async saveEventSchedule(eventId: string, items: { start: string; end: string; title: string; speaker?: string; kind: string }[]): Promise<WriteOutcome> {
+    return this.workspace.saveSchedule(await this.customerId(), eventId, items);
+  }
+  async eventFacts(eventId: string) {
+    return this.workspace.eventFacts(await this.customerId(), eventId);
+  }
+  private async customerId(): Promise<string> {
+    const ctx = await this.authorized();
+    if (ctx.role !== 'customer') throw new AiError('input', 'Only customers can add items to a cart or an event.');
+    return ctx.userId;
   }
 
   features() {

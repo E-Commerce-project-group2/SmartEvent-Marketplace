@@ -1,10 +1,11 @@
 // 03 recommendation, 04 comparison, 07 rental advisor, 08 availability, 12 package, 19 pricing.
 import { EVENT_TYPES, PRODUCT_CATEGORIES } from '../../../core/ai/models/domain.models';
 import type { Product } from '../../../core/ai/models/domain.models';
-import { availableUnits, compareOffers, rentalNights, median, money, priceEvidence, rentalPrice, rentOrBuy, splitAcrossSuppliers } from '../../../core/ai/utils/maths';
+import { availableUnits, categoryDemand, compareOffers, rentalNights, median, money, priceEvidence, rentalPrice, rentOrBuy, splitAcrossSuppliers } from '../../../core/ai/utils/maths';
 import { arr, int, obj, oneOf, str } from '../../../core/ai/validators/schema';
 import { cards, list, NO_CATALOG, table, text } from './kit';
 import type { FeatureForm, Io, Values } from './kit';
+import { PACKAGE_HANDOFF_KEY, suggestPackage } from '../package-suggest';
 
 async function chosen(v: Values, io: Io, min: number): Promise<{ picked: Product[]; all: Product[] }> {
   const all = await io.ai.catalog.products();
@@ -61,9 +62,11 @@ const comparison: FeatureForm = {
     { key: 'mode', label: 'Rent or buy', type: 'select', options: ['rent', 'buy'], value: 'rent' },
     { key: 'start', label: 'Rental from', type: 'date' },
     { key: 'end', label: 'Rental to', type: 'date' },
+    { key: 'priority', label: 'What matters most to you?', type: 'select', options: ['lowest total', 'best rating', 'full quantity available', 'no delivery fee', 'lowest deposit'], value: 'lowest total' },
   ],
   async run(v, io) {
     const { picked } = await chosen(v, io, 2);
+    const priority = v.text('priority') || 'lowest total';
     const mode = v.text('mode') as 'rent' | 'buy';
     const dated = mode === 'rent' && v.text('start') && v.text('end');
     const days = dated ? rentalNights(v.text('start'), v.text('end')) : 1;
@@ -71,9 +74,19 @@ const comparison: FeatureForm = {
     const rows = compareOffers(picked, v.num('quantity'), days, mode, (p) =>
       mode === 'buy' ? p.quantity : dated ? availableUnits(p, reservations, v.text('start'), v.text('end')) : p.rentQuantity,
     );
+    // The customer's criterion decides the order; ties fall back to the lowest total.
+    const key: Record<string, (r: (typeof rows)[number]) => number> = {
+      'lowest total': (r) => r.total,
+      'best rating': (r) => -(r.product.reviewCount ? r.product.rating : 0),
+      'full quantity available': (r) => (r.meets ? 0 : 1),
+      'no delivery fee': (r) => r.product.deliveryFee,
+      'lowest deposit': (r) => r.deposit,
+    };
+    const by = key[priority] ?? key['lowest total']!;
+    rows.sort((a, b) => by(a) - by(b) || a.total - b.total);
     const facts = rows.map((r) => `${r.product.name}: total ${r.total} JOD, deposit ${r.deposit}, available ${r.free}, rating ${r.product.reviewCount ? r.product.rating : 'none'}, terms: ${r.product.rentalTerms || 'not stated'}`);
     const verdict = await io.ai.structured<{ best: string; reasons: string[] }>({
-      system: 'Pick the best offer for the user and explain with the figures given. Do not recalculate or add facts.',
+      system: `Pick the best offer for the user, whose main criterion is "${priority}", and explain with the figures given. Do not recalculate or add facts.`,
       user: io.ai.security.untrusted('offers', facts.join('\n')),
       schema: obj({ best: oneOf(rows.map((r) => r.product.name)), reasons: arr(str(), 4) }),
       signal: io.signal,
@@ -84,7 +97,9 @@ const comparison: FeatureForm = {
         ['Product', 'Unit JOD', 'Total JOD', 'Deposit', 'Delivery', 'Available', 'Rating', 'Specs', 'Terms', 'Pros', 'Cons'],
         rows.map((r) => [r.product.name, r.unit, r.total, r.deposit, r.product.deliveryFee, r.free, r.product.reviewCount ? `${r.product.rating} (${r.product.reviewCount})` : 'none', r.product.specs || '-', r.product.rentalTerms || '-', r.pros.join('; '), r.cons.join('; ')]),
       ),
+      list(`Best by "${priority}" (calculated): ${rows[0]!.product.name}`, [`Sorted by your criterion; the AI pick below explains it.`], 'ok'),
       list(`AI pick: ${verdict.best}`, verdict.reasons),
+      cards('Offers', rows.map((r) => r.product)),
     ];
   },
 };
@@ -102,6 +117,7 @@ const rentalAdvisor: FeatureForm = {
     return [
       table('Totals', ['Option', 'JOD'], [['Rent (with delivery)', result.rentTotal ?? 'not offered'], ['Refundable deposit if rented', result.deposit], ['Buy (with delivery and transport)', buy ?? 'not offered']]),
       text('Advice', advice),
+      cards('This offer', [p]),
       cards('Other offers in this category', others),
     ];
   },
@@ -120,12 +136,13 @@ const availability: FeatureForm = {
     const days = rentalNights(v.text('start'), v.text('end'));
     const mine = free(p);
     if (mine >= need) {
-      return [list('Available', [`${p.name}: ${mine} free for ${days} day(s). Rental cost ${rentalPrice(p, need, v.text('start'), v.text('end')).total} JOD.`], 'ok')];
+      return [list('Available', [`${p.name}: ${mine} free for ${days} day(s). Rental cost ${rentalPrice(p, need, v.text('start'), v.text('end')).total} JOD.`], 'ok'), cards('Book it', [p])];
     }
     const { parts, missing } = splitAcrossSuppliers(all.filter((o) => o.category === p.category).map((product) => ({ product, free: free(product) })), need);
     return [
       list('Not enough in one listing', [`${p.name}: only ${mine} of ${need} free.`], 'warn'),
       table('Split across listings', ['Product', 'Quantity', 'Rental JOD'], parts.map((s) => [s.product.name, s.quantity, rentalPrice(s.product, s.quantity, v.text('start'), v.text('end')).total])),
+      cards('Listings in the split', parts.map((x) => x.product)),
       missing ? list('Still missing', [`${missing} units cannot be covered for these dates.`], 'warn') : list('Covered', ['The split covers the full quantity.'], 'ok'),
     ];
   },
@@ -133,7 +150,7 @@ const availability: FeatureForm = {
 
 const packageBuilder: FeatureForm = {
   button: 'Build package',
-  note: 'You edit the draft before using it. Publishing packages is not available on the platform yet.',
+  note: 'The suggestion uses only your own products. Open it in Manage Products to change lines and quantities, see the price, and publish.',
   fields: [
     { key: 'type', label: 'Event type', type: 'select', options: EVENT_TYPES, value: 'wedding' },
     { key: 'guests', label: 'Guests', type: 'number', required: true },
@@ -143,28 +160,39 @@ const packageBuilder: FeatureForm = {
     const ctx = ai.context();
     const mine = <T extends { companyId: string }>(rows: T[]) => (ctx.role === 'admin' ? rows : rows.filter((r) => r.companyId === ctx.companyId));
     const [products, listings] = [mine(await ai.catalog.products()), mine(await ai.catalog.listings())];
-    if (!products.length && !listings.length) throw new Error('Your company has no products or services in the External API yet, so a package cannot be built from real items.');
-    const ids = [...products.map((p) => `P${p.id}`), ...listings.map((l) => `S${l.id}`)].slice(0, 60);
-    const catalog = [...products.map((p) => `P${p.id}: ${p.name} (${p.category})`), ...listings.map((l) => `S${l.id}: ${l.name} (${l.kind})`)].slice(0, 60);
-    const draft = await ai.structured<{ name: string; description: string; items: { id: string; quantity: number }[] }>({
-      system: 'Compose a package using only ids from the list. Do not mention prices.',
-      user: `Event ${v.text('type')}, ${v.num('guests')} guests. ${ai.security.clean(v.text('requirements'))}\n${ai.security.untrusted('my catalog', catalog.join('\n'))}`,
-      schema: obj({ name: str(), description: str(), items: arr(obj({ id: oneOf(ids), quantity: int(1, 20_000) }), 12) }),
+    if (products.length < 2) throw new Error('Your company needs at least two published products in the External API to build a package.');
+    const s = await suggestPackage(
+      ai,
+      { type: v.text('type'), guests: v.num('guests'), requirements: v.text('requirements') },
+      products.map((p) => ({ id: p.id, name: p.name, category: p.category })),
+      listings.filter((l) => l.kind !== 'package').map((l) => ({ id: l.id, name: l.name, kind: l.kind, price: l.price, unit: l.unit })),
       signal,
+    );
+    let sale = 0;
+    let rent = 0;
+    const rows = s.items.map((i) => {
+      const p = products.find((x) => x.id === i.productId)!;
+      const saleLine = p.offerType !== 'rent' && p.salePrice ? money(p.salePrice * i.quantity) : null;
+      const rentLine = p.offerType !== 'sale' && p.rentPricePerDay ? money(p.rentPricePerDay * i.quantity) : null;
+      sale = saleLine === null || Number.isNaN(sale) ? NaN : money(sale + saleLine);
+      rent = rentLine === null || Number.isNaN(rent) ? NaN : money(rent + rentLine);
+      return [p.name, i.quantity, saleLine ?? '-', rentLine ?? '-'];
     });
-    let total = 0;
-    const rows = draft.items.map((i) => {
-      const product = i.id.startsWith('P') ? products.find((p) => `P${p.id}` === i.id) : undefined;
-      const listing = product ? undefined : listings.find((l) => `S${l.id}` === i.id);
-      const unit = product ? product.rentPricePerDay || product.salePrice : (listing?.price ?? 0);
-      const qty = listing && listing.unit !== 'person' ? 1 : i.quantity;
-      const line = money(unit * qty);
-      total = money(total + line);
-      return [product?.name ?? listing?.name ?? i.id, qty, unit, line];
-    });
+    const fmt = (n: number) => (Number.isNaN(n) ? 'not every product offers this' : n);
+    if (ctx.role === 'company') {
+      try {
+        sessionStorage.setItem(PACKAGE_HANDOFF_KEY, JSON.stringify({ companyId: ctx.companyId, suggestion: s }));
+      } catch {
+        // storage full or blocked: the page still shows the suggestion
+      }
+    }
     return [
-      table('Package lines (verified prices, one day)', ['Item', 'Qty', 'Unit JOD', 'Line JOD'], [...rows, ['Total', '', '', total]]),
-      { kind: 'draft', title: 'Editable description', text: `${draft.name}\n\n${draft.description}\n\nTotal at list prices: ${total} JOD` },
+      text(s.name, s.description),
+      table('Package lines (verified prices from your products)', ['Product', 'Qty', 'Buy JOD', 'Rent JOD / day'], [...rows, ['Initial total', '', fmt(sale), fmt(rent)]]),
+      ...(s.services.length ? [table('Your services to offer with it (booked separately)', ['Service', 'Type', 'Price JOD', 'Per'], s.services.map((x) => [x.name, x.kind, x.price, x.unit]))] : []),
+      ...(ctx.role === 'company'
+        ? [{ kind: 'cards' as const, title: 'Edit and publish', cards: [{ title: 'Open this package in Manage Products', subtitle: 'Change lines and quantities, check the price, then save as draft or publish.', image: '', link: '/company/products?aiPackage=1' }] }]
+        : []),
     ];
   },
 };
@@ -179,6 +207,7 @@ const pricing: FeatureForm = {
     const ctx = io.ai.context();
     if (ctx.role !== 'admin' && p.companyId !== ctx.companyId) throw new Error('Choose one of your own products.');
     const evidence = priceEvidence(p, all, await io.ai.catalog.reservations());
+    const demand = categoryDemand(p, all, await io.ai.catalog.reservations());
     const saleMedian = median(all.filter((o) => o.id !== p.id && o.category === p.category && o.salePrice > 0).map((o) => o.salePrice));
     return [
       table('Evidence', ['Measure', 'Value'], [
@@ -187,12 +216,30 @@ const pricing: FeatureForm = {
         ['Comparable listings', evidence.comparables],
         ['Utilisation, last 90 days', evidence.utilisation === null ? 'no rental history' : `${Math.round(evidence.utilisation * 100)}%`],
         ['Median sale price (JOD)', saleMedian ?? 'no data'],
+        ['Category rentals, last 12 months (unit-days)', demand.rentalsLastYear],
+        ['Category stock booked, next 60 days', demand.demandAhead === null ? 'no rentable stock' : `${Math.round(demand.demandAhead * 100)}%`],
+        ['This month', demand.season],
+        ['Busy months (category)', demand.busyMonths.length ? demand.busyMonths.map(monthName).join(', ') : 'none found'],
+        ['Quiet months (category)', demand.quietMonths.length ? demand.quietMonths.map(monthName).join(', ') : 'none found'],
       ]),
       list('Why', evidence.reasons),
       text('Suggested daily price', evidence.suggestion === null ? 'Not enough data to suggest one.' : `${evidence.suggestion} JOD`),
+      list('Season and demand (calculated from stored rentals, not a forecast)', seasonAdvice(demand, evidence.suggestion)),
     ];
   },
 };
+
+const monthName = (m: number) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]!;
+
+function seasonAdvice(d: ReturnType<typeof categoryDemand>, base: number | null): string[] {
+  if (!d.rentalsLastYear) return ['No rentals in this category in the last 12 months, so no seasonal advice.'];
+  const out: string[] = [];
+  if (base !== null && d.busyMonths.length) out.push(`In busy months (${d.busyMonths.map(monthName).join(', ')}) a price near ${money(base * 1.1)} JOD/day is supported by demand.`);
+  if (base !== null && d.quietMonths.length) out.push(`In quiet months (${d.quietMonths.map(monthName).join(', ')}) consider about ${money(base * 0.9)} JOD/day or a weekly price.`);
+  if (d.demandAhead !== null && d.demandAhead > 0.6) out.push('More than 60% of the category is already booked for the next 60 days: demand is high.');
+  if (d.demandAhead !== null && d.demandAhead < 0.15) out.push('Less than 15% of the category is booked for the next 60 days: demand is low.');
+  return out.length ? out : ['Demand is about average; keep the suggested price.'];
+}
 
 export const SHOPPING_FORMS: Record<string, FeatureForm> = {
   'equipment-recommendation': recommend,

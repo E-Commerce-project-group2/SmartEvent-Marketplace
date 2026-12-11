@@ -8,11 +8,13 @@ import { fillWorkflow } from '../services/ai-image-generation.service';
 import { buildTools, PAGES } from '../tools/registry';
 import { AI_FEATURES } from '../config/features';
 import type { ChatMessage, ToolDefinition } from '../models/ai.models';
-import { allocate, availableUnits, compareOffers, dayCount, planLayout, priceEvidence, rentalPrice, rentOrBuy, scheduleProblems, splitAcrossSuppliers } from '../utils/maths';
+import { allocate, availableUnits, categoryDemand, compareOffers, dayCount, planLayout, priceEvidence, rentalPrice, rentOrBuy, scheduleProblems, splitAcrossSuppliers } from '../utils/maths';
 import { chunkMarkdown, cosine, GpuQueue } from '../utils/text';
 import { parseJson, validate, obj, int, str } from '../validators/schema';
 import { toProduct } from '../services/ai-catalog.service';
 import { FORMS } from '../../../features/ai/forms';
+import { pdfText } from '../utils/media';
+import { deflateSync } from 'node:zlib';
 
 const chair = toProduct(FIXTURES['products']![0] as Record<string, unknown>);
 
@@ -249,4 +251,52 @@ test('prepareImage: a missing file is an input error, not a crash', async () => 
   const { prepareImage } = await import('../utils/media');
   const { AiError } = await import('../models/ai.models');
   await assert.rejects(prepareImage(undefined as unknown as File), (e: unknown) => e instanceof AiError && e.code === 'input');
+});
+
+
+// ---- AIF additions (2026-12-11) ----
+
+test('AIF-17 layout: lights, speakers and an entrance are placed only when asked, and space use is reported', () => {
+  const plain = planLayout({ widthM: 20, lengthM: 30, guests: 100, style: 'banquet', stage: true, screen: true });
+  assert.equal(plain.shapes.filter((s) => s.type === 'light' || s.type === 'speaker').length, 0);
+  assert.equal(plain.shapes.filter((s) => s.type === 'entrance').length, 1);
+  const full = planLayout({ widthM: 20, lengthM: 30, guests: 100, style: 'banquet', stage: true, screen: true, lighting: true, sound: true });
+  assert.equal(full.shapes.filter((s) => s.type === 'speaker').length, 2);
+  assert.ok(full.shapes.filter((s) => s.type === 'light').length >= 6);
+  assert.ok(full.shapes.every((s) => s.x >= 0 && s.y >= 0 && s.x + s.w <= 20 + 1e-9 && s.y + s.h <= 30 + 1e-9), 'every marker is inside the room');
+  assert.ok(full.warnings.some((w) => w.startsWith('Space use:')));
+});
+
+test('AIF-19 demand: busy and quiet months and the booked share come from stored rentals only', () => {
+  const p = { ...chair, id: 'c1', category: 'Chairs', offerType: 'rent' as const, rentQuantity: 10 };
+  const other = { ...chair, id: 'c2', category: 'Chairs', offerType: 'rent' as const, rentQuantity: 10 };
+  const r = (start: string, end: string, quantity: number, status = 'confirmed') => ({ productId: 'c2', quantity, start, end, status });
+  const none = categoryDemand(p, [p, other], [], '2026-12-11');
+  assert.equal(none.season, 'unknown');
+  assert.equal(none.rentalsLastYear, 0);
+  const d = categoryDemand(p, [p, other], [r('2026-06-01', '2026-06-11', 10), r('2026-03-01', '2026-03-02', 1), r('2026-12-20', '2027-01-19', 20), r('2026-06-01', '2026-06-30', 99, 'cancelled')], '2026-12-11');
+  assert.equal(d.rentalsLastYear, 101); // 10 x 10 nights + 1 x 1 night; the cancelled one and the future one are not history
+  assert.deepEqual(d.busyMonths, [6]);
+  assert.ok(d.quietMonths.includes(12));
+  assert.ok(d.demandAhead !== null && d.demandAhead > 0.3 && d.demandAhead <= 1);
+});
+
+test('AIF-18 PDF: text of a FlateDecode PDF is read without a library; a non-PDF is refused', async () => {
+  const content = Buffer.from('BT /F1 12 Tf 72 720 Td (Total price: 1,250 JOD) Tj 0 -14 Td [(Deposit ) -250 (300 JOD)] TJ T* (Cancellation \\(48h\\) fee 10%) Tj ET');
+  const body = deflateSync(content);
+  const pdf = Buffer.concat([Buffer.from(`%PDF-1.4\n1 0 obj\n<< /Length ${body.length} /Filter /FlateDecode >>\nstream\n`), body, Buffer.from('\nendstream\nendobj\n%%EOF')]);
+  const text = await pdfText(new Blob([pdf]));
+  assert.deepEqual(text.split('\n'), ['Total price: 1,250 JOD', 'Deposit 300 JOD', 'Cancellation (48h) fee 10%']);
+  await assert.rejects(() => pdfText(new Blob([Buffer.from('hello')])), /not a PDF/);
+});
+
+test('AIF-04/05/13/20 forms expose the new inputs the brief asks for', () => {
+  const keys = (id: string) => FORMS[id]!.fields.map((f) => f.key);
+  assert.ok(keys('offer-comparison').includes('priority'));
+  assert.ok(['guests', 'needs'].every((k) => keys('budget-planner').includes(k)));
+  assert.ok(['sessions', 'breaks', 'event'].every((k) => keys('schedule-generator').includes(k)));
+  assert.ok(keys('risk-planner').includes('event'));
+  assert.ok(['type', 'guests'].every((k) => keys('room-scanner').includes(k)));
+  assert.ok(keys('event-designer').includes('offer'));
+  assert.ok(['lighting', 'sound'].every((k) => keys('venue-layout-optimizer').includes(k)));
 });

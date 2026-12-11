@@ -44,6 +44,52 @@ export class AiWorkspaceService {
     return eventSuggestions(await firstValueFrom(this.events.getEvents(userId)), userId, today());
   }
 
+  /** The customer's events that can still take requirements (not completed or cancelled), for "add to my event" on AI cards. */
+  async openEvents(userId: string): Promise<{ id: string; name: string; date: string }[]> {
+    this.customer(userId);
+    const events = await firstValueFrom(this.events.getEvents(userId));
+    return events
+      .filter((e) => e.userId === userId && e.status !== 'completed' && e.status !== 'cancelled')
+      .map((e) => ({ id: e.id, name: e.name, date: e.date }));
+  }
+
+  /** AIF-13: replaces the schedule of the customer's own event with a reviewed AI proposal. Saved only on the customer's click. */
+  async saveSchedule(userId: string, eventId: string, items: { start: string; end: string; title: string; speaker?: string; kind: string }[]): Promise<WriteOutcome> {
+    this.customer(userId);
+    const time = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if (!items.length || items.length > 60) return { confirmed: false, message: 'The schedule must have between 1 and 60 items.' };
+    if (items.some((i) => !time.test(i.start) || !time.test(i.end) || i.end <= i.start || !i.title.trim())) return { confirmed: false, message: 'Every item needs a title and a start time before its end time.' };
+    const event = await this.ownEvent(userId, eventId);
+    if (event.status === 'completed' || event.status === 'cancelled') return { confirmed: false, message: 'A completed or cancelled event cannot be changed.' };
+    const schedule: EventModel['schedule'] = items.map((i) => ({
+      id: globalThis.crypto.randomUUID(),
+      start: i.start,
+      end: i.end,
+      title: i.title.trim().slice(0, 200),
+      speaker: (i.speaker ?? '').trim().slice(0, 120),
+      kind: i.kind === 'session' || i.kind === 'break' ? i.kind : 'other',
+    }));
+    const updated = await firstValueFrom(this.events.updateEvent({ ...event, schedule }));
+    return updated?.schedule?.length === schedule.length
+      ? { confirmed: true, message: `The schedule of "${event.name}" was saved (${schedule.length} items).` }
+      : { confirmed: false, message: 'The schedule was not saved.' };
+  }
+
+  /** AIF-20: real facts about one of the customer's events, so the risk plan starts from what is actually booked and missing. */
+  async eventFacts(userId: string, eventId: string): Promise<{ name: string; type: string; date: string; attendees: number; open: string[]; linked: string[]; scheduleItems: number }> {
+    this.customer(userId);
+    const e = await this.ownEvent(userId, eventId);
+    return {
+      name: e.name,
+      type: e.type,
+      date: e.date,
+      attendees: e.attendees,
+      open: e.requirements.filter((r) => r.status === 'open').map((r) => `${r.quantity} x ${r.label}`),
+      linked: e.requirements.filter((r) => r.status !== 'open').map((r) => `${r.quantity} x ${r.label} (${r.linked?.type ?? 'arranged'})`),
+      scheduleItems: e.schedule.length,
+    };
+  }
+
   async compareQuotations(userId: string, eventId: string): Promise<{ requestId: string; status: string; rows: QuoteComparisonRow[] }[]> {
     this.customer(userId);
     await this.ownEvent(userId, eventId);

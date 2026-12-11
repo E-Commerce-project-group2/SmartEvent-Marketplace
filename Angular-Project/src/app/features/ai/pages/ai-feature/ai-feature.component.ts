@@ -27,6 +27,7 @@ export class AiFeatureComponent implements OnDestroy {
   private picked: Record<string, string[]> = {};
 
   readonly products = signal<Product[] | null>(null);
+  readonly events = signal<{ id: string; name: string; date: string }[] | null>(null);
   readonly busy = signal(false);
   readonly status = signal('');
   readonly error = signal('');
@@ -49,7 +50,9 @@ export class AiFeatureComponent implements OnDestroy {
     this.products.set(null);
     this.error.set('');
     this.blocks.set([]);
+    this.events.set(null);
     if (this.allowed && this.form?.fields.some((f) => f.type === 'products')) void this.loadProducts();
+    if (this.allowed && this.form?.fields.some((f) => f.type === 'event')) void this.loadEvents();
   }
 
   async loadProducts(): Promise<void> {
@@ -60,6 +63,15 @@ export class AiFeatureComponent implements OnDestroy {
     } catch (e) {
       this.products.set([]);
       this.error.set(this.message(e));
+    }
+  }
+
+  /** Optional "my event" fields: only customers have events; anyone else simply sees none. */
+  async loadEvents(): Promise<void> {
+    try {
+      this.events.set(await this.ai.myOpenEvents());
+    } catch {
+      this.events.set([]);
     }
   }
 

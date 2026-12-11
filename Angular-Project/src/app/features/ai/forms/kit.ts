@@ -7,7 +7,7 @@ import { productCard } from '../../../core/ai/tools/registry';
 export interface Field {
   key: string;
   label: string;
-  type: 'text' | 'textarea' | 'number' | 'date' | 'time' | 'select' | 'checkbox' | 'files' | 'products';
+  type: 'text' | 'textarea' | 'number' | 'date' | 'time' | 'select' | 'checkbox' | 'files' | 'products' | 'event';
   options?: readonly string[];
   required?: boolean;
   value?: string | number | boolean;
@@ -23,7 +23,9 @@ export type Block =
   | { kind: 'cards'; title: string; cards: AiCard[] }
   | { kind: 'images'; title: string; items: { url: string; label: string }[] }
   | { kind: 'layout'; title: string; width: number; length: number; shapes: Shape[] }
-  | { kind: 'draft'; title: string; text: string }; // editable by the user, then copied or downloaded
+  | { kind: 'draft'; title: string; text: string } // editable by the user, then copied or downloaded
+  /** A reviewed schedule the customer can save into one of their events (AIF-13). eventId is empty when no event was chosen. */
+  | { kind: 'schedule'; title: string; eventId: string; items: { start: string; end: string; title: string; speaker: string; kind: string }[] };
 
 export interface Values {
   text(key: string): string;
