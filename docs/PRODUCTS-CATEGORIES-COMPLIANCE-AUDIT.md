@@ -3,7 +3,8 @@
 **Date:** 2026-12-11
 **Scope:** Abdallah's own modules only — Products, Categories, Inventory, and their direct integration points into other members' features (cart/wishlist, reviews/comments, events). No other member's module was audited independently.
 **Method:** the original Project Brief docx (extracted to plain text directly from its XML, since it can't be opened as a binary file) is the primary source of truth, quoted verbatim throughout. Cross-checked against `TASKS.md`, `docs/BUSINESS-RULES.md`, `docs/ARCHITECTURE.md`, `docs/BRIEF-COVERAGE.md`, the QA End-to-End handoff, actual source code (read in full for the core files), and live, read-only browser verification signed in as `company1@smartevent.test` on the project's own dev server (localhost:4300, commit `1a06144`).
-**Restrictions honored:** no code or live MockAPI data was modified; nothing was redesigned; no new automated tests were written; nothing was pushed or merged. One add-product dialog was opened to confirm form fields, then closed with Escape — no record was created or changed.
+**Restrictions honored (through 2026-12-11's investigation passes):** no code or live MockAPI data was modified; nothing was redesigned; no new automated tests were written; nothing was pushed or merged. One add-product dialog was opened to confirm form fields, then closed with Escape — no record was created or changed.
+**Update, 2026-12-11 (Final Approved Actions pass):** two explicitly-approved changes were then executed — see Part 6 at the end of this document for the full per-item report. Everything else in this document (Parts 1–5) still reflects read-only investigation.
 **A task ID or a passing test is not, by itself, evidence that a feature is brief-required** — that distinction is made explicitly below for every row.
 
 > **Approved decisions (2026-12-11, recorded here, not yet implemented):**
@@ -355,4 +356,86 @@ Cross-checking the live data again: every rental (10) and order (3) that the Inv
 - Whether to keep or remove the equipment-package editor and the Admin Inventory Review page — both confirmed to need no cross-module coordination either way.
 - Updating `BUSINESS-RULES.md`/`OFFER-TYPE-MIGRATION.md` to record today's approvals.
 
-No code or live data has been changed. Waiting for your direction on any of the above.
+---
+
+## Part 6 — Final Approved Actions (2026-12-11): execution report
+
+Build verified before and after (`npm run build`; also `npx tsc -p tsconfig.app.json --noEmit`, clean). Two commits made locally, **not pushed**: `5b8f5da` (cargo badge removal) and `9e6581b` (this documentation). Nothing merged. Per your instruction, before any future push I'll fetch `origin/main` and check for conflicts first, and still wait for your go-ahead to push even then.
+
+### 1. Product Offer Types
+
+- **Current status:** Sale-or-rental-only is enforced in code (unchanged from the prior pass — `validateDraft()` rejects `'both'`, the Add/Edit dropdown only offers the two). **LED Video Wall Panel (ID 12) has been converted to rental-only in live data.** Banquet Chair (ID 1) is untouched.
+- **Changes completed:** One live MockAPI write — `PUT /api/products/12` — re-verified dependencies immediately before writing (fresh fetch: still `offerType:"both"`, zero genuine linked orders/rentals, `updatedAt` unchanged since the prior check), built the merge the same way `ProductService.update()` does (read the full current record, change only the intended fields, write the full merged object back), then independently re-fetched the record afterward and diffed it field-by-field against the pre-write copy. **Exactly three fields changed and nothing else:** `offerType: "both" → "rent"`, `sale: {price:780,...} → null`, `salePrice: 780 → null`. `rental` (daily/weekly price, deposit, terms, min/max days), `stock`, images, specs, rating, status, id and companyId are byte-for-byte unchanged. Live-verified afterward, signed in as `company1`: Manage Products now shows LED Video Wall Panel as "For rent / JOD 42.000 / day / Rent 0", and Banquet Chair still shows "Sale + rental" exactly as before — confirming backward compatibility holds (the display layer keys off `sale`/`rental` object presence, not the `offerType` string, so nothing needed to change there).
+- **Remaining issues:** None for this item. LED Video Wall Panel's rental stock is still 0 (unchanged) — restocking it is a separate business decision for company 1, not part of this conversion.
+- **Affected files:** None (code already matched the approved rule). Live data: one record, `products/12`.
+- **Cross-module dependencies:** None. Zero genuine orders or rentals reference this product (the only `productId:"12"` matches found anywhere in the live data are 3 historical orders whose `nameSnapshot` is "Wireless Handheld Microphone" — see Item 5, a different, no-longer-existent product under a reused id). Yaqeen's `orders`/`rentals` resources were read-only queried for verification, never written to.
+- **Items requiring approval:** None remaining for this item — it's done. Banquet Chair's eventual disposition (split company 1, or pick a mode once its open orders/rentals clear) is still an open decision for company 1's owner and Tareq, not actioned.
+
+### 2. QR Equipment Tracking
+
+- **Current status:** Unchanged. Identification/generation/printing/lookup remain fully built and live. Handover/return recording remains unbuilt, as instructed ("do not implement... at this stage").
+- **Changes completed:** None — this item was explicitly "keep as-is, document for later."
+- **Remaining issues:** `rentals.unitCodes` still doesn't exist; `freeUnitCodes()`'s double-handout protection is still a no-op in practice (nothing to compare against); `unit-history.ts`'s per-unit trail is still always empty. All unchanged from the prior report, by design.
+- **Affected files:** None touched.
+- **Cross-module dependencies:** Yaqeen (`rentals` resource, delivery/return screens) — untouched, per instruction.
+- **Items requiring approval:** Whether/when to send [`docs/YAQEEN-QR-INTEGRATION-HANDOFF.md`](YAQEEN-QR-INTEGRATION-HANDOFF.md) to Yaqeen. Document confirmed still accurate and current; no edits needed.
+
+### 3. Equipment Packages
+
+- **Current status:** Unchanged — already verified fully functional end-to-end in the prior pass (§5.0): creation, editing, publishing, customer browsing (one entry point), cart integration, live pricing, live stock availability all real and working. Re-confirmed here, not re-tested, since nothing about this area was touched today.
+- **Changes completed:** None requested beyond verification, which was already delivered.
+- **Remaining issues:** Same two gaps as before — **AI Package Builder integration is missing** for equipment (exists only for Dana's service packages); discovery is narrow (main Listing page only, not Advanced Search or Compare). Zero packages exist anywhere in live data today, so the customer-facing half, while sound in code, has never actually run against real data.
+- **Affected files:** None.
+- **Cross-module dependencies:** None for keeping the feature as-is. Would need Yaqeen/Nada only if a package discount or cart grouping were ever requested (not requested).
+- **Items requiring approval:** None new. Whether to pursue an AI Package Builder for equipment is covered under Item 6 below.
+
+### 4. Cargo Information
+
+- **Current status:** Fields were **already optional** before today — re-confirmed in `product-record.ts`: `weightKg: number | null` ("null means not entered"), dimensions default to 0/not-entered, validation only checks format *if* a value is given, and the record's own doc comment says records with no weight "still load and save." **No code change was needed or made for optionality.** The list-row "No cargo info" badge has been **removed** (confirmed purely visual: used in exactly one place, gated nothing, didn't block save or any action).
+- **Changes completed:** Removed the one `<span class="badge...cargo-flag">` line from `manage-products.component.html` (commit `5b8f5da`). The in-form hint (`cargoNote`, telling the seller what's missing while they're editing) is untouched — that one is actually useful at the point of data entry, unlike the list-row badge, which just added visual noise to every single row. Live-verified: the badge is gone from all 28 rows in Manage Products; the Edit-form hint ("Missing: weight...") still appears correctly.
+- **Remaining issues:** None. The underlying `cargoIncomplete()` method is now unused by the template but left in place (harmless; removing it wasn't asked for and would be a slightly larger edit than "remove the badge").
+- **Affected files:** `Angular-Project/src/app/members/abdallah/products/manage/manage-products.component.html`.
+- **Cross-module dependencies:** None. Re-confirmed: `cargo.ts` is still imported only by Abdallah's own files; no delivery-side file consumes it yet, so delivery workflows and shared delivery contracts were never at risk.
+- **Items requiring approval:** None remaining.
+
+### 5. Inventory — ID-reuse investigation and proposed fix
+
+- **Current status:** Investigated completely. **A full scan of every order and rental line in the live data (37 lines total, all orders' `items[]` and all rentals) found exactly 2 affected products, no more:** product `5` ("Reception Desk," falsely showing stale activity that actually belongs to a product once named "Chiavari Gold Chair" under the same id) and product `12` ("LED Video Wall Panel," same pattern, stale name "Wireless Handheld Microphone"). No other product in the catalog is affected.
+- **Changes completed:** None — investigation and proposal only, as instructed. No order, rental, model, or API contract was touched.
+- **Proposed solution (not implemented, for your approval):** A read-only diagnostic — no schema change, no new field, nothing written anywhere — added to the two files that already do this matching (`stock-rules.ts`, `inventory-conflicts.ts`). Per your instruction not to rely exclusively on name snapshots, it uses **two signals together**, not one:
+  1. **Name check** (existing idea): does the order/rental's stored snapshot name match the product's current name?
+  2. **Timing check** (new): is the product's own `createdAt` at or before the order/rental's `createdAt`? A product cannot genuinely be referenced by a record created before the product existed — so if the product was created *after* the record, the match is a reused id, not the real original product, with very high confidence.
+  - **A name mismatch + a timing mismatch together** = treat as stale (safe to exclude from "needs attention"/stock-sync warnings) — this covers all of product 5's and product 12's affected lines with high confidence.
+  - **A name mismatch alone, with timing still plausible** = **do not auto-resolve either way** — surface it as "identity uncertain, needs a human look," since this could genuinely be a legitimate rename (the product existed under that id all along and was later renamed) rather than id reuse. *(This exact ambiguous case was actually found live: two rentals on product 5, created the day after "Reception Desk" already existed under that id, but still carrying the old "Chiavari Gold Chair" snapshot — timing says plausible, name says mismatch. Investigated further: a genuine rename would normally leave a snapshot matching the name at the time of creation, i.e. "Reception Desk," not the older name — so this looks like leftover/copied test-seed data rather than a real rename, but it's flagged as "needs a human look" by design rather than silently assumed either way, exactly because the signals disagree.)*
+  - **Neither signal flags anything** = ordinary, trusted match; no behavior changes for the other 35 products' 21 lines.
+  - This handles legitimate renaming correctly: a real rename never changes a product's `createdAt`, so a genuinely renamed product's old orders/rentals still pass the timing check and are never falsely auto-excluded — only flagged for a human to glance at if the name happens to differ, which is the safe, conservative choice your instruction asked for.
+- **Remaining issues:** Product `12`'s stale, pre-conversion sale-order references (3 historical, already-closed orders) will keep showing up in `stock-rules.ts`'s matching today regardless of the offer-type conversion in Item 1, since that matching doesn't look at `offerType` at all — the diagnostic above is the fix for that, not yet applied.
+- **Affected files (if approved):** `Angular-Project/src/app/core/services/stock-rules.ts`, `Angular-Project/src/app/core/services/inventory-conflicts.ts` — both already Abdallah's own files.
+- **Cross-module dependencies:** **None.** `createdAt` and the name-snapshot fields already exist on `orders` and `rentals` (written by Yaqeen's existing code) and are already safely readable; no change to his resources, models, or contracts is needed to implement this.
+- **Items requiring approval:** The whole fix above — not implemented yet, presented for your sign-off per your instruction, since it's a logic change even though it needs no cross-module coordination.
+
+### 6. AI Features
+
+- **AI Equipment Recommendation (#3):** **Missing**, confirmed again — no code implements it anywhere in this module. Not an environment limitation; there's nothing to run.
+- **AI Availability Check (#8):** **Missing**, confirmed again — `ai-availability.ts` is AI-service health-check plumbing (is Ollama/ComfyUI reachable), not the customer-facing feature. Not an environment limitation; there's nothing to run.
+- **AI Package Builder (equipment):** **Missing**, confirmed again — exists only for Dana's service packages. Not an environment limitation.
+- **AI Price Suggestion (#19, Dynamic Pricing Advisor):** **Live-verified working, no change needed.** Investigated whether "complete AI Price Suggestion" meant adding a price suggestion into the Seller Assistant's own output (brief #9's literal wording) — found that `seller-assistant.ts` deliberately, by design, never suggests a price ("It never suggests weight, sizes, stock, prices or condition... Weight, sizes, stock, prices and condition are never suggested by AI. Enter them yourself," stated twice in the file's own comments), and that this is a considered safety boundary, not an oversight — reversing it would mean redesigning a working, documented safety guarantee, which isn't a "completion," it's a design change outside what was approved. Checked instead whether the capability is actually *reachable* for a brand-new, not-yet-saved product (matching brief #9's real intent: a price suggestion while composing a new listing) — confirmed in code (`productId: this.editing?.id ?? null`) and then **live**, signed in as `company1`: clicked "Price advice" on a real product and got a genuine, honestly-caveated result read from real comparable listings ("Not enough comparable listings (2 of 3 needed)... Compared with these listings: Lounge Sofa Set: 48 JOD/day... Reception Desk: 220 JOD to buy..."). This needs no AI model at all (pure TypeScript math over real data), so it isn't subject to the environment limitation below. **Conclusion: already complete; no code change made or needed.** Decided not to merge it into the Seller Assistant's own suggestion flow without your explicit sign-off, since that would touch a deliberate safety boundary.
+- **AI Background Removal (#10, part of Image Enhancer):** **Missing** — confirmed in code: the only existing workflow (`product-enhance`) sharpens/upscales via an SDXL checkpoint; no segmentation/matting/background-removal workflow exists anywhere in the shared AI gateway config. **Cannot be verified live** for the reachable parts either — see environment limitation below.
+- **Environment limitation, reported as instructed:** live-tested the Seller Assistant (#9, architecturally identical AI dependency to Image Enhancer and Condition Checker — same shared `AiLike`/Ollama/ComfyUI gateway) by submitting real seller notes; the app responded honestly and gracefully: *"The model qwen3.5:9b is not installed in Ollama. You can still fill in the form yourself."* No live model is reachable in this environment, so the model-dependent parts of Seller Assistant, Image Enhancer's sharpen/upscale step, and Condition Checker cannot be exercised live here — only Price Advice (deterministic, no model) could be, and was. This is a positive finding in its own right: the app fails honestly and informatively rather than faking a result, consistent with the project's own stated design principle ("server down is reported, not faked").
+- **Changes completed:** None of the missing features were built (none needed no cross-module changes *and* were actually incomplete rather than already working — Price Suggestion was the only candidate, and it turned out already complete).
+- **Affected files:** None.
+- **Cross-module dependencies:** #3, #8, and completing #9's hypothetical merge would need none (self-contained, if ever approved). #10 (real background removal) needs a new workflow/model from whoever owns the shared AI gateway's ComfyUI configuration — explicitly not touched, per "do not modify shared AI configurations... or other team members' implementations."
+- **Items requiring approval:** Whether to build #3/#8 at all (still inside the broader, unresolved "AI is postponed" contradiction), whether #10 should be raised with the AI gateway's owner, and confirmation that leaving Seller Assistant's "never suggests a price" boundary alone (rather than merging in Price Advice) was the right call.
+
+### 7. Categories
+
+- **Current status:** Unchanged, as instructed. No investigation re-run, no files touched.
+- **Changes completed:** None.
+- **Remaining issues:** None known.
+- **Affected files:** None.
+- **Cross-module dependencies:** None.
+- **Items requiring approval:** None.
+
+---
+
+**Before any push:** will fetch `origin/main` and check for merge conflicts first, and will not push without your separate go-ahead even then, per your instruction. Nothing has been pushed or merged in this pass.
