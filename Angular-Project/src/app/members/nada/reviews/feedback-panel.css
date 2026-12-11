@@ -48,3 +48,45 @@
 .review-star.filled span{color:#805000}
 .review-star:hover{border-color:var(--navy)}
 .review-star:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+
+.reviews-panel,.comment-panel{
+  padding:clamp(16px,3vw,28px);
+  box-shadow:0 8px 26px #111d3509;
+}
+.feedback-panel .feedback-entry{
+  padding:clamp(12px,2vw,18px);
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#fdfcf9;
+}
+.feedback-panel .feedback-entry > .feedback-comment-header{margin-block-end:8px}
+.comment-author{display:flex;align-items:center;gap:10px}
+.comment-author-initial{
+  display:grid;place-items:center;flex:none;inline-size:36px;block-size:36px;border-radius:50%;
+  background:var(--navy);color:#f2d39b;font-weight:700;
+}
+.comment-actions{margin-block-start:8px}
+.feedback-header{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  column-gap:16px;row-gap:8px;margin-block-end:12px;
+}
+.feedback-panel .feedback-header h2{margin:0}
+.feedback-filter{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--navy)}
+.feedback-filter select{
+  width:auto;min-inline-size:9rem;background:#faf7f1;border-color:#c6a366;color:var(--navy);cursor:pointer;
+}
+.feedback-filter select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.review-display-stars{display:inline-flex;gap:2px;color:#77736a;font-size:1.1rem;white-space:nowrap}
+.review-display-stars .filled{color:#805000}
+.review-verified{margin-block-end:8px;background:#e6efe8;color:#235b43}
+.review-card-header{margin-block-end:12px}
+.review-author-details{display:grid;gap:2px}
+.review-author-details time{font-size:.8rem}
+.review-card h3{color:var(--navy);font-family:"Playfair Display",Georgia,serif}
+.review-company-reply{
+  margin-block-start:12px;padding:10px 14px;border-inline-start:2px solid var(--gold);
+  border-radius:6px;background:var(--ivory);color:var(--navy);
+}
+.review-company-reply strong{font-size:.85rem}
+.review-company-reply p{margin:4px 0 0}
+.reviews-panel .notice{margin-block:10px 0;padding:12px;background:#f4efe6;border-inline-start:2px solid var(--gold);color:var(--navy)}

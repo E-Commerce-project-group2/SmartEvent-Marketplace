@@ -3,7 +3,8 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ENSEMBLE_COMMENTS } from '../../../../members/nada/team-integrations';
 import type { CommentTarget, ThreadComment } from '../../../../members/nada/team-integrations';
-import type { CommentModel } from '../models/comment.model';
+import { COMMENT_REACTIONS, isCommentVoice } from '../models/comment.model';
+import type { CommentModel, CommentReaction } from '../models/comment.model';
 import { CommentService } from './comment.service';
 
 function toThreadComment(comment: CommentModel, userId?: string): ThreadComment {
@@ -11,10 +12,14 @@ function toThreadComment(comment: CommentModel, userId?: string): ThreadComment 
     id: comment.id,
     parentId: comment.parentId,
     authorName: comment.authorName,
+    createdAt: comment.createdAt,
     body: comment.body,
+    voice: isCommentVoice(comment.voice) ? comment.voice : undefined,
     ownedByViewer: userId !== undefined && comment.userId === userId,
-    likes: comment.reactions.like.length,
-    liked: userId !== undefined && comment.reactions.like.includes(userId),
+    reactionCounts: COMMENT_REACTIONS.map(type => ({ type, count: comment.reactions?.[type]?.length ?? 0 }))
+      .filter(reaction => reaction.count > 0),
+    viewerReaction: userId === undefined ? null :
+      COMMENT_REACTIONS.find(type => comment.reactions?.[type]?.includes(userId)) ?? null,
   };
 }
 
@@ -40,7 +45,7 @@ export const MARWA_COMMENT_THREAD_PROVIDER = {
         const rows = await firstValueFrom(comments.getComments(target.type, target.id));
         return rows.map((comment) => toThreadComment(comment, auth.user()?.id));
       },
-      async post(target: CommentTarget, body: string, parentId: string | null): Promise<ThreadComment> {
+      async post(target: CommentTarget, body: string, parentId: string | null, voice?: string): Promise<ThreadComment> {
         const user = auth.user();
         if (!user) throw new Error('Sign in to post a comment.');
 
@@ -58,6 +63,7 @@ export const MARWA_COMMENT_THREAD_PROVIDER = {
           authorName: user.name,
           authorRole: user.role,
           body,
+          ...(voice ? { voice } : {}),
           parentId,
           reactions: { like: [], love: [] },
           status: 'published',
@@ -66,26 +72,29 @@ export const MARWA_COMMENT_THREAD_PROVIDER = {
         }));
         return toThreadComment(saved, user.id);
       },
-      async edit(target: CommentTarget, id: string, body: string): Promise<ThreadComment> {
+      async edit(target: CommentTarget, id: string, body: string, removeVoice = false): Promise<ThreadComment> {
         const text = body.trim();
-        if (!text || text.length > 2000) throw new Error('Enter a comment of up to 2000 characters.');
         const comment = await ownedComment(target, id);
-        const saved = await firstValueFrom(comments.updateComment({ ...comment, body: text, editedAt: new Date().toISOString() }));
+        const voice = removeVoice ? null : comment.voice;
+        if ((!text && !isCommentVoice(voice)) || text.length > 2000) throw new Error('Enter a comment of up to 2000 characters.');
+        const saved = await firstValueFrom(comments.updateComment({ ...comment, body: text, voice, editedAt: new Date().toISOString() }));
         return toThreadComment(saved, auth.user()?.id);
       },
       async remove(target: CommentTarget, id: string): Promise<void> {
         const comment = await ownedComment(target, id);
         await firstValueFrom(comments.deleteComment(comment.id));
       },
-      async setLiked(id: string, liked: boolean): Promise<ThreadComment> {
+      async setReaction(target: CommentTarget, id: string, reaction: CommentReaction | null): Promise<ThreadComment> {
         const user = auth.user();
         if (!user) throw new Error('Sign in to react to a comment.');
 
         const comment = await firstValueFrom(comments.getComment(id));
-        if (comment.status !== 'published') throw new Error('This comment is unavailable.');
-        if (comment.reactions.like.includes(user.id) === liked) return toThreadComment(comment, user.id);
+        if (comment.status !== 'published' || comment.targetType !== target.type ||
+            comment.targetId !== target.id || auth.user()?.id !== user.id) {
+          throw new Error('This comment is unavailable.');
+        }
 
-        const saved = await firstValueFrom(comments.toggleReaction(comment, 'like', user.id));
+        const saved = await firstValueFrom(comments.setReaction(comment, reaction, user.id));
         return toThreadComment(saved, user.id);
       },
     };

@@ -1,3 +1,124 @@
 :host {
   display: block;
 }
+
+.wishlist .wrap {
+  max-width: 1160px;
+}
+
+.wishlist-heading {
+  padding: clamp(24px, 4vw, 44px);
+  margin-block-end: 24px;
+  border-radius: 12px;
+  background: linear-gradient(115deg, #111d35, #233654);
+  color: #fff;
+}
+
+.wishlist-heading::before {
+  display: block;
+  width: 48px;
+  height: 2px;
+  margin-block-end: 16px;
+  background: #c6a366;
+  content: "";
+}
+
+.wishlist-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.wishlist-title h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+}
+
+.wishlist-count {
+  padding: 4px 12px;
+  border: 1px solid #c6a366;
+  border-radius: 999px;
+  color: #f2d49a;
+  font-weight: 600;
+}
+
+.wishlist-heading .intro {
+  margin: 8px 0 0;
+  color: #f7f4ed;
+}
+
+.wishlist-items {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.wishlist-card {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+}
+
+.wishlist-media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f7f4ed;
+}
+
+.wishlist-media img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wishlist-heart {
+  color: #80602e;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.wishlist-details h2 {
+  margin: 6px 0;
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  overflow-wrap: anywhere;
+}
+
+.wishlist-empty .actions {
+  justify-content: center;
+}
+
+.wishlist-actions .wishlist-remove {
+  border-color: transparent;
+}
+
+.wishlist-actions .wishlist-remove:hover {
+  border-color: #dcd8cd;
+}
+
+.wishlist-note {
+  margin: 16px 0 0;
+  font-size: .875rem;
+}
+
+@media (max-width: 640px) {
+  .wishlist-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .wishlist-actions {
+    grid-column: 2;
+  }
+}

@@ -12,7 +12,7 @@ import type { SavedListing } from '../../../../../members/nada/team-integrations
   selector: 'app-wishlist',
   standalone: false,
   templateUrl: './wishlist.component.html',
-  styleUrls: ['../../../../../members/nada/ensemble-page.css'],
+  styleUrls: ['../../../../../members/nada/ensemble-page.css', './wishlist.component.css'],
 })
 export class WishlistComponent implements OnInit {
   private readonly auth = inject(AuthService);

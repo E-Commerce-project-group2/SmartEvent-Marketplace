@@ -65,6 +65,7 @@ export class ProductDetailsComponent {
   selectedEventId: string | null = null;
   /** Visual only: which information tab is open. */
   activeTab: 'specs' | 'reviews' | 'comments' = 'specs';
+  commentCount: number | null = null;
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -90,6 +91,7 @@ export class ProductDetailsComponent {
     this.startDate = this.endDate = '';
     this.selectedEventId = this.route.snapshot.queryParamMap.get('eventId');
     this.activeTab = 'specs';
+    this.commentCount = null;
     try {
       if (!id) { this.notFound = true; return; }
       const product = await this.productsApi.getById(id);
