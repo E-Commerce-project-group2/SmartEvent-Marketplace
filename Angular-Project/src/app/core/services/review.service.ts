@@ -38,7 +38,8 @@ export class ReviewService {
       (viewer?.id === review.userId ? this.publicReviewerName(viewer.name) : '');
   }
 
-  private publicReviewerName(name: string): string {
+  private publicReviewerName(name: string | null | undefined): string {
+    if (typeof name !== 'string') return '';
     const parts = name.trim().split(/\s+/);
     return parts.length > 1 ? parts[0] + ' ' + parts[parts.length - 1].charAt(0) + '.' : parts[0];
   }
