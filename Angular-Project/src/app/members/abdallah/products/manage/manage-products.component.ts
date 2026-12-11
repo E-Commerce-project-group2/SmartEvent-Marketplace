@@ -1,5 +1,5 @@
 import { bufferOfProduct } from '../../../../core/integration/equipment-calendar';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../core/data/company.service';
 import type { CompanyRecord } from '../../../../core/data/user-company.models';
@@ -29,7 +29,7 @@ import { comparableRows, priceAdvice, priceSuggestions } from '../../ai/price-ad
 import { offerChangeError } from '../../../../core/services/inventory-conflicts';
 import { trustedOrders, trustedRentals } from '../../../../core/services/record-identity';
 import { suggestTrackingCount, suggestTrackingPrefix } from '../../../../core/services/unit-codes';
-import { archiveBlockedByRentals, archiveError, archiveImpact, archiveMessage, countTransactions, deleteBlocker, KEPT_STATUS_NOTES, restoreError } from '../../../../core/services/product-archive';
+import { archiveBlockedByRentals, archiveError, archiveImpact, archiveMessage, countTransactions, deleteBlocker, isAre, KEPT_STATUS_NOTES, plural, restoreError } from '../../../../core/services/product-archive';
 import type { ArchiveImpact, Dependencies } from '../../../../core/services/product-archive';
 import { ReviewService } from '../../../../core/services/review.service';
 import { OrderService } from '../../../../features/customer/cart/order.service';
@@ -90,7 +90,15 @@ export class ManageProductsComponent implements OnInit {
   /** O13: the newer saved copy, when the product changed after the form was opened. "Load the latest version" opens it. */
   staleLatest: Product | null = null;
 
-  deleting: Product | null = null;
+  /**
+   * INV-07/PROD-10: the one dialog for "delete this product". `blocked` is set once the dependency check runs;
+   * `null` means verification found nothing in the way and Delete Permanently is offered. A non-null `blocked`
+   * shows the actual reason instead, with Archive Instead offered only when archiving is itself currently allowed.
+   */
+  deleteCheck: { product: Product; blocked: string | null; canArchiveInstead: boolean } | null = null;
+  deleteBusy = false;
+  /** The product row whose three-dot actions menu is open, or '' when none is. */
+  openActionsFor = '';
   /** PROD-12: the Packages tab. */
   view: 'products' | 'packages' = 'products';
   readonly packages = new PackageEditor(this.productsApi, this.toast, () => this.companyId, () => this.products);
@@ -209,6 +217,31 @@ export class ManageProductsComponent implements OnInit {
 
   offerLabel(p: Product): string {
     return p.offerType === 'both' ? 'Sale + rental' : p.offerType === 'sale' ? 'For sale' : 'For rent';
+  }
+
+  /** The product's own first photo, for the table thumbnail; `app-safe-image` shows a placeholder when it's missing or fails to load. */
+  thumbnailOf(p: Product): string {
+    return p.images[0]?.url ?? '';
+  }
+
+  /** Global UX rule: one three-dot menu per row instead of several buttons. Only one row's menu is open at a time. */
+  toggleActions(p: Product): void {
+    this.openActionsFor = this.openActionsFor === p.id ? '' : p.id;
+  }
+
+  closeActions(): void {
+    this.openActionsFor = '';
+  }
+
+  /** Closes any open actions menu on an outside click, and on Escape, so only one is ever open and never left stuck open. */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.openActionsFor && !(event.target as HTMLElement | null)?.closest('.actions-menu')) this.closeActions();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeActions();
   }
 
   statusClass(p: Product): string {
@@ -551,40 +584,62 @@ export class ManageProductsComponent implements OnInit {
     }
   }
 
-  // ---------- delete (drafts without history only) ----------
+  // ---------- delete (drafts and archived products without history only) ----------
+
+  /** Closes the row's actions menu and opens the one delete dialog, already carrying whatever verification finds. */
   async askDelete(p: Product): Promise<void> {
+    this.openActionsFor = '';
     if (p.companyId !== this.companyId || this.checking) return;
-    const early = deleteBlocker(p, { orders: 0, rentals: 0, reviews: 0, comments: 0 });
-    if (early) { this.toast.error(early); return; }
+    const early = deleteBlocker(p, null);
+    if (early) { this.deleteCheck = { product: p, blocked: early, canArchiveInstead: !archiveError(p) }; return; }
     this.checking = true;
     try {
-      const blocked = deleteBlocker(p, await this.dependenciesOf(p));
-      if (blocked) this.toast.error(blocked);
-      else this.deleting = p;
+      const { deps, ambiguous } = await this.dependenciesOf(p);
+      // INV-07: an order or rental the identity check could not confirm one way or the other is never silently
+      // ignored. Verification has not actually passed, so the delete is blocked until a human looks at it.
+      const blocked = ambiguous
+        ? `${plural(ambiguous, 'order or rental', 'orders or rentals')} ${isAre(ambiguous)} recorded a different product name for this id and could not be confirmed. Check the Inventory page before deleting.`
+        : deleteBlocker(p, deps);
+      this.deleteCheck = { product: p, blocked, canArchiveInstead: !archiveError(p) };
     } finally {
       this.checking = false;
     }
   }
 
-  async confirmDelete(): Promise<void> {
-    const p = this.deleting;
-    this.deleting = null;
-    if (!p) return;
+  /** The one action the dialog's primary button takes: delete when clean, archive instead when blocked and allowed, otherwise just close. */
+  async onDeleteDialogConfirm(): Promise<void> {
+    const check = this.deleteCheck;
+    if (!check || this.deleteBusy) return;
+    if (check.blocked) {
+      this.deleteCheck = null;
+      if (check.canArchiveInstead) void this.askArchive(check.product);
+      return;
+    }
+    this.deleteBusy = true;
     try {
-      // read again right before deleting: a product that was published or ordered meanwhile is archived instead
-      const current = await this.productsApi.getById(p.id);
-      const blocked = current ? deleteBlocker(current, await this.dependenciesOf(current)) : null;
-      if (blocked) { this.toast.error(blocked); return; }
-      await this.productsApi.remove(p.id);
-      this.products = this.products.filter((x) => x.id !== p.id);
-      this.toast.success('Draft deleted');
+      // read again right before deleting: a product that was published, ordered or added to a package meanwhile is archived instead
+      const current = await this.productsApi.getById(check.product.id);
+      if (!current) { this.deleteCheck = null; this.toast.success('Already deleted'); this.products = this.products.filter((x) => x.id !== check.product.id); return; }
+      const { deps, ambiguous } = await this.dependenciesOf(current);
+      const blocked = ambiguous ? 'An order or rental could not be confirmed since this was opened. Please check Inventory and try again.' : deleteBlocker(current, deps);
+      if (blocked) { this.deleteCheck = { product: current, blocked, canArchiveInstead: !archiveError(current) }; return; }
+      await this.productsApi.remove(current.id);
+      this.deleteCheck = null;
+      this.products = this.products.filter((x) => x.id !== current.id);
+      this.toast.success('Product deleted');
     } catch {
       this.toast.error('The product could not be deleted. Please try again.');
+    } finally {
+      this.deleteBusy = false;
     }
   }
 
-  /** Counts of everything that points to the product. A source that cannot be read gives null, which blocks the delete. */
-  private async dependenciesOf(p: Product): Promise<Dependencies> {
+  /**
+   * Counts of everything that points to the product, after the same INV-07 identity check used on Inventory and
+   * Product Availability (never trust a reused id alone, never drop an ambiguous match either way). `ambiguous` is
+   * the number of order/rental lines the check could not confirm, which blocks the delete on its own (see askDelete).
+   */
+  private async dependenciesOf(p: Product): Promise<{ deps: Dependencies; ambiguous: number }> {
     const read = async <T>(job: Promise<T>): Promise<T | null> => { try { return await job; } catch { return null; } };
     const [orders, rentals, reviews, comments] = await Promise.all([
       read(this.ordersApi.getByCompany(this.companyId)),
@@ -592,11 +647,20 @@ export class ManageProductsComponent implements OnInit {
       read(this.reviewsApi.byTarget('product', p.id)),
       read(firstValueFrom(this.commentsApi.getComments('product', p.id))),
     ]);
+    const orderIdentity = orders ? trustedOrders(orders, this.products) : null;
+    const rentalIdentity = rentals ? trustedRentals(rentals, this.products) : null;
+    const ambiguous = [...(orderIdentity?.flags ?? []), ...(rentalIdentity?.flags ?? [])]
+      .filter((flag) => flag.confidence === 'ambiguous' && flag.productId === p.id).length;
+    const packages = this.packages.list.filter((pk) => (pk.package?.items ?? []).some((item) => item.productId === p.id)).length;
     return {
-      orders: orders ? countTransactions(p.id, orders, []).orders : null,
-      rentals: rentals ? countTransactions(p.id, [], rentals).rentals : null,
-      reviews: reviews ? reviews.length : null,
-      comments: comments ? comments.length : null,
+      deps: {
+        orders: orderIdentity ? countTransactions(p.id, orderIdentity.orders, []).orders : null,
+        rentals: rentalIdentity ? countTransactions(p.id, [], rentalIdentity.rentals).rentals : null,
+        reviews: reviews ? reviews.length : null,
+        comments: comments ? comments.length : null,
+        packages,
+      },
+      ambiguous,
     };
   }
 }

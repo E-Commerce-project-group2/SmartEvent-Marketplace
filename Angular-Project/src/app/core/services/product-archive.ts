@@ -101,6 +101,8 @@ export interface Dependencies {
   rentals: number | null;
   reviews: number | null;
   comments: number | null;
+  /** Published or draft packages that include this product as a component (PROD-12). Deleting the component would break them. */
+  packages: number | null;
 }
 
 /** Every order and rental that mentions the product, whatever its status (cancelled ones are history too). */
@@ -112,17 +114,21 @@ export function countTransactions(productId: string, orders: readonly OrderLike[
 }
 
 /**
- * Why this product cannot be deleted for good, or null when it can. Only a draft with no history at all may be deleted.
- * When any source of references could not be read (`null`), the answer is no: it fails safely.
+ * Why this product cannot be deleted for good, or null when it can. Only a draft or an already-archived product with
+ * no history at all may be deleted — never a product still live (published, pending or suspended). When any source
+ * of references could not be read (`null`), the answer is no: it fails safely, never a guess.
  */
 export function deleteBlocker(product: WithStatus, deps: Dependencies | null): string | null {
-  if (product.status !== 'draft') return 'Only drafts can be deleted. Archive this product instead: its orders and rentals stay on record.';
-  if (!deps || Object.values(deps).some((count) => count === null)) {
-    return 'Its orders, rentals, reviews and comments could not be checked, so it cannot be deleted now. Try again, or archive it instead.';
+  if (product.status !== 'draft' && product.status !== 'archived') {
+    return 'Only drafts and archived products can be deleted. Archive this product instead: its orders and rentals stay on record.';
   }
-  const { orders, rentals, reviews, comments } = deps as Record<keyof Dependencies, number>;
+  if (!deps || Object.values(deps).some((count) => count === null)) {
+    return 'Its orders, rentals, reviews, comments and packages could not be checked, so it cannot be deleted now. Try again, or archive it instead.';
+  }
+  const { orders, rentals, reviews, comments, packages } = deps as Record<keyof Dependencies, number>;
   if (orders || rentals) return `This product appears on ${plural(orders, 'order')} and ${plural(rentals, 'rental')}. Archive it instead so the history stays on record.`;
   if (reviews || comments) return 'Customers have written reviews or comments on this product. Archive it instead.';
+  if (packages) return `This product is used in ${plural(packages, 'package')}. Remove it from ${packages === 1 ? 'that package' : 'those packages'} first, or archive it instead.`;
   return null;
 }
 

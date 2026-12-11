@@ -73,7 +73,10 @@
         </thead>
         <tbody>
           <tr *ngFor="let p of visible">
-            <td><a [routerLink]="['/products', p.id]">{{ p.name }}</a></td>
+            <td class="product-cell">
+              <span class="thumb"><app-safe-image [src]="thumbnailOf(p)" [alt]="p.name" fallbackText="No image"></app-safe-image></span>
+              <a [routerLink]="['/products', p.id]">{{ p.name }}</a>
+            </td>
             <td class="wrap" data-label="Category">{{ categoryName(p.categoryId) }}</td>
             <td data-label="Offer"><span class="badge">{{ offerLabel(p) | tr }}</span></td>
             <td class="wrap" data-label="Price">
@@ -88,11 +91,16 @@
               <span class="badge badge-warning low" *ngIf="isLow(p)">{{ p.stock.forSale + p.stock.forRent === 0 ? "Out" : "Low" }}</span>
             </td>
             <td data-label="Status"><span [ngClass]="statusClass(p)">{{ p.status | titlecase }}</span></td>
-            <td data-label="Actions">
-              <button type="button" class="btn btn-link" *ngIf="p.status !== 'archived'" (click)="openEdit(p)" [attr.aria-label]="('Edit ' | tr) + p.name">{{ 'reg.edit' | t }}</button>
-              <button type="button" class="btn btn-link" *ngIf="p.status === 'archived'" [disabled]="checking" (click)="askRestore(p)" [attr.aria-label]="('Restore ' | tr) + p.name">{{ 'ui.restore' | t }}</button>
-              <button type="button" class="btn btn-link" *ngIf="p.status === 'published' || p.status === 'draft' || p.status === 'pending'" [disabled]="checking" (click)="askArchive(p)" [attr.aria-label]="('Archive ' | tr) + p.name">{{ 'ui.archive' | t }}</button>
-              <button type="button" class="btn btn-link danger" *ngIf="p.status === 'draft'" [disabled]="checking" (click)="askDelete(p)" [attr.aria-label]="('Delete draft ' | tr) + p.name">{{ 'ui.delete' | t }}</button>
+            <td data-label="Actions" class="actions-cell">
+              <div class="actions-menu">
+                <button type="button" class="btn-icon" aria-haspopup="menu" [attr.aria-expanded]="openActionsFor === p.id" [attr.aria-label]="('Actions for ' | tr) + p.name" (click)="toggleActions(p)">⋮</button>
+                <ul class="dropdown" role="menu" *ngIf="openActionsFor === p.id">
+                  <li role="none" *ngIf="p.status !== 'archived'"><button type="button" role="menuitem" [attr.aria-label]="('Edit ' | tr) + p.name" (click)="openEdit(p); closeActions()">{{ 'reg.edit' | t }}</button></li>
+                  <li role="none" *ngIf="p.status === 'archived'"><button type="button" role="menuitem" [disabled]="checking" [attr.aria-label]="('Restore ' | tr) + p.name" (click)="askRestore(p); closeActions()">{{ 'ui.restore' | t }}</button></li>
+                  <li role="none" *ngIf="p.status === 'published' || p.status === 'draft' || p.status === 'pending'"><button type="button" role="menuitem" [disabled]="checking" [attr.aria-label]="('Archive ' | tr) + p.name" (click)="askArchive(p); closeActions()">{{ 'ui.archive' | t }}</button></li>
+                  <li role="none"><button type="button" role="menuitem" class="danger" [disabled]="checking" [attr.aria-label]="('Delete ' | tr) + p.name" (click)="askDelete(p)">{{ 'ui.delete' | t }}</button></li>
+                </ul>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -410,14 +418,36 @@
   </ng-container>
 </app-modal>
 
-<app-confirm-dialog [open]="!!archiving" [title]="'ui.archive-product' | t" [message]="archiving?.message || ''"
-  [confirmText]="'Archive' | tr" [danger]="true" (confirmed)="confirmArchive()" (cancelled)="archiving = null"></app-confirm-dialog>
+<app-confirm-dialog [open]="!!archiving" [title]="'ui.archive-product' | t" [message]="'This product will be hidden from the marketplace. Its existing records will be preserved, and you can restore it later.' | tr"
+  [confirmText]="'ui.archive-product' | t" [danger]="false" (confirmed)="confirmArchive()" (cancelled)="archiving = null">
+  <ng-container *ngIf="archiving as a">
+    <div class="dialog-product">
+      <span class="thumb"><app-safe-image [src]="thumbnailOf(a.product)" [alt]="a.product.name" fallbackText="No image"></app-safe-image></span>
+      <strong>{{ a.product.name }}</strong>
+    </div>
+    <p class="text-muted">{{ a.message }}</p>
+  </ng-container>
+</app-confirm-dialog>
 
-<app-confirm-dialog [open]="!!restoring" [title]="'ui.restore-product' | t" [message]="'“' + (restoring?.name || '') + '” comes back as a draft. It stays hidden from customers until you publish it. Your stock and history are unchanged.'"
-  [confirmText]="'Restore as draft' | tr" (confirmed)="confirmRestore()" (cancelled)="restoring = null"></app-confirm-dialog>
+<app-confirm-dialog [open]="!!restoring" [title]="'ui.restore-product' | t" [message]="'Restore this product so it can return to the marketplace, subject to existing publication requirements.' | tr"
+  [confirmText]="'ui.restore-product' | t" (confirmed)="confirmRestore()" (cancelled)="restoring = null">
+  <div class="dialog-product" *ngIf="restoring as r">
+    <span class="thumb"><app-safe-image [src]="thumbnailOf(r)" [alt]="r.name" fallbackText="No image"></app-safe-image></span>
+    <strong>{{ r.name }}</strong>
+  </div>
+  <p class="text-muted">{{ 'It comes back as a draft, hidden from customers until you publish it again. Your stock and history are unchanged.' | tr }}</p>
+</app-confirm-dialog>
 
-<app-confirm-dialog [open]="!!deleting" [title]="'ui.delete-draft' | t" [message]="'“' + (deleting?.name || '') + '” has no orders, rentals, reviews or comments, so it will be deleted for good. This cannot be undone.'"
-  [confirmText]="'Delete' | tr" [danger]="true" (confirmed)="confirmDelete()" (cancelled)="deleting = null"></app-confirm-dialog>
+<app-confirm-dialog [open]="!!deleteCheck" [title]="(deleteCheck?.blocked ? 'ui.cannot-delete' : 'ui.delete-product') | t"
+  [message]="(deleteCheck?.blocked || 'Are you sure you want to permanently delete this product?') | tr"
+  [confirmText]="(deleteCheck?.blocked ? (deleteCheck?.canArchiveInstead ? 'ui.archive-instead' : 'ui.ok') : 'ui.delete-permanently') | t"
+  [danger]="!deleteCheck?.blocked" (confirmed)="onDeleteDialogConfirm()" (cancelled)="deleteCheck = null">
+  <div class="dialog-product" *ngIf="deleteCheck as d">
+    <span class="thumb"><app-safe-image [src]="thumbnailOf(d.product)" [alt]="d.product.name" fallbackText="No image"></app-safe-image></span>
+    <strong>{{ d.product.name }}</strong>
+  </div>
+  <p class="form-error" *ngIf="!deleteCheck?.blocked" role="alert">{{ 'ui.this-action-is-permanent' | t }}</p>
+</app-confirm-dialog>
 
 <!-- One review list for every AI panel: suggestions are shown, and only the Use button changes the form (nothing is saved until Save product). -->
 <ng-template #aiReview let-panel="panel">
