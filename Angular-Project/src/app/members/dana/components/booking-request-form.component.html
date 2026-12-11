@@ -84,9 +84,9 @@
         <li *ngIf="!guestCountWithinCapacity">{{ 'The guest count is outside this service’s capacity.' | tr }}</li>
         <li *ngIf="!menuSelectionSatisfied">{{ 'Select at least one menu item.' | tr }}</li>
         <li *ngIf="!locationAddress.trim() || !locationCity.trim()">{{ 'Enter the event address and city.' | tr }}</li>
-        <li *ngIf="total <= 0">{{ 'The estimated total must be greater than zero.' | tr }}</li>
+        <li *ngIf="payableTotal <= 0">{{ 'The estimated total must be greater than zero.' | tr }}</li>
       </ul>
     </form>
-    <aside class="booking-summary"><h2>{{ 'ui.booking-summary' | t }}</h2><p>{{ service.name }}</p><p *ngIf="guests !== null">{{ 'ui.guests-4' | t }} {{ guests }}</p><p *ngIf="durationHours">{{ 'ui.duration' | t }} {{ durationHours }} {{ 'ui.hour' | t }}</p><div class="summary-total"><span>{{ acceptedQuote ? 'Agreed quote total' : ('ui.estimated-total' | t) }}</span><strong>{{ acceptedQuote ? acceptedQuoteTotal : total }} {{ acceptedQuote?.currency ?? service.pricing.currency }}</strong></div><small *ngIf="!acceptedQuote">{{ 'ui.this-request-does-not-include-payment-the' | t }}</small><small *ngIf="acceptedQuote">Payment follows the provider’s existing confirmation rules.</small></aside>
+    <aside class="booking-summary"><h2>{{ 'ui.booking-summary' | t }}</h2><p>{{ service.name }}</p><p *ngIf="guests !== null">{{ 'ui.guests-4' | t }} {{ guests }}</p><p *ngIf="durationHours">{{ 'ui.duration' | t }} {{ durationHours }} {{ 'ui.hour' | t }}</p><ng-container *ngIf="acceptedQuote"><p>Service subtotal <strong>{{ acceptedQuoteSubtotal | money }}</strong></p><p *ngIf="acceptedQuoteDeliveryFee > 0">Delivery fee <strong>{{ acceptedQuoteDeliveryFee | money }}</strong></p></ng-container><div class="summary-total"><span>{{ acceptedQuote ? 'Agreed quote total' : ('ui.estimated-total' | t) }}</span><strong>{{ payableTotal | money }}</strong></div><small *ngIf="!acceptedQuote">{{ 'ui.this-request-does-not-include-payment-the' | t }}</small><small *ngIf="acceptedQuote">Payment follows the provider’s existing confirmation rules.</small></aside>
   </section>
 </main>
