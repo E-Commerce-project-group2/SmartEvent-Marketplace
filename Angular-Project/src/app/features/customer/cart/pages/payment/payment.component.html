@@ -18,48 +18,23 @@
     <form class="card card-body" (ngSubmit)="pay()" autocomplete="off" novalidate>
       <p *ngIf="!requestOnly" class="payment-total"><span>{{ 'ui.total' | t }}</span><strong>{{ amount | money }}</strong></p>
 
-      <fieldset class="payment-fields" *ngIf="!requestOnly && !cartDraft?.paymentMethod" [disabled]="busy">
-        <label class="form-group form-label">
-          {{ 'ui.payment-method' | t }}
-          <select class="form-select" name="method" [(ngModel)]="method" (ngModelChange)="message = ''">
-            <option value="card">{{ 'ui.test-card' | t }}</option>
-            <option value="wallet">{{ 'ui.test-wallet' | t }}</option>
-          </select>
-        </label>
-
-        <ng-container *ngIf="method === 'card'">
-          <p id="test-card-hint" class="text-muted">{{ 'ui.try-demo-customer-4242-4242-4242-4242' | t }}</p>
-
-          <label class="form-group form-label">{{ 'ui.name-on-card' | t }}
-            <input class="form-control" name="holderName" [(ngModel)]="holderName" maxlength="80">
-          </label>
-
-          <label class="form-group form-label">{{ 'ui.card-number' | t }}
-            <input class="form-control" name="cardNumber" [(ngModel)]="cardNumber"
-              inputmode="numeric" maxlength="19" aria-describedby="test-card-hint">
-          </label>
-
-          <div class="card-fields">
-            <label class="form-group form-label">{{ 'ui.expiry-date' | t }}
-              <input class="form-control" name="expiry" [(ngModel)]="expiry"
-                inputmode="numeric" [placeholder]="'ui.mm-yy' | t" maxlength="5">
-            </label>
-            <label class="form-group form-label">{{ 'ui.cvc' | t }}
-              <input class="form-control" name="cvc" [(ngModel)]="cvc" type="password"
-                inputmode="numeric" maxlength="3">
-            </label>
-          </div>
-        </ng-container>
-
-        <label class="form-check">
-          <input type="checkbox" name="simulateFailure" [(ngModel)]="simulateFailure">
-          {{ 'ui.simulate-a-declined-payment' | t }}
-        </label>
-      </fieldset>
+      <!-- PAY-02: PayPal Sandbox (test money only) -->
+      <div class="paypal-box" *ngIf="needsPayment">
+        <p class="text-muted">{{ 'PayPal Sandbox: test money only. Log in with a PayPal Sandbox buyer account, or choose Debit or Credit Card and use a test card.' | tr }}</p>
+        <p class="payment-total" *ngIf="usdAmount !== null">
+          <span>{{ 'PayPal charges' | tr }}</span><strong>{{ usdAmount | number: '1.2-2' }} USD</strong>
+        </p>
+        <p class="text-muted" *ngIf="usdAmount === null">{{ 'The amount in US dollars is not available yet. Reload the page if this message stays.' | tr }}</p>
+        <p *ngIf="paypalLoadError" class="form-error" role="alert">{{ paypalLoadError | tr }}</p>
+        <div #paypalButtons class="paypal-buttons" [class.is-busy]="busy"></div>
+      </div>
 
       <p *ngIf="message" class="form-error" role="alert">{{ message | tr }}</p>
-      <button class="btn btn-primary btn-block payment-submit" type="submit" [disabled]="busy || rentalLoading">
-        {{ requestOnly ? ('Submit rental request' | tr) : busy ? ('Processing...' | tr) : cartDraft?.paymentMethod ? ('Finish checkout' | tr) : ('Pay ' | tr) + (amount | money) }}
+      <p *ngIf="message && paypalRef" class="text-muted">
+        {{ 'PayPal took the payment, but it was not saved yet. Press the button to try again. PayPal reference:' | tr }} {{ paypalRef }}
+      </p>
+      <button *ngIf="!needsPayment" class="btn btn-primary btn-block payment-submit" type="submit" [disabled]="busy || rentalLoading">
+        {{ requestOnly ? ('Submit rental request' | tr) : busy ? ('Processing...' | tr) : ('Finish checkout' | tr) }}
       </button>
     </form>
 

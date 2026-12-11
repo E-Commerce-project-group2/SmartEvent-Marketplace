@@ -1,9 +1,11 @@
 import { termsSnapshot } from '../../../../../core/integration/rental-lifecycle';
 import { bufferOfProduct } from '../../../../../core/integration/equipment-calendar';
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, NgZone, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { UserService } from '../../../../../core/data/user.service';
+import { convertFromJod } from '../../../../../core/i18n/currency';
+import { LanguageService } from '../../../../../core/i18n/language.service';
 import { availableQuantity, rentalCost, rentalDateError, rentalDays } from '../../../rentals/rental-estimate';
 import { RentalService } from '../../../rentals/rental.service';
 
@@ -13,6 +15,10 @@ import { rentalMasterTotals } from '../../../../../core/integration/master-order
 import { periodError } from '../../../../../core/services/availability-periods';
 import { verifyCheckoutEvents } from '../../checkout-events';
 import { EventService } from '../../../events/services/event.service';
+import { loadPayPal, PAYPAL_CURRENCY, PayPalButtonsOptions } from './paypal';
+
+type CreateActions = Parameters<PayPalButtonsOptions['createOrder']>[1];
+type ApproveActions = Parameters<PayPalButtonsOptions['onApprove']>[1];
 
 @Component({
   selector: 'app-payment',
@@ -23,15 +29,15 @@ import { EventService } from '../../../events/services/event.service';
 export class PaymentComponent implements OnInit {
   rentalAmount = 0;
   rentalLoading = false;
-  method = 'card';
-  holderName = '';
-  cardNumber = '';
-  expiry = '';
-  cvc = '';
-  simulateFailure = false;
+  /** PAY-02: saved on the orders and rentals. The provider stays 'mock' (Sandbox test money), so refunds and the admin pages keep working. */
+  method = 'paypal';
   busy = false;
   message = '';
   cartPaid = false;
+  /** Set as soon as PayPal took the payment, so a failed save can be retried without paying twice. */
+  paypalRef = '';
+  paypalLoadError = '';
+  private paypalContainer: HTMLElement | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -42,7 +48,16 @@ export class PaymentComponent implements OnInit {
     private cartCheckout: CartCheckoutService,
     private events: EventService,
     private masterOrders: MasterOrderService,
+    private language: LanguageService,
+    private zone: NgZone,
   ) {}
+
+  /** Angular calls this when the PayPal box appears on the page: the PayPal buttons are drawn inside it. */
+  @ViewChild('paypalButtons') set paypalButtons(ref: ElementRef<HTMLElement> | undefined) {
+    const container = ref?.nativeElement ?? null;
+    if (container && container !== this.paypalContainer) void this.showPayPalButtons(container);
+    this.paypalContainer = container;
+  }
 
   async ngOnInit(): Promise<void> {
     const customer = this.auth.user();
@@ -67,6 +82,11 @@ export class PaymentComponent implements OnInit {
     return !!this.params['productId'] || (!!this.cartDraft && !this.cartDraft.lines.some(line => line.item.mode === 'buy'));
   }
 
+  /** True while this page still has to take a payment with PayPal. */
+  get needsPayment(): boolean {
+    return !this.requestOnly && !this.cartDraft?.paymentMethod && !this.paypalRef;
+  }
+
   get params() {
     return this.route.snapshot.queryParams;
   }
@@ -84,32 +104,87 @@ export class PaymentComponent implements OnInit {
     return Number(this.params['amount']);
   }
 
-  private testCardError(): string {
-    if (!this.holderName.trim()) return 'Enter a demo cardholder name.';
-    if (this.cardNumber.replace(/\s/g, '') !== '4242424242424242') {
-      return 'Enter the test card number shown above.';
-    }
-
-    const expiry = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(this.expiry.trim());
-    const now = new Date();
-    if (!expiry || new Date(2000 + Number(expiry[2]), Number(expiry[1]), 1) <= now) {
-      return 'Enter a valid expiry date in MM/YY format.';
-    }
-    if (this.cvc !== '123') return 'Enter the test CVC 123.';
-    return '';
+  /** The amount PayPal charges in US dollars, from the team's approved exchange-rate table. Null while no rate is available. */
+  get usdAmount(): number | null {
+    return convertFromJod(this.amount, PAYPAL_CURRENCY, this.language.rates());
   }
 
+  private async showPayPalButtons(container: HTMLElement): Promise<void> {
+    this.paypalLoadError = '';
+    try {
+      const paypal = await loadPayPal();
+      // PayPal calls these functions from outside Angular, so each one runs inside the zone to update the page.
+      await paypal.Buttons({
+        style: { shape: 'rect', color: 'gold', layout: 'vertical', label: 'paypal' },
+        createOrder: (_data, actions) => this.zone.run(() => this.startPayPalOrder(actions)),
+        onApprove: (_data, actions) => this.zone.run(() => this.finishPayPalPayment(actions)),
+        onCancel: () => this.zone.run(() => { this.message = 'PayPal payment was cancelled. No money was taken.'; }),
+        onError: () => this.zone.run(() => { this.message ||= 'PayPal could not complete the payment. Please try again.'; }),
+      }).render(container);
+    } catch (error) {
+      this.zone.run(() => { this.paypalLoadError = error instanceof Error ? error.message : 'Could not load PayPal.'; });
+    }
+  }
+
+  /** Runs when the customer clicks a PayPal button: the same checks as the save, so no money is taken for an order that cannot be saved. */
+  private async startPayPalOrder(actions: CreateActions): Promise<string> {
+    this.message = '';
+    try {
+      if (this.busy || this.rentalLoading) throw new Error('Please wait a moment and try again.');
+      const usd = this.usdAmount;
+      if (usd === null || usd <= 0) throw new Error('The amount in US dollars is not available yet. Reload the page and try again.');
+      await this.checkBeforePayment();
+      return await actions.order.create({
+        purchase_units: [{ amount: { currency_code: PAYPAL_CURRENCY, value: usd.toFixed(2) } }],
+      });
+    } catch (error) {
+      this.message = error instanceof Error ? error.message : 'Could not start the PayPal payment.';
+      throw error; // PayPal closes its window
+    }
+  }
+
+  private async checkBeforePayment(): Promise<void> {
+    const customer = this.auth.user();
+    if (!customer) throw new Error('Sign in to pay.');
+    const draft = this.cartDraft;
+    if (draft) {
+      await this.cartCheckout.checkBeforePayment(draft);
+    } else if (this.params['rentalId']) {
+      const rental = await this.rentals.payableRental(this.params['rentalId'], customer.id);
+      if (rental.payment?.status === 'paid') throw new Error('This rental is already paid.');
+      if (rental.pricing?.total !== this.rentalAmount) throw new Error('The rental total changed. Reload the page to see the new total.');
+    } else {
+      throw new Error('Return to checkout and review your order.');
+    }
+  }
+
+  /** The customer approved in the PayPal window: take (capture) the payment, then save the orders or the rental. */
+  private async finishPayPalPayment(actions: ApproveActions): Promise<void> {
+    this.busy = true;
+    this.message = '';
+    try {
+      const capture = await actions.order.capture();
+      if (capture.status !== 'COMPLETED') throw new Error('PayPal did not complete the payment.');
+      this.paypalRef = `PAYPAL-${capture.id}`;
+    } catch {
+      this.message = 'PayPal could not complete the payment. Please try again.';
+      return;
+    } finally {
+      this.busy = false;
+    }
+    await this.savePayment();
+  }
+
+  /**
+   * The form button: sends rental requests, finishes a checkout that is already paid, or retries a save after PayPal took the payment.
+   * The template shows this button only when no PayPal payment is needed (needsPayment is false).
+   */
   async pay(): Promise<void> {
     const customer = this.auth.user();
     if (!customer || this.busy) return;
 
-    if (this.params['cartCheckout']) {
-      await this.payCart();
-      return;
-    }
-
-    if (this.params['rentalId']) {
-      await this.payRental(customer.id, this.params['rentalId']);
+    if (this.params['cartCheckout'] || this.params['rentalId']) {
+      await this.savePayment();
       return;
     }
 
@@ -179,23 +254,24 @@ export class PaymentComponent implements OnInit {
     } catch {
       this.message = 'Could not finish checkout. Please try again.';
     } finally {
-      this.cardNumber = '';
-      this.cvc = '';
       this.busy = false;
     }
   }
 
+  /** Saves the cart checkout or the rental payment, with the PayPal reference when PayPal took the payment. */
+  private async savePayment(): Promise<void> {
+    const customer = this.auth.user();
+    if (!customer) return;
+    if (this.params['cartCheckout']) await this.payCart();
+    else if (this.params['rentalId']) await this.payRental(customer.id, this.params['rentalId']);
+  }
+
   private async payRental(customerId: string, id: string): Promise<void> {
     if (this.rentalLoading) return;
-    this.message = this.method === 'card' ? this.testCardError() : '';
-    if (this.message) return;
-    if (this.simulateFailure) {
-      this.message = 'Mock payment declined. Uncheck the simulation option to retry.';
-      return;
-    }
     this.busy = true;
+    this.message = '';
     try {
-      const rental = await this.rentals.payApprovedRental(id, customerId, this.method);
+      const rental = await this.rentals.payApprovedRental(id, customerId, this.method, this.paypalRef || undefined);
       const totals = rentalMasterTotals(rental.pricing);
       if (rental.checkoutId && rental.payment && totals) {
         await this.masterOrders.addAllocation(rental.checkoutId, customerId, {
@@ -207,8 +283,6 @@ export class PaymentComponent implements OnInit {
     } catch (error) {
       this.message = error instanceof Error ? error.message : 'Could not finish rental payment.';
     } finally {
-      this.cardNumber = '';
-      this.cvc = '';
       this.busy = false;
     }
   }
@@ -221,27 +295,14 @@ export class PaymentComponent implements OnInit {
       return;
     }
 
-    if (!draft.paymentMethod && !this.requestOnly) {
-      if (this.method === 'card') {
-        this.message = this.testCardError();
-        if (this.message) return;
-      }
-      if (this.simulateFailure) {
-        this.message = 'Mock payment declined. Uncheck the simulation option to retry.';
-        return;
-      }
-    }
-
     this.busy = true;
     try {
-      const confirmationId = await this.cartCheckout.pay(draft, this.method);
+      const confirmationId = await this.cartCheckout.pay(draft, this.method, this.paypalRef || undefined);
       if (confirmationId && await this.router.navigate(['/cart/confirmation', confirmationId])) return;
       this.cartPaid = true;
     } catch (error) {
       this.message = error instanceof Error ? error.message : 'Could not finish checkout. Please try again.';
     } finally {
-      this.cardNumber = '';
-      this.cvc = '';
       this.busy = false;
     }
   }

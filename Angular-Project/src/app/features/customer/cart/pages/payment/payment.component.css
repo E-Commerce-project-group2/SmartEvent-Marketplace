@@ -8,17 +8,16 @@
   gap: var(--space-3);
 }
 
-.payment-fields {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+/* PAY-02: the PayPal buttons are drawn by PayPal inside this box */
+.paypal-buttons {
+  min-height: 10rem;
+  margin-block-start: var(--space-3);
 }
 
-.card-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+/* while the payment is saved, the buttons cannot be clicked again */
+.paypal-buttons.is-busy {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .payment-submit {
