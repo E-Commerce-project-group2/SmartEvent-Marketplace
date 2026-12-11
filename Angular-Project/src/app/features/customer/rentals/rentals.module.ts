@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
+import { SignaturePadComponent } from '../../../core/integration/e-signature/signature-pad.component';
 import { SharedModule } from '../../../shared/shared.module';
 import { authGuard } from '../../../core/auth/auth.guards';
 import { MyRentalsComponent } from './pages/my-rentals/my-rentals.component';
@@ -25,6 +26,6 @@ const routes: Routes = [
     RentalConfirmationComponent,
     RentalOrderDetailsComponent,
   ],
-  imports: [SharedModule, RouterModule.forChild(routes)],
+  imports: [SharedModule, SignaturePadComponent, RouterModule.forChild(routes)],
 })
 export class RentalsModule {}

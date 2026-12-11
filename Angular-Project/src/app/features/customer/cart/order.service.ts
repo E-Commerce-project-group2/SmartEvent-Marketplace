@@ -14,6 +14,8 @@ export interface OrderRecord {
   id: string;
   orderNumber: string;
   checkoutId?: string;
+  rfqId?: string;
+  acceptedQuoteId?: string;
   eventId?: string | null;
   customerId: string;
   companyId: string;
@@ -40,13 +42,12 @@ export interface OrderRecord {
   statusHistory: { status: string; at: string; byUserId?: string; note?: string }[];
 }
 
-export type OrderAction = 'confirmed' | 'shipped' | 'delivered' | 'completed' | 'cancelled';
+export type OrderAction = 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
 
 export function orderActions(status: string, method: string): OrderAction[] {
   if (status === 'placed') return ['confirmed', 'cancelled'];
   if (status === 'confirmed') return [method === 'pickup' ? 'delivered' : 'shipped', 'cancelled'];
   if (status === 'shipped') return ['delivered'];
-  if (status === 'delivered') return ['completed'];
   return [];
 }
 

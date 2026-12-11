@@ -41,6 +41,11 @@ export class OrderRentalAlerts {
     }
   }
 
+  rentalEarlyReturnRequested(rental: RentalRecord, pickupAt: string): void {
+    this.notifySeller(this.rentalRecord(rental), 'rental_status', 'Early return requested',
+      `The customer requested an early pickup for ${rental.rentalNumber} on ${pickupAt.replace('T', ' ')} (Jordan time).`);
+  }
+
   /** O32: both sides learn about a date change the customer confirmed. */
   rentalDatesChanged(before: RentalRecord, after: RentalRecord): void {
     const record = this.rentalRecord(after);

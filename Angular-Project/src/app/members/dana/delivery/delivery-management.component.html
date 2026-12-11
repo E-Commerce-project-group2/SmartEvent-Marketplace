@@ -53,7 +53,7 @@
         <span *ngIf="shipment.bookingId">{{ 'ui.booking-id' | t }} {{ shipment.bookingId }}</span>
         <span>{{ 'ui.supplier-company' | t }} {{ shipment.supplierCompanyId }}</span>
         <span *ngIf="shipment.contractId">{{ 'ui.contract' | t }} {{ shipment.contractId }}</span>
-        <span *ngIf="shipment.scheduledPickupAt">{{ 'ui.pickup-2' | t }} {{ shipment.scheduledPickupAt | date:'medium' }}</span>
+        <span *ngIf="shipment.scheduledPickupAt">{{ 'ui.pickup-2' | t }} {{ shipment.scheduledPickupAt | date:'medium':'+0300' }}</span>
         <span *ngIf="shipment.estimatedDeliveryAt">{{ 'ui.estimated-arrival' | t }} {{ shipment.estimatedDeliveryAt | date:'medium' }}</span>
       </div>
       <p *ngIf="hasAmbiguousSource(shipment)" class="error" role="alert">{{ 'ui.both-orderid-and-rentalid-are-set-add' | t }}</p>
@@ -73,15 +73,31 @@
         <h3>{{ 'ui.update-this-trip' | t }}</h3>
         <p class="text-muted">{{ 'Fields marked * are required. Reporting an exception only requires an update note.' | tr }}</p>
         <div *ngIf="next === 'assigned'" class="form-grid">
-          <label>{{ 'ui.vehicle-type' | t }} <span aria-hidden="true">*</span><input [name]="'vehicle-type-' + shipment.id" [(ngModel)]="assignmentFor(shipment).type" maxlength="60" required /></label>
-          <label>{{ 'ui.plate-number' | t }} <span aria-hidden="true">*</span><input [name]="'vehicle-plate-' + shipment.id" [(ngModel)]="assignmentFor(shipment).plateNumber" maxlength="40" required /></label>
-          <label>{{ 'ui.vehicle-model' | t }} <span aria-hidden="true">*</span><input [name]="'vehicle-model-' + shipment.id" [(ngModel)]="assignmentFor(shipment).model" maxlength="80" required /></label>
-          <label>{{ 'ui.vehicle-color' | t }} <span aria-hidden="true">*</span><input [name]="'vehicle-color-' + shipment.id" [(ngModel)]="assignmentFor(shipment).color" maxlength="40" required /></label>
-          <label>{{ 'ui.driver-name' | t }} <span aria-hidden="true">*</span><input [name]="'driver-name-' + shipment.id" [(ngModel)]="assignmentFor(shipment).driverName" maxlength="100" required /></label>
-          <label>{{ 'ui.driver-phone' | t }} <span aria-hidden="true">*</span><input [name]="'driver-phone-' + shipment.id" [(ngModel)]="assignmentFor(shipment).driverPhone" maxlength="40" required /></label>
+          <ng-container *ngIf="shipment.rentalId; else flexiblePickup">
+            <p *ngIf="loadingPickupDay" role="status">{{ 'Loading the rental pickup day...' | tr }}</p>
+            <p *ngIf="!loadingPickupDay && !rentalPickupDay">{{ 'Rental pickup day is unavailable.' | tr }}</p>
+            <label class="field-wide" *ngIf="rentalPickupDay"><span>{{ 'Pickup time (Jordan time)' | tr }} <span class="required-mark" aria-hidden="true">*</span></span>
+              <span>{{ 'Pickup day' | tr }} &middot; {{ (preferredPickup ? preferredPickup.slice(0, 10) : rentalPickupDay) | date:'mediumDate' }}</span>
+              <span *ngIf="preferredPickup">{{ 'Customer preferred time' | tr }} &middot; {{ preferredPickup.slice(11, 16) }}</span>
+              <input type="time" [name]="'pickup-time-' + shipment.id" [(ngModel)]="assignmentFor(shipment).pickup" required>
+            </label>
+          </ng-container>
+          <ng-template #flexiblePickup>
+            <label *ngIf="shipment.sourceType !== 'booking'" class="field-wide"><span>{{ 'Pickup date and time (Jordan time)' | tr }} <span class="required-mark" aria-hidden="true">*</span></span>
+              <span *ngIf="salePickupDeadline(shipment) as deadline">{{ 'Latest pickup' | tr }} &middot; {{ deadline.replace('T', ' ') }}</span>
+              <input type="datetime-local" [name]="'pickup-time-' + shipment.id" [(ngModel)]="assignmentFor(shipment).pickup"
+                [attr.min]="salePickupEarliest(shipment)" [attr.max]="salePickupDeadline(shipment)" required>
+            </label>
+          </ng-template>
+          <label><span>{{ 'ui.vehicle-type' | t }} <span class="required-mark" aria-hidden="true">*</span></span><input [name]="'vehicle-type-' + shipment.id" [(ngModel)]="assignmentFor(shipment).type" maxlength="60" required /></label>
+          <label><span>{{ 'ui.plate-number' | t }} <span class="required-mark" aria-hidden="true">*</span></span><input [name]="'vehicle-plate-' + shipment.id" [(ngModel)]="assignmentFor(shipment).plateNumber" type="text" inputmode="text" dir="ltr" placeholder="12-34567" maxlength="10" required /></label>
+          <label><span>{{ 'ui.vehicle-model' | t }} <span class="required-mark" aria-hidden="true">*</span></span><input [name]="'vehicle-model-' + shipment.id" [(ngModel)]="assignmentFor(shipment).model" maxlength="80" required /></label>
+          <label><span>{{ 'ui.vehicle-color' | t }} <span class="required-mark" aria-hidden="true">*</span></span><input [name]="'vehicle-color-' + shipment.id" [(ngModel)]="assignmentFor(shipment).color" maxlength="40" required /></label>
+          <label><span>{{ 'ui.driver-name' | t }} <span class="required-mark" aria-hidden="true">*</span></span><input [name]="'driver-name-' + shipment.id" [(ngModel)]="assignmentFor(shipment).driverName" maxlength="100" required /></label>
+          <label><span>{{ 'ui.driver-phone' | t }} <span class="required-mark" aria-hidden="true">*</span></span><input [name]="'driver-phone-' + shipment.id" [(ngModel)]="assignmentFor(shipment).driverPhone" type="tel" inputmode="tel" dir="ltr" placeholder="0791234567" maxlength="24" required /></label>
         </div>
         <div class="form-grid">
-          <label>{{ 'ui.update-note-handoff-proof' | t }} <span aria-hidden="true">*</span><textarea [name]="'delivery-note-' + shipment.id" [(ngModel)]="note[shipment.id]" rows="2" maxlength="500" required></textarea></label>
+          <label><span>{{ 'ui.update-note-handoff-proof' | t }} <span class="required-mark" aria-hidden="true">*</span></span><textarea [name]="'delivery-note-' + shipment.id" [(ngModel)]="note[shipment.id]" rows="2" maxlength="500" required></textarea></label>
           <label>{{ 'ui.current-city-manual-update-no-gps-feed' | t }} {{ '(optional)' | tr }}<input [name]="'delivery-location-' + shipment.id" [(ngModel)]="location[shipment.id]" maxlength="80" /></label>
         </div>
         <div class="actions">

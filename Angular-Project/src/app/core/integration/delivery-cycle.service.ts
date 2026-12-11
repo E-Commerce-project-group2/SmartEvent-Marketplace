@@ -136,6 +136,17 @@ export class DeliveryCycleService {
 
   private async applyTransition(contract: DeliveryContract, actor: 'supplier' | 'provider', action: ContractAction, reason: string, notifyCompanyId: string, extra: Partial<DeliveryContract> = {}): Promise<void> {
     const patch = { ...contractTransition(contract, actor, action, reason), ...extra };
+    if (action === 'end') {
+      const shipments = await this.rows({ recordType: 'shipment', contractId: contract.id });
+      const open = shipments.filter(shipment => {
+        if (shipment['recordType'] !== 'shipment' || String(shipment['contractId']) !== contract.id) return false;
+        const status = String(shipment['status']);
+        const exception = shipment['exception'] as { resolved?: boolean } | null | undefined;
+        if (status === 'delivered' || status === 'cancelled') return false;
+        return status !== 'failed' || exception?.resolved !== true;
+      });
+      if (open.length) throw new Error('Finish or resolve the open shipments under this contract before ending it.');
+    }
     await firstValueFrom(this.http.put(`${DELIVERIES_URL}/${contract.id}`, patch));
     const other = await this.companies.getById(notifyCompanyId).catch(() => null);
     if (other?.ownerUserId) {

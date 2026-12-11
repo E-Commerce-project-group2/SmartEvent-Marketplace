@@ -16,3 +16,148 @@
 .rental-section dd {
   margin: 0;
 }
+
+.agreement-text {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.agreement-signature {
+  display: block;
+  max-inline-size: min(100%, 240px);
+  margin-block: .75rem;
+}
+
+.rental-summary-header,
+.rental-disclosure summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.rental-summary-header h2,
+.rental-reference,
+.rental-period {
+  margin: 0;
+}
+
+.rental-summary-header h2 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+
+.rental-summary .badge {
+  flex-shrink: 0;
+}
+
+.rental-summary .badge[data-status='pending'] {
+  color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.rental-summary .badge[data-status='approved'],
+.rental-summary .badge[data-status='completed'] {
+  color: var(--success);
+  background: var(--success-bg);
+}
+
+.rental-summary .badge[data-status='rejected'],
+.rental-summary .badge[data-status='cancelled'] {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.rental-period {
+  margin-block-start: .6rem;
+}
+
+.rental-next {
+  border-inline-start: .25rem solid var(--info);
+}
+
+.rental-next h3,
+.rental-next p {
+  margin-block: 0 .6rem;
+}
+
+.rental-total span {
+  display: block;
+}
+
+.rental-action {
+  align-self: start;
+  margin-block: .5rem;
+}
+
+.rental-info-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.rental-panel p {
+  margin-block: 0 .35rem;
+}
+
+.rental-disclosure summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.rental-disclosure summary::after {
+  content: '+';
+  margin-inline-start: auto;
+}
+
+.rental-disclosure[open] summary::after {
+  content: '?';
+}
+
+.rental-sign-form {
+  display: grid;
+  gap: .65rem;
+  margin-block-start: 1rem;
+}
+
+.rental-sign-form .btn {
+  justify-self: start;
+}
+
+@media (max-width: 48rem) {
+  .rental-info-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .rental-summary-header {
+    flex-wrap: wrap;
+  }
+}
+
+.rental-sign-pad {
+  width: min(100%, 400px);
+}
+
+.rental-sign-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-block-start: .75rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.rental-sign-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  flex: 1 1 16rem;
+}
+
+.rental-sign-actions .error {
+  flex-basis: 100%;
+  margin: 0;
+}

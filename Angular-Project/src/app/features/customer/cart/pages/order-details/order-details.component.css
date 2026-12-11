@@ -16,3 +16,95 @@
 .order-section dd {
   margin: 0;
 }
+
+.order-summary-header,
+.order-disclosure summary,
+.order-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.order-summary-header h2,
+.order-summary-header p {
+  margin: 0;
+}
+
+.order-summary-header h2 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+
+.order-total {
+  margin: .75rem 0 0;
+  padding-block-start: .75rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.order-status[data-status='placed'],
+.order-status[data-status='confirmed'] {
+  color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.order-status[data-status='shipped'] {
+  color: var(--info);
+  background: var(--info-bg);
+}
+
+.order-status[data-status='delivered'],
+.order-status[data-status='completed'] {
+  color: var(--success);
+  background: var(--success-bg);
+}
+
+.order-status[data-status='cancelled'] {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.order-info-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.order-seller p {
+  margin-block: 0 .35rem;
+}
+
+.order-disclosure summary {
+  justify-content: start;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.order-disclosure summary::after {
+  content: '+';
+  margin-inline-start: auto;
+}
+
+.order-disclosure[open] summary::after {
+  content: '?';
+}
+
+.order-cancellation {
+  display: grid;
+  gap: .75rem;
+  margin-block-start: 1rem;
+}
+
+.order-cancellation .btn {
+  justify-self: start;
+}
+
+@media (max-width: 48rem) {
+  .order-info-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .order-summary-header {
+    flex-wrap: wrap;
+  }
+}

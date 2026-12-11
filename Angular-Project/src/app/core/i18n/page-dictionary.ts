@@ -752,7 +752,6 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.rental-order-details": { en: "Rental Order Details", ar: "تفاصيل طلب الإيجار" },
   "ui.equipment-and-rental-period": { en: "Equipment and rental period", ar: "المعدات وفترة الإيجار" },
   "ui.this-rental-was-cancelled": { en: "This rental was cancelled.", ar: "تم إلغاء هذا الإيجار." },
-  "ui.online-cancellation-is-available-until-72-hours": { en: "Online cancellation is available until 72 hours before pickup or delivery.", ar: "الإلغاء عبر الإنترنت متاح حتى 72 ساعة قبل الاستلام أو التوصيل." },
   "ui.rental-extension-estimate": { en: "Rental extension estimate", ar: "تقدير تمديد الإيجار" },
   "ui.check-availability-and-estimated-rental-charges-for": { en: "Check availability and estimated rental charges for extra days at current rates. Your rental is unchanged.", ar: "تحقّق من التوفر ورسوم الإيجار التقديرية للأيام الإضافية بالأسعار الحالية. إيجارك لا يتغير." },
   "ui.new-rental-end-date": { en: "New rental end date", ar: "تاريخ نهاية الإيجار الجديد" },

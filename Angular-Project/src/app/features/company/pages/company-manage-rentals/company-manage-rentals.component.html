@@ -44,17 +44,49 @@
 <app-modal [open]="!!selectedRental" [title]="(selectedRental?.rentalNumber || 'Rental details') | tr"
   size="lg" [closeOnBackdrop]="!savingId && !requestingShipment" (closed)="closeDetails()">
   <ng-container *ngIf="selectedRental as rental">
-    <section *ngIf="rental.delivery.method === 'delivery'" class="shipment-section">
+    <section class="rental-overview">
+      <h3>{{ 'Rental summary' | tr }}</h3>
+      <dl class="rental-details">
+        <dt>{{ 'ui.customer-2' | t }}</dt><dd>{{ (customerNames[rental.customerId] || ('Customer #' + rental.customerId)) | tr }}</dd>
+        <dt>{{ 'home.equipment' | t }}</dt><dd>{{ rental.productSnapshot.name }} &times; {{ rental.quantity }}</dd>
+        <dt>{{ 'ui.status' | t }}</dt><dd><span [ngClass]="statusClass(rental.status)">{{ rental.status | titlecase }}</span></dd>
+        <dt>{{ 'ui.rental-period' | t }}</dt>
+        <dd>{{ rental.period.startDate | date:'mediumDate' }} &ndash; {{ rental.period.endDate | date:'mediumDate' }} ({{ days(rental) }} {{ 'ui.days' | t }}</dd>
+        <dt>{{ (rental.delivery.method === 'pickup' ? 'Pickup' : 'Delivery') | tr }}</dt>
+        <dd>{{ (rental.delivery.deliveryDate | date:'mediumDate') || ('Not scheduled' | tr) }}</dd>
+        <ng-container *ngIf="rental.delivery.address as address">
+          <dt>{{ 'reg.address' | t }}</dt><dd>{{ address.line1 }}, {{ address.city }}</dd>
+        </ng-container>
+        <dt>{{ 'ui.scheduled-return' | t }}</dt>
+        <dd>{{ (rental.delivery.returnDate | date:'mediumDate') || ('Not scheduled' | tr) }}</dd>
+        <ng-container *ngIf="rental.delivery.actualReturnDate as actualDate">
+          <dt>{{ 'ui.actual-return' | t }}</dt><dd>{{ actualDate | date:'mediumDate' }}</dd>
+        </ng-container>
+        <ng-container *ngIf="rental.returnCheck?.conditionBefore as before">
+          <dt>{{ 'Condition at hand-over' | tr }}</dt><dd>{{ before | titlecase }}</dd>
+        </ng-container>
+        <ng-container *ngIf="rental.returnCheck?.conditionAfter as condition">
+          <dt>{{ 'ui.condition-on-return' | t }}</dt><dd>{{ condition | titlecase }}</dd>
+        </ng-container>
+        <ng-container *ngIf="rental.returnCheck?.notes as notes">
+          <dt>{{ 'ui.return-notes' | t }}</dt><dd>{{ notes }}</dd>
+        </ng-container>
+      </dl>
+    </section>
+    <section *ngIf="rental.earlyReturnRequest as request" class="payment-notice">
+      <strong>{{ 'Early return requested' | tr }}</strong>
+      <p>{{ 'Preferred pickup' | tr }} &middot; {{ request.pickupAt.replace('T', ' ') }} {{ 'Jordan time' | tr }}</p>
+      <p *ngIf="rental.delivery.method === 'delivery' && !rental.delivery.actualReturnDate">
+        {{ 'Use this requested time when arranging the return shipment with the carrier.' | tr }}
+      </p>
+    </section>
+    <section *ngIf="rental.delivery.method === 'delivery' && (shipmentError || shipmentRequestError || shipmentRow || shipments.length)" class="shipment-section">
       <h3>{{ 'ui.delivery-and-return-shipments' | t }}</h3>
       <p *ngIf="loadingShipments" role="status">{{ 'ui.loading-shipments' | t }}</p>
       <p *ngIf="shipmentError" role="alert">
         {{ shipmentError | tr }}
         <button type="button" class="btn btn-secondary" [disabled]="requestingShipment" (click)="loadShipments()">{{ 'common.retry' | t }}</button>
       </p>
-      <p *ngIf="!loadingShipments && !shipmentError && !shipments.length">{{ 'ui.no-shipments-linked-yet' | t }}</p>
-      <button *ngIf="!loadingShipments && !shipmentError" type="button" class="btn btn-secondary" (click)="loadShipments()">
-        {{ 'Refresh shipments' | tr }}
-      </button>
       <p *ngIf="shipmentMessage" role="status">{{ shipmentMessage | tr }}</p>
       <p *ngIf="shipmentRequestError" class="form-error" role="alert">{{ shipmentRequestError | tr }}</p>
       <ng-container *ngIf="!loadingShipments && shipmentRow as row">
@@ -79,64 +111,59 @@
           </ng-container>
         </form>
       </ng-container>
-      <ul *ngIf="shipments.length">
+      <ul *ngIf="shipments.length" class="shipment-list">
         <li *ngFor="let shipment of shipments">
-          {{ (shipment.legType === 'return' ? 'Return' : 'Delivery') | tr }}
-          {{ shipment.shipmentNumber || shipment.id }} &middot; {{ shipment.status | titlecase }}
+          <span><strong>{{ (shipment.legType === 'return' ? 'Return' : 'Delivery') | tr }}</strong>
+            &middot; {{ shipment.shipmentNumber || shipment.id }}</span>
+          <span class="badge">{{ shipment.status.replace('_', ' ') | titlecase }}</span>
         </li>
       </ul>
+      <p class="text-muted shipment-wait" *ngIf="rental.status === 'approved' && shipmentInProgress('delivery')">
+        {{ 'Waiting for the delivery provider to confirm delivery.' | tr }}
+      </p>
+      <p class="text-muted shipment-wait" *ngIf="(rental.status === 'delivered' || rental.status === 'overdue') && shipmentInProgress('return')">
+        {{ 'Waiting for the delivery provider to confirm the return shipment.' | tr }}
+      </p>
     </section>
-    <dl class="rental-details">
-      <dt>{{ 'ui.customer-2' | t }}</dt><dd>{{ (customerNames[rental.customerId] || ('Customer #' + rental.customerId)) | tr }}</dd>
-      <dt>{{ 'home.equipment' | t }}</dt><dd>{{ rental.productSnapshot.name }} &times; {{ rental.quantity }}</dd>
-      <dt>{{ 'ui.status' | t }}</dt><dd><span [ngClass]="statusClass(rental.status)">{{ rental.status | titlecase }}</span></dd>
-      <dt>{{ 'ui.rental-period' | t }}</dt>
-      <dd>{{ rental.period.startDate | date:'mediumDate' }} &ndash; {{ rental.period.endDate | date:'mediumDate' }} ({{ days(rental) }} {{ 'ui.days' | t }}</dd>
-      <dt>{{ (rental.delivery.method === 'pickup' ? 'Pickup' : 'Delivery') | tr }}</dt>
-      <dd>{{ (rental.delivery.deliveryDate | date:'mediumDate') || ('Not scheduled' | tr) }}</dd>
-      <ng-container *ngIf="rental.delivery.address as address">
-        <dt>{{ 'reg.address' | t }}</dt><dd>{{ address.line1 }}, {{ address.city }}</dd>
+
+    <section *ngIf="rental.status === 'approved' && !rental.payment" class="payment-notice" role="status">
+      <strong>{{ 'Awaiting customer payment' | tr }}</strong>
+      <p>{{ 'The customer must sign the rental agreement before paying.' | tr }}</p>
+      <ng-container *ngIf="approvalDeadline(rental) as deadline">
+        <p>{{ 'The rental expires if payment is not completed within 24 hours of approval.' | tr }}</p>
+        <p><strong>{{ 'Deadline' | tr }}</strong> {{ deadline | date:'medium':'+0300' }}</p>
       </ng-container>
-      <dt>{{ 'ui.scheduled-return' | t }}</dt>
-      <dd>{{ (rental.delivery.returnDate | date:'mediumDate') || ('Not scheduled' | tr) }}</dd>
-      <ng-container *ngIf="rental.delivery.actualReturnDate as actualDate">
-        <dt>{{ 'ui.actual-return' | t }}</dt><dd>{{ actualDate | date:'mediumDate' }}</dd>
+    </section>
+
+    <section *ngIf="rental.agreement as signature" class="card card-body">
+      <h3>{{ 'ui.rental-agreement' | t }}</h3>
+      <p>{{ 'ui.signed-by' | t }} {{ signature.signedName }} &middot; {{ signature.signedAt | date:'medium' }}</p>
+      <button *ngIf="!signedAgreementText" type="button" class="btn btn-secondary"
+        (click)="viewSignedAgreement(rental)">{{ 'View signed agreement' | tr }}</button>
+      <ng-container *ngIf="signedAgreementText">
+        <pre class="agreement-text">{{ signedAgreementText }}</pre>
+        <img *ngIf="signature.image as image" class="agreement-signature" [src]="image" [alt]="'Customer signature' | tr">
+        <button type="button" class="btn btn-secondary" [disabled]="downloadingAgreement" (click)="downloadAgreement(rental)">{{ 'Download PDF' | tr }}</button>
       </ng-container>
-      <ng-container *ngIf="rental.returnCheck?.conditionBefore as before">
-        <dt>{{ 'Condition at hand-over' | tr }}</dt><dd>{{ before | titlecase }}</dd>
-      </ng-container>
-      <ng-container *ngIf="rental.returnCheck?.conditionAfter as condition">
-        <dt>{{ 'ui.condition-on-return' | t }}</dt><dd>{{ condition | titlecase }}</dd>
-      </ng-container>
-      <ng-container *ngIf="rental.returnCheck?.notes as notes">
-        <dt>{{ 'ui.return-notes' | t }}</dt><dd>{{ notes }}</dd>
-      </ng-container>
-    </dl>
+      <p *ngIf="agreementError" role="alert">{{ agreementError | tr }}</p>
+    </section>
 
     <ng-container *ngIf="rental.returnCheck?.settlement as settlement">
       <h3>{{ 'ui.return-settlement' | t }}</h3>
       <ng-container *ngTemplateOutlet="settlementDetails; context: { $implicit: settlement }"></ng-container>
     </ng-container>
 
-    <div *ngIf="rental.status === 'approved'">
-      <label class="form-group form-label">{{ 'Condition at hand-over' | tr }}
-        <select class="form-select" [(ngModel)]="handoverCondition[rental.id]" [disabled]="!!savingId">
-          <option value="">{{ 'ui.select-condition' | t }}</option>
-          <option *ngFor="let condition of handoverConditions" [value]="condition">{{ condition }}</option>
-        </select>
-      </label>
-    </div>
-
-    <div *ngIf="rental.status === 'delivered' || rental.status === 'overdue'">
+    <section *ngIf="(rental.status === 'delivered' || rental.status === 'overdue') && (rental.delivery.method !== 'delivery' || carrierConfirmed('return'))" class="return-inspection">
+      <h3>{{ 'Inspect returned equipment' | tr }}</h3>
       <label class="form-group form-label">{{ 'ui.condition-on-return' | t }}
         <select class="form-select" [(ngModel)]="returnCondition[rental.id]" [disabled]="!!savingId || requestingShipment">
           <option value="">{{ 'ui.select-condition' | t }}</option>
           <option *ngFor="let condition of conditions" [value]="condition">{{ condition }}</option>
         </select>
       </label>
-      <p class="status-pending status-block" *ngIf="worseThanHandover(rental)" role="status">{{ 'It came back in worse condition than at hand-over. Consider a damage charge.' | tr }}</p>
-      <label *ngIf="returnCondition[rental.id] === 'Damaged'" class="form-group form-label">{{ 'ui.damage-charge-jod' | t }}
-        <input class="form-control" type="number" min="0" step="0.001" [(ngModel)]="damageCharges[rental.id]" [disabled]="!!savingId || requestingShipment">
+      <p class="status-pending status-block" *ngIf="worseThanHandover(rental) && damageLimit(rental) > 0" role="status">{{ 'It came back in worse condition than at hand-over. Consider a damage charge.' | tr }}</p>
+      <label *ngIf="returnCondition[rental.id] === 'Damaged' && damageLimit(rental) > 0" class="form-group form-label">{{ 'ui.damage-charge-jod' | t }}
+        <input class="form-control" type="number" min="0" [attr.max]="damageLimit(rental)" step="0.001" [(ngModel)]="damageCharges[rental.id]" [disabled]="!!savingId || requestingShipment">
       </label>
       <label class="form-group form-label">{{ 'ui.return-notes' | t }}
         <input class="form-control" [(ngModel)]="returnNotes[rental.id]" maxlength="200" [disabled]="!!savingId || requestingShipment">
@@ -144,7 +171,7 @@
       <h3>{{ 'ui.settlement-preview' | t }}</h3>
       <ng-container *ngTemplateOutlet="settlementDetails; context: { $implicit: returnPreview(rental) }"></ng-container>
 
-    </div>
+    </section>
 
     <p *ngIf="actionMessage" class="form-error" role="alert">{{ actionMessage | tr }}</p>
     <p *ngIf="savingId" role="status">{{ 'ui.saving' | t }}</p>
@@ -157,18 +184,9 @@
         <button type="button" class="btn btn-danger" [disabled]="!!savingId || requestingShipment" (click)="update(rental, 'rejected')">{{ 'ui.reject' | t }}</button>
         <button type="button" class="btn btn-primary" [disabled]="!!savingId || requestingShipment" (click)="update(rental, 'approved')">{{ 'ui.approve' | t }}</button>
       </ng-container>
-      <p *ngIf="rental.delivery.method === 'delivery' && rental.status === 'approved' && !carrierConfirmed('delivery')">
-        {{ 'Waiting for the delivery provider to confirm delivery.' | tr }}
-      </p>
-      <p *ngIf="rental.delivery.method === 'delivery' && (rental.status === 'delivered' || rental.status === 'overdue') && !carrierConfirmed('return')">
-        {{ 'Waiting for the delivery provider to confirm the return shipment.' | tr }}
-      </p>
-      <p *ngIf="rental.status === 'approved' && !rental.payment">
-        {{ 'Waiting for the customer to pay for the approved rental.' | tr }}
-      </p>
-      <button *ngIf="rental.status === 'approved' && rental.payment?.status === 'paid' && (rental.delivery.method !== 'delivery' || carrierConfirmed('delivery'))" type="button" class="btn btn-primary" [disabled]="!!savingId || requestingShipment"
+      <button *ngIf="rental.status === 'approved' && rental.payment?.status === 'paid' && rental.delivery.method === 'pickup'" type="button" class="btn btn-primary" [disabled]="!!savingId || requestingShipment"
         (click)="update(rental, 'delivered')">
-        {{ (rental.delivery.method === 'pickup' ? 'Mark as picked up' : 'Update rental from shipment') | tr }}
+        {{ 'Mark as picked up' | tr }}
       </button>
       <button *ngIf="rental.status === 'delivered' || rental.status === 'overdue'" type="button" class="btn btn-primary"
         [disabled]="!!savingId || requestingShipment || !returnCondition[rental.id] || enteredDamage(rental) < 0 || (rental.delivery.method === 'delivery' && !carrierConfirmed('return'))" (click)="update(rental, 'returned')">{{ 'ui.record-return' | t }}</button>

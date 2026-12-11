@@ -47,6 +47,7 @@ export interface DeliveryProgressInput {
   location?: string;
   vehicle?: DeliveryVehicle;
   driver?: DeliveryDriver;
+  scheduledPickupAt?: string;
 }
 
 const statuses: readonly string[] = ['pending', 'assigned', 'picked_up', 'in_transit', 'delivered', 'failed', 'cancelled'];
@@ -187,11 +188,33 @@ export function listShipmentsForRental(values: readonly unknown[], rentalId: str
       && (item.sourceType === 'rental' || (!item.sourceType && item.orderId == null)));
 }
 
+export function salePickupWindow(shipment: DeliveryShipment): { from: number; until: number } | null {
+  if (!(shipment.sourceType === 'order' || (!shipment.sourceType && shipment.orderId && !shipment.rentalId))) return null;
+  const from = Date.parse(shipment.createdAt ?? shipment.trackingHistory[0]?.at ?? '');
+  return Number.isFinite(from) ? { from, until: from + 3 * 24 * 60 * 60 * 1000 } : null;
+}
+
+export function deliveryAssignmentProblem(vehicleInput: unknown, driverInput: unknown): string {
+  const assignedVehicle = vehicle(vehicleInput);
+  const assignedDriver = driver(driverInput);
+  if (!assignedVehicle || !assignedDriver) return 'Fill in all vehicle and driver fields.';
+  const plate = assignedVehicle.plateNumber.replace(/[\u0660-\u0669]/g, digit => String(digit.charCodeAt(0) - 0x660));
+  if (!/^\d{1,3}[ -]?\d{1,6}$/.test(plate)) return 'Enter a valid plate number, such as 12-34567.';
+  const phone = assignedDriver.phone.replace(/[\s-]/g, '')
+    .replace(/[\u0660-\u0669]/g, digit => String(digit.charCodeAt(0) - 0x660));
+  if (!/^\+?\d{7,15}$/.test(phone)) return 'Enter a valid driver phone number, such as 0791234567.';
+  return '';
+}
+
 export function prepareDeliveryProgressUpdate(current: DeliveryShipment, input: DeliveryProgressInput, at: string): Partial<DeliveryShipment> | null {
   if (!transitions[current.status]?.includes(input.status) || input.status === current.status) return null;
   const note = text(input.note);
   if (!note) return null;
-  if (input.status === 'assigned' && (!vehicle(input.vehicle) || !driver(input.driver))) return null;
+  if (input.status === 'assigned') {
+    if (current.sourceType === 'booking') {
+      if (!vehicle(input.vehicle) || !driver(input.driver)) return null;
+    } else if (deliveryAssignmentProblem(input.vehicle, input.driver)) return null;
+  }
 
   const location = text(input.location) ? { city: text(input.location) } : null;
   const patch: Partial<DeliveryShipment> = {
@@ -199,7 +222,17 @@ export function prepareDeliveryProgressUpdate(current: DeliveryShipment, input: 
     updatedAt: at,
     trackingHistory: [...current.trackingHistory, { status: input.status, at, note, location }],
   };
-  if (input.status === 'assigned') { patch.vehicle = vehicle(input.vehicle); patch.driver = driver(input.driver); }
+  if (input.status === 'assigned') {
+    patch.vehicle = vehicle(input.vehicle);
+    patch.driver = driver(input.driver);
+    if (input.scheduledPickupAt !== undefined) {
+      const pickup = Date.parse(input.scheduledPickupAt);
+      if (!Number.isFinite(pickup) || pickup <= Date.parse(at)) return null;
+      const window = salePickupWindow(current);
+      if (window && (pickup < window.from || pickup > window.until)) return null;
+      patch.scheduledPickupAt = new Date(pickup).toISOString();
+    }
+  }
   if (input.status === 'picked_up') {
     patch.pickedUpAt = at;
     patch.pickupProof = { notes: note, capturedAt: at, photoUrl: null, signatureUrl: null };

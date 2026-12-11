@@ -13,10 +13,40 @@
   overflow-wrap: anywhere;
 }
 
+.rental-overview,
 .shipment-section {
-  padding-block-end: 1rem;
   margin-block-end: 1rem;
-  border-bottom: 1px solid var(--border);
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+}
+
+.rental-overview h3,
+.shipment-section h3 {
+  margin-block: 0 .75rem;
+}
+
+.rental-overview dl {
+  margin-block-end: 0;
+}
+
+.shipment-list {
+  display: grid;
+  gap: .5rem;
+  margin-block: .75rem 0;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.shipment-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  padding: .55rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
 }
 
 .shipment-request {
@@ -27,4 +57,37 @@
 
 .shipment-request > button {
   justify-self: start;
+}
+
+.payment-notice,
+.return-inspection {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+}
+
+.payment-notice {
+  background: var(--info-bg);
+}
+
+.payment-notice p {
+  margin: .35rem 0 0;
+}
+
+.agreement-text {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.agreement-signature {
+  display: block;
+  max-inline-size: min(100%, 240px);
+  margin-block: .75rem;
+}
+
+.shipment-wait {
+  margin-block: .75rem 0;
 }

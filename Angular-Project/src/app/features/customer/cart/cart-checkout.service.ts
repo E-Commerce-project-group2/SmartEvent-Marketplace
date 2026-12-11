@@ -1,3 +1,6 @@
+import { firstValueFrom } from 'rxjs';
+import { QuoteRequestService } from '../events/services/quote-request.service';
+import { quoteFulfillmentProblem } from '../../../core/integration/quote-fulfillment';
 import { periodError } from '../../../core/services/availability-periods';
 import { termsSnapshot } from '../../../core/integration/rental-lifecycle';
 import { bufferOfProduct } from '../../../core/integration/equipment-calendar';
@@ -30,11 +33,18 @@ interface CheckoutLine {
   days: number;
 }
 
+export interface AcceptedQuoteRef {
+  eventId: string;
+  rfqId: string;
+  acceptedQuoteId: string;
+}
+
 interface CheckoutDraft {
   id: string;
   customerId: string;
   address: Address;
   quoteKey: string;
+  acceptedQuote?: AcceptedQuoteRef;
   lines: CheckoutLine[];
   eventIds?: Record<string, string | null>;
   total: number;
@@ -60,6 +70,7 @@ export class CartCheckoutService {
     private serviceCart: ServiceCartService,
     private auth: AuthService,
     private companies: CompanyService,
+    private quoteRequests: QuoteRequestService,
   ) {}
 
   /** Checkout and payment are for a signed-in customer account; the route guard is the first check, this is the second. */
@@ -68,10 +79,47 @@ export class CartCheckoutService {
     if (!user || user.id !== customerId || user.role !== 'customer') throw new Error('Sign in with a customer account to check out.');
   }
 
-  async quote(customerId: string, checkoutId?: string) {
+  private acceptedCheckoutId(ref: AcceptedQuoteRef): string {
+    return 'rfq-' + encodeURIComponent(ref.rfqId) + '-' + encodeURIComponent(ref.acceptedQuoteId);
+  }
+
+  private async acceptedOffer(customerId: string, ref: AcceptedQuoteRef) {
+    const requests = await firstValueFrom(this.quoteRequests.list(ref.eventId, customerId));
+    const request = requests.find(row => String(row.id) === ref.rfqId &&
+      row.eventId === ref.eventId && row.customerId === customerId);
+    const quote = request?.quotes.find(row => row.id === ref.acceptedQuoteId);
+    if (!request || request.status !== 'awarded' || request.acceptedQuoteId !== ref.acceptedQuoteId ||
+        !quote || String(quote.rfqId) !== ref.rfqId || !request.supplierIds.includes(quote.companyId) ||
+        quote.currency !== 'JOD' || !Number.isInteger(quote.version) || quote.version < 1 ||
+        quote.revisionRequest || request.quotes.some(row => row.companyId === quote.companyId &&
+          row.id !== quote.id && row.version >= quote.version)) {
+      throw new Error('This accepted quote could not be verified.');
+    }
+    const problem = quoteFulfillmentProblem(quote);
+    if (problem) throw new Error(problem);
+    const rentals = quote.items.filter(line => line.kind === 'rental');
+    if (quote.items.some(line => line.kind === 'service') || (rentals.length && quote.items.length !== 1)) {
+      throw new Error('This checkout supports purchase-only quotes or one rental item.');
+    }
+    if (new Set(quote.items.map(line => line.itemId)).size !== quote.items.length ||
+        quote.items.some(line => !Number.isFinite(line.unitPrice) || line.unitPrice < 0 ||
+          !Number.isSafeInteger(line.offeredQuantity) || line.offeredQuantity < 1 ||
+          line.subtotal !== money(line.unitPrice * line.offeredQuantity))) {
+      throw new Error('The accepted quote contains invalid pricing or quantities.');
+    }
+    await verifyCheckoutEvents(this.events, customerId, [ref.eventId]);
+    return quote;
+  }
+
+  async quote(customerId: string, checkoutId?: string, acceptedQuote?: AcceptedQuoteRef) {
     this.requireCustomer(customerId);
-    const cart = await this.carts.open(customerId);
-    const items = cart?.items ?? [];
+    const offer = acceptedQuote ? await this.acceptedOffer(customerId, acceptedQuote) : null;
+    if (acceptedQuote) checkoutId = this.acceptedCheckoutId(acceptedQuote);
+    const items: CartLine[] = offer && acceptedQuote ? offer.items.map(line => ({
+      lineId: line.itemId, productId: line.productId!, mode: line.kind === 'purchase' ? 'buy' : 'rent',
+      quantity: line.offeredQuantity, rental: line.rentalPeriod ?? null, unitPriceAtAdd: line.unitPrice,
+      eventId: acceptedQuote.eventId, addedAt: offer.createdAt,
+    })) : (await this.carts.open(customerId))?.items ?? [];
     // the same list the cart page uses: a supplier that is not approved (or was suspended since) cannot be bought from or rented from
     const approvedSuppliers = new Set((await this.companies.listPublic()).map(company => company.id));
     const products = new Map(await Promise.all([...new Set(items.map(item => item.productId))].map(
@@ -85,10 +133,15 @@ export class CartCheckoutService {
 
     const existingOrders = checkoutId ? await this.orders.getByCustomer(customerId) : [];
     const lines: CheckoutLine[] = [];
-    for (const item of items) {
+    for (const [index, item] of items.entries()) {
+      const offered = offer?.items[index];
       const product = products.get(item.productId);
       if (!product || product.status !== 'published' || !product.isActive || !Number.isSafeInteger(item.quantity) || item.quantity < 1) {
         throw new Error('An item is unavailable. Review your cart.');
+      }
+      if (offer && (product.companyId !== offer.companyId || product.isPackage ||
+          (item.mode === 'buy' ? product.offerType === 'rent' : product.offerType === 'sale'))) {
+        throw new Error('A quoted product is no longer offered by this supplier.');
       }
       if (!approvedSuppliers.has(product.companyId)) throw new Error(`Supplier not approved: ${product.name}`);
       if (item.mode === 'buy') {
@@ -99,8 +152,10 @@ export class CartCheckoutService {
           .flatMap(order => order.items).filter(saved => saved.productId === item.productId)
           .reduce((sum, saved) => sum + saved.quantity, 0);
         if (!product.sale || units > product.stock.forSale + alreadyDeducted) throw new Error(`Not enough sale stock for ${product.name}.`);
-        const subtotal = money(product.sale.price * item.quantity);
-        lines.push({ item, product, unitPrice: product.sale.price, subtotal, deliveryFee: 0, deposit: 0, total: subtotal, days: 0 });
+        const unitPrice = offered?.unitPrice ?? product.sale.price;
+        const subtotal = offered?.subtotal ?? money(unitPrice * item.quantity);
+        const deliveryFee = index === 0 ? offer?.deliveryFee ?? 0 : 0;
+        lines.push({ item, product, unitPrice, subtotal, deliveryFee, deposit: 0, total: money(subtotal + deliveryFee), days: 0 });
         continue;
       }
 
@@ -120,20 +175,31 @@ export class CartCheckoutService {
         [...(reservations.get(item.productId) ?? []), ...otherLines], dates.startDate, dates.endDate, bufferOfProduct(product));
       if (available < item.quantity) throw new Error(`Not enough rental stock for ${product.name} on those dates.`);
       const days = rentalDays(dates.startDate, dates.endDate);
-      lines.push({ item, product, unitPrice: terms.dailyPrice, days, ...rentalCost(terms, days, item.quantity, true) });
+      if (offered && offer) {
+        const subtotal = offered.subtotal;
+        const unitPrice = offered.unitPrice / days;
+        const deliveryFee = offer.deliveryFee ?? 0;
+        const deposit = offer.deposit ?? 0;
+        lines.push({ item, product, unitPrice, subtotal, deliveryFee, deposit, total: money(subtotal + deliveryFee + deposit), days });
+      } else {
+        lines.push({ item, product, unitPrice: terms.dailyPrice, days, ...rentalCost(terms, days, item.quantity, true) });
+      }
     }
 
     const key = JSON.stringify(lines.map(({ item, product, unitPrice, subtotal, deliveryFee, deposit }) =>
       [item.lineId, item.productId, item.mode, item.quantity, item.rental?.startDate, item.rental?.endDate, item.eventId ?? null,
         product.companyId, unitPrice, subtotal, deliveryFee, deposit, item.mode === 'rent' ? product.rental?.lateFeePerDay : null],
     ));
-    return { lines, key, total: money(lines.reduce((sum, line) => sum + line.total, 0)) };
+    return { lines, key, acceptedQuote, total: money(lines.reduce((sum, line) => sum + line.total, 0)) };
   }
 
   start(customerId: string, address: Address, quote: Awaited<ReturnType<CartCheckoutService['quote']>>,
     eventIds: Record<string, string | null> = {}): string {
+    const id = quote.acceptedQuote ? this.acceptedCheckoutId(quote.acceptedQuote) : crypto.randomUUID();
+    const existing = quote.acceptedQuote ? this.get(id, customerId) : null;
+    if (existing?.paidAt) return id;
     const draft: CheckoutDraft = {
-      id: crypto.randomUUID(), customerId, address, quoteKey: quote.key, lines: quote.lines, total: quote.total, eventIds,
+      id, customerId, address, quoteKey: quote.key, lines: quote.lines, total: quote.total, eventIds, acceptedQuote: quote.acceptedQuote,
     };
     this.save(draft);
     return draft.id;
@@ -152,10 +218,29 @@ export class CartCheckoutService {
     sessionStorage.setItem(draftKey + draft.id, JSON.stringify(draft));
   }
 
+  private readonly activeQuoteCheckouts = new Map<string, Promise<string | null>>();
+
   async pay(draft: CheckoutDraft, method: string): Promise<string | null> {
+    if (!draft.acceptedQuote) return this.finishCheckout(draft, method);
+    this.requireCustomer(draft.customerId);
+    const pending = this.activeQuoteCheckouts.get(draft.id);
+    if (pending) return pending;
+    const checkout = this.finishCheckout(draft, method);
+    this.activeQuoteCheckouts.set(draft.id, checkout);
+    try {
+      return await checkout;
+    } finally {
+      this.activeQuoteCheckouts.delete(draft.id);
+    }
+  }
+
+  private async finishCheckout(draft: CheckoutDraft, method: string): Promise<string | null> {
     const { customerId, id, address } = draft;
     this.requireCustomer(customerId);
+    if (draft.acceptedQuote && id !== this.acceptedCheckoutId(draft.acceptedQuote)) throw new Error('Invalid quote checkout.');
+    const references = draft.acceptedQuote ? { rfqId: draft.acceptedQuote.rfqId, acceptedQuoteId: draft.acceptedQuote.acceptedQuoteId } : {};
     const eventFor = (line: CheckoutLine): string | null => {
+      if (draft.acceptedQuote) return draft.acceptedQuote.eventId;
       const selected = draft.eventIds?.[line.item.lineId];
       return selected === undefined ? line.item.eventId ?? null : selected;
     };
@@ -182,7 +267,7 @@ export class CartCheckoutService {
     const missingRentals = rentalLines.some((_, index) => !doneRentals.has(rentalNumber(index)));
 
     if (missingOrders || missingRentals) {
-      const [quote, user] = await Promise.all([this.quote(customerId, id), this.users.getById(customerId)]);
+      const [quote, user] = await Promise.all([this.quote(customerId, id, draft.acceptedQuote), this.users.getById(customerId)]);
       const currentAddress = user?.addresses.find(entry => entry.id === address.id);
       if (quote.key !== draft.quoteKey || !currentAddress ||
           JSON.stringify(currentAddress) !== JSON.stringify(address)) {
@@ -212,10 +297,11 @@ export class CartCheckoutService {
             productId: product.id, nameSnapshot: product.name, imageSnapshot: product.images[0]?.url ?? '',
             quantity: item.quantity, unitPrice, lineTotal: subtotal,
           })),
-          pricing: { subtotal: total, deliveryFee: 0, discount: 0, total, currency: 'JOD' },
+          pricing: { subtotal: money(lines.reduce((sum, line) => sum + line.subtotal, 0)),
+            deliveryFee: money(lines.reduce((sum, line) => sum + line.deliveryFee, 0)), discount: 0, total, currency: 'JOD' },
           delivery: { method: 'delivery', address, expectedDate: null, deliveredAt: null },
           status: 'placed', statusHistory: [{ status: 'placed', at: paidAt, byUserId: customerId, note: '' }],
-          payment: payment(total), checkoutId: id, createdAt: paidAt,
+          ...references, payment: payment(total), checkoutId: id, createdAt: paidAt,
         });
         confirmationId ??= order.id;
       }
@@ -236,7 +322,7 @@ export class CartCheckoutService {
             returnDate: period.endDate, actualReturnDate: null },
           status: 'pending', statusHistory: [{ status: 'pending', at: paidAt, byUserId: customerId, note: '' }],
           returnCheck: { conditionBefore: '', conditionAfter: '', damageCharge: 0, notes: '' },
-          checkoutId: id, createdAt: paidAt,
+          ...references, checkoutId: id, createdAt: paidAt,
         });
       }
     }
@@ -248,6 +334,9 @@ export class CartCheckoutService {
       }
     }
 
+    if (draft.acceptedQuote && savedOrders.length && !draft.paidAt) {
+      draft.paidAt = savedOrders[0].payment?.paidAt ?? savedOrders[0].createdAt;
+    }
     if (draft.paidAt && groups.size) {
       const purchaseLines = draft.lines.filter(line => line.item.mode === 'buy');
       const subtotal = money(purchaseLines.reduce((sum, line) => sum + line.subtotal, 0));
@@ -264,6 +353,7 @@ export class CartCheckoutService {
       });
     }
 
+    if (draft.acceptedQuote) return confirmationId;
     const cart = await this.carts.get(customerId);
     // Mixed checkout: the service lines of the same cart are sent as booking requests carrying this checkoutId. They are not paid here:
     // Decision 10 — each request is paid after the provider accepts it (My Bookings) and is added to this checkout's master order.
