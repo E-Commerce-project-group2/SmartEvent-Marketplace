@@ -44,6 +44,7 @@ import { MAX_MESSAGE, teamThread } from './event-team-messages.rules';
   `,
   styles: [
     `
+      :host { display: block; }
       .team-messages { display: grid; gap: var(--space-2); }
       h3 { margin: 0; font-size: 16px; }
       .hint { font-size: 12px; color: var(--text-muted); margin: 0; }

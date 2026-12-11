@@ -29,7 +29,7 @@ import { MAX_TASK_TITLE, canManageTasks, canTickTask, everyone, sortTasks, taskP
       </div>
       <p *ngIf="!tasks.length" class="hint">{{ 'No tasks yet.' | tr }}</p>
       <ul class="tasks" *ngIf="tasks.length">
-        <li *ngFor="let t of tasks" [class.done]="t.status === 'done'" [class.late]="isLate(t)">
+        <li *ngFor="let t of tasks; trackBy: byId" [class.done]="t.status === 'done'" [class.late]="isLate(t)">
           <input type="checkbox" [checked]="t.status === 'done'" [disabled]="busy || !canTick(t)"
             [attr.aria-label]="'Done' | tr" (change)="toggle(t)" />
           <span class="title" dir="auto">{{ t.title }}</span>
@@ -44,7 +44,7 @@ import { MAX_TASK_TITLE, canManageTasks, canTickTask, everyone, sortTasks, taskP
         <label>{{ 'Assign to' | tr }}
           <select name="taskAssignee" [(ngModel)]="draft.assigneeUserId">
             <option value="">{{ 'Nobody yet' | tr }}</option>
-            <option *ngFor="let m of members" [value]="m.userId">{{ m.userId === userId ? ('You' | tr) : (m.name | tr) }}</option>
+            <option *ngFor="let m of members; trackBy: byUser" [value]="m.userId">{{ m.userId === userId ? ('You' | tr) : (m.name | tr) }}</option>
           </select>
         </label>
         <label>{{ 'Due date' | tr }}
@@ -56,6 +56,7 @@ import { MAX_TASK_TITLE, canManageTasks, canTickTask, everyone, sortTasks, taskP
     </section>
   `,
   styles: [`
+    :host { display: block; }
     .event-tasks { display: grid; gap: var(--space-2); }
     h3 { margin: 0; font-size: 16px; }
     .progress-line { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
@@ -87,8 +88,16 @@ export class EventTasksComponent {
   get userId(): string { return this.auth.user()?.id ?? ''; }
   get role() { return this.event && this.userId ? getEventRole(this.event, this.userId) : null; }
   get manage(): boolean { return canManageTasks(this.role); }
-  get members() { return everyone(this.event); }
-  get tasks(): EventTask[] { return sortTasks(this.event.tasks ?? []); }
+  /** Built once per event object: new arrays on every check would rebuild the rows and options each time. */
+  private memo: { event: EventModel; members: ReturnType<typeof everyone>; tasks: EventTask[] } | null = null;
+  private get view() {
+    if (this.memo?.event !== this.event) this.memo = { event: this.event, members: everyone(this.event), tasks: sortTasks(this.event.tasks ?? []) };
+    return this.memo;
+  }
+  get members() { return this.view.members; }
+  get tasks(): EventTask[] { return this.view.tasks; }
+  byId(_: number, t: EventTask): string { return t.id; }
+  byUser(_: number, m: { userId: string }): string { return m.userId; }
   get progress() { return taskProgress(this.event.tasks ?? [], formatEventDate(new Date())); }
 
   canTick(t: EventTask): boolean { return canTickTask(this.role, this.userId, t); }

@@ -25,7 +25,7 @@ import type { InviteRole } from './event-team.rules';
     <section class="event-team" *ngIf="role">
       <h3>{{ 'Event team' | tr }}</h3>
       <ul class="members">
-        <li *ngFor="let m of members">
+        <li *ngFor="let m of members; trackBy: byUser">
           <span dir="auto">{{ m.userId === userId ? ('You' | tr) : (m.name | tr) }}</span>
           <ng-container *ngIf="isOwner && m.role !== 'owner'; else fixedRole">
             <select [attr.aria-label]="'Role' | tr" [ngModel]="m.role" (ngModelChange)="setRole(m.userId, $event)" [disabled]="busy">
@@ -55,6 +55,7 @@ import type { InviteRole } from './event-team.rules';
     </section>
   `,
   styles: [`
+    :host { display: block; }
     .event-team { display: grid; gap: var(--space-2); }
     h3 { margin: 0; font-size: 16px; }
     .members { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
@@ -84,7 +85,13 @@ export class EventTeamComponent {
   get userId(): string { return this.auth.user()?.id ?? ''; }
   get role() { return this.event && this.userId ? getEventRole(this.event, this.userId) : null; }
   get isOwner(): boolean { return this.role === 'owner'; }
-  get members() { return everyone(this.event); }
+  /** Built once per event object: a new array on every check would rebuild the role dropdowns and loop change detection. */
+  private memo: { event: EventModel; members: ReturnType<typeof everyone> } | null = null;
+  get members() {
+    if (this.memo?.event !== this.event) this.memo = { event: this.event, members: everyone(this.event) };
+    return this.memo.members;
+  }
+  byUser(_: number, m: { userId: string }): string { return m.userId; }
 
   roleLabel(role: string): string {
     return role === 'owner' ? 'Owner' : role === 'editor' ? 'Editor' : 'Viewer';
