@@ -48,6 +48,8 @@
             <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'feasibility']">{{ 'ui.feasibility-analyzer' | t }}</a>
             <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'risk-planner']">{{ 'ui.risk-planner' | t }}</a>
             <a class="btn btn-secondary" [routerLink]="['/events', event.id, 'sustainability']">{{ 'ui.sustainability-advisor' | t }}</a>
+            <a class="btn btn-secondary" [routerLink]="['/ai', 'event-review', event.id]">{{ 'Review event plan with AI' | tr }}</a>
+            <a class="btn btn-secondary" [routerLink]="['/ai', 'event-team', event.id]">{{ 'Draft team plan with AI' | tr }}</a>
           </div>
         </details>
       </nav>

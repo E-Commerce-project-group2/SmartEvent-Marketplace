@@ -1,13 +1,18 @@
-<div class="page-container">
-  <app-page-header [title]="'nav.products' | t" [description]="'Find equipment for your event. Buy it or rent it by the day from event suppliers.' | tr">
-    <button page-actions type="button" class="btn btn-secondary" (click)="aiSearchOpen = true">{{ 'ui.ai-search' | t }}</button>
-    <button page-actions type="button" class="btn btn-secondary filters-toggle" [attr.aria-expanded]="filtersOpen" aria-controls="product-filters" (click)="filtersOpen = !filtersOpen">
-      {{ 'ui.filters' | t }}<span class="badge" *ngIf="activeFilters"> {{ activeFilters }}</span>
-    </button>
-  </app-page-header>
+<section class="products-hero" aria-labelledby="products-title">
+  <img class="products-hero-image" src="/ensemble-public/explore-equipment-1.webp" alt="" fetchpriority="high" />
+  <div class="products-hero-inner">
+    <p class="products-breadcrumb">
+      <a routerLink="/">{{ 'Home' | tr }}</a><span aria-hidden="true">›</span><span>{{ 'nav.products' | t }}</span>
+    </p>
+    <h1 id="products-title">{{ 'nav.products' | t }}</h1>
+    <p class="products-hero-copy">{{ 'Find equipment for your event. Buy it or rent it by the day from event suppliers.' | tr }}</p>
+  </div>
+</section>
 
+<div class="page-container products-content">
   <section class="catalog-intro" aria-label="Find equipment">
     <div class="catalog-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
       <label class="visually-hidden" for="product-search">{{ 'home.search' | t }}</label>
       <input id="product-search" class="form-control" type="search" [(ngModel)]="query" (ngModelChange)="onQueryChange()" (keydown.enter)="aiOn && runAiSearch()" [placeholder]="'ui.chairs-lighting-stages' | t" />
     </div>
@@ -15,6 +20,12 @@
       <button type="button" [class.active]="offerType === ''" [attr.aria-pressed]="offerType === ''" (click)="offerType = ''; apply()">{{ 'ui.all-products' | t }}</button>
       <button type="button" [class.active]="offerType === 'sale'" [attr.aria-pressed]="offerType === 'sale'" (click)="offerType = 'sale'; apply()">{{ 'ui.for-sale' | t }}</button>
       <button type="button" [class.active]="offerType === 'rent'" [attr.aria-pressed]="offerType === 'rent'" (click)="offerType = 'rent'; apply()">{{ 'ui.for-rent' | t }}</button>
+    </div>
+    <div class="catalog-actions">
+      <button type="button" class="btn btn-secondary" (click)="aiSearchOpen = true">{{ 'ui.ai-search' | t }}</button>
+      <button type="button" class="btn btn-secondary filters-toggle" [attr.aria-expanded]="filtersOpen" aria-controls="product-filters" (click)="filtersOpen = !filtersOpen">
+        {{ 'ui.filters' | t }}<span class="badge" *ngIf="activeFilters"> {{ activeFilters }}</span>
+      </button>
     </div>
   </section>
   <nav class="category-shortcuts" aria-label="Product categories">

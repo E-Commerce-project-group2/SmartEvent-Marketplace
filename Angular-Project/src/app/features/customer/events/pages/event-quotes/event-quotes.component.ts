@@ -270,7 +270,6 @@ export class EventQuotesComponent implements OnInit {
     if (quote.items.every(item => item.kind === 'purchase')) return '';
     if (quote.items.length === 1 && quote.items[0].kind === 'rental') return '';
     if (quote.items.length === 1 && quote.items[0].kind === 'service') {
-      if (quote.deliveryFee) return 'This booking includes a separate delivery fee. Booking is unavailable until the fee can be carried into payment.';
       if (this.quoteTotal(quote) <= 0) return 'Ask the supplier for an offer with a payable total.';
       return '';
     }

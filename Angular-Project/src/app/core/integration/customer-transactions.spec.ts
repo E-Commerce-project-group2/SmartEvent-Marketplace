@@ -14,6 +14,7 @@ import { AuthService } from '../auth/auth.service';
 import { BookingService } from '../services/booking.service';
 import { DANA_MOCK_API } from '../../members/dana/dana-mock-api';
 import { OrderShipmentService } from '../../features/customer/cart/order-shipment.service';
+import { MasterOrderService } from '../../features/customer/cart/master-order.service';
 import { ProductService } from '../services/product.service';
 import { StockService } from '../services/stock.service';
 
@@ -26,6 +27,7 @@ function setup(user: { id: string; role: string } | null) {
     // BookingService now writes through Dana's own MockAPI client (DANA_MOCK_API, PR #50); a write is recorded like the HTTP posts
     // BookingService also reads delivery shipments (delivery gate); creating a booking request never calls it
     { provide: OrderShipmentService, useValue: {} },
+    { provide: MasterOrderService, useValue: { addAllocation: async () => undefined } },
     { provide: DANA_MOCK_API, useValue: { create: async (resource: string, body: object) => (posts.push(resource), { ...body, id: 'new' }) } },
     { provide: HttpClient, useValue: { post: (url: string, body: object) => (posts.push(url), of({ ...body, id: 'new' })) } },
     { provide: AuthService, useValue: { user: () => user } },
