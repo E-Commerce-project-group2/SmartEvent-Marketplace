@@ -22,6 +22,7 @@ const ICONS: Record<string, string> = {
   restore: 'M4 10a8 8 0 1 1 2 8M4 4v6h6',
   check: 'm5 12 4 4L19 6',
   close: 'm6 6 12 12M6 18 18 6',
+  logout: 'M10 4H4v16h6m4-12 4 4-4 4m4-4H9',
   'eye-off': 'm3 3 18 18M10 6a10 10 0 0 1 2 0c6.4 0 10 6 10 6a15 15 0 0 1-4 4M14 18a9 9 0 0 1-2 0c-6.4 0-10-6-10-6a16 16 0 0 1 4-4',
 };
 
