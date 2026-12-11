@@ -151,9 +151,9 @@ test('text helpers and workflow placeholders', () => {
   assert.throws(() => fillWorkflow({ a: '%MISSING%' }, {}));
 });
 
-test('every one of the 21 AI features has a page', () => {
-  assert.equal(AI_FEATURES.length, 21);
-  assert.deepEqual(AI_FEATURES.map((f) => f.number).sort(), Array.from({ length: 21 }, (_, i) => String(i + 1).padStart(2, '0')));
+test('every one of the 21 AI features has a page, plus the AI Smart Cart (32)', () => {
+  assert.equal(AI_FEATURES.length, 22);
+  assert.deepEqual(AI_FEATURES.map((f) => f.number).sort(), [...Array.from({ length: 21 }, (_, i) => String(i + 1).padStart(2, '0')), '32']);
   for (const f of AI_FEATURES) assert.ok(f.id === 'chat' || f.id === 'support' || FORMS[f.id], f.id);
 });
 

@@ -4,8 +4,10 @@ import type { Product } from '../../../core/ai/models/domain.models';
 import { availableUnits, categoryDemand, compareOffers, rentalNights, median, money, priceEvidence, rentalPrice, rentOrBuy, splitAcrossSuppliers } from '../../../core/ai/utils/maths';
 import { arr, int, obj, oneOf, str } from '../../../core/ai/validators/schema';
 import { cards, list, NO_CATALOG, table, text } from './kit';
-import type { FeatureForm, Io, Values } from './kit';
+import type { Block, FeatureForm, Io, Values } from './kit';
 import { PACKAGE_HANDOFF_KEY, suggestPackage } from '../package-suggest';
+import { planCart } from '../cart-plan';
+import type { Need } from '../cart-plan';
 
 async function chosen(v: Values, io: Io, min: number): Promise<{ picked: Product[]; all: Product[] }> {
   const all = await io.ai.catalog.products();
@@ -241,6 +243,71 @@ function seasonAdvice(d: ReturnType<typeof categoryDemand>, base: number | null)
   return out.length ? out : ['Demand is about average; keep the suggested price.'];
 }
 
+/**
+ * AIF-32 AI Smart Cart. The model only turns the request into categories, quantities and priorities. planCart() picks the real products
+ * and prices; with a budget the plan must fit it. The cart block adds the lines only after the customer's click and a fresh check.
+ */
+const smartCart: FeatureForm = {
+  button: 'Build my cart',
+  note: 'The AI suggests what you need; the products, prices and stock come from the marketplace. Nothing is added until you click "Add all to cart".',
+  fields: [
+    { key: 'request', label: 'Describe your event and what you need (Arabic or English)', type: 'textarea', required: true, hint: 'مثال: بدي أعمل عرس لـ 150 شخص بحديقة، بدي كراسي وطاولات وإضاءة وديكور' },
+    { key: 'guests', label: 'Guests', type: 'number' },
+    { key: 'budget', label: 'Budget for these items in JOD (optional)', type: 'number', hint: 'With a budget, every product together must fit it.' },
+    { key: 'start', label: 'From (rental start)', type: 'date', required: true },
+    { key: 'end', label: 'To (rental end)', type: 'date', required: true },
+    { key: 'event', label: 'Link the items to my event (optional)', type: 'event' },
+  ],
+  async run(v, { ai, signal, status }) {
+    const start = v.text('start');
+    const end = v.text('end');
+    if (!start || !end || end <= start) throw new Error('The end date must be after the start date.');
+    const products = await ai.catalog.products();
+    if (!products.length) throw new Error(NO_CATALOG);
+    status('Reading your request…');
+    const plan = await ai.structured<{ items: Need[]; budget: number; questions: string[] }>({
+      system: 'Turn the event request into the equipment to get: category, quantity, rent or buy, and priority. "must" is what the event cannot do without; '
+        + '"nice" is decoration or extras that can be left out. Use rent for one-off events and buy only if the user wants to keep the items. '
+        + 'Size quantities to the guests. If the user states a budget in JOD, put it in "budget", otherwise 0. Put missing details in "questions".',
+      // The form already gives the dates and maybe the budget, so the model is told and does not ask for them again.
+      user: `${ai.security.requireText(v.text('request'))}${v.num('guests') ? `\nGuests: ${v.num('guests')}` : ''}\nDates: ${start} to ${end} (already known)`
+        + (v.num('budget') > 0 ? `\nBudget: ${v.num('budget')} JOD (already known)` : ''),
+      schema: obj({
+        items: arr(obj({ category: oneOf(PRODUCT_CATEGORIES), quantity: int(1, 20_000), offer: oneOf(['rent', 'buy']), priority: oneOf(['must', 'nice']) }), 9),
+        budget: int(0, 10_000_000),
+        questions: arr(str(), 4),
+      }),
+      signal,
+    });
+    const budget = v.num('budget') > 0 ? v.num('budget') : plan.budget > 0 ? plan.budget : null;
+    status('Checking prices and stock…');
+    const wanted = new Set(plan.items.filter((i) => i.offer === 'rent').map((i) => i.category));
+    const reservations = wanted.size ? await ai.catalog.reservations(products.filter((p) => wanted.has(p.category) && p.offerType !== 'sale').map((p) => p.id)) : [];
+    const result = planCart(plan.items, products, reservations, start, end, budget);
+    const blocks: Block[] = [{
+      kind: 'cart',
+      // The total and whether it fits are shown live by the cart block, since the customer can remove lines.
+      title: 'Your cart plan',
+      budget,
+      eventId: v.text('event'),
+      lines: result.lines.map((l) => ({
+        productId: l.product.id, name: l.product.name, category: l.need.category, priority: l.need.priority, mode: l.mode, quantity: l.quantity,
+        unitPrice: l.unitPrice, cost: l.cost, deposit: l.deposit, startDate: start, endDate: end,
+      })),
+    }];
+    if (!result.fits && result.cheapestPossible !== null) {
+      blocks.push(list('Budget', [`The cheapest products that cover the essential items cost ${result.cheapestPossible} JOD, which is more than ${budget} JOD.`, 'Raise the budget, lower the quantities in your request, or remove lines.'], 'warn'));
+    }
+    if (result.notes.length) blocks.push(list('Notes', result.notes, 'warn'));
+    if (plan.questions.length) blocks.push(list('To be more exact, tell me', plan.questions));
+    if (result.lines.length) blocks.push(cards('The chosen products', result.lines.map((l) => l.product), (p) => {
+      const l = result.lines.find((x) => x.product.id === p.id)!;
+      return l.cheaper ? `${l.cheaper} cheaper option(s) exist` : 'The cheapest suitable option';
+    }));
+    return blocks;
+  },
+};
+
 export const SHOPPING_FORMS: Record<string, FeatureForm> = {
   'equipment-recommendation': recommend,
   'offer-comparison': comparison,
@@ -248,4 +315,5 @@ export const SHOPPING_FORMS: Record<string, FeatureForm> = {
   'availability-assistant': availability,
   'package-builder': packageBuilder,
   'pricing-advisor': pricing,
+  'smart-cart': smartCart,
 };

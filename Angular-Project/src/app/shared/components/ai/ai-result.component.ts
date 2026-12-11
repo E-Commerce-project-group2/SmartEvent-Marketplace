@@ -6,12 +6,13 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import type { Block } from '../../../features/ai/forms/kit';
 import { AiCardActionsComponent } from './ai-card-actions.component';
+import { AiCartPlanComponent } from './ai-cart-plan.component';
 
 /** Renders the result blocks of an AI feature. All values are bound as text, never as HTML. */
 @Component({
   selector: 'app-ai-result',
   standalone: true,
-  imports: [TranslatePipe, TranslateTextPipe, CommonModule, FormsModule, RouterLink, AiCardActionsComponent],
+  imports: [TranslatePipe, TranslateTextPipe, CommonModule, FormsModule, RouterLink, AiCardActionsComponent, AiCartPlanComponent],
   template: `
     <section class="block" *ngFor="let b of blocks" [class.warn]="b.kind === 'list' && b.tone === 'warn'" [class.ok]="b.kind === 'list' && b.tone === 'ok'">
       <h3 dir="auto">{{ b.title }}</h3>
@@ -74,6 +75,7 @@ import { AiCardActionsComponent } from './ai-card-actions.component';
           <p class="hint" *ngIf="!$any(b).eventId">{{ 'Choose one of your events in the form to save this schedule into it.' | tr }}</p>
           <p class="hint" role="status" *ngIf="saveMessage">{{ saveMessage | tr }}</p>
         </div>
+        <app-ai-cart-plan *ngSwitchCase="'cart'" [block]="$any(b)"></app-ai-cart-plan>
         <div *ngSwitchCase="'draft'">
           <textarea [(ngModel)]="$any(b).text" rows="9" dir="auto" [attr.aria-label]="b.title"></textarea>
           <button type="button" (click)="copy($any(b).text)">{{ (copied ? 'Copied' : 'Copy') | tr }}</button>
