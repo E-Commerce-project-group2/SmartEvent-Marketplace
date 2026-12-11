@@ -85,10 +85,8 @@
               <span *ngIf="p.rental">{{ p.rental.dailyPrice | money }} {{ 'ui.day' | t }}</span>
             </td>
             <td class="wrap" data-label="Stock">
-              <span *ngIf="p.sale">{{ 'ui.sale' | t }} {{ p.stock.forSale }}</span>
-              <span *ngIf="p.sale && p.rental"> · </span>
-              <span *ngIf="p.rental">{{ 'ui.rent' | t }} {{ p.stock.forRent }}</span>
-              <span class="badge badge-warning low" *ngIf="isLow(p)">{{ p.stock.forSale + p.stock.forRent === 0 ? "Out" : "Low" }}</span>
+              <span class="badge badge-danger" *ngIf="totalStock(p) === 0">{{ 'ui.out-of-stock' | t }}</span>
+              <span *ngIf="totalStock(p) > 0">{{ totalStock(p) }} {{ 'ui.units-2' | t }}</span>
             </td>
             <td data-label="Status"><span [ngClass]="statusClass(p)">{{ p.status | titlecase }}</span></td>
             <td data-label="Actions" class="actions-cell">

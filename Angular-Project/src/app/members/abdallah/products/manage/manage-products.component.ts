@@ -248,8 +248,9 @@ export class ManageProductsComponent implements OnInit {
     return p.status === 'published' ? 'status-confirmed' : p.status === 'suspended' ? 'status-error' : p.status === 'draft' ? 'status-info' : 'status-pending';
   }
 
-  isLow(p: Product): boolean {
-    return this.stock.isLow(p);
+  /** Total units across both pools, for the Stock column's single quantity display (the Offer column already says which pools apply). */
+  totalStock(p: Product): number {
+    return p.stock.forSale + p.stock.forRent;
   }
 
   // ---------- add and edit ----------

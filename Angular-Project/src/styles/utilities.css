@@ -159,6 +159,7 @@ body.modal-open {
 
 .badge-success { background: var(--success-bg); color: var(--success); }
 .badge-warning { background: var(--warning-bg); color: var(--warning); }
+.badge-danger { background: var(--danger-bg); color: var(--danger); }
 
 /* ---------- Message version of a status: add .status-block next to .status-* for a full-width notice ---------- */
 .status-block {
