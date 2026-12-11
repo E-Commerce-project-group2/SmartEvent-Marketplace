@@ -452,6 +452,28 @@
 
 <app-modal [open]="packages.open" [title]="(packages.editing ? 'Edit package' : 'Add package') | tr" size="lg" [closeOnBackdrop]="false" (closed)="packages.close()">
   <form id="package-form" class="product-form" (ngSubmit)="packages.save()" (input)="packages.revalidate()" (change)="packages.revalidate()" novalidate>
+    <fieldset class="form-section" *ngIf="!packages.editing">
+      <legend>{{ 'Suggest with AI' | tr }}</legend>
+      <p class="form-hint">{{ 'The AI picks from your own published products. You check every line; prices come from your products.' | tr }}</p>
+      <label class="form-group form-label" for="pk-ai-type">{{ 'Event type' | tr }}
+        <select id="pk-ai-type" name="pkAiType" class="form-select" [(ngModel)]="pkAi.type">
+          <option *ngFor="let t of eventTypes" [value]="t">{{ t | tr }}</option>
+        </select>
+      </label>
+      <label class="form-group form-label" for="pk-ai-guests">{{ 'Guests' | tr }}
+        <input id="pk-ai-guests" name="pkAiGuests" class="form-control" type="number" min="1" step="1" [(ngModel)]="pkAi.guests" />
+      </label>
+      <label class="form-group form-label" for="pk-ai-req">{{ 'Requirements' | tr }}
+        <textarea id="pk-ai-req" name="pkAiReq" class="form-control" rows="2" dir="auto" [(ngModel)]="pkAi.requirements"></textarea>
+      </label>
+      <button type="button" class="btn btn-secondary" (click)="suggestPackageWithAi()" [disabled]="pkAi.busy">{{ (pkAi.busy ? 'Thinking…' : 'Suggest a package') | tr }}</button>
+      <p class="form-error" *ngIf="pkAi.error" role="alert">{{ pkAi.error | tr }}</p>
+      <p class="form-hint" *ngIf="pkAi.note">{{ pkAi.note | tr }}</p>
+      <div *ngIf="pkAi.services.length" class="form-hint">
+        <strong>{{ 'Your services to offer with it (booked separately):' | tr }}</strong>
+        <span *ngFor="let x of pkAi.services; let last = last"> {{ x.name + ' (' + x.price + ' JOD / ' + x.unit + ')' + (last ? '' : ',') }}</span>
+      </div>
+    </fieldset>
     <fieldset class="form-section">
       <legend>{{ 'ui.package-3' | t }}</legend>
       <label class="form-group form-label" for="pk-name">{{ 'reg.name' | t }}
