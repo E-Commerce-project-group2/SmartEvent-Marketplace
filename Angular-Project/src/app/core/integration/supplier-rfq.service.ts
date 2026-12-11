@@ -3,6 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Injector, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { QuoteRequest } from '../../features/customer/events/models/quote-request.model';
+import { EventService } from '../../features/customer/events/services/event.service';
 import { AuthService } from '../auth/auth.service';
 import { NotificationService } from '../data/notification.service';
 import { AvailabilityService } from '../../features/customer/rentals/availability.service';
@@ -10,8 +11,8 @@ import { BookingService } from '../services/booking.service';
 import { ProductService } from '../services/product.service';
 import { ServiceCatalogService } from '../services/service-catalog.service';
 import { listingErrors } from './quote-fulfillment';
-import { buildSupplierQuote, mustReissue, rfqsForSupplier } from './supplier-rfq';
-import type { QuoteDraft } from './supplier-rfq';
+import { buildSupplierQuote, eventBookingDetails, mustReissue, rfqsForSupplier, SupplierQuoteValidationError } from './supplier-rfq';
+import type { LinkedEventBooking, QuoteDraft } from './supplier-rfq';
 
 /**
  * Supplier and admin access to the RFQ records that customers create with Marwa's QuoteRequestService (same MockAPI resource).
@@ -57,6 +58,22 @@ export class SupplierRfqService {
     return (await this.all()).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   }
 
+  /** Load only the booking fields needed to quote an RFQ addressed to this supplier. */
+  async linkedEvent(request: QuoteRequest): Promise<LinkedEventBooking> {
+    const companyId = this.myCompanyId();
+    if (!rfqsForSupplier([request], companyId).length || !String(request.eventId ?? '').trim()) {
+      throw new Error('No event is linked to this quote request.');
+    }
+    const event = await firstValueFrom(this.injector.get(EventService).getEvent(String(request.eventId)));
+    if (!event || String(event.id) !== String(request.eventId)) throw new Error('The linked event is unavailable.');
+
+    const venue = event.venue;
+    const booked = venue?.mode === 'booked' && venue.bookingId
+      ? await this.injector.get(BookingService).getById(String(venue.bookingId)).catch(() => null)
+      : null;
+    return eventBookingDetails(event, booked?.location);
+  }
+
   /** Reads the listings the draft points at and refuses another company's listing, a missing package, no stock or a busy slot. */
   private async assertListings(companyId: string, draft: QuoteDraft): Promise<void> {
     const productsApi = this.injector.get(ProductService);
@@ -76,8 +93,7 @@ export class SupplierRfqService {
       free.set(`${l.productId}|${l.rentalPeriod!.startDate}|${l.rentalPeriod!.endDate}|${l.offeredQuantity}`, await availability.isAvailable(String(l.productId), l.rentalPeriod!.startDate, l.rentalPeriod!.endDate, l.offeredQuantity));
     }
     const errors = listingErrors(draft, companyId, { products, services, bookings, rentalFree: (id, a, b, q) => free.get(`${id}|${a}|${b}|${q}`) === true });
-    const first = Object.values(errors)[0];
-    if (first) throw new Error(first);
+    if (Object.keys(errors).length) throw new SupplierQuoteValidationError(errors);
   }
 
   /** Re-reads the request, builds the next quote version and appends it. */
@@ -87,6 +103,17 @@ export class SupplierRfqService {
     const fresh = await firstValueFrom(this.http.get<QuoteRequest>(link));
     const current = { ...fresh, quotes: Array.isArray(fresh.quotes) ? fresh.quotes : [], supplierIds: (fresh.supplierIds ?? []).map(String) };
     const quote = buildSupplierQuote(current, companyId, draft);
+    if (quote.fulfillment) {
+      const latest = await this.linkedEvent(current).catch(() => null);
+      const { eventType, schedule, guests, location } = quote.fulfillment;
+      const event = latest?.details;
+      if (!latest || !event || latest.missing.length || event.eventType !== eventType || event.guests !== guests
+          || event.schedule.date !== schedule.date || event.schedule.startTime !== schedule.startTime
+          || event.schedule.endTime !== schedule.endTime || event.location.address !== location.address
+          || event.location.city !== location.city) {
+        throw new SupplierQuoteValidationError({ eventChanged: 'The linked event is unavailable or its booking details have changed. Refresh the event details and try again.' });
+      }
+    }
     await this.assertListings(companyId, draft);
     // a text-only offer the customer already accepted cannot be paid: the new version reopens the request for a new acceptance
     const reopen = mustReissue(current, companyId);

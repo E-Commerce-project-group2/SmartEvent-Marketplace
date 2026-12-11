@@ -1,0 +1,102 @@
+:host .supplier-rfq-page form.rfq-form {
+  margin-block-start: var(--space-4);
+  background: color-mix(in srgb, var(--gold) 8%, var(--surface));
+}
+
+.rfq-requested,
+.rfq-section {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+}
+
+.rfq-section {
+  padding: clamp(.85rem, 2vw, 1.35rem);
+  border: 1px solid var(--border-color);
+  border-inline-start: 3px solid var(--gold);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.rfq-section-heading,
+.rfq-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.rfq-section-heading { justify-content: space-between; }
+
+.rfq-section h4,
+.rfq-section h5,
+.rfq-section p,
+.rfq-requested h4,
+.rfq-actions p {
+  margin: 0;
+}
+
+.rfq-section h4,
+.rfq-requested h4 {
+  color: var(--primary);
+}
+
+.rfq-table { overflow-x: auto; }
+.rfq-table table { margin: 0; }
+
+:host .supplier-rfq-page .rfq-section fieldset {
+  margin: 0;
+  background: color-mix(in srgb, var(--gold) 5%, var(--surface));
+}
+
+.rfq-fields,
+.rfq-event {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.rfq-event { margin: 0; }
+
+.rfq-event > div {
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--gold) 10%, var(--surface));
+}
+
+.rfq-event dt { color: var(--text-muted); font-size: .875rem; }
+.rfq-event dd { margin: .25rem 0 0; overflow-wrap: anywhere; font-weight: 600; }
+.rfq-full { grid-column: 1 / -1; }
+
+:host .supplier-rfq-page .rfq-form :is(input, select, textarea) {
+  min-height: 2.75rem;
+  padding: .55rem .75rem;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: 400;
+}
+
+:host .supplier-rfq-page .rfq-form [aria-invalid='true'] { border-color: var(--danger); }
+.rfq-error { color: var(--danger); font-weight: 500; }
+.rfq-error ul { margin: .35rem 0 0; padding-inline-start: 1.25rem; }
+
+.rfq-actions p {
+  margin-inline-end: auto;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--primary);
+  background: color-mix(in srgb, var(--gold) 16%, var(--surface));
+}
+
+@media (max-width: 640px) {
+  :host .supplier-rfq-page form.rfq-form { padding: var(--space-2); }
+  :host .supplier-rfq-page .rfq-section fieldset,
+  .rfq-fields,
+  .rfq-event { grid-template-columns: minmax(0, 1fr); }
+  .rfq-actions { flex-direction: column; align-items: stretch; }
+  .rfq-actions p { margin-inline-end: 0; }
+}

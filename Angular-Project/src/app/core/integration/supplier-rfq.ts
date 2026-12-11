@@ -1,4 +1,6 @@
 import type { QuoteRequest, ServiceFulfillment, SupplierQuote } from '../../features/customer/events/models/quote-request.model';
+import type { EventModel } from '../../features/customer/events/models/event.model';
+import { GOVERNORATES } from '../data/user-company.models';
 import { fulfillmentErrors, quoteCommitment, quoteFulfillmentProblem } from './quote-fulfillment';
 
 /**
@@ -34,6 +36,44 @@ export interface QuoteDraft {
 }
 
 export const MAX_TERMS = 1000;
+
+export class SupplierQuoteValidationError extends Error {
+  constructor(readonly fields: Record<string, string>) {
+    super(Object.values(fields)[0]);
+  }
+}
+
+type EventBookingDetails = Pick<ServiceFulfillment, 'eventType' | 'schedule' | 'guests' | 'location'>;
+
+export function eventBookingDetails(event: EventModel, bookedLocation?: ServiceFulfillment['location']): {
+  details: EventBookingDetails;
+  missing: string[];
+} {
+  const text = (value: unknown): string => typeof value === 'string' ? value.trim() : '';
+  const address = text(event.venue?.address) || text(bookedLocation?.address);
+  const addressWords = address.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().split(/[^\p{L}]+/u);
+  const arabicPlaces: Readonly<Record<string, string>> = {
+    عمان: 'Amman', الزرقاء: 'Zarqa', اربد: 'Irbid', إربد: 'Irbid', البلقاء: 'Balqa',
+    مادبا: 'Madaba', الكرك: 'Karak', الطفيلة: 'Tafilah', معان: 'Maan', العقبة: 'Aqaba',
+    جرش: 'Jerash', عجلون: 'Ajloun', المفرق: 'Mafraq',
+  };
+  const mentionedCities = new Set(addressWords.map((word) => Object.hasOwn(arabicPlaces, word) ? arabicPlaces[word] : GOVERNORATES.find((city) => city.toLowerCase() === word)).filter(Boolean));
+  const city = mentionedCities.size === 1 ? Array.from(mentionedCities)[0] ?? '' : text(bookedLocation?.city);
+  const details = {
+    eventType: text(event.type),
+    schedule: { date: text(event.date), startTime: text(event.startTime), endTime: text(event.endTime) },
+    guests: Number.isInteger(event.attendees) && event.attendees > 0 ? event.attendees : 0,
+    location: { address, city },
+  };
+  const missing = [
+    !details.eventType && 'Event type', !details.schedule.date && 'Event date',
+    !details.schedule.startTime && 'Start time', !details.schedule.endTime && 'End time',
+    !details.guests && 'Guest count', !address && 'Venue address', !city && 'Venue city',
+  ].filter((field): field is string => typeof field === 'string');
+  return { details, missing };
+}
+
+export type LinkedEventBooking = ReturnType<typeof eventBookingDetails>;
 
 /** Requests addressed to this company, newest first. */
 export function rfqsForSupplier(requests: readonly QuoteRequest[], companyId: string): QuoteRequest[] {
@@ -100,7 +140,7 @@ export function quoteDraftErrors(request: QuoteRequest, draft: QuoteDraft, now =
   else if (terms.length > MAX_TERMS) errors['terms'] = `Terms can be at most ${MAX_TERMS} characters.`;
   const until = Date.parse(draft.validUntil);
   if (!(until > now)) errors['validUntil'] = 'The offer must be valid until a future date.';
-  else if (until > Date.parse(request.expiresAt)) errors['validUntil'] = 'The offer cannot be valid after the request expires.';
+  else if (!Number.isFinite(Date.parse(request.expiresAt)) || until > Date.parse(request.expiresAt)) errors['validUntil'] = 'The offer cannot be valid after the request expires.';
   return errors;
 }
 
@@ -111,8 +151,7 @@ export function buildSupplierQuote(request: QuoteRequest, companyId: string, dra
   const problem = canQuoteProblem(request, companyId, now.getTime());
   if (problem) throw new Error(problem);
   const errors = quoteDraftErrors(request, draft, now.getTime());
-  const first = Object.values(errors)[0];
-  if (first) throw new Error(first);
+  if (Object.keys(errors).length) throw new SupplierQuoteValidationError(errors);
   const version = (latestQuote(request, companyId)?.version ?? 0) + 1;
   const items = draft.lines
     .filter((l) => l.offeredQuantity > 0)

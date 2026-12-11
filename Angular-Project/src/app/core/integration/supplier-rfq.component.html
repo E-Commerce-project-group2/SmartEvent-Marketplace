@@ -1,0 +1,152 @@
+<main class="page-container supplier-rfq-page">
+  <app-page-header class="provider-page-heading" [title]="'ui.rfq-title' | t" [description]="'ui.rfq-subtitle' | t"></app-page-header>
+  <p *ngIf="loading" role="status">{{ 'common.loading' | t }}</p>
+  <p *ngIf="loadError" class="error" role="alert">{{ loadError | tr }}</p>
+  <p *ngIf="!loading && !loadError && !rows.length" class="text-muted">{{ 'ui.rfq-none' | t }}</p>
+
+  <article class="card card-body" *ngFor="let row of rows">
+    <h3>{{ 'ui.rfq-request' | t }} #{{ row.request.id }} · <span class="badge">{{ statusKey(row.status) | t }}</span></h3>
+    <p class="text-muted">{{ 'ui.rfq-expires' | t }} {{ row.request.expiresAt | date:'medium' }}</p>
+    <section class="rfq-requested">
+      <h4>{{ 'Requested items' | tr }}</h4>
+      <div class="rfq-table" tabindex="0" [attr.aria-label]="'Requested items' | tr">
+        <table class="table">
+          <thead><tr><th>{{ 'ui.rfq-item' | t }}</th><th>{{ 'ui.rfq-asked' | t }}</th><th>{{ 'ui.rfq-notes' | t }}</th></tr></thead>
+          <tbody><tr *ngFor="let item of row.request.items"><td>{{ item.name }}</td><td>{{ item.quantity }} {{ item.unit }}</td><td>{{ item.notes || '—' }}</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div *ngIf="row.latest?.revisionRequest as rev" class="notice" role="status">
+      <strong>{{ 'ui.rfq-revision-asked' | t }}</strong> {{ rev.message }}
+    </div>
+
+    <details *ngIf="row.history.length">
+      <summary>{{ 'ui.rfq-your-quotes' | t }} ({{ row.history.length }})</summary>
+      <p *ngFor="let q of row.history">v{{ q.version }} · {{ total(q) | money }} · {{ 'ui.rfq-valid-until' | t }} {{ q.validUntil | date:'mediumDate' }}<span *ngIf="q.id === row.request.acceptedQuoteId"> · {{ 'ui.rfq-accepted' | t }}</span><span *ngIf="textOnly(q)"> · {{ 'Text-only offer: it needs a new version with listing and booking details' | tr }}</span><span *ngIf="q.fulfillment as f"> · {{ f.eventType }} {{ f.schedule.date }} {{ f.schedule.startTime }}–{{ f.schedule.endTime }}, {{ f.guests }} {{ 'guests' | tr }}, {{ f.location.city }}</span></p>
+    </details>
+
+    <button type="button" class="btn btn-primary" *ngIf="!blocked(row) && openId !== row.request.id" (click)="open(row)" [disabled]="saving">
+      {{ (row.latest ? 'ui.rfq-send-revised' : 'ui.rfq-send-quote') | t }}
+    </button>
+
+    <form *ngIf="openId === row.request.id" (ngSubmit)="submit(row)" class="stack rfq-form" novalidate [attr.aria-busy]="saving">
+      <section class="rfq-section">
+        <h4>{{ 'Your offer' | tr }}</h4>
+        <p class="text-muted">{{ 'ui.rfq-zero-hint' | t }}</p>
+        <p *ngIf="errors['lines'] as message" class="rfq-error" role="alert">{{ message | tr }}</p>
+
+        <fieldset *ngFor="let line of lines; let i = index">
+          <legend>{{ nameOf(row, line.itemId) }}</legend>
+          <label>{{ 'Offer type' | tr }}
+            <select [name]="'kind' + i" [(ngModel)]="line.kind" (ngModelChange)="changeKind(line, row)" [attr.aria-invalid]="!!errors['kind-' + line.itemId]">
+              <option value="">{{ 'Choose…' | tr }}</option>
+              <option value="purchase">{{ 'Purchase (equipment)' | tr }}</option>
+              <option value="rental">{{ 'Equipment rental' | tr }}</option>
+              <option value="service">{{ 'Service booking' | tr }}</option>
+            </select>
+            <small class="rfq-error" *ngIf="errors['kind-' + line.itemId] as message" role="alert">{{ message | tr }}</small>
+          </label>
+
+          <label *ngIf="line.kind === 'purchase' || line.kind === 'rental'">{{ 'Your product' | tr }}
+            <select [name]="'product' + i" [(ngModel)]="line.productId" (ngModelChange)="clearErrors('listing-' + line.itemId)" [attr.aria-invalid]="!!errors['listing-' + line.itemId]">
+              <option value="">{{ 'Choose…' | tr }}</option>
+              <option *ngFor="let p of productsFor(line.kind)" [value]="p.id">{{ p.name }}</option>
+            </select>
+            <small class="rfq-error" *ngIf="errors['listing-' + line.itemId] as message" role="alert">{{ message | tr }}</small>
+          </label>
+
+          <label *ngIf="line.kind === 'service'">{{ 'Your service' | tr }}
+            <select [name]="'service' + i" [(ngModel)]="line.serviceId" (ngModelChange)="line.packageId = ''; clearErrors('listing-' + line.itemId, 'package-' + line.itemId)" [attr.aria-invalid]="!!errors['listing-' + line.itemId]">
+              <option value="">{{ 'Choose…' | tr }}</option>
+              <option *ngFor="let sv of services" [value]="sv.id">{{ sv.name }}</option>
+            </select>
+            <small class="rfq-error" *ngIf="errors['listing-' + line.itemId] as message" role="alert">{{ message | tr }}</small>
+          </label>
+          <label *ngIf="line.kind === 'service' && packagesOf(line.serviceId).length">{{ 'Package' | tr }}
+            <select [name]="'package' + i" [(ngModel)]="line.packageId" (ngModelChange)="clearErrors('package-' + line.itemId)" [attr.aria-invalid]="!!errors['package-' + line.itemId]">
+              <option value="">{{ 'Choose…' | tr }}</option>
+              <option *ngFor="let pk of packagesOf(line.serviceId)" [value]="pk.id">{{ pk.name }}</option>
+            </select>
+            <small class="rfq-error" *ngIf="errors['package-' + line.itemId] as message" role="alert">{{ message | tr }}</small>
+          </label>
+
+          <ng-container *ngIf="line.kind === 'rental'">
+            <label>{{ 'Rental starts' | tr }}
+              <input type="date" [name]="'rs' + i" [(ngModel)]="line.rentStart" (ngModelChange)="clearErrors('period-' + line.itemId)" [attr.aria-invalid]="!!errors['period-' + line.itemId]" />
+            </label>
+            <label>{{ 'Rental ends' | tr }}
+              <input type="date" [name]="'re' + i" [(ngModel)]="line.rentEnd" (ngModelChange)="clearErrors('period-' + line.itemId)" [attr.aria-invalid]="!!errors['period-' + line.itemId]" />
+              <small class="rfq-error" *ngIf="errors['period-' + line.itemId] as message" role="alert">{{ message | tr }}</small>
+            </label>
+          </ng-container>
+
+          <label>{{ 'ui.rfq-offered-qty' | t }}
+            <input type="number" min="0" step="1" [name]="'qty' + i" [(ngModel)]="line.offeredQuantity" (ngModelChange)="clearErrors('qty-' + line.itemId, 'lines')" [attr.aria-invalid]="!!errors['qty-' + line.itemId]" />
+            <small class="rfq-error" *ngIf="errors['qty-' + line.itemId] as message" role="alert">{{ message | tr }}</small>
+          </label>
+          <label>{{ 'ui.rfq-unit-price' | t }}
+            <input type="number" min="0" step="0.001" [name]="'price' + i" [(ngModel)]="line.unitPrice" (ngModelChange)="clearErrors('price-' + line.itemId)" [attr.aria-invalid]="!!errors['price-' + line.itemId]" />
+            <small class="rfq-error" *ngIf="errors['price-' + line.itemId] as message" role="alert">{{ message | tr }}</small>
+          </label>
+        </fieldset>
+      </section>
+
+      <section class="rfq-section" *ngIf="hasServiceSelection()">
+        <div class="rfq-section-heading">
+          <h4>{{ 'Booking details' | tr }}</h4>
+          <button type="button" class="btn btn-secondary" (click)="loadLinkedEvent(row)" [disabled]="eventLoading || saving">{{ 'Refresh event details' | tr }}</button>
+        </div>
+        <p class="text-muted" role="status" *ngIf="eventLoading">{{ 'Loading linked event…' | tr }}</p>
+        <p class="rfq-error" role="alert" *ngIf="eventError">{{ eventError | tr }}</p>
+        <ng-container *ngIf="linkedEvent as event">
+          <h5>{{ 'Event schedule' | tr }}</h5>
+          <dl class="rfq-event">
+            <div><dt>{{ 'Event type' | tr }}</dt><dd>{{ (event.details.eventType | tr) || '—' }}</dd></div>
+            <div><dt>{{ 'Event date' | tr }}</dt><dd>{{ event.details.schedule.date || '—' }}</dd></div>
+            <div><dt>{{ 'Start time' | tr }}</dt><dd>{{ event.details.schedule.startTime || '—' }}</dd></div>
+            <div><dt>{{ 'End time' | tr }}</dt><dd>{{ event.details.schedule.endTime || '—' }}</dd></div>
+            <div><dt>{{ 'Guests' | tr }}</dt><dd>{{ event.details.guests || '—' }}</dd></div>
+            <div><dt>{{ 'Venue address' | tr }}</dt><dd>{{ event.details.location.address || '—' }}</dd></div>
+            <div><dt>{{ 'Venue city' | tr }}</dt><dd>{{ event.details.location.city || '—' }}</dd></div>
+          </dl>
+          <div class="rfq-error" role="alert" *ngIf="event.missing.length">
+            <p>{{ 'The customer needs to complete these event details before you can send a service offer.' | tr }}</p>
+            <ul><li *ngFor="let field of event.missing">{{ field | tr }}</li></ul>
+          </div>
+        </ng-container>
+        <p class="rfq-error" *ngIf="(errors['eventChanged'] || errors['fulfillment']) as message" role="alert">{{ message | tr }}</p>
+      </section>
+
+      <section class="rfq-section">
+        <h4>{{ 'Offer terms' | tr }}</h4>
+        <div class="rfq-fields">
+          <label>{{ 'Delivery fee in JOD, once for the whole offer (optional)' | tr }}
+            <input type="number" min="0" step="0.001" name="deliveryFee" [(ngModel)]="deliveryFee" (ngModelChange)="clearErrors('deliveryFee')" [attr.aria-invalid]="!!errors['deliveryFee']" />
+            <small class="rfq-error" *ngIf="errors['deliveryFee'] as message" role="alert">{{ message | tr }}</small>
+          </label>
+          <label *ngIf="hasRental()">{{ 'Refundable rental deposit in JOD, not part of the total (optional)' | tr }}
+            <input type="number" min="0" step="0.001" name="deposit" [(ngModel)]="deposit" (ngModelChange)="clearErrors('deposit')" [attr.aria-invalid]="!!errors['deposit']" />
+            <small class="rfq-error" *ngIf="errors['deposit'] as message" role="alert">{{ message | tr }}</small>
+          </label>
+          <label>{{ 'Offer valid until' | tr }}
+            <input type="datetime-local" step="1" name="validUntil" [max]="deadlineLocal" [(ngModel)]="draft.validUntil" (ngModelChange)="clearErrors('validUntil')" [attr.aria-invalid]="!!errors['validUntil']" />
+            <small class="rfq-error" *ngIf="errors['validUntil'] as message" role="alert">{{ message | tr }}</small>
+          </label>
+          <label class="rfq-full">{{ 'ui.rfq-terms' | t }}
+            <textarea name="terms" rows="3" maxlength="1000" [(ngModel)]="draft.terms" (ngModelChange)="clearErrors('terms')" [attr.aria-invalid]="!!errors['terms']"></textarea>
+            <small class="rfq-error" *ngIf="errors['terms'] as message" role="alert">{{ message | tr }}</small>
+          </label>
+        </div>
+      </section>
+
+      <div class="rfq-actions">
+        <p><strong>{{ 'ui.rfq-total' | t }}</strong> {{ draftTotal() | money }}</p>
+        <button type="submit" class="btn btn-primary" [disabled]="saving || serviceBlocked()">{{ 'ui.rfq-submit' | t }}</button>
+        <button type="button" class="btn btn-secondary" (click)="close()" [disabled]="saving">{{ 'common.cancel' | t }}</button>
+      </div>
+      <p *ngIf="saveError" class="rfq-error" role="alert">{{ saveError | tr }}</p>
+    </form>
+    <p *ngIf="blocked(row)" class="text-muted">{{ blocked(row) | tr }}</p>
+  </article>
+</main>
