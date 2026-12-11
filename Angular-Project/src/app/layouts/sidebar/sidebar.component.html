@@ -41,4 +41,9 @@
       </div>
     </details>
   </nav>
+  <div *ngIf="menu()" class="sidebar-footer">
+    <button type="button" class="sidebar-logout" [disabled]="signingOut" (click)="logout()">
+      <app-dashboard-icon name="logout"></app-dashboard-icon>{{ 'nav.logout' | t }}
+    </button>
+  </div>
 </aside>
