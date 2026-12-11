@@ -5,6 +5,7 @@ import { ServiceCatalogService } from '../../../../../core/services/service-cata
 import type { Category } from '../../../../../core/models/category.model';
 import type { ServiceRecord, ServiceType } from '../../../../../core/models/service.model';
 import { optionalEventQueryParams, readOptionalEventId } from '../../services-event-links';
+import { categoryServiceImage, serviceCardImage } from '../../service-images';
 
 const LISTING_CATEGORY_SLUGS = new Set([
   'venue-space-booking', 'food-catering', 'event-planning', 'decoration-design',
@@ -86,14 +87,20 @@ export class ServicesListingComponent implements OnInit {
     return type === 'venue' ? 'Venue' : type === 'catering' ? 'Catering' : 'Service';
   }
 
-  imageFallback(type: ServiceType): string {
-    return type === 'venue' ? '/ensemble-public/venue.webp' : type === 'catering' ? '/ensemble-public/catering.webp' : '/ensemble-public/production.webp';
+  imageFor(item: ServiceRecord): { url: string; alt: string } {
+    const slug = this.categories.find((category) => category.id === item.categoryId)?.slug ?? '';
+    return serviceCardImage(item, slug);
   }
 
-  useFallback(event: Event, type: ServiceType): void {
+  imageFallback(item: ServiceRecord): string {
+    const slug = this.categories.find((category) => category.id === item.categoryId)?.slug ?? '';
+    return categoryServiceImage(item, slug);
+  }
+
+  useFallback(event: Event, item: ServiceRecord): void {
     const image = event.currentTarget as HTMLImageElement;
     image.onerror = null;
-    image.src = this.imageFallback(type);
+    image.src = this.imageFallback(item);
   }
 
   priceLabel(item: ServiceRecord): string {

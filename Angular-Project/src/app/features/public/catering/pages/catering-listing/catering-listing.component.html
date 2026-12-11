@@ -30,7 +30,7 @@
     <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.catering-options' | t">
       <article class="catalog-card" *ngFor="let item of filtered">
         <div class="catalog-cover">
-          <img [src]="item.images.length ? item.images[0].url : '/ensemble-public/catering.webp'" [alt]="item.images.length ? (item.images[0].alt || item.name) : item.name" (error)="useFallback($event)" loading="lazy" />
+          <img [src]="imageFor(item).url" [alt]="imageFor(item).alt" (error)="useFallback($event)" loading="lazy" />
           <ensemble-wishlist-toggle class="favorite-toggle" type="service" [refId]="item.id" [iconOnly]="true"></ensemble-wishlist-toggle>
         </div>
         <div class="catalog-card__body">

@@ -11,10 +11,10 @@
         <div class="main-photo">
           <img [src]="currentPhoto?.url || imageFallback()" [alt]="currentPhoto?.alt || service.name" (error)="useFallback($event)" />
           <span class="service-type">{{ typeLabel() | localName }}</span>
-          <span *ngIf="service.images.length > 1" class="photo-count">{{ selectedPhotoIndex + 1 }} / {{ service.images.length }}</span>
+          <span *ngIf="galleryImages.length > 1" class="photo-count">{{ selectedPhotoIndex + 1 }} / {{ galleryImages.length }}</span>
         </div>
-        <div *ngIf="service.images.length > 1" class="photo-thumbnails" [attr.aria-label]="'ui.choose-a-service-photo' | t">
-          <button *ngFor="let photo of service.images; let i = index" type="button" [class.selected]="i === selectedPhotoIndex" [attr.aria-label]="'Show photo ' + (i + 1)" [attr.aria-pressed]="i === selectedPhotoIndex" (click)="selectPhoto(i)">
+        <div *ngIf="galleryImages.length > 1" class="photo-thumbnails" [attr.aria-label]="'ui.choose-a-service-photo' | t">
+          <button *ngFor="let photo of galleryImages; let i = index" type="button" [class.selected]="i === selectedPhotoIndex" [attr.aria-label]="'Show photo ' + (i + 1)" [attr.aria-pressed]="i === selectedPhotoIndex" (click)="selectPhoto(i)">
             <img [src]="photo.url" [alt]="photo.alt || service.name" loading="lazy" (error)="useFallback($event)" />
           </button>
         </div>
