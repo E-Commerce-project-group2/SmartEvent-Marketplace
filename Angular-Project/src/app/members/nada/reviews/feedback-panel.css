@@ -32,3 +32,19 @@
 .feedback-comment-options{position:absolute;z-index:2;inset-inline-end:0;min-width:116px;padding:4px;display:grid;gap:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px #111d3522}
 .feedback-comment-options button{justify-content:flex-start;border-color:transparent}
 .feedback-inline-form{margin:8px 0 12px;padding:12px;background:var(--ivory);border-radius:8px}
+.review-star-rating{min-inline-size:0;margin:0;padding:0;border:0}
+.review-star-rating legend{padding:0;margin-block-end:6px;font-size:.875rem;font-weight:600}
+.comment-composer-form > .review-star-rating{margin-inline-end:48px}
+.review-star-options{display:flex;flex-wrap:wrap;gap:4px}
+.review-star{
+  position:relative;display:grid;place-items:center;inline-size:44px;block-size:44px;
+  border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;
+}
+.review-star input{
+  position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:pointer;
+}
+.review-star span{color:#77736a;font-size:1.55rem;line-height:1}
+.review-star.filled{border-color:#c6a366;background:#fbedd5}
+.review-star.filled span{color:#805000}
+.review-star:hover{border-color:var(--navy)}
+.review-star:focus-within{outline:2px solid var(--focus);outline-offset:2px}

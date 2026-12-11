@@ -1,14 +1,23 @@
 <section class="panel feedback-panel" [class.product-feedback]="target.targetType === 'product'">
   <h2>{{ 'ui.reviews-2' | t }}</h2>
   @if (customer) {
-    <details #reviewComposer class="feedback-composer" [open]="target.targetType === 'service'">
+    <details #reviewComposer class="feedback-composer">
       <summary #reviewToggle class="button">{{ 'Add review' | tr }}</summary>
     <form #reviewForm="ngForm" class="form comment-composer-form" (ngSubmit)="publish()">
       <button type="button" class="secondary feedback-close" [attr.aria-label]="'ui.close' | t"
         (click)="reviewComposer.open = false; reviewToggle.focus()"><span aria-hidden="true">×</span></button>
-      <label>{{ 'ui.rating' | t }} <select name="rating" [(ngModel)]="rating" required>
-        @for (option of [1,2,3,4,5]; track option) { <option [ngValue]="option">{{ option }} / 5</option> }
-      </select></label>
+      <fieldset class="review-star-rating">
+        <legend>{{ 'ui.rating' | t }}</legend>
+        <div class="review-star-options">
+          @for (option of ratingOptions; track option) {
+            <label class="review-star" [class.filled]="rating !== null && option <= rating">
+              <input type="radio" name="rating" [value]="option" [(ngModel)]="rating" required
+                [attr.aria-label]="option + ' / 5'">
+              <span aria-hidden="true">★</span>
+            </label>
+          }
+        </div>
+      </fieldset>
       <label>{{ 'ui.title-2' | t }} <input name="title" [(ngModel)]="title" maxlength="100" required></label>
       <label>{{ 'ui.review' | t }} <textarea name="body" [(ngModel)]="body" rows="4" maxlength="2000" required></textarea></label>
       <div><button type="submit" [disabled]="saving || reviewForm.invalid">{{ (saving ? 'Publishing…' : 'Publish review') | tr }}</button></div>
@@ -39,9 +48,18 @@
       @if (editing; as draft) {
         @if (draft.id === review.id) {
           <form #editForm="ngForm" class="form feedback-inline-form" (ngSubmit)="saveEdit(review)">
-            <label>{{ 'ui.rating' | t }} <select name="editRating" [(ngModel)]="draft.rating" required>
-              @for (option of [1,2,3,4,5]; track option) { <option [ngValue]="option">{{ option }} / 5</option> }
-            </select></label>
+            <fieldset class="review-star-rating">
+              <legend>{{ 'ui.rating' | t }}</legend>
+              <div class="review-star-options">
+                @for (option of ratingOptions; track option) {
+                  <label class="review-star" [class.filled]="option <= draft.rating">
+                    <input type="radio" name="editRating" [value]="option" [(ngModel)]="draft.rating" required
+                      [attr.aria-label]="option + ' / 5'">
+                    <span aria-hidden="true">★</span>
+                  </label>
+                }
+              </div>
+            </fieldset>
             <label>{{ 'ui.title-2' | t }} <input name="editTitle" [(ngModel)]="draft.title" maxlength="100" required></label>
             <label>{{ 'ui.review' | t }} <textarea name="editBody" [(ngModel)]="draft.body" rows="4" maxlength="2000" required></textarea></label>
             <div class="actions">

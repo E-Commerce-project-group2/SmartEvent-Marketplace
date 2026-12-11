@@ -22,7 +22,8 @@ export class ReviewPanelComponent implements OnChanges {
   loading = true;
   saving = false;
   error = '';
-  rating = 5;
+  readonly ratingOptions = [1, 2, 3, 4, 5];
+  rating: number | null = null;
   title = '';
   body = '';
   editing: { id: string; rating: number; title: string; body: string } | null = null;
@@ -125,18 +126,19 @@ export class ReviewPanelComponent implements OnChanges {
   }
 
   async publish(): Promise<void> {
-    if (!this.customer || this.saving) return;
+    const rating = this.rating;
+    if (!this.customer || this.saving || rating === null) return;
     this.saving = true;
     this.error = '';
     const target = this.target;
     try {
-      const review = await this.reviews.create(target, this.rating, this.title, this.body);
+      const review = await this.reviews.create(target, rating, this.title, this.body);
       if (target.targetType === this.target.targetType && target.targetId === this.target.targetId) {
         this.records = [review, ...this.records];
         this.page = 1;
         this.title = '';
         this.body = '';
-        this.rating = 5;
+        this.rating = null;
       }
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Your review could not be published.';
