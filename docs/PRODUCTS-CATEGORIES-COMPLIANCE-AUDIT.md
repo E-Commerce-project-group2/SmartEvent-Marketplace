@@ -1,0 +1,358 @@
+# Products, Categories & Inventory — Compliance Audit
+
+**Date:** 2026-12-11
+**Scope:** Abdallah's own modules only — Products, Categories, Inventory, and their direct integration points into other members' features (cart/wishlist, reviews/comments, events). No other member's module was audited independently.
+**Method:** the original Project Brief docx (extracted to plain text directly from its XML, since it can't be opened as a binary file) is the primary source of truth, quoted verbatim throughout. Cross-checked against `TASKS.md`, `docs/BUSINESS-RULES.md`, `docs/ARCHITECTURE.md`, `docs/BRIEF-COVERAGE.md`, the QA End-to-End handoff, actual source code (read in full for the core files), and live, read-only browser verification signed in as `company1@smartevent.test` on the project's own dev server (localhost:4300, commit `1a06144`).
+**Restrictions honored:** no code or live MockAPI data was modified; nothing was redesigned; no new automated tests were written; nothing was pushed or merged. One add-product dialog was opened to confirm form fields, then closed with Escape — no record was created or changed.
+**A task ID or a passing test is not, by itself, evidence that a feature is brief-required** — that distinction is made explicitly below for every row.
+
+> **Approved decisions (2026-12-11, recorded here, not yet implemented):**
+> 1. **Offer type "both"** — keep sale-only/rental-only, remove "both" from the supported workflow, document it as an **intentional deviation from the brief**. Existing "both" products and their linked orders/rentals must be reviewed before any live-data migration (§1.5 and Part 4 below).
+> 2. **QR equipment tracking** — **keep** it. The original §1.6/Part 3 classification below ("Extra and unnecessary", "contradicts the postponement record") is corrected: brief AI feature #23 explicitly names *"QR codes or barcodes"* as an **optional** capability of Smart Inventory & Equipment Tracking, so this is brief-mentioned, not scope creep. Integration and completeness were re-verified — see Part 4.
+> 3. **Categories** — leave unchanged; no action.
+>
+> These are recorded decisions only. Nothing below has been implemented, no live data has been migrated, no code changed, nothing pushed. Part 4 lists what each decision would require and its dependencies, for your review before implementation.
+
+---
+
+## Part 1 — Products
+
+### 1.1 Products Listing (brief #6)
+
+> *"A grid displaying products, photos, names, owning companies, prices, offer type, rating, and availability. Includes filters by category, price, location, company, sale or rent, rating, and date."*
+
+Live-verified at `/products`: grid cards show photo placeholder/image, name, company, city, price (sale and/or rent), offer-type badge, rating (or "No ratings yet"), in/out-of-stock. Live-verified **Filters** panel: category (nav strip, all 7 brief categories by name), offer type (All/Sale/Rent buttons), price (min/max JOD), location (city text), company (dropdown of real companies), rating (4 tiers), event date. All 7 brief-named filters are present and working.
+
+| Status | Fully compliant |
+|---|---|
+
+Extras beyond the brief on this page: a Condition filter, an Availability (in-stock/out-of-stock) filter, a sort dropdown (brief only requires sort on Advanced Search, #10, not on Listing), and an "AI Search" button (semantic/photo search — see §1.9). None of these conflict with the brief; classified **Extra but useful**, except the AI Search entry point, which is sizeable added scope for a page the brief scoped narrowly — **Extra and arguably unnecessary** for this specific page (semantic search belongs more naturally under Advanced Search, where the brief already expects multi-filter search).
+
+*Routing note:* `/products`, `/products/:id`, `/products/compare` are served by thin re-export shims in `features/public/marketplace/pages/...` that just `export { X } from '.../members/abdallah/products/...'`. The real implementation lives in `members/abdallah/`. This is the same bridging pattern used everywhere between the documented `members/<name>/` layout and the actual `features/<area>/` routing layout — not a duplication or dead code, just an unlabeled convention.
+
+### 1.2 Product Details (brief #7)
+
+> *"Multiple photos, name, description, company, sale price, daily/weekly rental price, quantity, condition, specifications, rental terms, reviews, and similar products. Allows direct purchase or selecting rental duration and quantity and checking availability. [...] post comments, reply [...], like or react [...] product ratings and written reviews..."*
+
+Live-verified on a real product (`/products/3`, "Lounge Sofa Set"): photo carousel (2 photos, prev/next/thumbnail controls), name, description, company (linked), daily **and** weekly price, "Stock for rent: 12", condition ("New"), specifications (fabric, size), rental terms text, date-range + quantity rent panel with a live total, "Compare this product" button, Specifications/Reviews(0)/Comments tabs, 3 similar products.
+
+| Status | Fully compliant |
+|---|---|
+
+Reviews/comments and the wishlist toggle are correctly **slotted**, not reimplemented: `product-details.component.html` embeds Nada's `<ensemble-review-panel>`/`<ensemble-comment-thread>` by `targetType:'product'`, and the listing embeds `<ensemble-wishlist-toggle>`. Cart hand-off goes through a clean adapter (`members/abdallah/products/cart-product.ts` → Nada's `CartService`), not a duplicated cart implementation. This is the correct integration pattern and was the only thing checked on Nada's side, per scope.
+
+### 1.3 Compare Products (brief #8)
+
+> *"Compare products from different companies by price, specifications, size, rating, rental price, and availability."*
+
+Live-loaded at `/products/compare`. All 6 brief fields present (confirmed by code read: `compare-products.component.html`), plus condition, weight, delivery fee/deposit, and a plain stock summary — all of which directly support the brief's rental-cost requirement.
+
+| Status | Fully compliant, with useful extras |
+|---|---|
+
+### 1.4 Advanced Search — products portion (brief #10)
+
+> *"Search for products, services, and companies using multiple filters and sort results by price, rating, and popularity."*
+
+Live-verified at `/products/search`: one search covers companies, products, and services/venues/catering in a single results page, with category/offer/price/condition filters and sort by price (both directions), rating, popularity ("Most reviewed"), name, newest.
+
+| Status | Fully compliant |
+|---|---|
+
+### 1.5 Equipment sale/rental mechanism (brief §5) and Manage Products core (brief #42)
+
+> *"...a company can choose For Sale or For Rent (or both)... Set the sale price and daily or weekly rental prices... Specify available quantities and availability periods... Define rental, delivery, and return terms, along with any security deposit or additional fees."*
+> *"42. Manage Products — Add, edit, and delete products, and update prices, quantities, photos, and offer type (sale, rent, or both)."*
+
+Core CRUD is solid and **fully compliant**: add/edit (`manage-products.component.ts` `openAdd`/`openEdit`/`save`), sale price, daily/weekly rental price (with a real anti-gaming check that the weekly price must actually discount vs. 7× daily), available quantities (two separate pools, sale and rent), availability periods with blocked dates, rental/delivery/return terms, deposit, extra fees, and up to 8 photos. Live-verified: the Add Product dialog has every one of these fields.
+
+**Offer type "both" — now an approved, intentional deviation from the brief (decided 2026-12-11):**
+
+> Brief #42 says offer type is "sale, rent, **or both**"; brief §5 says "For Sale or For Rent **(or both)**"; brief §3.1 says "Sell equipment directly, rent it out for specific periods, **or offer both options together**." All three brief passages name "both" as a required option. **This audit's role is to record the deviation accurately, not to relitigate it** — you have approved removing "both," so the finding below is now documentation, not an open contradiction.
+
+`core/services/product-record.ts`'s `validateDraft()` rejects `offerType: 'both'` outright, and the live Add/Edit form's "Offer type" dropdown only offers **"For sale"** / **"For rent"** — "both" is not selectable for a new or edited product (confirmed by opening the live Add Product dialog). This was already coded ahead of approval, per `docs/OFFER-TYPE-MIGRATION.md`'s own earlier caveat that it was "a proposal, not a migration that has run." That approval gap is now closed by your decision above — **the code's current behavior (new/edited products cannot be "both") is correct and matches the approved decision; no code change is needed for the validation/UI side.** What remains is the live-data side: `OFFER-TYPE-MIGRATION.md` recorded 13 live "both" products on 2026-12-10; a fresh, read-only re-check today found only **2 remain** (ids `1` "Banquet Chair" and `12` "LED Video Wall Panel", both company 1) — the other 11 were apparently already converted or removed by other activity on the shared data since that document was written. See Part 4 for what reviewing and migrating these two actually requires.
+
+| Status | **Approved intentional deviation from the brief** — code behavior is correct; live-data migration for the 2 remaining "both" products is pending your review of Part 4 |
+|---|---|
+
+### 1.6 Additions inside Manage Products beyond brief #42's scope
+
+Brief #42 is one sentence: add/edit/delete, prices, quantities, photos, offer type. The live page (and the dialog opened during this audit) also contains:
+
+| Addition | What it does | Classification |
+|---|---|---|
+| AI seller assistant | Suggests name/description/category/tags from a photo or notes; human must click "Use" before it enters the draft, and `save()` is a separate explicit action | Extra but useful — real anti-hallucination guard (strips invented measurements), confirmed human-confirm-before-publish |
+| AI photo enhancer | Client-side brightness/contrast filter + an optional real ComfyUI sharpen/upscale pass; output is a **download only**, never auto-replaces a photo | Extra but useful — lowest-risk of the four AI additions since there is no write path at all |
+| AI condition checker | Vision-model damage detection on up to 4 photos; the condition grade is derived only from findings the seller explicitly ticks as confirmed, never from the raw AI output directly | Extra but useful — closely matches the brief's own AI-feature #11 wording even though #11 itself isn't brief-required for this page |
+| AI price advice | A real statistical calculation (median of ≥3 comparable live listings, adjusted by utilisation) — explicitly **not** a language-model call | Extra but useful |
+| Unit codes & QR labels | Per-unit code range + printable QR labels + lookup/camera scan (`core/services/unit-codes.ts`, `qr-code.ts` — a from-scratch QR encoder, cross-validated against `libquirc`) | **Correction (2026-12-11): this is brief-mentioned, not scope creep.** Brief feature #23 ("Smart Inventory & Equipment Tracking") explicitly says *"The system can integrate QR codes or barcodes..."* — an optional capability the brief itself names. **Decision: keep.** See Part 4 for the integration/completeness re-verification. |
+| Cargo/vehicle-capacity fields (width/length/height/weight) + "No cargo info" badge on every list row | Feeds a delivery-logistics calculation (`core/services/cargo.ts`) that belongs to the delivery/shipment module, not product management | **Extra and unnecessary** — cross-module logic surfacing inside a product CRUD page; harmless (optional, informational) but out of scope for #42 |
+| Stale-write / optimistic-concurrency check | Warns if the product changed elsewhere since the form opened | Extra but useful — real data-loss protection, no brief conflict |
+| Equipment "package" editor (bundle of the company's own products at one price, own tab "Packages", own storefront page) | A second full CRUD surface inside the same page | **Extra and unnecessary** — the brief has no packages concept for products at all (only services/venues have packages); it is a pure equipment-only bundle, so it's technically distinct from the equipment+service combined package the team's own `BUSINESS-RULES.md` records as "not built," but it is still a sizeable un-requested feature folded into a page the brief scoped to single-product CRUD |
+
+### 1.7 Admin side (brief #54) + an extra admin page
+
+> *"54. Manage Products (Admin) — Review and manage products listed for sale and rent."*
+
+`admin-manage-products.component.ts` loads products and packages, filters by status/query, and can suspend/restore (`ProductService.setStatus`) — **Fully compliant**, including packages in the same view (reasonable, since packages are still product-shaped records).
+
+A second, separate page — `features/admin/admin-inventory-review.component.ts` — runs a stock/offer-type conflict audit (sale stock vs. live orders, rental stock vs. live rentals) across every company, for admin triage. This is not "reviewing and managing products listed for sale and rent" in the brief's literal sense, and it is not one of the brief's named 59 pages or a page in `docs/ARCHITECTURE.md`'s page-coverage table.
+
+| Status | **Extra page not in brief** — useful for operational data-integrity monitoring, but additional scope |
+|---|---|
+
+### 1.8 Inventory Management (brief #44)
+
+> *"44. Inventory Management — View available, sold, and rented quantities, and ensure approved orders do not exceed available stock."*
+
+Live-verified at `/dashboard/company/inventory` as `company1`: a table of all 28 products with For sale / For rent / Sold / Rented now / Reserved columns, a "Needs attention" filter (4 flagged rows), a low-stock/out-of-stock summary, and a "Most requested" panel. **Fully compliant** with the view requirement.
+
+**"Ensure approved orders do not exceed available stock"** — confirmed enforced in code, not just checked: `stock-rules.ts`'s `applyStockChange` throws unconditionally if the resulting stock would go negative ("There are not enough units in sale/rental stock"), called from `StockService.change()`, which re-reads the product immediately before writing. `order.service.ts` also pre-checks stock before confirming an order.
+
+| Status | Fully compliant |
+|---|---|
+
+**Live data anomaly observed during this audit** (not something I caused — the dialog opened was cancelled, nothing was written): the Inventory page itself currently flags "Reception Desk" as needing attention: *"The product is not offered for rent, but 5 rentals (224 units) are still active. 20 units are waiting to be confirmed, but sale stock is 0."* The page's own self-diagnostic is working correctly (it is designed to surface exactly this kind of legacy/inconsistent data) — but it confirms that **right now, in the live shared MockAPI data, stock and offer-type are out of sync for at least one real product.** This looks like leftover state from earlier testing activity on this branch, not a new bug introduced by this audit. Worth a look before the next demo, since it's visible on a live dashboard.
+
+**Overlapping-rental prevention** — confirmed still exactly the documented, client-side-only limitation (`docs/BUSINESS-RULES.md`, "Known limitations of MockAPI"): a single approval does throw if it would exceed stock, but the read-then-write has no lock, so two concurrent approvals can both pass the check before either writes. This is unchanged, not a regression.
+
+### 1.9 AI-powered product features (brief §8, features #3, #8, #9, #10, #11, #15, #19)
+
+Flagged up front: `TASKS.md`'s "Future phase: AI integration" and `docs/BUSINESS-RULES.md` both say AI implementation is postponed and "not assigned to any member" — yet all of the below exist, are wired into the live Manage Products UI, and are unit-tested. This document does not resolve that contradiction; the features are audited on their merits as shipped.
+
+| Brief # | Feature | Implementation | Human-confirms-before-publish? | Status |
+|---|---|---|---|---|
+| #9 | AI Seller Assistant | Real local-model vision/text call; suggests name/description/category/tags — does **not** suggest a starting price (deferred to #19 instead) | Confirmed present | Partially compliant — brief explicitly asks this feature for a starting price too |
+| #10 | AI Image Enhancer | Deterministic filter + real ComfyUI sharpen/upscale; **no background removal at all**, despite the brief specifically naming it | Confirmed present (download-only, no write path) | Partially compliant — background removal is a named, specific gap |
+| #11 | AI Condition Checker | Real vision model; grade is derived only from seller-confirmed findings | Confirmed present, strictest of the four | Fully compliant |
+| #19 (equipment side) | AI Dynamic Pricing Advisor | Explicitly **not** a model call — a deterministic median-of-comparables calculation; no seasonal-trend modeling | Confirmed present | Partially compliant — real data-backed, but not "intelligent"/demand-aware pricing as described |
+| #15 (semantic/visual search) | `searchByPhoto()`/`searchByMeaning()` | Real embedding-based ranking; photo path uses a real vision model to describe the photo, then text-searches | N/A (buyer-facing, not a publish flow) | Extra but useful — a legitimate #15 implementation, but it is not feature #3 (equipment-quantity recommendation for an event), and isn't labeled as either in the UI |
+| #3 | AI Equipment Recommendation | **Not implemented** by the semantic-search module (no event-size/quantity-planning logic found) | — | Missing (in this module; may exist elsewhere, out of scope to confirm) |
+| #8 | AI Availability Assistant | `ai-availability.ts` is actually just an AI-service health-check utility (is Ollama/ComfyUI reachable, which models installed) — **not** the customer-facing date/quantity/alternatives feature the brief describes | — | Missing — the file name is misleading; the actual brief feature does not exist in this module |
+
+### 1.10 Integration with cart, wishlist, reviews, and events
+
+Checked as integration points only, per scope (Nada's and Marwa's own service/logic internals were not audited):
+- **Cart/wishlist:** clean adapter + slotted component, no duplicated logic (§1.2). **Fully compliant.**
+- **Reviews/ratings:** slotted `<ensemble-review-panel>`, product's own `product-rating.ts` recalculates the aggregate from the review source after each change, consistent with the documented "copied values must be recalculated" rule. **Fully compliant.**
+- **Event integration:** `members/abdallah/products/picker/item-picker.component.ts` is the shared item picker Marwa's Event Requirements page uses to search and link a product/category — this is Abdallah's side of a cross-member contract, and it was not found to duplicate anything. **Fully compliant** (not deep-audited further, per scope).
+
+---
+
+## Part 2 — Categories
+
+> *"56. Manage Categories — Add, edit, and delete product and service categories."* / *"4. Types of Equipment [...] must provide clear categories [...] including: [7 named categories]"*
+
+| Capability | Brief / team source | Status |
+|---|---|---|
+| Public + admin category listing | Brief #6/#10/#56 | Fully compliant |
+| Product/service category separation | One shared `Category{kind:'product'|'service'|'venue'|'catering'}` model; brief #56 itself says "product **and** service categories" | Fully compliant (service/venue/catering as formal CRUD category rows is a reasonable team extension of brief intent, not a contradiction) |
+| Create | Brief #56 "Add" | Fully compliant |
+| Edit | Brief #56 "edit" | Fully compliant |
+| Activate/deactivate | Not literal brief text — team decision, used as the safety fallback when delete is blocked | Extra but useful |
+| Delete | Brief #56 "delete" (literal word) | Fully compliant — confirmed a **true hard `DELETE`** request when the category has zero dependencies and the admin confirms, not merely a soft-deactivate |
+| Dependency validation before delete | Not brief text — team safeguard | Fully compliant, and the dedicated test (`category-safe-delete.spec.ts`) was confirmed to exercise the exact same gate order as the real service, not a divergent mock |
+| Integration with products | Brief #56/#4 implied | Fully compliant — one shared `categories` collection referenced by `categoryId`, not duplicated |
+| Integration with companies | Brief #56/#4/#6 implied | Fully compliant — `serviceCategoryId`/`specializationCategoryIds` reference the same shared collection |
+
+**The exact 7 brief-named equipment categories are present, correctly named, and verbatim** (confirmed against `docs/sample-data/categories.json`): Furniture & Venue Setup Equipment; Sound & Lighting Equipment; Screens & Display Devices; Stages, Platforms & Exhibition Equipment; Decoration & Styling Equipment; Photography & Documentation Equipment; Other Equipment & Supplies. No drift. The team-approved 8th service-provider category ("Delivery") also exists and is correctly recorded as a team decision in `docs/BUSINESS-RULES.md`, not brief text.
+
+---
+
+## Part 3 — Contradictions and process issues found (reported, not resolved)
+
+1. ~~Offer type "both" is blocked in code/UI, but three separate brief passages require it as an option.~~ **Resolved by your 2026-12-11 decision**: this is now an approved, documented deviation from the brief (§1.5). Still open: `docs/OFFER-TYPE-MIGRATION.md` and `docs/BUSINESS-RULES.md` (open decision 6) both still read as "proposal, not yet approved" and should be updated to reflect that it now is.
+2. ~~Unit codes/QR labels contradict `docs/BUSINESS-RULES.md`'s `AIF-23` postponement.~~ **Corrected by your 2026-12-11 decision and a re-read of the brief**: brief #23 itself names QR/barcodes as an optional capability, so this was a misclassification in the first draft of this audit, not a real brief conflict. `docs/BUSINESS-RULES.md`'s `AIF-23` row ("postponed") is the thing that's now stale and should be updated to match the decision to keep this feature.
+3. **AI product features (seller assistant, image enhancer, condition checker, price advice) are fully built and live**, while `TASKS.md`'s "Future phase: AI integration" and `BUSINESS-RULES.md`'s "Decided" table both say AI is postponed and unassigned. (Same pattern already flagged project-wide in the earlier full audit; repeated here because it directly touches this module. No decision was given on this one — still open.)
+4. A live data inconsistency (Reception Desk's stock/offer mismatch, §1.8) is currently visible on the real Inventory dashboard — flagged for attention, not fixed, per the no-live-data-edit restriction.
+
+---
+
+## Part 4 — Required changes and dependencies for the approved decisions
+
+**Nothing in this part has been implemented. It is read-only review and planning, reported for your approval before any code or data changes, per your instruction.**
+
+### 4.1 Offer type "both" — live-data review (read-only; no record changed)
+
+A fresh, read-only check of the live MockAPI data (`https://6abb8256b2118ed7abb8cb8f.mockapi.io/api/products`, cross-referenced against Yaqeen's live `orders` and `rentals` resources) found only **2** products still saved as `offerType:'both'` today — not the 13 that `OFFER-TYPE-MIGRATION.md` recorded on 2026-12-10. The other 11 have already moved off "both" through other activity on the shared data since that document was written; no action is needed for those.
+
+| Product | Company | Sale stock | Rental stock | Linked orders (by current productId + matching nameSnapshot) | Linked rentals | Migration risk |
+|---|---|---|---|---|---|---|
+| `1` Banquet Chair | 1 (Royal Events Equipment) | 3 | 25 | **9**: 2 `placed`, 1 `confirmed`, 5 `delivered`, 1 `cancelled` | **5**: 3 `pending`, 1 `approved`, 1 `rejected` | **Real, active dependency.** Several orders/rentals are still open (`placed`, `confirmed`, `pending`, `approved`), so neither pool can simply be zeroed without affecting live, in-progress customer requests. Needs company 1's owner to choose a single final mode (or a split into two companies, as `OFFER-TYPE-MIGRATION.md` already proposed) before any conversion. |
+| `12` LED Video Wall Panel | 1 (Royal Events Equipment) | 0 | 0 | **0 genuine matches** — see caveat below | **0** | **Low risk.** Both stock pools are already empty and no real order or rental references this specific product. Safe to convert to a single mode (or archive) without touching any live transaction record. |
+
+**Data-integrity caveat found while checking this:** 3 orders in the live data reference `productId: "12"`, but their `nameSnapshot` reads *"Wireless Handheld Microphone"* — a product that no longer exists under id `12` today (id `12` is now "LED Video Wall Panel"). This confirms the live `products` collection has been reseeded/renumbered independently of `orders`/`rentals` at some point, and a naive "match by productId alone" would have falsely counted those 3 historical, already-`delivered`/`completed`/`shipped` orders against LED Video Wall Panel. They were excluded above by cross-checking `nameSnapshot`. This is a pre-existing data-hygiene issue in the shared dataset, not something this audit caused — worth noting if anyone else later searches orders/rentals by raw `productId`.
+
+**Decision recorded 2026-12-11: Banquet Chair (ID 1) stays unchanged** — its 9 open/closed orders and 5 rentals (including still-`pending`/`approved` ones) make any conversion risky without the company owner's explicit choice, so it is left exactly as-is, `offerType:'both'`, for now. No further action planned for it in this pass.
+
+**Decision recorded 2026-12-11: prepare (do not run) a rental-only conversion for LED Video Wall Panel (ID 12).** Confirmed again, specifically for this record: `stock.forSale: 0`, `stock.forRent: 0`, and **zero genuine linked orders or rentals** (the only `productId:"12"` matches in the live data are 3 historical orders whose `nameSnapshot` is "Wireless Handheld Microphone" — a different, no-longer-existent product under a reused id; excluded, see the caveat above). This is the lowest-risk conversion possible: nothing with a real transaction history is touched.
+
+**Prepared conversion spec (not executed — for review only):**
+
+| Field | Current value | Proposed value | Why |
+|---|---|---|---|
+| `offerType` | `"both"` | `"rent"` | The approved rule: sale-only or rental-only, never both |
+| `sale` | `{ price: 780, currency: "JOD" }` | `null` | No longer a sale-type product |
+| `salePrice` | `780` | `null` | Flat mirror of `sale.price`; cleared alongside it |
+| `rental` | `{ dailyPrice: 42, weeklyPrice: 231, deposit: 0, minDays: 1, maxDays: 30, lateFeePerDay: 0, deliveryFee: 0, earlyReturnPolicy: "no_refund", terms: [...] }` | **unchanged** | Already fully populated and valid; rental-only mode keeps it exactly as-is |
+| `dailyRentalPrice` / `weeklyRentalPrice` | `42` / `231` | **unchanged** | Flat mirrors of `rental.dailyPrice`/`weeklyPrice` |
+| `stock.forSale` | `0` | `0` (or field removed) | Already zero; sale pool becomes irrelevant either way |
+| `stock.forRent` | `0` | `0` | **Unchanged — this is a data-shape fix, not a restocking.** Whether to actually give it rentable units is a separate business decision for company 1's owner, out of scope for this conversion |
+| `quantity` / `availableQuantity` (legacy flat fields) | `0` / `0` | **unchanged** | Already zero; not part of the offer-type shape |
+| id, companyId, rating, status, images, specs, name, category, location, history | — | **unchanged** | Never touched by an offer-type conversion, per `OFFER-TYPE-MIGRATION.md`'s own rule |
+
+**How it would be applied, if approved:** through `ProductService.update()` only (never a raw `PUT`), the same way `OFFER-TYPE-MIGRATION.md` already specifies for every "both" record. **Not run.** Waiting for your go-ahead to actually execute this one write.
+
+**Documentation follow-up (not yet done):** update `docs/BUSINESS-RULES.md` open decision 6 and `docs/OFFER-TYPE-MIGRATION.md`'s own status line to record that the "both" removal is now approved (not a pending proposal), and that Banquet Chair is deliberately left as a known, accepted legacy exception rather than an oversight.
+
+### 4.1b Backward compatibility with legacy "both" products — confirmed, no change needed
+
+Re-checked per your instruction to preserve it: Product Details, Products Listing, Compare Products, and Inventory Management all branch on whether `product.sale`/`product.rental` are present (non-null), not on the `offerType` string itself (confirmed in `members/abdallah/products/product-rules.ts` and the listing/details/compare components). This means:
+- Banquet Chair and LED Video Wall Panel (while still `'both'`) continue to display, price, and transact on **both** sides correctly today — confirmed live in the earlier audit pass ("Banquet Chair... Sale + rental" rendered correctly on `/dashboard/company/products`).
+- After LED Video Wall Panel's conversion (once approved), it will display and transact as a normal rental-only product — the display logic needs no change, since it already keys off `rental` being present and `sale` being `null`, exactly like every other rental-only product in the catalog.
+- **No code change is needed anywhere to "preserve" this compatibility — it already works this way.** The only risk to backward compatibility would be if someone later changed the display components to branch on the `offerType` string instead of on `sale`/`rental` presence; worth noting as a constraint for any future change in this area, not an action item today.
+
+### 4.2 QR equipment tracking — integration and completeness re-verification
+
+Re-checked against brief #23's own wording: *"a centralized system to manage and track... availability, location, condition, and rental status... can integrate QR codes or barcodes to facilitate equipment identification, handover, return, and inventory updates."*
+
+| Capability | Status | Evidence |
+|---|---|---|
+| Equipment identification | **Built and working.** A product holds a code range (`products.tracking: {prefix, first, count}`); `unitCode()`/`unitCodes()` derive `CH-0001`…`CH-0020`; `qrText()`/`parseQrText()` encode/decode `SE-<companyId>-<productId>-<code>`; `qr-code.ts` is a real, from-scratch ISO/IEC 18004 QR encoder (cross-checked against `libquirc` in `verification/qr-decode-check.mjs`); `labelsHtml()` prints a label sheet. Live-verified: the Inventory page's "Unit codes and QR labels" panel and the Manage Products "Code prefix / Units to label" fields both render. | `core/services/unit-codes.ts`, `core/services/qr-code.ts` |
+| Handover recording | **Not built.** `rentals.unitCodes` — the field that would record which codes went out on a specific rental — does not exist anywhere in the write path: a repo-wide search of `rental.service.ts` and `order.service.ts` found no reference to it at all. `unit-history.ts`'s own doc comment says plainly: *"it exists only for rentals that stored `unitCodes` (a proposed field, not required today)."* `unit-codes.ts` itself says: *"recording the codes on the rental at hand-over belongs to the rentals owner."* Confirmed live: the Inventory page's own help text says *"Which rental holds a unit is shown when the rental records its codes at hand-over, which is not done yet."* | `core/integration/unit-history.ts:4-7`, `core/services/unit-codes.ts:103-107`, confirmed absent in `features/customer/rentals/rental.service.ts` |
+| Return recording | **Not built**, for the same reason as handover — there is no write path for `unitCodes` at any rental status transition, delivered or returned. | same as above |
+| Inventory updates | **Partially working, with a silent gap.** `freeUnitCodes()` (the function that offers which codes are free to hand out on a new rental) filters out codes already recorded as `taken` by other overlapping rentals — but since no rental anywhere has ever written `unitCodes`, this check currently always has an empty "taken" set in practice. The feature doesn't error or warn about this; it just always reports every code as free, which is functionally correct today (no rental has ever claimed a code) but will silently stop preventing double-handout the moment any rental does get a `unitCodes` value through some other path. | `core/services/unit-codes.ts:117-141` (`freeUnitCodes`) |
+
+**Already proposed by this module's own owner, with a concrete patch** (`members/abdallah/PROPOSALS.md`, `INV-05`, "Approvals and dependencies" table): **Yaqeen** (owner of `rentals`) needs to add `rentals.unitCodes: string[]` and have the delivery/return screens read `freeUnitCodes(...)` and write the chosen codes when a rental is marked delivered. A ready-to-paste patch snippet for `RentalService.updateCompanyStatus` already exists in that same file (lines 122–138) — nothing has been applied; it's a proposal, same as "both" was.
+
+**Nothing incomplete is Abdallah's own code failing to do its job** — the identification/generation/lookup/printing half (this module's full scope) is complete and tested. The handover/return/inventory-sync half is a cross-module dependency on Yaqeen's `rentals` resource that has not been picked up yet.
+
+**Handoff prepared (2026-12-11):** [`docs/YAQEEN-QR-INTEGRATION-HANDOFF.md`](YAQEEN-QR-INTEGRATION-HANDOFF.md) — a standalone, self-contained spec for Yaqeen covering exactly the `unitCodes` field, the two integration points (handover and return), the expected before/after behavior, and the explicit "does not ask for" boundaries (no change to `orders`, no change to the delivery/shipment module, no change needed to Abdallah's own files). Not implemented; his sign-off is requested in that document, per the team's own rule that adding a field to another member's resource is a contract change.
+
+### 4.3 Dependencies summary
+
+| Decision | Depends on | What they would need to do |
+|---|---|---|
+| "Both" removal (live-data side) | Company 1's owner, Tareq (`companies`) | Choose Banquet Chair's final mode, or approve splitting company 1 |
+| "Both" removal (live-data side) | Abdallah (this module) | Execute the chosen conversion through `ProductService`, after the above decision — not done yet |
+| QR handover/return completion | Yaqeen (`rentals`) | Add `rentals.unitCodes`, wire it into the delivery/return screens per the existing `PROPOSALS.md` patch |
+| Documentation only | Abdallah / whoever maintains `docs/` | Update `BUSINESS-RULES.md` open decision 6 and `AIF-23` row, and `OFFER-TYPE-MIGRATION.md`'s status, to reflect today's approvals |
+
+No code or data has been changed for either decision. Awaiting your go-ahead on which of the above to actually implement, and in what order.
+
+---
+
+## Part 5 — Extended dependency review: Equipment Packages, Cargo Information, the inventory inconsistency, and the missing AI features
+
+All of this is read-only review, same as Parts 4.1/4.2. Nothing implemented.
+
+### 5.0 Equipment Packages — end-to-end functional verification (2026-12-11)
+
+Re-verified in response to the direct question "is this fully functional or just a management UI?" — traced the whole chain in code, then checked live.
+
+| Capability | Verified | Evidence |
+|---|---|---|
+| Creation | **Real.** `PackageEditor.save()` → `ProductService.create(buildPackageRecord(...))` — an actual write through the same service every other product uses, not a local-only mock. | `package-editor.ts:106-129`, `package-record.ts:62-87` |
+| Editing | **Real**, and stale-write protected: re-reads the package by id and compares `updatedAt` before calling `ProductService.update()`, refusing the save if it changed since the form opened. | `package-editor.ts:113-117` |
+| Publishing | **Real.** `toggle()` flips `status` between `'draft'`/`'published'` via `ProductService.update()`; a package built by `buildPackageRecord()` defaults to the draft's chosen status, locked to `suspended`/`archived`/`pending` if it already had one of those (admin decisions aren't silently undone by an edit). | `package-editor.ts:131-144`, `package-record.ts:66,83` |
+| Customer browsing | **Real, but with a narrow discovery path.** `ProductService.list()` deliberately excludes packages (so no page "sees a package by accident"); Products Listing calls `listPackages()` **separately** and renders a dedicated "Equipment Packages" section linking to `/products/:id`; `product-details.component.ts` detects `isPackage` and embeds `<app-package-details>` instead of the normal single-product view. **Packages do NOT appear in Advanced Search or Compare Products** — confirmed by code (neither calls `listPackages()`) — so direct discovery is limited to that one section of the main Listing page (or a direct link). | `product.service.ts:20-33`, `products-listing.component.html:149-153`, `product-details.component.ts:101` |
+| Pricing | **Real, computed live, never stored.** `checkPackageBuy`/`checkPackageRent` sum the components' real current prices using the exact same `checkBuy`/`checkRent` functions Product Details uses per single product — a package can never show a price the checkout wouldn't actually charge. | `package-rules.ts:71-150` |
+| Stock/availability | **Real, computed live.** Availability is "how many whole packages every component can still supply," reading real `product.stock`, real open rentals (`RentalService.getByProduct`), and the real current cart lines — not a stored or cached number. | `package-rules.ts` (same functions), `package-details.component.ts:49-65` |
+| Cart integration | **Real.** `addBuy()`/`addRent()` call the actual `CartService.add()` (signed in) or `CartService.addAsGuest()` (guest) — the same service every other product uses — with one ordinary cart line per component, so checkout needs no special-case handling. | `package-details.component.ts:96-135` |
+| AI Package Builder integration | **Missing entirely.** Searched the whole app: "AI Package Builder" (brief feature #12) exists **only** for Dana's service packages (`members/dana/services/dana-service-ai.service.ts`, surfaced in the Service Provider's Manage Services page). There is no AI suggestion step anywhere in the equipment-package flow — a company picks products and quantities by hand; the "preview" panel is a live price/availability calculator, not an AI suggestion. |grep confirmed no `package-builder`/`suggestPackage` reference anywhere under `members/abdallah/` |
+
+**One thing code review alone can't show, and live-checking just did: zero packages currently exist anywhere on the platform.** Live-checked both sides: the signed-in company (`company1`) shows "Packages (0)" on Manage Products, and the public Products Listing shows no "Equipment Packages" section at all (it only renders `*ngIf visiblePackages.length`, and there are none). **The entire chain above is real, wired, and covered by the project's own passing test suite for its pricing/availability math — but it has never actually run end-to-end against real data**, because no company has ever created one. That's a meaningful caveat: "fully functional" and "fully exercised" are different claims, and only the first one is true today.
+
+**Answer to the direct question:** Equipment Packages are **fully functional end-to-end** — creation, editing, publishing, customer browsing (via one specific entry point), cart integration, live pricing and live stock-availability checking are all real, not mocked, and all go through the same services every other product uses. The one piece that is genuinely **missing**, not just unused, is **AI Package Builder integration** — brief feature #12 explicitly wants the system to *suggest* a package from an event type and attendee count; for equipment, that suggestion step simply does not exist, matching the broader "Missing" finding for AI feature #3 in §5.4. The secondary caveat is that discovery is narrow (one listing section only, not Search or Compare) and the feature has zero live usage to date.
+
+### 5.1 Equipment Packages
+
+Already proposed and dependency-mapped by this module's own owner (`members/abdallah/PROPOSALS.md`, `PROD-12`), re-confirmed here:
+
+| If the package editor is... | Who is affected | What they'd need to do |
+|---|---|---|
+| Kept as-is | No one else — it's self-contained (own `isPackage`/`package.items` shape, excluded from normal `ProductService.list()`, priced/validated by pure functions that reuse the same `checkBuy`/`checkRent` Product Details already uses) | Nothing; already working |
+| Removed | No one else — deleting it touches only Abdallah's own files (`package-editor.ts`, `package-record.ts`, `package-rules.ts`, `package-details.component.ts`, the "Packages" tab) and the `isPackage:true` records | Nothing from other members; would need to decide what happens to any already-published packages (archive them, same as a regular product) |
+| Formalized as a proper, approved feature | **Team** (pick storage option 1 — a `Product` row with `isPackage:true`, already how it's built — or option 3, a 15th MockAPI resource, which breaks the "exactly 14 resources" rule and needs the Starter owner too) | Record the decision; no further code change needed since option 1 is already how it's implemented |
+| Extended with a package discount or cart-level grouping | **Yaqeen** (checkout repricing) and **Nada** (a `packageId` on `CartLine`) | Not proposed today — `PROPOSALS.md` explicitly lists this as the one thing that would need their code; out of scope unless requested |
+| Checked for admin visibility | **Sara** | Her admin product page lists through `ProductService.list()`, which already excludes packages by default — if packages should be moderated too, that's a decision for her page, not a change needed here |
+
+**No cross-module dependency exists today** for keeping or removing the package editor as it's currently built — it was deliberately scoped to need no change from anyone else. The only paths that *would* create a dependency are formalizing storage (Team) or adding a discount/grouping (Yaqeen, Nada), neither of which is being proposed here.
+
+### 5.2 Cargo Information — correction to the earlier classification
+
+The original pass of this audit classified the cargo/dimension fields as "cross-module logic surfacing inside a product CRUD page." On closer reading, that was too harsh: `core/services/cargo.ts` is explicitly task `PROD-11` — **Abdallah's own task**, documented in `docs/MOCKAPI-PRODUCTS-CATEGORIES.md`, storing weight/dimensions as ordinary per-unit product attributes (same pattern as `condition` or `specifications`) and calculating shipment totals as pure functions "the delivery module can call." It is not another member's logic misplaced in this one; it's this module's own, already-documented contribution meant to feed the delivery module.
+
+**What's actually true today:** a repo-wide check found `cargo.ts` is imported **only** by Abdallah's own files (`manage-products`, `product-details`, `compare-products`, `package-rules`, and its own spec) — **no delivery-side file imports it yet.** So the stated purpose ("the delivery module can call") is aspirational: the groundwork is correctly placed and well-isolated, but nothing on the delivery side has actually integrated it, so it currently does nothing beyond showing an informational "No cargo info" hint inside Abdallah's own pages.
+
+| If cargo fields are... | Who is affected | What they'd need to do |
+|---|---|---|
+| Kept as-is | No one — self-contained, optional, zero write-side risk | Nothing |
+| Actually wired into delivery/shipment cost calculation | **Dana** (`members/dana/delivery/`) or **Tariq** (`core/integration/delivery-cycle.ts`, if that's where shipment costing lives) | Import and call `cargoFor()`/`cargoForLines()` from `core/services/cargo.ts` when building a shipment quote — a read-only call into Abdallah's pure functions, no change needed from Abdallah |
+| Removed from the Manage Products UI (keep the underlying fields, just hide the "No cargo info" badge noise) | No one — purely a UI-density decision on Abdallah's own page | Nothing from other members |
+
+**No cross-module dependency exists for keeping, hiding, or removing the cargo UI.** The only dependency runs the other way: *if* the delivery module ever wants real cargo/weight data for shipment costing, it already has a ready, tested function to call — that's Dana's or Tariq's decision to make, not a blocker on this module.
+
+### 5.3 Inventory inconsistency (Reception Desk) — root cause found
+
+Investigated further, per your request. **This is not a stock-sync bug — it's the same stale-productId-reuse issue found in Part 4.1, now confirmed on a second product with the exact same signature.**
+
+Cross-checking the live data again: every rental (10) and order (3) that the Inventory page counts against "Reception Desk" (current `productId: 5`) carries a `nameSnapshot` of **"Chiavari Gold Chair"** — a product that no longer exists under id `5` today. Reception Desk itself (`offerType:"sale"`, `rental: null`, `stock.forRent: 0`) has never actually had a single real rental or order against it; the "5 rentals (224 units) are still active" and "20 units waiting to be confirmed" warnings are entirely artifacts of matching old records by a reused numeric id.
+
+**Root cause, with exact evidence:** both `core/services/stock-rules.ts` (lines 48 and 58 — `sold()`/`rentedOut()`/`waiting()`) and `core/services/inventory-conflicts.ts` (lines 31–34) match purely by `rental.productId === productId` / `item.productId === productId`, with **no cross-check against the order/rental line's own `nameSnapshot`.** Both orders and rentals already carry a `nameSnapshot` field (written by Yaqeen's code at creation time) that would catch exactly this case.
+
+| Who is affected | What it would take |
+|---|---|
+| **No cross-module dependency.** This is entirely inside Abdallah's own two files (`stock-rules.ts`, `inventory-conflicts.ts`). `nameSnapshot` already exists on both `orders` and `rentals` and is already readable without any change to Yaqeen's code or contracts. | A product-identity cross-check (e.g., only count a match when the order/rental's `nameSnapshot` still equals the current product's name, or some other self-consistency signal) would need to be added to both matching functions — a logic fix, not a data fix. **Not implemented**, per the restriction on code changes; reported for your review. |
+
+**On the underlying data hygiene itself** (why `orders`/`rentals` reference product ids that have since been reassigned to unrelated products): that's a property of the shared MockAPI test dataset having been reseeded/renumbered at some point, not something caused by this audit or clearly attributable to one person's code — flagging it, not assigning blame.
+
+### 5.4 Missing AI features — dependency review
+
+| Missing piece | What it would need | Cross-module dependency? |
+|---|---|---|
+| **#3 AI Equipment Recommendation** (plan equipment for an event by size) | A new function in `members/abdallah/ai/` using the existing shared `AiLike` surface (`structured()` for parsing the request into an equipment list, then searching the real catalog) — the same pattern `seller-assistant.ts` and `semantic-search.ts` already use | **None.** `ai-types.ts` confirms the full capability surface (`structured`, `vision`, `generate`, `health`, `rag.rank`, `security.clean/untrusted`) is already exposed by the shared `AiService` and already used this way elsewhere in this module. This is purely Abdallah's own scope to build, if ever approved. |
+| **#8 AI Availability Assistant** (customer-facing date/quantity/alternatives/split-order checker) | A new function, same pattern, combining `structured()` (to parse the request) with the existing, already-correct `AvailabilityService`/stock pure functions this module already has | **None**, for the same reason — no new shared AI infrastructure is needed. |
+| **#9 starting-price suggestion** (seller assistant should suggest one, per the brief) | Either call the existing `price-advice.ts` `priceAdvice()` function from inside `seller-assistant.ts`'s own suggestion object, or simply surface the already-built, separate Price Advice panel's output alongside the seller assistant's result in the UI | **None.** Both pieces already exist in this module; this is a wiring choice, not a new capability. |
+| **#10 background removal** (image enhancer) | A real segmentation/matting model or ComfyUI workflow — the current `product-enhance` workflow only sharpens/upscales via an SDXL checkpoint; no background-removal workflow exists in the shared AI gateway today | **Real cross-module dependency**, on whoever maintains the shared ComfyUI workflow definitions and the AI gateway configuration (per `TASKS.md`'s Phase 10 audit, that's the same owner as `AI-CORE-05` "Image generation" — not a member assigned in `CONTRIBUTING.md`'s table, so this would need to be raised with whoever owns `core/ai/` infrastructure before this module could build it, even if approved). |
+
+**Standing note, unchanged from Part 3:** all of this sits inside the broader AI-postponement contradiction (`TASKS.md` says AI is "postponed, not assigned to anyone," while this module's AI features are already built and live). That contradiction is not resolved here; it governs whether any of the above should be built at all, independent of the dependency question.
+
+---
+
+## Prioritized summary (updated 2026-12-11, reflecting today's decisions)
+
+### 1. What must be fixed
+- **The Inventory/admin stock-matching bug** (§5.3): `stock-rules.ts` and `inventory-conflicts.ts` match orders/rentals to products by raw `productId` with no cross-check against the stored `nameSnapshot`, so stale, reused ids from the shared test dataset produce false "needs attention" warnings — confirmed on both Reception Desk and (incidentally) LED Video Wall Panel's apparent order matches. This is a real, if narrow, logic gap in this module's own files, with **no cross-module dependency** to fix. Not fixed here, per the no-code-change restriction — reported for your approval.
+- `docs/BUSINESS-RULES.md` (open decision 6, and the `AIF-23` row) and `docs/OFFER-TYPE-MIGRATION.md`'s status line are stale against today's approved decisions and should be updated to match.
+
+### 2. What is missing
+- Brief AI feature #3 (AI Equipment Recommendation) and #8 (a real Availability Assistant) are not implemented — but both would need **no cross-module dependency** to build, since the full AI capability surface they'd need already exists in this module (§5.4).
+- AI Seller Assistant (#9) doesn't suggest a starting price as the brief asks — also no cross-module dependency, just unwired to the existing `priceAdvice()` function.
+- AI Image Enhancer (#10) does not remove backgrounds — this one **does** have a real cross-module dependency: it needs a background-removal model/workflow from whoever maintains the shared AI gateway's ComfyUI configuration (§5.4).
+- QR equipment tracking's **handover and return recording** (brief #23's own wording) is not built — `rentals.unitCodes` doesn't exist in the write path. Handoff prepared for Yaqeen: [`docs/YAQEEN-QR-INTEGRATION-HANDOFF.md`](YAQEEN-QR-INTEGRATION-HANDOFF.md).
+
+### 3. What should potentially be removed (or at least relocated/re-scoped)
+- ~~Unit codes & QR labels~~ — **kept per your decision.**
+- ~~Cargo/vehicle-capacity fields~~ — **re-assessed (§5.2): this is Abdallah's own documented task (`PROD-11`), not misplaced delivery logic.** No change recommended; removed from this list. The only open question is a cosmetic one (whether the "No cargo info" badge is useful noise on every product row), not a placement problem.
+- The equipment-only "package" editor — still not brief-required for products; §5.1 confirms it needs **no cross-module dependency** either way (keep or remove), so this is purely your call on scope, with zero coordination cost.
+- Admin Inventory Review as a page distinct from Admin Manage Products — consider folding it into #54 or formally documenting it as an approved extra page.
+
+### 4. What should remain unchanged
+- All core Products Listing/Details/Compare/Search behavior (§1.1–1.4) — fully compliant, well-tested, and already live-verified.
+- Core Manage Products CRUD, including the "both" removal for new/edited products (now approved and confirmed backward-compatible, §4.1b). **Categories: confirmed unchanged per your decision.**
+- **Banquet Chair (ID 1): deliberately left unchanged**, `offerType:'both'`, to protect its 9 linked orders and 5 linked rentals — confirmed still displaying and transacting correctly on both sides, since the display layer keys off `sale`/`rental` presence, not the `offerType` string.
+- QR identification/generation/lookup/printing (this module's full share of brief #23) — complete and tested; keep as-is. Cargo fields (§5.2) likewise.
+- AI Condition Checker — the most faithful of the four AI features to its brief description, with the strongest human-confirmation gate.
+- The cart/wishlist/reviews/event integration points — clean, no duplicated logic, correctly delegate to their owning modules.
+- **Yaqeen's `rentals` module and shared rental contracts — untouched**, as instructed; the QR gap is documented as a handoff, not implemented against his files.
+
+### 5. What requires your approval before any change
+- Whether to actually run the **LED Video Wall Panel (ID 12)** conversion to rental-only, using the exact field-by-field spec prepared in §4.1 — zero live dependency risk, nothing executed yet.
+- Whether to send [`docs/YAQEEN-QR-INTEGRATION-HANDOFF.md`](YAQEEN-QR-INTEGRATION-HANDOFF.md) to Yaqeen for his own sign-off and implementation.
+- Whether to fix the stock-matching false-positive in `stock-rules.ts`/`inventory-conflicts.ts` (§5.3) — a same-module, no-dependency fix, but still a code change awaiting approval.
+- Whether to build any of the missing AI features (#3, #8, #9's price suggestion) given they need no cross-module coordination, or raise #10's background removal with whoever owns the shared AI gateway.
+- Whether to keep or remove the equipment-package editor and the Admin Inventory Review page — both confirmed to need no cross-module coordination either way.
+- Updating `BUSINESS-RULES.md`/`OFFER-TYPE-MIGRATION.md` to record today's approvals.
+
+No code or live data has been changed. Waiting for your direction on any of the above.
