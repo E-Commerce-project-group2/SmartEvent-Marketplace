@@ -20,7 +20,6 @@ export class PublicLayoutComponent {
     { initialValue: this.primaryPath(this.router.getCurrentNavigation()?.finalUrl ?? this.router.parseUrl(this.router.url)) },
   );
   readonly showSiteChrome = computed(() => this.path() !== 'auth/login' && this.path() !== 'auth/register');
-  readonly expandedFooter = computed(() => ['', 'about', 'contact'].includes(this.path()));
 
   private primaryPath(url: UrlTree): string {
     return url.root.children[PRIMARY_OUTLET]?.segments.map(segment => segment.path).join('/') ?? '';

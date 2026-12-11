@@ -1,11 +1,3 @@
-.journey{padding-block:clamp(42px,7vw,100px)}
-.journey-grid{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);align-items:center;gap:clamp(22px,4vw,52px)}
-.journey h2{color:inherit}.journey p,.transcript{color:#e6eaf1;line-height:1.58}
-.journey-frame{padding:clamp(6px,1.15vw,14px);border:1px solid #c6a36687;border-radius:16px;background:#0b1427;box-shadow:0 22px 55px #070d1e88}
-.journey video{display:block;width:100%;aspect-ratio:16/9;border-radius:var(--radius-card);background:#0b1427}
-.transcript{margin:14px 0;font-size:.875rem}.transcript summary{cursor:pointer;color:var(--background)}.transcript li+li{margin-top:7px}
-@media(max-width:760px){.journey-grid{grid-template-columns:1fr}}
-
 .table-setup {
   --table-sticky-top: clamp(4.5rem, 12svh, 6.5rem);
   --table-layout-height: calc(100svh - var(--table-sticky-top));
@@ -20,6 +12,19 @@
 }
 .table-setup-copy { max-inline-size: 29rem; }
 .table-setup-copy h3 { margin-block: .25rem; font-size: clamp(1.25rem, 2.2vw, 2rem); }
+.table-celebration-title {
+  position: absolute;
+  z-index: 1;
+  top: var(--celebration-origin);
+  inset-inline: 0;
+  transform: translateY(-100%);
+  margin: 0;
+  padding-block-end: 6px;
+  color: #79521b;
+  font: 600 clamp(1.35rem, 2.6vw, 2.4rem)/1.12 var(--font-heading);
+  text-align: center;
+  text-wrap: balance;
+}
 .table-setup-count {
   margin-block: 1rem .25rem;
   font-size: .875rem;
@@ -35,8 +40,10 @@
   content: '';
 }
 .table-story-stage {
+  --celebration-origin: -16%;
+  --celebration-delay: 0ms;
   position: relative;
-  width: min(100%, 35rem, 66svh);
+  width: min(100%, 35rem, 58svh);
   aspect-ratio: 1;
   justify-self: center;
   pointer-events: none;
@@ -50,12 +57,70 @@
 }
 .table-story-frame { opacity: 0; }
 .table-story-frame.is-current { opacity: 1; }
+.table-celebration {
+  display: none;
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .table-setup { min-block-size: calc(var(--table-layout-height) + 120svh); }
+  .table-setup { min-block-size: calc(var(--table-layout-height) + 160svh); }
   .table-setup-layout {
     position: sticky;
     top: var(--table-sticky-top);
     min-block-size: var(--table-layout-height);
+  }
+  .table-celebration { display: block; }
+  .table-ribbon {
+    --ribbon-fall: 69cqi;
+    position: absolute;
+    top: var(--celebration-origin);
+    left: 50%;
+    width: clamp(11px, 5cqi, 27px);
+    height: clamp(3px, 1.2cqi, 6px);
+    opacity: 0;
+    animation: table-ribbon-flight 1.9s calc(var(--celebration-delay) + var(--ribbon-delay)) both;
+  }
+  .table-ribbon:nth-child(3n) { --ribbon-fall: 53cqi; }
+  .table-ribbon:nth-child(3n + 1) { --ribbon-fall: 61cqi; }
+  .table-ribbon:nth-child(even) { width: clamp(14px, 7cqi, 35px); }
+  .table-ribbon::before {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 65% 18% 70% 22%;
+    background: linear-gradient(112deg, #94611d, #ffe9aa 34%, #a77125 53%, #f5cb68 78%, #875d2b);
+    box-shadow: 0 1px 4px #95651655;
+    content: '';
+    animation: table-ribbon-twist 580ms ease-in-out 3 alternate;
+  }
+  @keyframes table-ribbon-flight {
+    0% { opacity: .7; transform: translate(-50%, -50%) scale(.3); }
+    6% {
+      opacity: 1;
+      transform: translate(-50%, -50%) translateX(calc(var(--ribbon-drift) * .09)) rotate(-18deg) scale(.46);
+      animation-timing-function: cubic-bezier(.12,.76,.35,1);
+    }
+    36% { transform: translate(-50%, -50%) translate(calc(var(--ribbon-drift) * .7), 12cqi) rotate(28deg); }
+    74% { opacity: 1; }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -50%) translate(var(--ribbon-drift), var(--ribbon-fall)) rotate(210deg);
+    }
+  }
+  .table-celebration-title {
+    background: linear-gradient(105deg, #6b4717 25%, #986420 44%, #b98530 50%, #986420 56%, #6b4717 75%) 100% 0 / 240% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: table-title-shine 1.65s var(--celebration-delay) ease-out both;
+  }
+  @keyframes table-title-shine {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+  }
+  @keyframes table-ribbon-twist {
+    from { transform: rotateX(-55deg) skewX(-22deg); }
+    to { transform: rotateX(52deg) skewX(24deg); }
   }
   .table-story-frame {
     transform: translateY(4px);
@@ -78,7 +143,7 @@
   .table-setup-layout {
     grid-template-columns: 1fr;
     align-content: center;
-    gap: .75rem;
+    gap: clamp(3rem, 9svh, 5rem);
   }
   .table-story-stage { width: min(100%, 27rem, 41svh); }
 }

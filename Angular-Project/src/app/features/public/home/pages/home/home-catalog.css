@@ -1,10 +1,31 @@
-.equipment-categories{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.equipment-categories{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));
+  gap:8px 14px;
+  margin-block:20px;
+}
+.discovery-category{
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  padding:8px 12px;
+  border-radius:8px;
+  background:#ede8de;
+  color:#111d35;
+  font-size:.875rem;
+  font-weight:600;
+  line-height:1.4;
+  text-decoration:none;
+}
+.discovery-category:hover{background:#e7d9bd;text-decoration:underline;text-underline-offset:3px}
+.discovery-category:focus-visible{outline:2px solid #42638f;outline-offset:2px}
+.provider-categories .public-grid{gap:8px 14px}
 .explore-equipment{
   margin-block-start:clamp(28px,5vw,60px);
   padding:clamp(18px,3vw,36px);
   border:1px solid #dcd8cd;
   border-radius:16px;
-  background:#faf7f1;
+  background:#fffdf8;
 }
 .explore-equipment h3.public-title{font-size:clamp(1.5rem,2.8vw,2.125rem)}
 .explore-equipment .section-heading .public-copy{margin-block-start:8px}
@@ -12,11 +33,17 @@
 .explore-equipment .equipment-card{
   border-radius:12px;
   border-color:#ded3c2;
-  box-shadow:0 8px 24px #111d350b;
+  box-shadow:none;
 }
 .explore-equipment .equipment-image{min-height:clamp(145px,16vw,195px)}
 .explore-equipment .equipment-details{align-content:center}
-.explore-equipment .equipment-categories .public-action:hover{background:#efe7d7;color:#111d35}
+.explore-equipment .equipment-details h4{
+  margin:0;
+  color:#111d35;
+  font:600 clamp(1.125rem,2vw,1.45rem) var(--font-heading);
+}
+.explore-equipment .price-list{gap:8px 16px}
+.explore-equipment .card-link{color:#71501c}
 .explore-equipment-ranking h4{margin:0;font:600 1.15rem var(--font-heading)}
 .explore-equipment-ranking ul{
   display:flex;flex-wrap:wrap;gap:10px 20px;margin:0;padding:0;list-style:none;
