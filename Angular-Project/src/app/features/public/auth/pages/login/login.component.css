@@ -42,3 +42,179 @@ form .form-control { min-height: var(--in); margin-top: 4px; border-radius: 10px
 
 @media (max-width: 860px) { :host { --t: var(--h2-size); --tile: 0px; } .methods { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .method { transition: none; } }
+
+/* The login skin is scoped to this instance of the shared auth shell. */
+:host {
+  --login-cream: #f7efe3;
+  --login-gold: #c69a54;
+  --login-ink: #142237;
+  --login-line: #ddd2c3;
+}
+:host ::ng-deep app-auth-shell > .auth {
+  background: var(--login-cream);
+}
+:host ::ng-deep app-auth-shell > .auth > .brand {
+  align-items: center;
+  padding: clamp(40px, 7vh, 90px) clamp(32px, 6.8vw, 124px);
+  border-inline-end: 4px solid #e1bd80;
+  border-end-end-radius: 12% 52%;
+  background:
+    linear-gradient(
+      90deg,
+      #122035f5 0%,
+      #142237dd 45%,
+      #14223756 100%),
+    url('/ensemble-public/reception.webp') 64% center / cover no-repeat,
+    var(--login-ink);
+}
+:host ::ng-deep app-auth-shell > .auth > .brand .logo {
+  font-size: clamp(46px, 5vw, 88px);
+}
+:host ::ng-deep app-auth-shell > .auth > .brand ul {
+  gap: clamp(10px, 2vh, 22px);
+  margin-block-start: clamp(22px, 4vh, 48px);
+}
+:host ::ng-deep app-auth-shell > .auth > .brand li svg {
+  box-sizing: content-box;
+  width: 24px;
+  height: 24px;
+  padding: 8px;
+  border: 1px solid #e0b875;
+  border-radius: 50%;
+  stroke: #edc987;
+}
+:host ::ng-deep app-auth-shell > .auth > .brand .arc { display: none; }
+:host ::ng-deep app-auth-shell > .auth > .panel {
+  background:
+    radial-gradient(
+      ellipse at 90% 95%,
+      #e8d2ae80,
+      transparent 54%),
+    var(--login-cream);
+}
+:host ::ng-deep app-auth-shell > .auth > .panel > .auth-card {
+  max-width: 640px;
+  border: 1px solid #fffdfa;
+  border-inline-start-color: #e0bf8a;
+  border-block-end-color: #e9d4b1;
+  border-radius: clamp(22px, 3vw, 40px);
+  background:
+    radial-gradient(
+      ellipse at 100% 100%,
+      #efdfc6 0%,
+      transparent 33%),
+    #fdfaf6;
+  box-shadow: 0 24px 52px -28px #5c43276e;
+}
+.page-title {
+  text-align: center;
+  color: var(--login-ink);
+}
+.page-description {
+  text-align: center;
+}
+.method {
+  justify-content: center;
+  border-color: var(--login-line);
+  border-radius: 18px;
+}
+.method.lead:not(:disabled) {
+  box-shadow: inset 0 0 0 1px #e8ca91, 0 8px 20px -16px #855b23;
+}
+.or {
+  margin-block: calc(var(--s) * 1.45) var(--s);
+}
+form   .form-control {
+  border-color: var(--login-line);
+  border-radius: 16px;
+  background-color: #fffcf8;
+}
+.forgot,
+.alt   a {
+  color: #795119;
+  text-underline-offset: 3px;
+}
+.btn-primary.submit {
+  border-radius: 14px;
+  background: var(--login-ink);
+  box-shadow: 0 8px 18px -10px #142237b3;
+}
+.btn-primary.submit:hover:not(:disabled) {
+  background: #243a56;
+}
+.alt {
+  padding-block-start: var(--s);
+  border-block-start: 1px solid var(--login-line);
+}
+.method:focus-visible,
+.pw-toggle:focus-visible,
+a:focus-visible {
+  outline: 2px solid #8a5a1d;
+  outline-offset: 3px;
+}
+@media (min-width: 861px) {
+  :host ::ng-deep app-auth-shell > .auth {
+    grid-template-columns: minmax(0, 49fr) minmax(0, 51fr);
+  }
+}
+
+/* Paint the desktop divider over the photo, with a thin gold edge. */
+@media (min-width: 861px) {
+  @supports (clip-path: shape(from 0% 0%, line to 104% 100%, close)) {
+    :host ::ng-deep app-auth-shell > .auth > .brand {
+      border-inline-end: 0;
+      border-end-end-radius: 0;
+    }
+    :host ::ng-deep app-auth-shell > .auth > .brand::before,
+   :host ::ng-deep app-auth-shell > .auth > .brand::after {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      inset-block: 0;
+      inset-inline-end: 0;
+      width: clamp(42px, 6vw, 106px);
+      pointer-events: none;
+      clip-path: shape(
+        from 52% 0%,
+        curve to 19% 12% with 50% 5% / 19% 8%,
+        curve to 84% 27% with 19% 16% / 84% 21%,
+        curve to 21% 45% with 84% 33% / 21% 38%,
+        curve to 77% 61% with 21% 52% / 77% 56%,
+        curve to 14% 81% with 77% 67% / 14% 74%,
+        curve to 65% 93% with 14% 86% / 65% 89%,
+        curve to 34% 100% with 65% 96% / 50% 98%,
+        line to 104% 100%,
+        line to 104% 0%,
+        close
+      );
+      background: var(--login-cream);
+    }
+    :host ::ng-deep app-auth-shell > .auth > .brand::before {
+      inset-inline-end: 3px;
+      background: #e1bd80;
+    }
+    :host ::ng-deep app-auth-shell > .auth > .brand:dir(rtl)::before,
+   :host ::ng-deep app-auth-shell > .auth > .brand:dir(rtl)::after {
+      scale: -1 1;
+    }
+  }
+}
+@media (max-width: 860px) {
+  :host ::ng-deep app-auth-shell > .auth > .brand {
+    padding: 24px clamp(24px, 6vw, 48px) 28px;
+    border-inline-end: 0;
+    border-block-end: 3px solid #e1bd80;
+    border-end-end-radius: 30% 14%;
+  }
+  :host ::ng-deep app-auth-shell > .auth > .brand .logo {
+    font-size: clamp(34px, 7vw, 46px);
+  }
+}
+@media (max-width: 480px) {
+  .methods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .method {
+    padding-inline: 8px;
+  }
+}
