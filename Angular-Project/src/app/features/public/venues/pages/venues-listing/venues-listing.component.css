@@ -51,3 +51,8 @@
 .empty-state p { color: var(--text-muted); font-weight: 400; }
 @media (max-width: 950px) { .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 650px) { .listing-hero { min-height: 17rem; align-items: flex-end; } .hero-image { width: 100%; opacity: .48; } .hero-shade { background: linear-gradient(90deg, rgb(244 238 228 / 97%), rgb(244 238 228 / 72%)); } .hero-inner, .catalog-content { width: min(100% - 1.5rem, 1440px); } .hero-inner { padding: 1.5rem 0 2.5rem; } .hero-inner h1 { font-size: clamp(2.3rem, 10vw, 3.2rem); } .catalog-content { margin-top: 1rem; } .filter-panel { padding: .85rem; } .catalog-filters, .catalog-grid { grid-template-columns: 1fr; } .catalog-cover { height: 10rem; } .results-heading h2 { font-size: 1.4rem; } }
+
+/* Shared horizontal spacing for Dana's marketplace listings. */
+.hero-inner, .catalog-content { box-sizing: border-box; width: 100%; max-width: calc(1440px + 6cm); padding-inline: 3cm; }
+@media (max-width: 900px) { .hero-inner, .catalog-content { max-width: calc(1200px + 4cm); padding-inline: 2cm; } }
+@media (max-width: 650px) { .hero-inner, .catalog-content { width: 100%; max-width: none; padding-inline: 1rem; } }

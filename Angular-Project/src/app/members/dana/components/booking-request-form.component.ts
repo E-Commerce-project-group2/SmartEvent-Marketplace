@@ -17,6 +17,7 @@ import type { BookingSchedule } from '../../../core/models/booking.model';
 import { SharedModule } from '../../../shared/shared.module';
 import { AddToEventModule } from '../../../features/customer/events/components/add-to-event/add-to-event.module';
 import type { ServiceRecord } from '../../../core/models/service.model';
+import { formatTimeForDisplay } from '../utils/time-display';
 
 interface AcceptedQuoteFulfillment {
   serviceId: string;
@@ -30,12 +31,21 @@ interface AcceptedQuoteFulfillment {
 
 type BookingQuote = SupplierQuote & { fulfillment?: AcceptedQuoteFulfillment };
 
+interface BookingCalendarDay {
+  date: string;
+  day: number;
+  inCurrentMonth: boolean;
+  blocked: boolean;
+  disabled: boolean;
+  selected: boolean;
+}
+
 @Component({
   selector: 'app-dana-booking-request-form',
   standalone: true,
   imports: [SharedModule, AddToEventModule],
   templateUrl: './booking-request-form.component.html',
-  styleUrls: ['./booking-request-form.component.css'],
+  styleUrls: ['./booking-request-form.component.css', './booking-menu-selection.component.css'],
 })
 export class BookingRequestFormComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -70,6 +80,11 @@ export class BookingRequestFormComponent implements OnInit {
   eventDetailsLoading = false;
   eventDetailsError = '';
   private eventLoadVersion = 0;
+  calendarOpen = false;
+  calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  readonly calendarWeekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  formatTime(time: string | null | undefined): string { return formatTimeForDisplay(time); }
 
   /** CART-07: keep this request in the cart and send it later with other services (still request only, no payment). */
   async addToCart(): Promise<void> {
@@ -126,6 +141,32 @@ export class BookingRequestFormComponent implements OnInit {
 
   get selectedPackage() { return this.service?.packages.find((item) => item.id === this.selectedPackageId); }
   get eventLinked(): boolean { return !!this.eventId; }
+  get calendarMonthLabel(): string {
+    return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(this.calendarMonth);
+  }
+  get earliestBookableDate(): string {
+    const earliest = new Date();
+    earliest.setHours(0, 0, 0, 0);
+    earliest.setDate(earliest.getDate() + Math.max(0, this.service?.availability.leadTimeDays ?? 0));
+    return this.toLocalDate(earliest);
+  }
+  get calendarDays(): BookingCalendarDay[] {
+    const first = new Date(this.calendarMonth.getFullYear(), this.calendarMonth.getMonth(), 1);
+    const start = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
+    return Array.from({ length: 42 }, (_, index) => {
+      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+      const isoDate = this.toLocalDate(date);
+      const blocked = this.service?.availability.blockedDates.includes(isoDate) ?? false;
+      return {
+        date: isoDate,
+        day: date.getDate(),
+        inCurrentMonth: date.getMonth() === this.calendarMonth.getMonth(),
+        blocked,
+        disabled: blocked || isoDate < this.earliestBookableDate,
+        selected: isoDate === this.eventDate,
+      };
+    });
+  }
   get cateringMenu() { return this.service?.catering?.menu ?? []; }
   get durationHours(): number {
     if (!this.startTime || !this.endTime) return 0;
@@ -143,8 +184,8 @@ export class BookingRequestFormComponent implements OnInit {
   }
   get total(): number {
     if (!this.service) return 0;
-    if (this.selectedPackage) return this.service.pricing.model === 'per_person' ? this.selectedPackage.price * this.guests : this.selectedPackage.price;
-    if (this.service.pricing.model === 'per_person') return this.service.pricing.amount * this.guests;
+    if (this.selectedPackage) return this.service.pricing.model === 'per_person' ? this.selectedPackage.price * Number(this.guests ?? 0) : this.selectedPackage.price;
+    if (this.service.pricing.model === 'per_person') return this.service.pricing.amount * Number(this.guests ?? 0);
     if (this.service.pricing.model === 'per_hour') return this.service.pricing.amount * this.durationHours;
     return this.service.pricing.amount;
   }
@@ -154,10 +195,15 @@ export class BookingRequestFormComponent implements OnInit {
   get minGuests(): number { return this.service?.catering?.minGuests ?? this.service?.venue?.capacity.min ?? 1; }
   get maxGuests(): number | null { return this.service?.catering?.maxGuests ?? this.service?.venue?.capacity.max ?? null; }
   get guestCountWithinCapacity(): boolean {
-    return Number.isInteger(Number(this.guests)) && this.guests >= this.minGuests && (!this.maxGuests || this.guests <= this.maxGuests);
+    return this.guests !== null && Number.isInteger(this.guests) && this.guests >= this.minGuests && (!this.maxGuests || this.guests <= this.maxGuests);
   }
   get menuSelectionSatisfied(): boolean {
     return cateringMenuSelectionSatisfied(this.cateringMenu, this.selectedMenuIds);
+  }
+  toggleMenuItem(itemId: string, checked: boolean): void {
+    const selected = new Set(this.selectedMenuIds);
+    if (checked) selected.add(itemId); else selected.delete(itemId);
+    this.selectedMenuIds = [...selected];
   }
   get detailsRoute(): string {
     return this.service?.serviceType === 'venue' ? '/venues' : this.service?.serviceType === 'catering' ? '/catering' : '/services';
@@ -185,12 +231,12 @@ export class BookingRequestFormComponent implements OnInit {
         date: this.eventDate,
         startTime: this.startTime,
         endTime: this.endTime,
-        guests: this.guests,
+        guests: Number(this.guests),
       });
       if (!availability.available) {
         const timeUnavailable = /during that time|unavailable on this date|opening hours|lead time/i.test(availability.reason);
-        this.error = this.eventId && timeUnavailable
-          ? `This provider cannot serve your event at ${this.eventDate}, ${this.startTime}–${this.endTime}: ${availability.reason} Change the event in My Events → Edit or choose another service.`
+        this.error = this.eventId && this.selectedEvent && timeUnavailable
+          ? `Your event “${this.selectedEvent.name}” is scheduled for ${this.eventDate}, ${formatTimeForDisplay(this.startTime)}–${formatTimeForDisplay(this.endTime)}, when this provider is unavailable: ${availability.reason} The event time is read-only here. Edit it in My Events → Edit, or choose a provider available at that time. No booking was sent.`
           : availability.reason;
         return;
       }
@@ -202,7 +248,7 @@ export class BookingRequestFormComponent implements OnInit {
         serviceType: this.service.serviceType, serviceSnapshot: { name: this.service.name }, eventType: this.eventType,
         ...bookingEventLink(this.eventId),
         ...(this.acceptedQuote ? { rfqId: this.quoteRequestId, acceptedQuoteId: this.acceptedQuote.id, acceptedQuoteVersion: this.acceptedQuote.version } : {}),
-        schedule: { date: this.eventDate, startTime: this.startTime, endTime: this.endTime }, guests: this.guests,
+        schedule: { date: this.eventDate, startTime: this.startTime, endTime: this.endTime }, guests: Number(this.guests),
         package: this.selectedPackage ? { id: this.selectedPackage.id, name: this.selectedPackage.name } : { id: '', name: 'No package' },
         menuSelection: this.service.catering?.menu.filter((item) => this.selectedMenuIds.includes(item.id)).map((item) => ({ menuItemId: item.id, name: item.name, pricePerPerson: item.pricePerPerson })) ?? [],
         location: { address: this.locationAddress.trim(), city: this.locationCity.trim() }, notes: this.notes.trim(),
@@ -228,9 +274,26 @@ export class BookingRequestFormComponent implements OnInit {
     this.eventDetailsError = '';
     if (!eventId) {
       this.eventDetailsLoading = false;
+      this.calendarOpen = false;
       return;
     }
     await this.loadSelectedEvent(eventId, !this.quoteRequestId);
+  }
+
+  changeCalendarMonth(amount: number): void {
+    this.calendarMonth = new Date(this.calendarMonth.getFullYear(), this.calendarMonth.getMonth() + amount, 1);
+  }
+
+  selectCalendarDate(day: BookingCalendarDay): void {
+    if (day.disabled || !day.inCurrentMonth) return;
+    this.eventDate = day.date;
+    this.calendarOpen = false;
+  }
+
+  calendarDateLabel(day: BookingCalendarDay): string {
+    if (day.blocked) return `${day.date} — unavailable; blocked by the provider`;
+    if (day.disabled) return `${day.date} — unavailable; outside the booking window`;
+    return `${day.date}${day.selected ? ' — selected' : ''}`;
   }
 
   private async loadSelectedEvent(eventId: string, copyToBookingFields: boolean): Promise<void> {

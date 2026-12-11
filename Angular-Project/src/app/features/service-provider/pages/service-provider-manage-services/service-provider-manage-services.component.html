@@ -65,8 +65,8 @@
       <div class="section-heading"><div><h3 id="availability-title">{{ 'Availability' | tr }}</h3><p>{{ 'Set when customers can request this service.' | tr }}</p></div></div>
       <div class="form-grid">
         <label>{{ 'ui.booking-lead-time-days' | t }}<input name="leadTimeDays" type="number" min="0" [(ngModel)]="draft.leadTimeDays" /><small>{{ 'Minimum number of days customers must book ahead.' | tr }}</small></label>
-        <label>{{ 'ui.available-from' | t }}<input name="openingFrom" type="time" [(ngModel)]="draft.openingFrom" /></label>
-        <label>{{ 'ui.available-until' | t }}<input name="openingTo" type="time" [(ngModel)]="draft.openingTo" /></label>
+        <label>{{ 'ui.available-from' | t }}<input name="openingFrom" type="time" [(ngModel)]="draft.openingFrom" /><small *ngIf="draft.openingFrom">{{ formatTime(draft.openingFrom) }}</small></label>
+        <label>{{ 'ui.available-until' | t }}<input name="openingTo" type="time" [(ngModel)]="draft.openingTo" /><small *ngIf="draft.openingTo">{{ formatTime(draft.openingTo) }}</small></label>
         <label class="wide">{{ 'ui.blocked-dates-yyyy-mm-dd-comma-separated' | t }}<input name="blockedDates" [(ngModel)]="draft.blockedDates" placeholder="2027-03-20, 2027-03-21" /><small>{{ 'Dates when you cannot accept a booking.' | tr }}</small></label>
       </div>
     </section>

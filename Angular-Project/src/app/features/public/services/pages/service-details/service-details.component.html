@@ -96,7 +96,7 @@
           <h2>{{ 'ui.availability' | t }}</h2>
           <div class="availability-card">
             <span class="availability-icon" aria-hidden="true">◷</span>
-            <p>{{ 'ui.book-at-least' | t }} <strong>{{ service.availability.leadTimeDays }} {{ 'ui.days-in-advance-2' | t }}</strong><span *ngIf="service.availability.openingHours"> · {{ service.availability.openingHours.from }}–{{ service.availability.openingHours.to }}</span>.</p>
+            <p>{{ 'ui.book-at-least' | t }} <strong>{{ service.availability.leadTimeDays }} {{ 'ui.days-in-advance-2' | t }}</strong><span *ngIf="service.availability.openingHours"> · {{ formatOpeningTime(service.availability.openingHours.from) }}–{{ formatOpeningTime(service.availability.openingHours.to) }}</span>.</p>
           </div>
           <div *ngIf="service.availability.blockedDates.length" class="blocked-dates">
             <h3>{{ 'Unavailable dates' | tr }}</h3>

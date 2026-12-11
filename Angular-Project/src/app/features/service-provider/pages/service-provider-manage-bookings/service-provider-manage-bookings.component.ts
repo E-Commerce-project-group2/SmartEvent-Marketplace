@@ -16,6 +16,7 @@ import type { BookingRecord, BookingStatus } from '../../../../core/models/booki
 import type { BookingExecutionStatus } from '../../../../core/models/booking.model';
 import { bookingTrackingSteps } from '../../../../core/services/tracking-steps';
 import type { TrackingStep } from '../../../../core/services/tracking-steps';
+import { formatTimeForDisplay } from '../../../../members/dana/utils/time-display';
 
 @Component({
   selector: 'app-service-provider-manage-bookings',
@@ -45,6 +46,8 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   logisticsError: Record<string, string> = {};
 
   isDeliveryProvider = false;
+
+  formatTime(time: string | null | undefined): string { return formatTimeForDisplay(time); }
 
   async ngOnInit(): Promise<void> {
     const companyId = this.auth.user()?.companyId;

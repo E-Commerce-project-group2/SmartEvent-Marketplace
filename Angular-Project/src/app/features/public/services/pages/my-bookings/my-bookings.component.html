@@ -7,7 +7,7 @@
   <section *ngIf="bookings.length" class="booking-list" [attr.aria-label]="'ui.my-bookings' | t">
     <article class="booking-card" *ngFor="let booking of bookings">
       <div class="booking-heading"><div><p class="booking-type">{{ (booking.serviceType === 'venue' ? 'Venue' : booking.serviceType === 'catering' ? 'Catering' : 'Service') | tr }}</p><h2>{{ booking.serviceSnapshot.name }}</h2></div><span class="status" [attr.data-status]="booking.status">{{ statusLabel(booking.status) | tr }}</span></div>
-      <div class="booking-meta"><span>{{ booking.eventType }}</span><span>{{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</span><span>{{ booking.guests }} {{ 'ui.guests-2' | t }}</span></div>
+      <div class="booking-meta"><span>{{ booking.eventType }}</span><span>{{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ formatTime(booking.schedule.startTime) }}–{{ formatTime(booking.schedule.endTime) }}</span><span>{{ booking.guests }} {{ 'ui.guests-2' | t }}</span></div>
       <p class="location">{{ booking.location.address }},  {{ booking.location.city }}</p>
       <p class="price">{{ booking.pricing.total }} {{ booking.pricing.currency }} · {{ booking.package.name }}</p>
       <p *ngIf="stage(booking) === 'paid'" class="text-muted">{{ 'ui.booking-paid' | t }} {{ booking.payment?.amount ?? booking.pricing.total | money }} · {{ booking.paymentId }}</p>
@@ -57,15 +57,15 @@
       </section>
       <section *ngIf="booking.rescheduleRequest" class="reschedule-status" [attr.aria-label]="'ui.schedule-change-status' | t">
         <p>{{ 'ui.schedule-change' | t }} {{ booking.rescheduleRequest.status | tr }}.</p>
-        <p>{{ 'ui.requested-time' | t }} {{ booking.rescheduleRequest.proposedSchedule.date | date:'mediumDate' }}, {{ booking.rescheduleRequest.proposedSchedule.startTime }}–{{ booking.rescheduleRequest.proposedSchedule.endTime }}</p>
+        <p>{{ 'ui.requested-time' | t }} {{ booking.rescheduleRequest.proposedSchedule.date | date:'mediumDate' }}, {{ formatTime(booking.rescheduleRequest.proposedSchedule.startTime) }}–{{ formatTime(booking.rescheduleRequest.proposedSchedule.endTime) }}</p>
         <p *ngIf="booking.rescheduleRequest.note">{{ 'ui.provider-note' | t }} {{ booking.rescheduleRequest.note }}</p>
       </section>
       <button *ngIf="booking.status === 'confirmed' && booking.rescheduleRequest?.status !== 'pending' && reschedulingId !== booking.id" type="button" class="change-button" (click)="beginReschedule(booking)">{{ 'ui.request-schedule-change' | t }}</button>
       <form *ngIf="reschedulingId === booking.id" class="reschedule-form" (ngSubmit)="submitReschedule(booking)">
         <h3>{{ 'ui.proposed-schedule' | t }}</h3>
         <label>{{ 'ui.new-date' | t }}<input name="rescheduleDate" type="date" [(ngModel)]="rescheduleDraft.date" [min]="minDate" required /></label>
-        <label>{{ 'ui.start-time' | t }}<input name="rescheduleStart" type="time" [(ngModel)]="rescheduleDraft.startTime" required /></label>
-        <label>{{ 'ui.end-time' | t }}<input name="rescheduleEnd" type="time" [(ngModel)]="rescheduleDraft.endTime" required /></label>
+        <label>{{ 'ui.start-time' | t }}<input name="rescheduleStart" type="time" [(ngModel)]="rescheduleDraft.startTime" required /><small *ngIf="rescheduleDraft.startTime">{{ formatTime(rescheduleDraft.startTime) }}</small></label>
+        <label>{{ 'ui.end-time' | t }}<input name="rescheduleEnd" type="time" [(ngModel)]="rescheduleDraft.endTime" required /><small *ngIf="rescheduleDraft.endTime">{{ formatTime(rescheduleDraft.endTime) }}</small></label>
         <p *ngIf="rescheduleError" class="error" role="alert">{{ rescheduleError | tr }}</p>
         <button class="change-button" type="submit" [disabled]="rescheduleBusyId === booking.id">{{ (rescheduleBusyId === booking.id ? 'Checking…' : 'Send request') | tr }}</button>
         <button class="cancel-button" type="button" (click)="reschedulingId = ''; rescheduleError = ''">{{ 'common.cancel' | t }}</button>

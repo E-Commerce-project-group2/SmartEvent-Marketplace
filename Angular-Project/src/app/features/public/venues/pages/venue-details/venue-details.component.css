@@ -32,11 +32,11 @@
 .primary-action:hover { filter: brightness(.94); }
 .booking-hint { margin: var(--space-2) 0 0; color: var(--text-muted); font-size: .84rem; line-height: 1.45; text-align: center; }
 .details-layout { padding: 0 var(--space-5) var(--space-6); }
-.details-main { display: grid; width: min(100%, 68rem); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: var(--space-4); margin: 0 auto; }
-.detail-section { position: relative; min-width: 0; padding: var(--space-5); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: color-mix(in srgb, var(--surface) 95%, var(--primary) 5%); color: var(--text-muted); box-shadow: 0 .4rem 1.1rem color-mix(in srgb, var(--primary) 4%, transparent); }
+.details-main { display: flex; width: 100%; flex-wrap: wrap; align-items: stretch; gap: var(--space-4); margin: 0 auto; }
+.detail-section { position: relative; flex: 1 1 27rem; min-width: min(100%, 19rem); padding: var(--space-5); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: color-mix(in srgb, var(--surface) 95%, var(--primary) 5%); color: var(--text-muted); box-shadow: 0 .4rem 1.1rem color-mix(in srgb, var(--primary) 4%, transparent); }
 .detail-section::before { display: block; width: 2.4rem; height: 3px; margin-bottom: var(--space-3); border-radius: var(--radius-pill); background: var(--gold); content: ''; }
 .detail-section h2 { margin: 0 0 var(--space-3); color: var(--primary); font-family: var(--font-heading); font-size: clamp(1.25rem, 2vw, 1.6rem); }
-.details-main > .detail-section:first-child, .map-section, .reviews-section { grid-column: 1 / -1; }
+.details-main > .detail-section:first-child, .map-section, .reviews-section, .terms-section { flex-basis: 100%; }
 .fact-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-5); margin: 0; }
 .fact-list > div { padding: var(--space-3) 0; border-bottom: 1px solid var(--border-color); }
 .fact-list dt { margin-bottom: var(--space-1); color: var(--text-muted); font-size: .87rem; }
@@ -57,8 +57,14 @@
 .map-heading a { display: inline-flex; flex: 0 0 auto; align-items: center; min-height: 2.6rem; padding: .45rem .8rem; border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); color: var(--primary); font-weight: 700; text-decoration: none; }
 .map-section iframe { display: block; width: 100%; height: clamp(14rem, 28vw, 20rem); margin-top: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface) 85%, var(--primary) 15%); }
 .reviews-section h2 { margin-bottom: var(--space-3); }
-.terms-list { margin: var(--space-3) 0 0; padding-inline-start: 1.3rem; line-height: 1.7; }
+.terms-section { flex-basis: 100%; }
+.terms-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-3); margin: var(--space-3) 0 0; padding: 0; list-style: none; line-height: 1.6; }
+.terms-list li { padding: var(--space-3) var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); }
 .empty-state { padding: var(--space-6); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); color: var(--text-primary); }
 @media (max-width: 860px) { .hero-layout { grid-template-columns: minmax(0, 1fr); } .price-panel { margin-top: var(--space-4); } }
-@media (max-width: 700px) { .details-main { grid-template-columns: 1fr; } .details-main > .detail-section:first-child, .map-section, .reviews-section { grid-column: auto; } }
+@media (max-width: 700px) { .detail-section { flex-basis: 100%; } }
 @media (max-width: 600px) { .details-page { padding: var(--space-4) var(--space-3) var(--space-6); } .hero-layout { gap: var(--space-3); padding: var(--space-3); } .details-layout { padding: 0 var(--space-4) var(--space-4); } .fact-list { grid-template-columns: 1fr; } .map-heading { flex-direction: column; } .detail-section { padding: var(--space-4); } }
+
+.details-page { box-sizing: border-box; width: 100%; max-width: calc(var(--container-max) + 6cm); padding-inline: 3cm; }
+@media (max-width: 900px) { .details-page { max-width: calc(var(--container-max) + 4cm); padding-inline: 2cm; } }
+@media (max-width: 600px) { .details-page { max-width: 100%; padding-inline: 1rem; } }

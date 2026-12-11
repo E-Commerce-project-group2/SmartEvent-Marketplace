@@ -9,6 +9,7 @@ import type { ServiceRecord } from '../../../../../core/models/service.model';
 import type { CompanyRecord } from '../../../../../core/data/user-company.models';
 import { optionalEventQueryParams, readOptionalEventId } from '../../services-event-links';
 import { categoryServiceImage, serviceGalleryImages } from '../../service-images';
+import { formatTimeForDisplay } from '../../../../../members/dana/utils/time-display';
 
 @Component({
   selector: 'app-service-details',
@@ -54,6 +55,10 @@ export class ServiceDetailsComponent implements OnInit {
 
   get eventQueryParams(): { eventId: string } | null {
     return optionalEventQueryParams(this.eventId);
+  }
+
+  formatOpeningTime(time: string): string {
+    return formatTimeForDisplay(time);
   }
 
   typeLabel(): { name: string; nameAr: string } {

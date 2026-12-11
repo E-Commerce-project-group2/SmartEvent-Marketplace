@@ -63,7 +63,7 @@
           <h2>{{ 'ui.availability' | t }}</h2>
           <div class="availability-card">
             <span class="availability-icon" aria-hidden="true">◷</span>
-            <p>{{ 'ui.book-at-least' | t }} <strong>{{ venue?.availability?.leadTimeDays }} {{ 'ui.days-in-advance' | t }}</strong><span *ngIf="venue?.availability?.openingHours"> · {{ venue?.availability?.openingHours?.from }}–{{ venue?.availability?.openingHours?.to }}</span>.</p>
+            <p>{{ 'ui.book-at-least' | t }} <strong>{{ venue?.availability?.leadTimeDays }} {{ 'ui.days-in-advance' | t }}</strong><span *ngIf="venue?.availability?.openingHours"> · {{ formatOpeningTime(venue?.availability?.openingHours?.from || '') }}–{{ formatOpeningTime(venue?.availability?.openingHours?.to || '') }}</span>.</p>
           </div>
           <div *ngIf="venue?.availability?.blockedDates?.length" class="blocked-dates">
             <h3>{{ 'ui.unavailable-dates' | t }}</h3>
@@ -88,7 +88,7 @@
           <ensemble-review-panel *ngIf="venue" [target]="{ targetType: 'service', targetId: venue.id, companyId: venue.companyId }"></ensemble-review-panel>
         </section>
 
-        <section *ngIf="venue?.bookingTerms?.length" class="detail-section">
+        <section *ngIf="venue?.bookingTerms?.length" class="detail-section terms-section">
           <h2>{{ 'Booking terms' | tr }}</h2>
           <ul class="terms-list"><li *ngFor="let term of venue?.bookingTerms">{{ term }}</li></ul>
         </section>
