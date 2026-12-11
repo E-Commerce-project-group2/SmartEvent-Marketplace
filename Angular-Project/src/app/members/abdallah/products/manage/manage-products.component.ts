@@ -6,7 +6,7 @@ import type { CompanyRecord } from '../../../../core/data/user-company.models';
 import type { Category } from '../../../../core/models/category.model';
 import type { Product } from '../../../../core/models/product.model';
 import { CategoryService } from '../../../../core/services/category.service';
-import { buildRecord, emptyDraft, MAX_IMAGES, toDraft, validateDraft } from '../../../../core/services/product-record';
+import { buildRecord, emptyDraft, MAX_IMAGES, newestFirst, toDraft, validateDraft } from '../../../../core/services/product-record';
 import type { CompanyOfferMode, ProductDraft } from '../../../../core/services/product-record';
 import { ProductService } from '../../../../core/services/product.service';
 import { StockService } from '../../../../core/services/stock.service';
@@ -27,6 +27,8 @@ import type { ConditionReview } from '../../ai/condition-checker';
 import type { Suggestion } from '../../ai/ai-suggestions';
 import { comparableRows, priceAdvice, priceSuggestions } from '../../ai/price-advice';
 import { offerChangeError } from '../../../../core/services/inventory-conflicts';
+import { trustedOrders, trustedRentals } from '../../../../core/services/record-identity';
+import { suggestTrackingCount, suggestTrackingPrefix } from '../../../../core/services/unit-codes';
 import { archiveBlockedByRentals, archiveError, archiveImpact, archiveMessage, countTransactions, deleteBlocker, KEPT_STATUS_NOTES, restoreError } from '../../../../core/services/product-archive';
 import type { ArchiveImpact, Dependencies } from '../../../../core/services/product-archive';
 import { ReviewService } from '../../../../core/services/review.service';
@@ -156,8 +158,11 @@ export class ManageProductsComponent implements OnInit {
   get visible(): Product[] {
     const text = this.query.trim().toLowerCase();
     // archived products stay out of the default list; the Archived filter shows them
-    return this.products.filter((p) => (this.statusFilter ? p.status === this.statusFilter : p.status !== 'archived') &&
-      (!text || `${p.name} ${p.nameAr}`.toLowerCase().includes(text)));
+    return this.products
+      .filter((p) => (this.statusFilter ? p.status === this.statusFilter : p.status !== 'archived') &&
+        (!text || `${p.name} ${p.nameAr}`.toLowerCase().includes(text)))
+      // global UX rule: a newly added product is easiest to find right after adding it
+      .sort(newestFirst);
   }
 
   get archivedCount(): number {
@@ -178,6 +183,19 @@ export class ManageProductsComponent implements OnInit {
   /** True when weight or a size is missing, so delivery would assess this product manually. */
   cargoIncomplete(p: Product): boolean {
     return unitCargo(p).needsManualAssessment;
+  }
+
+  /** Global UX rule: generate codes automatically. A suggestion exists once there's a name and some stock to track. */
+  get canSuggestTracking(): boolean {
+    return !!suggestTrackingPrefix(this.draft.name) && suggestTrackingCount(this.draft.stockForSale, this.draft.stockForRent) != null;
+  }
+
+  /** Fills the prefix from the product's name and the count from its current stock. The company can still edit or clear either field before saving; nothing is forced. */
+  suggestTracking(): void {
+    const prefix = suggestTrackingPrefix(this.draft.name);
+    const count = suggestTrackingCount(this.draft.stockForSale, this.draft.stockForRent);
+    if (prefix) this.draft.trackingPrefix = prefix;
+    if (count != null) this.draft.trackingCount = count;
   }
 
   /** PROD-12: the number of units in a package. */
@@ -445,7 +463,10 @@ export class ManageProductsComponent implements OnInit {
         let blocked: string | null;
         try {
           const [orders, rentals] = await Promise.all([this.ordersApi.getByCompany(this.companyId), this.rentalsApi.getByCompany(this.companyId)]);
-          blocked = offerChangeError(base, { sale: !!record['sale'], rent: !!record['rental'] }, orders, rentals);
+          // INV-07: a reused productId must never block (or silently allow) an offer-type change for the wrong reason.
+          const cleanOrders = trustedOrders(orders, this.products).orders;
+          const cleanRentals = trustedRentals(rentals, this.products).rentals;
+          blocked = offerChangeError(base, { sale: !!record['sale'], rent: !!record['rental'] }, cleanOrders, cleanRentals);
         } catch {
           blocked = 'The open orders and rentals could not be checked, so the offer type cannot change now. Please try again.';
         }

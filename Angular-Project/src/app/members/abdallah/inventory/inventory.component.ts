@@ -22,6 +22,8 @@ import { unitHistory } from '../../../core/integration/unit-history';
 import type { UnitMovement } from '../../../core/integration/unit-history';
 import type { LookupResult } from '../../../core/services/unit-codes';
 import { ToastService } from '../../../shared/components/toast/toast.service';
+import { trustedOrders, trustedRentals } from '../../../core/services/record-identity';
+import type { IdentityFlag } from '../../../core/services/record-identity';
 
 /**
  * INV-01: a company sees the stock of its products and corrects it. Sale stock and rental stock are separate pools.
@@ -72,6 +74,8 @@ export class InventoryComponent implements OnInit, OnDestroy {
   /** INV-06: the product whose condition is being updated after a worse return. */
   conditionBusy = '';
   conditionError = '';
+  /** INV-07: orders or rentals whose productId was reused by a different, later product. Never silently resolved either way. */
+  identityFlags: IdentityFlag[] = [];
 
   ngOnInit(): void {
     void this.load();
@@ -95,11 +99,19 @@ export class InventoryComponent implements OnInit, OnDestroy {
 
   private async loadCounts(): Promise<void> {
     try {
-      [this.orders, this.rentals] = await Promise.all([this.ordersApi.getByCompany(this.companyId), this.rentalsApi.getByCompany(this.companyId)]);
+      const [orders, rentals] = await Promise.all([this.ordersApi.getByCompany(this.companyId), this.rentalsApi.getByCompany(this.companyId)]);
+      // INV-07: drop only high-confidence stale lines (a reused productId); keep and flag anything the timing cannot rule out,
+      // so a legitimate rename is never silently excluded. Every count and conflict below reads these cleaned arrays.
+      const orderIdentity = trustedOrders(orders, this.products);
+      const rentalIdentity = trustedRentals(rentals, this.products);
+      this.orders = orderIdentity.orders;
+      this.rentals = rentalIdentity.rentals;
+      this.identityFlags = [...orderIdentity.flags, ...rentalIdentity.flags];
       this.countsReady = true;
     } catch {
       this.orders = [];
       this.rentals = [];
+      this.identityFlags = [];
       this.countsReady = false;
     }
   }
@@ -127,6 +139,11 @@ export class InventoryComponent implements OnInit, OnDestroy {
    */
   conditionOf(p: Product): ConditionSuggestion | null {
     return this.countsReady ? conditionSuggestion(p, this.rentals, todayInAmman()) : null;
+  }
+
+  /** INV-07: this product's own ambiguous order/rental matches, for a human to look at. Never auto-resolved. */
+  identityFlagsOf(p: Product): IdentityFlag[] {
+    return this.identityFlags.filter((flag) => flag.confidence === 'ambiguous' && flag.productId === p.id);
   }
 
   label = conditionLabel;

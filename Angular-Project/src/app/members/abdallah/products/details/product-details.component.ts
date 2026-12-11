@@ -18,6 +18,7 @@ import type { CartLine } from '../../../../core/models/cart.model';
 import type { Product } from '../../../../core/models/product.model';
 import type { CompanyRecord } from '../../../../core/data/user-company.models';
 import { describePeriods } from '../../../../core/services/availability-periods';
+import { trustedRentals } from '../../../../core/services/record-identity';
 
 @Component({
   selector: 'app-product-details',
@@ -243,8 +244,11 @@ export class ProductDetailsComponent {
     if (!this.canShop) { this.cartError = 'Only customer accounts can add items to a cart. Sign in with a customer account.'; return; }
     this.busy = true;
     try {
-      const reservations = await this.rentalsApi.getByProduct(p.id).catch(() => null); // the latest reservations, not the ones from page load
-      if (reservations === null) { this.reservations = null; this.cartError = 'Availability could not be checked. Please try again.'; return; }
+      const fetched = await this.rentalsApi.getByProduct(p.id).catch(() => null); // the latest reservations, not the ones from page load
+      if (fetched === null) { this.reservations = null; this.cartError = 'Availability could not be checked. Please try again.'; return; }
+      // INV-07: a rental whose stored product name no longer matches this product, and whose timing proves it predates
+      // this product, belongs to a different, reused id — never counted as holding this product's stock.
+      const reservations = trustedRentals(fetched, [p]).rentals;
       this.reservations = reservations;
       await this.refreshCartLines();
       const check = checkRent(p, { startDate: this.startDate, endDate: this.endDate, quantity: Number(this.rentQty) }, reservations, this.cartLines);
@@ -261,10 +265,12 @@ export class ProductDetailsComponent {
   }
 
   private async loadAvailability(product: Product, request: number): Promise<void> {
-    const [reservations] = await Promise.all([
+    const [fetched] = await Promise.all([
       product.rental ? this.rentalsApi.getByProduct(product.id).catch(() => null) : Promise.resolve([]),
       this.refreshCartLines().catch(() => undefined),
     ]);
+    // INV-07: same reused-id protection as addRent() above, applied consistently to the page-load path too.
+    const reservations = fetched === null ? null : trustedRentals(fetched, [product]).rentals;
     if (request === this.requestId) this.reservations = reservations;
   }
 
