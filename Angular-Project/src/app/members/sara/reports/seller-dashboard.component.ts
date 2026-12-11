@@ -13,7 +13,7 @@ import { ReportSummaryComponent } from './report-summary.component';
   standalone: true,
   imports: [SharedModule, ReportSummaryComponent],
   templateUrl: './seller-dashboard.component.html',
-  styleUrls: ['./seller-dashboard.component.css'],
+  styleUrls: ['./dashboard-overview.css', './seller-dashboard.component.css'],
 })
 export class SellerDashboardComponent {
   @Input({ required: true }) title!: string;
@@ -26,6 +26,8 @@ export class SellerDashboardComponent {
   isDelivery = false;
   loading = true;
   error = '';
+
+  get isCompany(): boolean { return this.auth.user()?.role === 'company'; }
 
   ngOnInit(): void { void this.load(); }
 

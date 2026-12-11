@@ -7,6 +7,7 @@ import { AdminRecords } from './admin-records';
 import { AdminTransactionsService } from './admin-transactions.service';
 import { AdminMarketplaceService } from './admin-marketplace.service';
 import { AdminAiReviewComponent } from './admin-ai-review.component';
+import { DashboardIconComponent } from '../../members/sara/reports/dashboard-icon.component';
 import type { AdminReviewSource } from './admin-ai-review.component';
 
 export type AdminOperationsView = 'catalog' | 'transactions' | 'bookings';
@@ -66,9 +67,9 @@ export const ADMIN_BOOKINGS = new InjectionToken<{
 @Component({
   selector: 'app-admin-operations',
   standalone: true,
-  imports: [TranslatePipe, TranslateTextPipe, CommonModule, FormsModule, AdminAiReviewComponent],
+  imports: [TranslatePipe, TranslateTextPipe, CommonModule, FormsModule, AdminAiReviewComponent, DashboardIconComponent],
   templateUrl: './admin-operations.component.html',
-  styleUrls: ['./admin-page.css'],
+  styleUrls: ['./admin-page.css', './admin-record-details.css'],
 })
 export class AdminOperationsComponent {
   @Input({ required: true }) view!: AdminOperationsView;

@@ -5,6 +5,7 @@ import type { Category } from '../../../../../core/models/category.model';
 import type { Product } from '../../../../../core/models/product.model';
 import type { ReviewRecord } from '../../../../../core/models/review.model';
 import type { ServiceRecord } from '../../../../../core/models/service.model';
+import { LanguageService } from '../../../../../core/i18n/language.service';
 import { CategoryService } from '../../../../../core/services/category.service';
 import { filterProducts } from '../../../../../core/services/product-search';
 import { ProductService } from '../../../../../core/services/product.service';
@@ -24,6 +25,7 @@ type SearchHit = { key: string; name: string; detail: string; route: string[] };
   styleUrls: ['../../../../../members/nada/public-pages.css', './home.component.css', './home-motion.css', './home-journey.css', './home-catalog.css', './home-hero.css', './home-bands.css', './home-offers.css'],
 })
 export class HomeComponent implements OnInit, AfterViewInit {
+  readonly language = inject(LanguageService);
   readonly heroFilmPlaying = signal(false);
   private filmPausedByUser = false;
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -56,8 +58,9 @@ export class HomeComponent implements OnInit, AfterViewInit {
     { position: 'right center', title: 'Bring out the glassware', detail: 'Crystal glasses catch the light around the table.' },
     { position: 'left bottom', title: 'Dress the centre', detail: 'Ivory flowers soften the navy and gold palette.' },
     { position: 'center bottom', title: 'Set the candles', detail: 'Tall candleholders add height to the tablescape.' },
-    { position: 'right bottom', title: 'Light the table', detail: 'Candlelight brings the setting together, ready for guests.' },
+    { position: 'right bottom', title: 'Your event is ready to shine', detail: 'From choosing the venue to the final touch on the table, every detail has come together. Let the celebration begin.' },
   ];
+  readonly tableRibbons = [-39, -36, -33, -30, -26, -23, -20, -17, -13, -10, -7, -3, 3, 7, 10, 13, 17, 20, 23, 26, 30, 33, 36, 39];
   readonly tableStage = signal(0);
   readonly venueArrangements = [
     { name: 'Conference', position: 'left', description: 'Theatre seating keeps every guest facing the stage.' },
@@ -73,15 +76,6 @@ export class HomeComponent implements OnInit, AfterViewInit {
   ];
   readonly exploreAlternateImage = signal(false);
   readonly exploreRotationPaused = signal(false);
-  readonly journeyTranscript = [
-    'Every great event on Ensemble starts with a blank space—and the right details: the date, the guest count, and the place.',
-    'Explore curated venues and open the space that fits your vision.',
-    'Rent banquet chairs across exact event dates, or buy equipment outright as a separate choice.',
-    'Compare individual services against a full provider package, and lock in the team that covers both catering and production.',
-    'Review delivery, refundable deposits, and every item together—knowing any supplier request awaiting approval stays clearly pending.',
-    'Once confirmed, the plan comes to life: chairs are set, sound is tested, and catering is ready.',
-    'From an empty room to guests arriving—Ensemble brings venues, equipment, and people together in one place.',
-  ];
   query = '';
   searchScope: SearchScope = 'all';
 
@@ -282,10 +276,13 @@ export class HomeComponent implements OnInit, AfterViewInit {
     const update = () => {
       pendingFrame = 0;
       const stickyTop = parseFloat(win.getComputedStyle(layout).top);
+      if (!Number.isFinite(stickyTop)) return;
       const travel = Math.max(1, story.offsetHeight - layout.offsetHeight);
       const progress = (stickyTop - story.getBoundingClientRect().top) / travel;
       const lastStage = this.tableFrames.length - 1;
-      const next = Math.max(0, Math.min(lastStage, Math.floor(progress * this.tableFrames.length)));
+      // Give the finished table more scroll room while keeping the setup pace.
+      const completedAt = .56;
+      const next = Math.max(0, Math.min(lastStage, Math.floor(progress * lastStage / completedAt)));
       if (next !== this.tableStage()) this.zone.run(() => this.tableStage.set(next));
     };
     const requestUpdate = () => {

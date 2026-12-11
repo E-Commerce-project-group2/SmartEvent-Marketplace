@@ -44,6 +44,7 @@ export class ReportToolsComponent implements OnChanges, OnDestroy {
   @Input() asOf = '';
   @Input() filePrefix = 'smartevent-report';
   @Input() inlineDownloads = false;
+  @Input() showReportDownloads = true;
   @ViewChild('downloads', { static: true }) downloads!: TemplateRef<unknown>;
   private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);

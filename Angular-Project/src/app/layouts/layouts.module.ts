@@ -6,6 +6,7 @@ import { NavbarComponent } from './navbar/navbar.component';
 import { FooterComponent } from './footer/footer.component';
 import { SidebarComponent } from './sidebar/sidebar.component';
 import { TopbarComponent } from './topbar/topbar.component';
+import { DashboardIconComponent } from '../members/sara/reports/dashboard-icon.component';
 
 @NgModule({
   declarations: [
@@ -16,7 +17,7 @@ import { TopbarComponent } from './topbar/topbar.component';
     SidebarComponent,
     TopbarComponent,
   ],
-  imports: [SharedModule],
+  imports: [SharedModule, DashboardIconComponent],
   exports: [PublicLayoutComponent, DashboardLayoutComponent],
 })
 export class LayoutsModule {}

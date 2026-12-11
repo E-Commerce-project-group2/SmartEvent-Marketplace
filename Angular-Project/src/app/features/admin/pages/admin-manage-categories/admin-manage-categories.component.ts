@@ -15,7 +15,7 @@ const emptyCategory = (): NewCategory => ({
   selector: 'app-admin-manage-categories',
   standalone: false,
   templateUrl: './admin-manage-categories.component.html',
-  styleUrls: ['../../admin-page.css'],
+  styleUrls: ['../../admin-page.css', './admin-manage-categories.component.css'],
 })
 export class AdminManageCategoriesComponent {
   private readonly categories = inject(CategoryService);
@@ -33,6 +33,7 @@ export class AdminManageCategoriesComponent {
   editId: string | null = null;
   editing = false;
   query = '';
+  status: 'all' | 'active' | 'inactive' = 'all';
   validation = '';
   deleteTarget: Category | null = null;
   deleteCheck: CategoryDependencyCheck | null = null;
@@ -55,7 +56,8 @@ export class AdminManageCategoriesComponent {
   get visible(): Category[] {
     const query = this.query.trim().toLowerCase();
     return this.records.rows.filter((category) =>
-      `${category.name} ${category.nameAr}`.toLowerCase().includes(query),
+      (this.status === 'all' || (category.isActive ? 'active' : 'inactive') === this.status)
+      && `${category.name} ${category.nameAr}`.toLowerCase().includes(query),
     ).sort((a, b) => a.sortOrder - b.sortOrder);
   }
 

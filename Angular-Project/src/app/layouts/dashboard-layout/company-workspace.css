@@ -1,0 +1,142 @@
+:host:has(.company-workspace) {
+  --company-cream: color-mix(in srgb, var(--gold) 13%, var(--surface));
+  --company-edge: color-mix(in srgb, var(--gold) 34%, var(--surface));
+  --company-panel: linear-gradient(135deg, var(--surface) 35%, var(--company-cream));
+  --company-shadow: 0 .35rem 1.3rem color-mix(in srgb, var(--primary) 8%, transparent);
+
+  .dashboard-content {
+    background: radial-gradient(ellipse at top, var(--company-cream), transparent 40rem), var(--background);
+  }
+}
+
+:host ::ng-deep .company-workspace {
+  & > :not(router-outlet) { display: block; min-inline-size: 0; }
+  & > * > :is(.page-container, .page) { padding: 0; max-inline-size: none; }
+
+  & :is(app-page-header .page-header, .overview-heading, app-delivery-contracts > .page > h1) {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    min-block-size: clamp(9rem, 15vw, 12rem);
+    margin-block: 0 var(--space-5);
+    padding: clamp(1rem, 3vw, 2.25rem);
+    border: 1px solid var(--company-edge);
+    border-radius: 1.25rem;
+    background: radial-gradient(ellipse at 25% 0%, var(--warning-bg), transparent 70%), #fcf8f1;
+    box-shadow: var(--company-shadow);
+
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset-block: 0;
+      inset-inline-end: 0;
+      inline-size: 48%;
+      block-size: auto;
+      border-inline-start: .55rem solid var(--gold);
+      border-block-end: .24rem solid var(--gold);
+      border-end-start-radius: 72% 125%;
+      background: url('/ensemble-public/reception.webp') 70% 65% / cover no-repeat;
+    }
+
+    & > div:first-child { min-inline-size: 0; max-inline-size: 54%; }
+  }
+
+  & :is(.page-title, .overview-heading h1, app-delivery-contracts > .page > h1) {
+    color: var(--primary);
+    font: 600 clamp(1.7rem, 3.4vw, 3.05rem)/1.12 var(--font-heading);
+    overflow-wrap: anywhere;
+  }
+
+  & app-delivery-contracts > .page > h1 { padding-inline-end: 44%; }
+  & .page-actions:empty { display: none; }
+
+  & :is(.card, .table-container, .form-section, .report-filters, .report-tools, .filter-bar, .view-tabs) {
+    border-color: var(--company-edge);
+    border-radius: 1rem;
+    box-shadow: var(--company-shadow);
+  }
+
+  & :is(.card-body, .form-section, .report-filters, .report-tools):not(.profile-header) {
+    background: var(--company-panel);
+  }
+
+  & :is(.filter-bar, .view-tabs) {
+    padding: var(--space-3);
+    border: 1px solid var(--company-edge);
+    border-radius: 1rem;
+    background: var(--company-panel);
+  }
+
+  & app-company-refunds > section {
+    margin-block: var(--space-4);
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    border: 1px solid var(--company-edge);
+    border-radius: 1rem;
+    background: var(--company-panel);
+    box-shadow: var(--company-shadow);
+
+    & > h2 {
+      margin: 0 0 var(--space-3);
+      color: var(--primary);
+      font-size: var(--h3-size);
+    }
+
+    & > h2:not(:first-child) {
+      margin-block-start: var(--space-5);
+      padding-block-start: var(--space-4);
+      border-block-start: 1px solid var(--company-edge);
+    }
+
+    & > ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+      gap: var(--space-2);
+      margin: 0;
+      padding: 0;
+      list-style-position: inside;
+    }
+
+    & li {
+      padding: var(--space-3);
+      border: 1px solid var(--company-edge);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+      overflow-wrap: anywhere;
+    }
+
+    & li::marker { color: var(--warning); }
+    & li:last-child { grid-column: 1 / -1; background: var(--warning-bg); }
+
+    & > h2 + p:not(.text-muted) {
+      padding: var(--space-2) var(--space-3);
+      border-inline-start: 3px solid var(--gold);
+      border-radius: var(--radius-control);
+      background: var(--warning-bg);
+    }
+
+    & > .table { border-radius: var(--radius-control); overflow: hidden; }
+  }
+
+  & .btn:not(.btn-link) { max-inline-size: 100%; border-radius: var(--radius-pill); }
+  & .btn-secondary:not(:disabled, .disabled) { background: var(--surface); }
+  & .btn-secondary:hover:not(:disabled, .disabled) { background: var(--warning-bg); }
+  & :is(.page-actions, .filter-actions) > .btn-primary:not(:disabled, .disabled) {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, var(--gold-hover), var(--gold));
+    color: var(--primary);
+  }
+
+  @media (max-width: 760px) {
+    & :is(app-page-header .page-header, .overview-heading, app-delivery-contracts > .page > h1) {
+      min-block-size: 8.5rem;
+      &::before { opacity: .23; inline-size: 44%; }
+      & > div:first-child { max-inline-size: none; flex-basis: 100%; }
+    }
+
+    & app-delivery-contracts > .page > h1 { padding-inline-end: var(--space-4); }
+  }
+}

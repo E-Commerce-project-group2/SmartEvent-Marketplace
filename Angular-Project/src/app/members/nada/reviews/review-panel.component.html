@@ -1,14 +1,36 @@
-<section class="panel feedback-panel" [class.product-feedback]="target.targetType === 'product'">
-  <h2>{{ 'ui.reviews-2' | t }}</h2>
+<section class="panel feedback-panel reviews-panel" [class.product-feedback]="target.targetType === 'product'">
+  <div class="feedback-header">
+    <h2>{{ 'ui.reviews-2' | t }}</h2>
+    @if (records.length) {
+      <label class="feedback-filter">
+        <span>{{ 'Filter by rating' | tr }}</span>
+        <select [ngModel]="ratingFilter" (ngModelChange)="filterReviews($event)">
+          <option [ngValue]="null">{{ 'All ratings' | tr }}</option>
+          @for (option of ratingOptions; track option) {
+            <option [ngValue]="option">{{ option }} ★ / 5</option>
+          }
+        </select>
+      </label>
+    }
+  </div>
   @if (customer) {
     <details #reviewComposer class="feedback-composer">
       <summary #reviewToggle class="button">{{ 'Add review' | tr }}</summary>
-    <form #reviewForm="ngForm" class="form comment-composer-form" (ngSubmit)="publish()">
+    <form #reviewForm="ngForm" class="form comment-composer-form" (ngSubmit)="publish(reviewComposer, reviewToggle)">
       <button type="button" class="secondary feedback-close" [attr.aria-label]="'ui.close' | t"
         (click)="reviewComposer.open = false; reviewToggle.focus()"><span aria-hidden="true">×</span></button>
-      <label>{{ 'ui.rating' | t }} <select name="rating" [(ngModel)]="rating" required>
-        @for (option of [1,2,3,4,5]; track option) { <option [ngValue]="option">{{ option }} / 5</option> }
-      </select></label>
+      <fieldset class="review-star-rating">
+        <legend>{{ 'ui.rating' | t }}</legend>
+        <div class="review-star-options">
+          @for (option of ratingOptions; track option) {
+            <label class="review-star" [class.filled]="rating !== null && option <= rating">
+              <input type="radio" name="rating" [value]="option" [(ngModel)]="rating" required
+                [attr.aria-label]="option + ' / 5'">
+              <span aria-hidden="true">★</span>
+            </label>
+          }
+        </div>
+      </fieldset>
       <label>{{ 'ui.title-2' | t }} <input name="title" [(ngModel)]="title" maxlength="100" required></label>
       <label>{{ 'ui.review' | t }} <textarea name="body" [(ngModel)]="body" rows="4" maxlength="2000" required></textarea></label>
       <div><button type="submit" [disabled]="saving || reviewForm.invalid">{{ (saving ? 'Publishing…' : 'Publish review') | tr }}</button></div>
@@ -18,12 +40,26 @@
   @if (loading) { <p role="status">{{ 'ui.loading-reviews' | t }}</p> }
   @if (error) { <p class="error" role="alert">{{ error | tr }}</p> }
   @if (!loading && !error && records.length === 0) { <p>{{ 'ui.no-reviews-yet-2' | t }}</p> }
+  @if (!loading && !error && records.length > 0 && matchingReviews.length === 0) {
+    <p role="status">{{ 'No reviews match this rating.' | tr }}</p>
+  }
   @for (review of visibleEntries; track review.id) {
-    <article class="feedback-entry">
-      <div class="row feedback-comment-header">
-        <h3>{{ review.title }}</h3>
+    @let author = reviewerName(review) || ('ui.customer-2' | t);
+    <article class="feedback-entry review-card">
+      <div class="row review-card-header">
+        <div class="comment-author">
+          <span class="comment-author-initial" aria-hidden="true">{{ author.charAt(0).toUpperCase() }}</span>
+          <div class="review-author-details">
+            <strong dir="auto">{{ author }}</strong>
+            <time class="muted" [attr.datetime]="review.createdAt">{{ review.createdAt | date:'mediumDate' }}</time>
+          </div>
+        </div>
         <div class="actions">
-          <span class="badge">{{ review.rating }} / 5</span>
+          <span class="review-display-stars" role="img" [attr.aria-label]="('ui.rating' | t) + ': ' + review.rating + ' / 5'">
+            @for (option of ratingOptions; track option) {
+              <span aria-hidden="true" [class.filled]="option <= review.rating">{{ option <= review.rating ? '★' : '☆' }}</span>
+            }
+          </span>
           @if (owns(review) && editing?.id !== review.id && confirmingId !== review.id) {
             <details #actions class="feedback-comment-menu">
               <summary class="button secondary" [attr.aria-label]="'Review actions' | tr">⋯</summary>
@@ -35,13 +71,23 @@
           }
         </div>
       </div>
-      @if (review.verified) { <span class="badge">{{ (review.sourceRef?.type === 'shipment' ? 'ui.verified-2' : 'ui.verified-purchase-or-booking') | t }}</span> }
+      <h3 dir="auto">{{ review.title }}</h3>
+      @if (review.verified) { <span class="badge review-verified"><span aria-hidden="true">✓</span> {{ (review.sourceRef?.type === 'shipment' ? 'ui.verified-2' : 'ui.verified-purchase-or-booking') | t }}</span> }
       @if (editing; as draft) {
         @if (draft.id === review.id) {
           <form #editForm="ngForm" class="form feedback-inline-form" (ngSubmit)="saveEdit(review)">
-            <label>{{ 'ui.rating' | t }} <select name="editRating" [(ngModel)]="draft.rating" required>
-              @for (option of [1,2,3,4,5]; track option) { <option [ngValue]="option">{{ option }} / 5</option> }
-            </select></label>
+            <fieldset class="review-star-rating">
+              <legend>{{ 'ui.rating' | t }}</legend>
+              <div class="review-star-options">
+                @for (option of ratingOptions; track option) {
+                  <label class="review-star" [class.filled]="option <= draft.rating">
+                    <input type="radio" name="editRating" [value]="option" [(ngModel)]="draft.rating" required
+                      [attr.aria-label]="option + ' / 5'">
+                    <span aria-hidden="true">★</span>
+                  </label>
+                }
+              </div>
+            </fieldset>
             <label>{{ 'ui.title-2' | t }} <input name="editTitle" [(ngModel)]="draft.title" maxlength="100" required></label>
             <label>{{ 'ui.review' | t }} <textarea name="editBody" [(ngModel)]="draft.body" rows="4" maxlength="2000" required></textarea></label>
             <div class="actions">
@@ -51,7 +97,7 @@
           </form>
         }
       }
-      @if (editing?.id !== review.id) { <p>{{ review.body }}</p> }
+      @if (editing?.id !== review.id) { <p dir="auto">{{ review.body }}</p> }
       @if (confirmingId === review.id) {
         <div class="feedback-inline-form">
           <p>{{ 'ui.delete-this-review' | t }}</p>
@@ -61,8 +107,12 @@
           </div>
         </div>
       }
-      <small class="muted">{{ review.createdAt | date:'mediumDate' }}</small>
-      @if (review.reply; as reply) { <p class="notice"><strong>{{ 'ui.company-reply' | t }}</strong> · {{ reply.body }}</p> }
+      @if (review.reply; as reply) {
+        <div class="review-company-reply">
+          <strong>{{ 'ui.company-reply' | t }}</strong>
+          <p dir="auto">{{ reply.body }}</p>
+        </div>
+      }
     </article>
   }
   @if (pageCount > 1) {

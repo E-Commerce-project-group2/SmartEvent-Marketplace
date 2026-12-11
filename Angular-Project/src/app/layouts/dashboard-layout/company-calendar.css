@@ -1,0 +1,97 @@
+:host ::ng-deep .company-workspace {
+  & app-equipment-calendar > section > .stack {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-3);
+    margin-block-end: var(--space-4);
+    padding: var(--space-3);
+    border: 1px solid var(--company-edge);
+    border-radius: 1rem;
+    background: var(--company-panel);
+
+    & > label {
+      display: grid;
+      flex: 1 1 17rem;
+      min-inline-size: 0;
+      gap: var(--space-1);
+      font-weight: 600;
+    }
+
+    & > div {
+      --month-arrow: 45deg;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      max-inline-size: 100%;
+      gap: var(--space-2);
+      &:dir(rtl) { --month-arrow: -45deg; }
+    }
+
+    & strong {
+      display: grid;
+      place-items: center;
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-control);
+      background: var(--company-cream);
+      color: var(--primary);
+      direction: ltr;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & .btn { min-inline-size: 0; padding-inline: var(--space-3); }
+    & .btn:first-child::before, & .btn:last-child::after {
+      content: '';
+      inline-size: .42rem;
+      block-size: .42rem;
+      flex: none;
+      border-block-end: 2px solid currentColor;
+      border-inline-start: 2px solid currentColor;
+      transform: rotate(var(--month-arrow));
+    }
+
+    & .btn:last-child::after { transform: rotate(calc(var(--month-arrow) + 180deg)); }
+  }
+
+  & app-equipment-calendar > section > section {
+    margin-block-start: var(--space-5);
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    border: 1px solid var(--company-edge);
+    border-radius: 1rem;
+    background: var(--company-panel);
+    box-shadow: var(--company-shadow);
+
+    & > h2 {
+      margin: 0 0 var(--space-3);
+      color: var(--primary);
+      font-size: var(--h3-size);
+    }
+
+    & > ul {
+      display: grid;
+      gap: var(--space-2);
+      margin: 0;
+      padding: 0;
+      list-style-position: inside;
+    }
+
+    & li {
+      padding: var(--space-3);
+      border: 1px solid var(--company-edge);
+      border-inline-start: 3px solid var(--gold);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    & li::marker { color: var(--warning); }
+    & li > .text-muted { display: block; margin-block-start: var(--space-1); }
+    & li > strong { display: block; margin-block-start: var(--space-1); }
+
+    & > p.text-muted { margin: var(--space-3) 0 0; font-size: var(--label-size); }
+  }
+
+  @media (max-width: 760px) {
+    & app-equipment-calendar > section > .stack > div { inline-size: 100%; }
+  }
+}

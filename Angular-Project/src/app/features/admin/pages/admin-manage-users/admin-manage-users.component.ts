@@ -11,7 +11,7 @@ import { AdminRecords } from '../../admin-records';
   selector: 'app-admin-manage-users',
   standalone: false,
   templateUrl: './admin-manage-users.component.html',
-  styleUrls: ['../../admin-page.css'],
+  styleUrls: ['../../admin-page.css', './admin-manage-users.component.css'],
 })
 export class AdminManageUsersComponent {
   private readonly users = inject(UserService);
@@ -20,6 +20,12 @@ export class AdminManageUsersComponent {
   notificationFailed = false;
   readonly records = new AdminRecords<UserRecord>();
   readonly roles = USER_ROLES;
+  readonly roleLabels: Readonly<Record<UserRecord['role'], string>> = {
+    customer: 'ui.customer-2',
+    company: 'ui.company-3',
+    service_provider: 'ui.service-provider',
+    admin: 'ui.user-role-admin',
+  };
   readonly statuses = ACCOUNT_STATUSES;
   query = '';
   role = '';
