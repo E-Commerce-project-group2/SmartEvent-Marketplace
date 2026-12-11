@@ -179,14 +179,13 @@ export class ProductDetailsComponent {
     const rental = this.product?.rental;
     return !!rental && rental.weeklyPrice != null && rental.weeklyPrice >= rental.dailyPrice * 7;
   }
-  get stockMessage(): string {
+  /** The stock pill already shows "in stock" counts; this surfaces only the case that pill can't: nothing available at all. */
+  get stockWarning(): string {
     const p = this.product;
     if (!p) return '';
     const sale = p.sale ? p.stock.forSale : 0;
     const rent = p.rental ? p.stock.forRent : 0;
-    if (sale <= 0 && rent <= 0) return 'No verified units are currently available.';
-    const pools = [p.sale ? `${sale} for sale` : '', p.rental ? `${rent} for rent` : ''].filter(Boolean).join(' · ');
-    return `In stock: ${pools}. Confirm current stock and dates with the company before ordering.`;
+    return sale <= 0 && rent <= 0 ? 'No verified units are currently available.' : '';
   }
   /** Units for sale are in stock and the product is available. */
   get canBuy(): boolean {

@@ -85,10 +85,14 @@
             <p class="text-caption text-muted" *ngIf="buyCheck?.inCart" role="status">{{ buyCheck?.inCart }} {{ 'ui.already-in-your-cart' | t }} {{ buyCheck?.remaining }} {{ 'ui.more-can-be-added' | t }}</p>
           </ng-container>
           <div class="action-row">
-            <button type="button" class="btn btn-primary" (click)="addBuy()" [disabled]="busy || !canBuy">
+            <button type="button" class="btn btn-primary" (click)="addBuy()" [disabled]="busy || !canBuy" [class.success-flash]="cartMessage && product.sale">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6"/></svg>
               {{ (canBuy ? 'ui.add-to-cart' : 'ui.out-of-stock') | t }}
             </button>
+            <ensemble-wishlist-toggle class="wishlist-btn" *ngIf="!isGuest" type="product" [refId]="product.id" [iconOnly]="true"></ensemble-wishlist-toggle>
+            <a class="btn btn-secondary compare-btn" [routerLink]="['/products/compare']" [queryParams]="{ ids: product.id }" [attr.aria-label]="'ui.compare-this-product' | t">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="13" rx="1"/><rect x="14" y="5" width="7" height="13" rx="1"/><path d="M11 9h2m-2 5h2"/></svg>
+            </a>
           </div>
         </div>
 
@@ -145,31 +149,38 @@
             <p class="text-caption text-muted">{{ 'ui.rental-from' | t }} {{ product.rental.minDays }} {{ 'ui.to' | t }} {{ product.rental.maxDays }} {{ 'ui.days-3' | t }}</p>
           </ng-container>
           <div class="action-row">
-            <button type="button" class="btn btn-primary" (click)="addRent()" [disabled]="busy || !canRent">
+            <button type="button" class="btn btn-primary" (click)="addRent()" [disabled]="busy || !canRent" [class.success-flash]="cartMessage && !product.sale">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6"/></svg>
               {{ (canRent ? 'ui.add-rental-to-cart' : 'ui.out-of-stock') | t }}
             </button>
+            <ng-container *ngIf="!product.sale">
+              <ensemble-wishlist-toggle class="wishlist-btn" *ngIf="!isGuest" type="product" [refId]="product.id" [iconOnly]="true"></ensemble-wishlist-toggle>
+              <a class="btn btn-secondary compare-btn" [routerLink]="['/products/compare']" [queryParams]="{ ids: product.id }" [attr.aria-label]="'ui.compare-this-product' | t">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="13" rx="1"/><rect x="14" y="5" width="7" height="13" rx="1"/><path d="M11 9h2m-2 5h2"/></svg>
+              </a>
+            </ng-container>
           </div>
         </div>
 
         <p class="status-confirmed status-block" *ngIf="cartMessage" role="status">{{ cartMessage | tr }} <a class="btn btn-secondary" routerLink="/cart">{{ 'ui.view-cart' | t }}</a></p>
         <p class="form-error" *ngIf="cartError" role="alert">{{ cartError | tr }}</p>
-        <p class="stock-note" role="status">{{ stockMessage | tr }}</p>
-
-        <div class="secondary-actions">
-          <ensemble-wishlist-toggle class="wishlist-btn" *ngIf="!isGuest" type="product" [refId]="product.id"></ensemble-wishlist-toggle>
-          <a class="btn btn-secondary compare-btn" [routerLink]="['/products/compare']" [queryParams]="{ ids: product.id }">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="13" rx="1"/><rect x="14" y="5" width="7" height="13" rx="1"/><path d="M11 9h2m-2 5h2"/></svg>
-            {{ 'ui.compare-this-product' | t }}
-          </a>
-        </div>
+        <p class="stock-note" *ngIf="stockWarning" role="status">{{ stockWarning | tr }}</p>
       </section>
     </div>
 
     <div class="tabs" role="tablist" [attr.aria-label]="'ui.specifications' | t">
-      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'specs'" [class.active]="activeTab === 'specs'" (click)="activeTab = 'specs'">{{ 'ui.specifications' | t }}</button>
-      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'reviews'" [class.active]="activeTab === 'reviews'" (click)="activeTab = 'reviews'">{{ 'ui.reviews-2' | t }} ({{ product.rating.count }})</button>
-      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'comments'" [class.active]="activeTab === 'comments'" (click)="activeTab = 'comments'">{{ 'ui.comments' | t }}</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'specs'" [class.active]="activeTab === 'specs'" (click)="activeTab = 'specs'">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+        {{ 'ui.specifications' | t }}
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'reviews'" [class.active]="activeTab === 'reviews'" (click)="activeTab = 'reviews'">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.3l6-.7z"/></svg>
+        {{ 'ui.reviews-2' | t }} ({{ product.rating.count }})
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'comments'" [class.active]="activeTab === 'comments'" (click)="activeTab = 'comments'">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 1 1-3.5-6.6"/><path d="M21 4v5h-5"/></svg>
+        {{ 'ui.comments' | t }}
+      </button>
     </div>
 
     <div class="information-grid" *ngIf="activeTab === 'specs'">
