@@ -31,7 +31,7 @@ export function bookingTrackingSteps(booking: BookingRecord): TrackingStep[] {
   const reviewed = booking.status !== 'pending';
   const confirmed = booking.status === 'confirmed' || booking.status === 'completed';
   const execStatus = booking.execution?.status;
-  const executing = execStatus === 'in_progress' || execStatus === 'awaiting_customer' || execStatus === 'disputed' || execStatus === 'completed';
+  const executing = execStatus === 'in_progress' || execStatus === 'awaiting_customer' || execStatus === 'completed';
   const done = booking.status === 'completed';
   const stage = (isDone: boolean, isCurrent: boolean): 'done' | 'current' | 'upcoming' => isDone ? 'done' : isCurrent ? 'current' : 'upcoming';
   const executionStart = booking.execution?.history.find((h) => h.status === 'in_progress');

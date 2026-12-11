@@ -34,16 +34,9 @@ test('only the assigned company can update its confirmed booking execution', () 
 
 test('customer confirmation completes the booking only after evidence is submitted', () => {
   const awaiting = { ...booking, execution: { status: 'awaiting_customer' as const, updatedAt: '', history: [{ status: 'awaiting_customer' as const, at: '', byUserId: 'provider-1', note: '', evidenceUrls: ['https://example.com/proof'] }] } };
-  const complete = prepareCustomerExecutionDecision(awaiting, 'customer-1', 'confirm', '', '2027-04-10T13:00:00Z');
+  const complete = prepareCustomerExecutionDecision(awaiting, 'customer-1', '', '2027-04-10T13:00:00Z');
   assert.equal(complete?.status, 'completed');
   assert.equal(complete?.execution?.status, 'completed');
-  assert.equal(prepareCustomerExecutionDecision(awaiting, 'other-customer', 'confirm', '', ''), null);
+  assert.equal(prepareCustomerExecutionDecision(awaiting, 'other-customer', '', ''), null);
 });
 
-test('customer dispute leaves the booking open and records the issue', () => {
-  const awaiting = { ...booking, execution: { status: 'awaiting_customer' as const, updatedAt: '', history: [{ status: 'awaiting_customer' as const, at: '', byUserId: 'provider-1', note: '', evidenceUrls: ['https://example.com/proof'] }] } };
-  const result = prepareCustomerExecutionDecision(awaiting, 'customer-1', 'dispute', 'Photos are missing', '2027-04-10T13:00:00Z');
-  assert.equal(result?.status, undefined);
-  assert.equal(result?.execution?.status, 'disputed');
-  assert.equal(result?.execution?.history.at(-1)?.note, 'Photos are missing');
-});

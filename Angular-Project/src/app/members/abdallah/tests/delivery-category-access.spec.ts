@@ -52,9 +52,9 @@ test('sidebar config: Hire delivery is hiddenFromDelivery, not deliveryOnly', ()
   assert.ok(!link!.deliveryOnly);
 });
 
-test('sidebar config: Provider dashboard, Reports and Disputes are shared by every service provider (no flag at all)', () => {
-  const shared = serviceProviderLinks().filter((l) => ['Provider dashboard', 'Reports', 'Disputes'].includes(l.label));
-  assert.equal(shared.length, 3);
+test('sidebar config: Provider dashboard and Reports are shared by every service provider (no flag at all)', () => {
+  const shared = serviceProviderLinks().filter((l) => ['Provider dashboard', 'Reports'].includes(l.label));
+  assert.equal(shared.length, 2);
   for (const link of shared) {
     assert.ok(!link.deliveryOnly && !link.hiddenFromDelivery, `${link.label} carries no delivery flag`);
   }

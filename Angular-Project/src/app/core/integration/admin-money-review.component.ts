@@ -39,7 +39,6 @@ import type { DepositRow, RefundRow } from './money-oversight';
           </tbody>
         </table>
       </div>
-      <p class="text-muted">{{ 'ui.money-dispute-note' | t }}</p>
 
       <h2>{{ 'ui.money-refunds' | t }}</h2>
       <p class="tool-empty" *ngIf="!refunds.length">{{ 'ui.money-no-refunds' | t }}</p>

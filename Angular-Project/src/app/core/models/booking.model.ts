@@ -19,7 +19,7 @@ export interface BookingRescheduleRequest {
   note?: string;
 }
 
-export type BookingExecutionStatus = 'setup' | 'in_progress' | 'awaiting_customer' | 'completed' | 'disputed';
+export type BookingExecutionStatus = 'setup' | 'in_progress' | 'awaiting_customer' | 'completed';
 
 export interface BookingExecutionEntry {
   status: BookingExecutionStatus;

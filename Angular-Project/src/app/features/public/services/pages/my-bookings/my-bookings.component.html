@@ -48,13 +48,11 @@
             <ul *ngIf="entry.evidenceUrls.length"><li *ngFor="let evidence of entry.evidenceUrls"><a [href]="evidence" target="_blank" rel="noopener noreferrer">{{ 'ui.view-evidence' | t }}</a></li></ul>
           </li>
         </ol>
-        <p *ngIf="booking.execution?.status === 'disputed'" class="error">{{ 'ui.your-issue-is-recorded-this-booking-remains' | t }}</p>
         <div *ngIf="booking.execution?.status === 'awaiting_customer'" class="execution-review">
           <p>{{ 'ui.the-provider-submitted-evidence-confirm-completion-or' | t }}</p>
-          <label>{{ 'ui.issue-details-required-to-dispute' | t }}<textarea [name]="'executionNote' + booking.id" [(ngModel)]="executionNotes[booking.id]" rows="3" maxlength="800"></textarea></label>
+          <label>{{ 'ui.note-optional' | t }}<textarea [name]="'executionNote' + booking.id" [(ngModel)]="executionNotes[booking.id]" rows="3" maxlength="800"></textarea></label>
           <p *ngIf="executionError" class="error" role="alert">{{ executionError | tr }}</p>
-          <button type="button" class="change-button" [disabled]="executionBusyId === booking.id" (click)="decideExecution(booking, 'confirm')">{{ 'ui.confirm-completion' | t }}</button>
-          <button type="button" class="cancel-button" [disabled]="executionBusyId === booking.id" (click)="decideExecution(booking, 'dispute')">{{ 'ui.report-an-issue' | t }}</button>
+          <button type="button" class="change-button" [disabled]="executionBusyId === booking.id" (click)="confirmExecution(booking)">{{ 'ui.confirm-completion' | t }}</button>
         </div>
       </section>
       <section *ngIf="booking.rescheduleRequest" class="reschedule-status" [attr.aria-label]="'ui.schedule-change-status' | t">

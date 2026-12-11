@@ -105,7 +105,7 @@ export class CompanyRefundsComponent implements OnInit {
 
 /**
  * /account/deposits (C40): the customer's own rentals with what happened to each deposit, from the return inspection the company
- * recorded. A deduction can be challenged through the existing disputes page; nothing is changed here.
+ * recorded. Questions about a deduction go to the company; nothing is changed here.
  */
 @Component({
   selector: 'app-my-deposits',

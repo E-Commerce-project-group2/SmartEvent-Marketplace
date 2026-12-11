@@ -14,7 +14,7 @@ export const RENTAL_FREE_CANCEL_HOURS = 72;
 export const REFUND_POLICY: readonly { id: string; text: string }[] = [
   { id: 'order-placed', text: 'Orders: you can cancel an order yourself while the supplier has not confirmed it yet. The full mock payment is refunded.' },
   { id: 'order-company', text: 'Orders: after confirmation only the supplier can cancel. When the supplier cancels, the remaining mock payment is refunded.' },
-  { id: 'order-delivered', text: 'Orders: delivered orders are not refunded online. Report a problem through a dispute.' },
+  { id: 'order-delivered', text: 'Orders: delivered orders are not refunded online. Contact the supplier about a problem.' },
   { id: 'rental-cancel', text: 'Rentals: you can cancel a pending or approved rental yourself until 72 hours before handover. The full mock payment is refunded.' },
   { id: 'rental-reject', text: 'Rentals: when the company rejects a rental request, the full mock payment is refunded.' },
   { id: 'rental-deposit', text: 'Deposit: held until the company inspects the returned equipment. Late fees (only when a daily late fee was recorded) and damage charges are taken from the deposit; the rest is refunded.' },
@@ -87,8 +87,6 @@ export interface DepositStatement {
   deducted: number;
   refunded: number;
   balanceDue: number;
-  /** The rental was returned with a deduction, or the deposit is still held long after the return: a dispute makes sense. */
-  canDispute: boolean;
   /** Plain next step for the customer. */
   next: string;
 }
@@ -106,16 +104,16 @@ export function depositStatement(rental: DepositRental): DepositStatement {
   const s = rental.returnCheck?.settlement;
   const num = (v: unknown) => (Number.isFinite(Number(v)) ? money(Number(v)) : 0);
   const base = { deposit, lateDays: num(s?.lateDays), lateFee: num(s?.lateFee), damageCharge: num(s?.damageCharge ?? rental.returnCheck?.damageCharge), deducted: num(s?.depositDeducted), refunded: num(s?.depositRefund), balanceDue: num(s?.balanceDue) };
-  if (deposit === 0) return { ...base, stage: 'none', canDispute: false, next: 'This rental has no deposit.' };
+  if (deposit === 0) return { ...base, stage: 'none', next: 'This rental has no deposit.' };
   const status = String(rental.pricing?.depositStatus ?? '');
   if (['cancelled', 'rejected'].includes(rental.status)) {
-    return { ...base, stage: 'not_collected', canDispute: false, next: 'The rental did not go ahead, so the whole mock payment, deposit included, was refunded.' };
+    return { ...base, stage: 'not_collected', next: 'The rental did not go ahead, so the whole mock payment, deposit included, was refunded.' };
   }
-  if (status === 'refunded') return { ...base, stage: 'refunded', canDispute: false, next: 'Your deposit was refunded in full after the inspection.' };
-  if (status === 'partially_refunded') return { ...base, stage: 'partly_refunded', canDispute: true, next: 'Part of your deposit was kept for late fees or damage. If you disagree, open a dispute.' };
-  if (status === 'forfeited') return { ...base, stage: 'kept', canDispute: true, next: 'Your deposit was kept for late fees or damage. If you disagree, open a dispute.' };
+  if (status === 'refunded') return { ...base, stage: 'refunded', next: 'Your deposit was refunded in full after the inspection.' };
+  if (status === 'partially_refunded') return { ...base, stage: 'partly_refunded', next: 'Part of your deposit was kept for late fees or damage. If you disagree, contact the company.' };
+  if (status === 'forfeited') return { ...base, stage: 'kept', next: 'Your deposit was kept for late fees or damage. If you disagree, contact the company.' };
   if (['returned', 'completed'].includes(rental.status)) {
-    return { ...base, stage: 'held', canDispute: true, next: 'The rental is returned but the deposit is still shown as held. Contact the company or open a dispute.' };
+    return { ...base, stage: 'held', next: 'The rental is returned but the deposit is still shown as held. Contact the company.' };
   }
-  return { ...base, stage: 'held', canDispute: false, next: 'Your deposit is held until the company inspects the returned equipment.' };
+  return { ...base, stage: 'held', next: 'Your deposit is held until the company inspects the returned equipment.' };
 }

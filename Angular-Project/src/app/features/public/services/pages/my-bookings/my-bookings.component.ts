@@ -152,21 +152,20 @@ export class MyBookingsComponent implements OnInit {
     } finally { this.rescheduleBusyId = ''; }
   }
 
-  async decideExecution(booking: BookingRecord, decision: 'confirm' | 'dispute'): Promise<void> {
+  async confirmExecution(booking: BookingRecord): Promise<void> {
     const user = this.auth.user();
     if (!user?.id || this.executionBusyId) return;
     const note = this.executionNotes[booking.id] ?? '';
-    if (decision === 'dispute' && !note.trim()) { this.executionError = 'Describe the issue before opening a dispute.'; return; }
     this.executionBusyId = booking.id;
     this.executionError = '';
     try {
-      const updated = await this.bookingsService.decideExecutionByCustomer(booking.id, user.id, decision, note);
+      const updated = await this.bookingsService.confirmExecutionByCustomer(booking.id, user.id, note);
       if (!updated) { this.executionError = 'The booking changed before your response was saved. Refresh and try again.'; return; }
       this.bookings = this.bookings.map((item) => item.id === updated.id ? updated : item);
       this.executionNotes[booking.id] = '';
       const company = await this.companies.getById(booking.companyId).catch(() => null);
       const notified = company?.ownerUserId
-        ? await this.notifications.notifyUser(company.ownerUserId, 'booking_status', decision === 'confirm' ? 'Work confirmed by customer' : 'Customer reported an execution issue', `${booking.serviceSnapshot.name}: ${decision === 'confirm' ? 'the customer confirmed completion.' : 'the customer opened a dispute.'}`, '/dashboard/service-provider/bookings', { type: 'booking', refId: booking.id })
+        ? await this.notifications.notifyUser(company.ownerUserId, 'booking_status', 'Work confirmed by customer', `${booking.serviceSnapshot.name}: the customer confirmed completion.`, '/dashboard/service-provider/bookings', { type: 'booking', refId: booking.id })
         : false;
       this.notice = notified ? 'Your response was saved and the provider was notified.' : 'Your response was saved. The provider can see it in Booking Requests.';
     } catch {

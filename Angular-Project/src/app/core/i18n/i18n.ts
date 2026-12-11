@@ -242,7 +242,6 @@ export const DICTIONARY: Dictionary = {
   "dash.publicText": { en: "Public page text", ar: "نصوص الصفحات العامة" },
   "dash.aiStatus": { en: "AI status", ar: "حالة الذكاء الاصطناعي" },
   "dash.aiLog": { en: "AI activity log", ar: "سجل نشاط الذكاء الاصطناعي" },
-  "dash.disputes": { en: "Disputes", ar: "النزاعات" },
   "dash.masterOrders": { en: "Master orders", ar: "الطلبات الرئيسية" },
   "dash.reviewModeration": { en: "Review moderation", ar: "مراجعة التقييمات" },
   "dash.providerCategories": { en: "Provider categories", ar: "فئات المزوّدين" },

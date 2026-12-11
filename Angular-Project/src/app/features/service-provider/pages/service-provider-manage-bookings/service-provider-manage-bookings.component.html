@@ -114,7 +114,6 @@
           <ol *ngIf="booking.execution?.history?.length" class="execution-history">
             <li *ngFor="let entry of booking.execution?.history">{{ executionLabel(entry.status) | tr }} · {{ entry.at | date:'short' }}<span *ngIf="entry.note"> · {{ entry.note }}</span></li>
           </ol>
-          <p *ngIf="booking.execution?.status === 'disputed'" class="open-dispute">{{ 'ui.customer-reported-an-issue-this-booking-remains' | t }}</p>
           <div *ngIf="booking.status === 'confirmed' && (!booking.execution || booking.execution.status === 'setup')" class="row-actions">
             <button *ngIf="!booking.execution" type="button" class="btn btn-gold" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'setup')">{{ 'ui.mark-setup-started' | t }}</button>
             <button type="button" class="btn btn-gold" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'in_progress')">{{ (booking.execution ? 'Start service' : 'Start service now') | tr }}</button>

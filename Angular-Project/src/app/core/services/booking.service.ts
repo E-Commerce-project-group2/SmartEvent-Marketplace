@@ -71,10 +71,10 @@ export class BookingService {
     return changes ? this.updateBooking(id, changes) : null;
   }
 
-  async decideExecutionByCustomer(id: string, customerId: string, decision: 'confirm' | 'dispute', note = ''): Promise<BookingRecord | null> {
+  async confirmExecutionByCustomer(id: string, customerId: string, note = ''): Promise<BookingRecord | null> {
     const current = await this.getById(id);
     if (!current) return null;
-    const changes = prepareCustomerExecutionDecision(current, customerId, decision, note, new Date().toISOString());
+    const changes = prepareCustomerExecutionDecision(current, customerId, note, new Date().toISOString());
     return changes ? this.updateBooking(id, changes) : null;
   }
 
