@@ -9,43 +9,6 @@
     </button>
   </app-page-header>
 
-  <section class="catalog-intro" aria-label="Find equipment">
-    <div class="catalog-search">
-      <label class="visually-hidden" for="product-search">{{ 'home.search' | t }}</label>
-      <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="product-search" class="form-control" type="search" [(ngModel)]="query" (ngModelChange)="onQueryChange()" (keydown.enter)="aiOn && runAiSearch()" [placeholder]="'ui.chairs-lighting-stages' | t" />
-    </div>
-    <div class="form-group sort">
-      <label class="form-label" for="product-sort">{{ 'ui.sort-by' | t }}</label>
-      <select id="product-sort" class="form-select" [(ngModel)]="sort" (ngModelChange)="apply()" [disabled]="!!aiScores" [attr.title]="(aiScores ? 'Sorted by best match' : null) | tr">
-        <option value="newest">{{ 'ui.newest' | t }}</option>
-        <option value="price-low">{{ 'ui.price-low-to-high' | t }}</option>
-        <option value="price-high">{{ 'ui.price-high-to-low' | t }}</option>
-        <option value="rating">{{ 'ui.highest-rated' | t }}</option>
-        <option value="popular">{{ 'ui.most-reviewed' | t }}</option>
-        <option value="name">{{ 'ui.name-a-z' | t }}</option>
-      </select>
-    </div>
-  </section>
-
-  <nav class="category-shortcuts" aria-label="Product categories">
-    <button type="button" class="shortcut" [class.active]="!categoryId && !showPackagesOnly" [attr.aria-current]="(!categoryId && !showPackagesOnly) ? 'true' : null" (click)="selectCategory('')">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor('package')"/></svg>
-      {{ 'ui.all-categories' | t }}
-    </button>
-    <button type="button" class="shortcut" *ngFor="let category of categories" [class.active]="categoryId === category.id" [attr.aria-current]="categoryId === category.id ? 'true' : null" (click)="selectCategory(category.id)">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor(category.icon)"/></svg>
-      {{ category | localName }}
-    </button>
-    <button type="button" class="shortcut" [class.active]="showPackagesOnly" [attr.aria-current]="showPackagesOnly ? 'true' : null" (click)="selectPackagesOnly()">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor('package')"/></svg>
-      {{ 'ui.packages' | t }}
-    </button>
-  </nav>
-
-  <p class="text-muted count" *ngIf="!loading && !error && !showPackagesOnly" role="status" aria-live="polite">{{ 'ui.showing' | t }} {{ showingFrom }}–{{ showingTo }} {{ 'ui.of' | t }} {{ results.length }} {{ (results.length === 1 ? 'ui.product' : 'ui.products') | t }}</p>
-  <p class="text-muted count" *ngIf="!loading && !error && showPackagesOnly" role="status" aria-live="polite">{{ visiblePackages.length }} {{ 'ui.equipment-packages' | t | lowercase }}</p>
-
   <div class="catalog">
     <aside id="product-filters" class="filters" [class.open]="filtersOpen" [attr.aria-label]="'ui.product-filters' | t">
       <div class="card card-body sidebar-section">
@@ -151,6 +114,43 @@
     </aside>
 
     <section class="results" [attr.aria-label]="'nav.products' | t">
+      <section class="catalog-intro" aria-label="Find equipment">
+        <div class="catalog-search">
+          <label class="visually-hidden" for="product-search">{{ 'home.search' | t }}</label>
+          <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="product-search" class="form-control" type="search" [(ngModel)]="query" (ngModelChange)="onQueryChange()" (keydown.enter)="aiOn && runAiSearch()" [placeholder]="'ui.chairs-lighting-stages' | t" />
+        </div>
+        <div class="form-group sort">
+          <label class="form-label" for="product-sort">{{ 'ui.sort-by' | t }}</label>
+          <select id="product-sort" class="form-select" [(ngModel)]="sort" (ngModelChange)="apply()" [disabled]="!!aiScores" [attr.title]="(aiScores ? 'Sorted by best match' : null) | tr">
+            <option value="newest">{{ 'ui.newest' | t }}</option>
+            <option value="price-low">{{ 'ui.price-low-to-high' | t }}</option>
+            <option value="price-high">{{ 'ui.price-high-to-low' | t }}</option>
+            <option value="rating">{{ 'ui.highest-rated' | t }}</option>
+            <option value="popular">{{ 'ui.most-reviewed' | t }}</option>
+            <option value="name">{{ 'ui.name-a-z' | t }}</option>
+          </select>
+        </div>
+      </section>
+
+      <nav class="category-shortcuts" aria-label="Product categories">
+        <button type="button" class="shortcut" [class.active]="!categoryId && !showPackagesOnly" [attr.aria-current]="(!categoryId && !showPackagesOnly) ? 'true' : null" (click)="selectCategory('')">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor('package')"/></svg>
+          {{ 'ui.all-categories' | t }}
+        </button>
+        <button type="button" class="shortcut" *ngFor="let category of categories" [class.active]="categoryId === category.id" [attr.aria-current]="categoryId === category.id ? 'true' : null" (click)="selectCategory(category.id)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor(category.icon)"/></svg>
+          {{ category | localName }}
+        </button>
+        <button type="button" class="shortcut" [class.active]="showPackagesOnly" [attr.aria-current]="showPackagesOnly ? 'true' : null" (click)="selectPackagesOnly()">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor('package')"/></svg>
+          {{ 'ui.packages' | t }}
+        </button>
+      </nav>
+
+      <p class="text-muted count" *ngIf="!loading && !error && !showPackagesOnly" role="status" aria-live="polite">{{ 'ui.showing' | t }} {{ showingFrom }}–{{ showingTo }} {{ 'ui.of' | t }} {{ results.length }} {{ (results.length === 1 ? 'ui.product' : 'ui.products') | t }}</p>
+      <p class="text-muted count" *ngIf="!loading && !error && showPackagesOnly" role="status" aria-live="polite">{{ visiblePackages.length }} {{ 'ui.equipment-packages' | t | lowercase }}</p>
+
       <app-loading *ngIf="loading" [label]="'Loading products…' | tr"></app-loading>
 
       <div class="card card-body" *ngIf="!loading && error">
@@ -190,7 +190,7 @@
           <div class="card-actions">
             <button type="button" class="btn btn-primary add-cart-button" [disabled]="cartBusyId === product.id" (click)="addToCart(product)">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.4 12.2a2 2 0 0 0 2 1.8h7.2a2 2 0 0 0 2-1.6L21 8H6"/></svg>
-              {{ (canAddDirectly(product) ? 'ui.add-to-cart' : 'ui.view-details') | t }}
+              {{ 'ui.add-to-cart' | t }}
             </button>
             <button type="button" class="btn btn-secondary compare-button" [disabled]="compareIds.length >= 3 && !compareIds.includes(product.id)" [attr.aria-pressed]="compareIds.includes(product.id)" (click)="toggleCompare(product.id)">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="13" rx="1"/><rect x="14" y="5" width="7" height="13" rx="1"/><path d="M11 9h2m-2 5h2"/></svg>

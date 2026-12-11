@@ -12,11 +12,11 @@
 .search-icon { position: absolute; top: 50%; inset-inline-start: var(--space-3); transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
 .sort { margin: 0; min-width: 190px; }
 
-.category-shortcuts { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-3); margin-bottom: var(--space-4); scrollbar-width: thin; }
-.shortcut { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); width: 84px; padding: var(--space-2); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; font-size: var(--caption-size); text-align: center; cursor: pointer; }
+.category-shortcuts { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-3); margin-bottom: var(--space-3); scrollbar-width: thin; }
+.shortcut { flex: none; display: flex; flex-direction: row; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; font-size: var(--caption-size); white-space: nowrap; cursor: pointer; }
 .shortcut.active { border-color: var(--primary); background: var(--selected-bg); color: var(--primary); font-weight: 600; }
 .shortcut:hover:not(.active) { border-color: var(--primary); }
-.count { margin: 0 0 var(--space-4); }
+.count { margin: 0 0 var(--space-3); }
 
 .catalog { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 .filters { position: sticky; top: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
@@ -58,17 +58,17 @@
 .results app-product-card { min-width: 0; }
 
 /* Image: contain (not cover), so no product photo is ever cropped; the frame keeps a steady ratio so every card lines up. */
-.results app-product-card ::ng-deep .product-card-image { aspect-ratio: 4 / 3; border-radius: var(--radius-control) var(--radius-control) 0 0; background: var(--background); }
-.results app-product-card ::ng-deep .product-card-image img { object-fit: contain; padding: var(--space-2); box-sizing: border-box; }
+.results app-product-card ::ng-deep .product-card-image { aspect-ratio: 1 / 1; border-radius: var(--radius-control) var(--radius-control) 0 0; background: var(--background); }
+.results app-product-card ::ng-deep .product-card-image img { object-fit: contain; padding: var(--space-1); box-sizing: border-box; }
 .results app-product-card ::ng-deep .product-card-badge { top: var(--space-2); inset-inline-start: var(--space-2); gap: var(--space-1); }
-.results app-product-card ::ng-deep .product-card-body { display: flex; flex-direction: column; min-width: 0; }
-.results app-product-card ::ng-deep .product-card-category { margin-bottom: var(--space-1); font-size: 12px; font-weight: 400; }
-.results app-product-card ::ng-deep .product-card-name { margin-bottom: var(--space-1); font-size: 16px; font-weight: 600; }
+.results app-product-card ::ng-deep .product-card-body { display: flex; flex-direction: column; min-width: 0; padding: var(--space-3); }
+.results app-product-card ::ng-deep .product-card-category { margin-bottom: 2px; font-size: 12px; font-weight: 400; }
+.results app-product-card ::ng-deep .product-card-name { margin-bottom: 2px; font-size: 15px; font-weight: 600; }
 .badge-new { background: var(--gold); color: var(--primary); }
 .out-of-stock-bar { display: block; padding: var(--space-1) var(--space-3); background: var(--danger); color: #fff; font-size: var(--caption-size); font-weight: 700; text-align: center; border-radius: var(--radius-control) var(--radius-control) 0 0; }
 
 /* Keep stock beside the price, while the offer and heart stay on the image. */
-.price-and-stock { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); margin-top: auto; padding-top: var(--space-3); }
+.price-and-stock { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); margin-top: auto; padding-top: var(--space-2); }
 .stock-badge { display: inline-flex; align-items: center; gap: var(--space-1); width: fit-content; min-height: 26px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill); font-size: var(--caption-size); font-weight: 700; white-space: nowrap; }
 .stock-badge.stock-in { background: var(--success-bg); color: var(--success); }
 
@@ -79,15 +79,15 @@
 .results app-product-card ::ng-deep .wishlist-heart.active { color: var(--danger); }
 
 .company { font-size: 13px; font-weight: 400; }
-.company, .meta { margin: 0 0 var(--space-1); }
+.company, .meta { margin: 0 0 2px; }
 .meta { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .offers { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; }
 .offers div { display: flex; flex-direction: column; }
 .offers dt { font-size: var(--caption-size); line-height: var(--caption-line); color: var(--text-muted); }
-.offers dd { margin: 0; font-size: 18px; font-weight: 700; }
-.card-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.offers dd { margin: 0; font-size: 17px; font-weight: 700; }
+.card-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 .card-actions .add-cart-button:hover:not(:disabled) { background: var(--primary-hover); }
-.card-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); flex: 1 1 0; min-width: 0; height: 40px; min-height: 40px; padding: 0 var(--space-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.card-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); flex: 1 1 0; min-width: 0; height: 36px; min-height: 36px; padding: 0 var(--space-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .compare-button[aria-pressed="true"] { border-color: var(--primary); background: var(--selected-bg); }
 .pagination { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
 .pagination .btn { min-width: 110px; }
