@@ -19,6 +19,15 @@ const HOUR_MS = 60 * MINUTE_MS;
 const GENERIC_ITEM_WORDS = new Set(['event', 'service', 'product', 'hour', 'hours', 'for', 'the', 'need', 'with']);
 const JORDAN_OFFSET_MS = 3 * HOUR_MS;
 
+type ItemType = 'product' | 'service';
+type DraftItem = { type: ItemType | ''; name: string; quantity: number | null };
+type CatalogListing = { type: ItemType; companyId: string; name: string; category: string };
+
+const SUPPLIER_TYPE = {
+  product: 'equipment_company',
+  service: 'service_provider',
+} as const;
+
 @Component({
   selector: 'app-event-quotes',
   standalone: false,
@@ -39,10 +48,9 @@ export class EventQuotesComponent implements OnInit {
   event: EventModel | null = null;
   requests: QuoteRequest[] = [];
   suppliers: CompanyRecord[] = [];
-  draftItems: { name: string; quantity: number | null }[] = [{ name: '', quantity: 1 }];
+  draftItems: DraftItem[] = [{ type: '', name: '', quantity: 1 }];
   selectedSuppliers: Record<string, boolean> = {};
   supplierSearch = '';
-  showAllSuppliers = false;
   requestError = '';
   responseError: { quoteId: string; message: string } | null = null;
   expiresAt = '';
@@ -53,7 +61,7 @@ export class EventQuotesComponent implements OnInit {
   message = '';
   revision: { quoteId: string; requestId: string; note: string } | null = null;
   acceptance: { quoteId: string; requestId: string } | null = null;
-  private listings: { companyId: string; name: string; category: string }[] = [];
+  private listings: CatalogListing[] = [];
 
   ngOnInit(): void {
     void this.load();
@@ -88,9 +96,15 @@ export class EventQuotesComponent implements OnInit {
       const publishedProducts = products.status === 'fulfilled'
         ? products.value.filter(product => product.status === 'published') : [];
       const publishedServices = services.status === 'fulfilled' ? services.value : [];
-      this.listings = [...publishedProducts, ...publishedServices].map(item => ({
-        companyId: item.companyId, name: item.name, category: categoryNames.get(item.categoryId) ?? '',
-      }));
+      this.listings = [
+        ...publishedProducts.map(item => ({
+          type: 'product' as const, companyId: item.companyId, name: item.name, category: categoryNames.get(item.categoryId) ?? '',
+        })),
+        ...publishedServices.map(item => ({
+          type: 'service' as const, companyId: item.companyId, name: item.name, category: categoryNames.get(item.categoryId) ?? '',
+        })),
+      ];
+      this.updateSupplierSelection();
       if ([companies, products, services, categories].some(result => result.status === 'rejected')) {
         this.catalogError = 'Some supplier information could not be loaded. Refresh to try again.';
       }
@@ -102,39 +116,64 @@ export class EventQuotesComponent implements OnInit {
   }
 
   addItem(): void {
-    this.draftItems.push({ name: '', quantity: 1 });
+    this.draftItems.push({ type: '', name: '', quantity: 1 });
   }
 
   removeItem(index: number): void {
-    if (this.draftItems.length > 1) this.draftItems.splice(index, 1);
+    if (this.draftItems.length <= 1) return;
+    this.draftItems.splice(index, 1);
+    this.updateSupplierSelection();
   }
 
-  get matchedSuppliers(): Set<string> {
-    const itemTerms = this.draftItems.map(item => this.searchWords(item.name).filter(word => !GENERIC_ITEM_WORDS.has(word)))
-      .filter(terms => terms.length);
-    if (!itemTerms.length) return new Set();
+  get requestedTypes(): Set<ItemType> {
+    return new Set(this.draftItems.map(item => item.type).filter(type => type === 'product' || type === 'service'));
+  }
 
-    const publicSupplierIds = new Set(this.suppliers.map(supplier => supplier.id));
-    return new Set(this.listings.filter(listing => {
-      if (!publicSupplierIds.has(listing.companyId)) return false;
+  get hasNamedItem(): boolean {
+    return this.draftItems.some(item => item.type && item.name.trim());
+  }
+
+  get eligibleSuppliers(): CompanyRecord[] {
+    const types = new Set([...this.requestedTypes].map(type => SUPPLIER_TYPE[type]));
+    return this.suppliers.filter(supplier => types.has(supplier.companyType));
+  }
+
+  updateSupplierSelection(): void {
+    const allowed = new Set(this.eligibleSuppliers.map(supplier => supplier.id));
+    for (const id of Object.keys(this.selectedSuppliers)) {
+      if (!allowed.has(id)) delete this.selectedSuppliers[id];
+    }
+  }
+
+  get catalogMatches(): Map<string, string[]> {
+    const terms = this.draftItems.map(item => ({ type: item.type, words: this.searchWords(item.name)
+      .filter(word => !GENERIC_ITEM_WORDS.has(word)) }));
+    const eligibleTypes = new Map(this.eligibleSuppliers.map(supplier => [supplier.id, supplier.companyType]));
+    const matches = new Map<string, string[]>();
+    for (const listing of this.listings) {
+      if (eligibleTypes.get(listing.companyId) !== SUPPLIER_TYPE[listing.type]) continue;
       const words = this.searchWords(listing.name + ' ' + listing.category);
-      return itemTerms.some(terms => terms.every(term => words.some(word => word.startsWith(term) || term === word + 's')));
-    }).map(listing => listing.companyId));
+      if (terms.some(item => item.type === listing.type && item.words.length &&
+          item.words.every(term => words.some(word => word.startsWith(term) || term === word + 's')))) {
+        const names = matches.get(listing.companyId) ?? [];
+        if (!names.includes(listing.name)) matches.set(listing.companyId, [...names, listing.name]);
+      }
+    }
+    return matches;
   }
 
   private searchWords(value: string): string[] {
     return value.toLowerCase().match(/\p{L}{3,}/gu) ?? [];
   }
 
-  visibleSuppliers(matches: Set<string>): CompanyRecord[] {
+  visibleSuppliers(matches: Map<string, string[]>): CompanyRecord[] {
     const query = this.supplierSearch.trim().toLowerCase();
     const matchingCompanies = query ? new Set(this.listings.filter(listing =>
       listing.name.toLowerCase().includes(query) || listing.category.toLowerCase().includes(query),
-    ).map(listing => listing.companyId)) : null;
-    return this.suppliers.filter(supplier =>
-      (!matches.size || this.showAllSuppliers || matches.has(supplier.id)) &&
-      (!query || supplier.name.toLowerCase().includes(query) || matchingCompanies?.has(supplier.id)),
-    );
+    ).map(listing => SUPPLIER_TYPE[listing.type] + ':' + listing.companyId)) : null;
+    return this.eligibleSuppliers.filter(supplier =>
+      !query || supplier.name.toLowerCase().includes(query) || matchingCompanies?.has(supplier.companyType + ':' + supplier.id),
+    ).sort((a, b) => Number(matches.has(b.id)) - Number(matches.has(a.id)) || a.name.localeCompare(b.name));
   }
 
   supplierGroups(suppliers: CompanyRecord[]) {
@@ -151,7 +190,7 @@ export class EventQuotesComponent implements OnInit {
   }
 
   get selectedSupplierCount(): number {
-    return this.suppliers.filter(supplier => this.selectedSuppliers[supplier.id]).length;
+    return this.eligibleSuppliers.filter(this.supplierSelected).length;
   }
 
   supplierName(id: string): string {
@@ -197,13 +236,17 @@ export class EventQuotesComponent implements OnInit {
     this.error = '';
     this.requestError = '';
     this.message = '';
+    if (this.draftItems.some(item => item.type !== 'product' && item.type !== 'service')) {
+      this.requestError = 'Choose Product or Service for every item.';
+      return;
+    }
     const items = this.draftItems.map(item => ({ name: item.name.trim(), quantity: item.quantity ?? 0 }));
     if (!items.length || items.some(item => !item.name || item.name.length > 120 ||
         !Number.isSafeInteger(item.quantity) || item.quantity < 1)) {
       this.requestError = 'Enter an item name and a positive whole quantity for every item.';
       return;
     }
-    const supplierIds = this.suppliers.filter(supplier => this.selectedSuppliers[supplier.id]).map(supplier => supplier.id);
+    const supplierIds = this.eligibleSuppliers.filter(this.supplierSelected).map(supplier => supplier.id);
     const [expiryDay] = this.expiresAt.split('T');
     const expiry = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(this.expiresAt) && isValidEventDate(expiryDay)
       ? Date.parse(this.expiresAt + ':00+03:00') : NaN;
@@ -238,10 +281,9 @@ export class EventQuotesComponent implements OnInit {
         quotes: [],
       }));
       this.requests = [request, ...this.requests];
-      this.draftItems = [{ name: '', quantity: 1 }];
+      this.draftItems = [{ type: '', name: '', quantity: 1 }];
       this.selectedSuppliers = {};
       this.supplierSearch = '';
-      this.showAllSuppliers = false;
       this.expiresAt = '';
       this.message = 'Quote request saved.';
     } catch {
