@@ -1,0 +1,40 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "angular",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "Angular-Project",
+        "start"
+      ],
+      "port": 4200
+    },
+    {
+      "name": "angular-audit",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "Angular-Project",
+        "run",
+        "ng",
+        "--",
+        "serve",
+        "--port",
+        "4310"
+      ],
+      "port": 4310
+    },
+    {
+      "name": "angular-dana",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "../SmartEvent-dana/Angular-Project",
+        "start"
+      ],
+      "port": 4200
+    }
+  ]
+}
