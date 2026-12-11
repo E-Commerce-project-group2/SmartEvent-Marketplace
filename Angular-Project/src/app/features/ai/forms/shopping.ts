@@ -191,7 +191,7 @@ const packageBuilder: FeatureForm = {
       table('Package lines (verified prices from your products)', ['Product', 'Qty', 'Buy JOD', 'Rent JOD / day'], [...rows, ['Initial total', '', fmt(sale), fmt(rent)]]),
       ...(s.services.length ? [table('Your services to offer with it (booked separately)', ['Service', 'Type', 'Price JOD', 'Per'], s.services.map((x) => [x.name, x.kind, x.price, x.unit]))] : []),
       ...(ctx.role === 'company'
-        ? [{ kind: 'cards' as const, title: 'Edit and publish', cards: [{ title: 'Open this package in Manage Products', subtitle: 'Change lines and quantities, check the price, then save as draft or publish.', image: '', link: '/company/products?aiPackage=1' }] }]
+        ? [{ kind: 'cards' as const, title: 'Edit and publish', cards: [{ title: 'Open this package in Manage Products', subtitle: 'Change lines and quantities, check the price, then save as draft or publish.', image: '', link: '/dashboard/company/products?aiPackage=1' }] }]
         : []),
     ];
   },
