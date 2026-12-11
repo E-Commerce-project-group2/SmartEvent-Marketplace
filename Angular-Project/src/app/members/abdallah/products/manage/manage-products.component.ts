@@ -598,7 +598,7 @@ export class ManageProductsComponent implements OnInit {
       // INV-07: an order or rental the identity check could not confirm one way or the other is never silently
       // ignored. Verification has not actually passed, so the delete is blocked until a human looks at it.
       const blocked = ambiguous
-        ? `${plural(ambiguous, 'order or rental', 'orders or rentals')} ${isAre(ambiguous)} recorded a different product name for this id and could not be confirmed. Check the Inventory page before deleting.`
+        ? `Cannot be confirmed: ${plural(ambiguous, 'order or rental', 'orders or rentals')} ${isAre(ambiguous)} recorded a different product name for this id. Check the Inventory page before deleting.`
         : deleteBlocker(p, deps);
       this.deleteCheck = { product: p, blocked, canArchiveInstead: !archiveError(p) };
     } finally {

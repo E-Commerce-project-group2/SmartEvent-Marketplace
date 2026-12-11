@@ -1577,4 +1577,29 @@ export const MESSAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "msg-img.5": { en: "This file is not a readable image.", ar: "هذا الملف ليس صورة يمكن قراءتها." },
   "msg-img.6": { en: "Could not read the image.", ar: "تعذّرت قراءة الصورة." },
   "msg-img.7": { en: "Choose a JPG, PNG or WEBP picture up to 10 MB.", ar: "اختر صورة بصيغة JPG أو PNG أو WEBP بحجم 10 ميغابايت أو أقل." },
+
+  // PROD-10/INV-07: Manage Products — delete, archive, restore and dependency-blocking messages.
+  // Several of these are dynamic (a count, a name) and are split in the code as "fixed head: dynamic detail" —
+  // translateText() looks up only the fixed head here; the detail after the colon is kept exactly as written.
+  "msg.1050": { en: "This product will be hidden from customers and cannot be ordered or rented. Nothing is deleted and your stock is kept. You can restore it later as a draft.", ar: "سيُخفى هذا المنتج عن العملاء ولن يكون قابلًا للطلب أو الإيجار. لا يُحذف شيء ويبقى مخزونك كما هو. يمكنك استعادته لاحقًا كمسودة." },
+  "msg.1051": { en: "This product will be hidden from customers and cannot be ordered or rented. Nothing is deleted and your stock is kept. You can restore it later as a draft. Still to note", ar: "سيُخفى هذا المنتج عن العملاء ولن يكون قابلًا للطلب أو الإيجار. لا يُحذف شيء ويبقى مخزونك كما هو. يمكنك استعادته لاحقًا كمسودة. يُذكر أيضًا" },
+  "msg.1052": { en: "Archiving is on hold", ar: "الأرشفة معلّقة" },
+  "msg.1053": { en: "The open orders and rentals could not be checked, so the product cannot be archived now. Please try again.", ar: "تعذّر التحقق من الطلبات والإيجارات المفتوحة، لذا لا يمكن أرشفة المنتج الآن. يرجى المحاولة مرة أخرى." },
+  "msg.1054": { en: "An administrator suspended this product, so it cannot be archived. Contact the administrator.", ar: "أوقف المسؤول هذا المنتج، لذا لا يمكن أرشفته. تواصل مع المسؤول." },
+  "msg.1055": { en: "This product is already archived.", ar: "هذا المنتج مؤرشف بالفعل." },
+  "msg.1056": { en: "An administrator suspended this product. Only the administrator can restore it.", ar: "أوقف المسؤول هذا المنتج. المسؤول وحده يمكنه استعادته." },
+  "msg.1057": { en: "Only archived products can be restored.", ar: "يمكن استعادة المنتجات المؤرشفة فقط." },
+  "msg.1058": { en: "Only drafts and archived products can be deleted. Archive this product instead: its orders and rentals stay on record.", ar: "يمكن حذف المسودات والمنتجات المؤرشفة فقط. أرشِف هذا المنتج بدلًا من ذلك: تبقى طلباته وإيجاراته في السجل." },
+  "msg.1059": { en: "Its orders, rentals, reviews, comments and packages could not be checked, so it cannot be deleted now. Try again, or archive it instead.", ar: "تعذّر التحقق من طلباته وإيجاراته وتقييماته وتعليقاته وباقاته، لذا لا يمكن حذفه الآن. حاول مرة أخرى، أو أرشِفه بدلًا من ذلك." },
+  "msg.1060": { en: "Cannot be deleted", ar: "لا يمكن حذفه" },
+  "msg.1061": { en: "Customers have written reviews or comments on this product. Archive it instead.", ar: "كتب العملاء تقييمات أو تعليقات على هذا المنتج. أرشِفه بدلًا من ذلك." },
+  "msg.1062": { en: "Cannot be confirmed", ar: "لا يمكن التأكد منه" },
+  "msg.1063": { en: "An order or rental could not be confirmed since this was opened. Please check Inventory and try again.", ar: "تعذّر التأكد من طلب أو إيجار منذ فتح هذه النافذة. يرجى مراجعة المخزون والمحاولة مرة أخرى." },
+  "msg.1064": { en: "The open orders and rentals could not be checked, so the offer type cannot change now. Please try again.", ar: "تعذّر التحقق من الطلبات والإيجارات المفتوحة، لذا لا يمكن تغيير نوع العرض الآن. يرجى المحاولة مرة أخرى." },
+  "msg.1065": { en: "Cannot stop renting yet", ar: "لا يمكن إيقاف الإيجار بعد" },
+  "msg.1066": { en: "Cannot stop selling yet", ar: "لا يمكن إيقاف البيع بعد" },
+  "msg.1067": { en: "It comes back as a draft, hidden from customers until you publish it again. Your stock and history are unchanged.", ar: "يعود المنتج كمسودة، مخفيًا عن العملاء حتى تنشره مرة أخرى. يبقى مخزونه وسجله كما هما." },
+  "msg.1068": { en: "This product will be hidden from the marketplace. Its existing records will be preserved, and you can restore it later.", ar: "سيُخفى هذا المنتج عن السوق. ستُحفظ سجلاته الحالية، ويمكنك استعادته لاحقًا." },
+  "msg.1069": { en: "Restore this product so it can return to the marketplace, subject to existing publication requirements.", ar: "استعد هذا المنتج ليعود إلى السوق، وفقًا لمتطلبات النشر المعمول بها." },
+  "msg.1070": { en: "Are you sure you want to permanently delete this product?", ar: "هل أنت متأكد من أنك تريد حذف هذا المنتج نهائيًا؟" },
 };

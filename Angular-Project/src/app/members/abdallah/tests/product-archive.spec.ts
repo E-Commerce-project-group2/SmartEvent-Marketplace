@@ -69,10 +69,11 @@ test('archive message: says what carries on, and says so when the counts could n
   assert.match(archiveMessage('Chair', null), /Nothing is deleted/);
 });
 
-test('delete: only a draft without any history may be deleted', () => {
-  const none = { orders: 0, rentals: 0, reviews: 0, comments: 0 };
+test('delete: only a draft or an archived product without any history may be deleted', () => {
+  const none = { orders: 0, rentals: 0, reviews: 0, comments: 0, packages: 0 };
   assert.equal(deleteBlocker({ status: 'draft' }, none), null);
-  for (const status of ['published', 'pending', 'suspended', 'archived'] as const) assert.match(deleteBlocker({ status }, none) ?? '', /Only drafts can be deleted/, status);
+  assert.equal(deleteBlocker({ status: 'archived' }, none), null); // PROD-10: archived products can now be deleted too, once clean
+  for (const status of ['published', 'pending', 'suspended'] as const) assert.match(deleteBlocker({ status }, none) ?? '', /Only drafts and archived products can be deleted/, status);
 });
 
 test('delete: orders, rentals (even cancelled ones), reviews and comments each block it', () => {
