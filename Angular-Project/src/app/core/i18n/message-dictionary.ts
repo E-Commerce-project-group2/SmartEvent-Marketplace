@@ -1611,4 +1611,5 @@ export const MESSAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "msg.1077": { en: "Choose a JPG, PNG or WEBP picture.", ar: "اختر صورة بصيغة JPG أو PNG أو WEBP." },
   "msg.1078": { en: "Choose a picture up to 10 MB.", ar: "اختر صورة حتى 10 ميغابايت." },
   "msg.1079": { en: "This file could not be read as a picture.", ar: "تعذّرت قراءة هذا الملف كصورة." },
+  "msg.1080": { en: "No equipment packages are published yet.", ar: "لا توجد باقات معدات منشورة بعد." },
 };

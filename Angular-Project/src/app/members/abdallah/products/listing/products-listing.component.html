@@ -1,6 +1,9 @@
 <div class="page-container">
   <app-page-header [title]="'nav.products' | t" [description]="'Find equipment for your event. Buy it or rent it by the day from event suppliers.' | tr">
-    <button page-actions type="button" class="btn btn-secondary" (click)="aiSearchOpen = true">{{ 'ui.ai-search' | t }}</button>
+    <button page-actions type="button" class="btn btn-secondary ai-search-button" (click)="aiSearchOpen = true">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3m0 12v3m9-9h-3M6 12H3m14.5-6.5-2 2m-9 9-2 2m13-2-2-2m-9-9-2-2"/><circle cx="12" cy="12" r="3"/></svg>
+      {{ 'ui.ai-search' | t }}
+    </button>
     <button page-actions type="button" class="btn btn-secondary filters-toggle" [attr.aria-expanded]="filtersOpen" aria-controls="product-filters" (click)="filtersOpen = !filtersOpen">
       {{ 'ui.filters' | t }}<span class="badge" *ngIf="activeFilters"> {{ activeFilters }}</span>
     </button>
@@ -9,99 +12,146 @@
   <section class="catalog-intro" aria-label="Find equipment">
     <div class="catalog-search">
       <label class="visually-hidden" for="product-search">{{ 'home.search' | t }}</label>
+      <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="product-search" class="form-control" type="search" [(ngModel)]="query" (ngModelChange)="onQueryChange()" (keydown.enter)="aiOn && runAiSearch()" [placeholder]="'ui.chairs-lighting-stages' | t" />
     </div>
-    <div class="offer-switch" role="group" [attr.aria-label]="'ui.offer' | t">
-      <button type="button" [class.active]="offerType === ''" [attr.aria-pressed]="offerType === ''" (click)="offerType = ''; apply()">{{ 'ui.all-products' | t }}</button>
-      <button type="button" [class.active]="offerType === 'sale'" [attr.aria-pressed]="offerType === 'sale'" (click)="offerType = 'sale'; apply()">{{ 'ui.for-sale' | t }}</button>
-      <button type="button" [class.active]="offerType === 'rent'" [attr.aria-pressed]="offerType === 'rent'" (click)="offerType = 'rent'; apply()">{{ 'ui.for-rent' | t }}</button>
+    <div class="form-group sort">
+      <label class="form-label" for="product-sort">{{ 'ui.sort-by' | t }}</label>
+      <select id="product-sort" class="form-select" [(ngModel)]="sort" (ngModelChange)="apply()" [disabled]="!!aiScores" [attr.title]="(aiScores ? 'Sorted by best match' : null) | tr">
+        <option value="newest">{{ 'ui.newest' | t }}</option>
+        <option value="price-low">{{ 'ui.price-low-to-high' | t }}</option>
+        <option value="price-high">{{ 'ui.price-high-to-low' | t }}</option>
+        <option value="rating">{{ 'ui.highest-rated' | t }}</option>
+        <option value="popular">{{ 'ui.most-reviewed' | t }}</option>
+        <option value="name">{{ 'ui.name-a-z' | t }}</option>
+      </select>
     </div>
   </section>
+
   <nav class="category-shortcuts" aria-label="Product categories">
-    <button type="button" [class.active]="!categoryId" [attr.aria-current]="!categoryId ? 'true' : null" (click)="categoryId = ''; apply()">{{ 'ui.all-categories' | t }}</button>
-    <button type="button" *ngFor="let category of categories" [class.active]="categoryId === category.id" [attr.aria-current]="categoryId === category.id ? 'true' : null" (click)="categoryId = category.id; apply()">{{ category | localName }}</button>
+    <button type="button" class="shortcut" [class.active]="!categoryId && !showPackagesOnly" [attr.aria-current]="(!categoryId && !showPackagesOnly) ? 'true' : null" (click)="selectCategory('')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor('package')"/></svg>
+      {{ 'ui.all-categories' | t }}
+    </button>
+    <button type="button" class="shortcut" *ngFor="let category of categories" [class.active]="categoryId === category.id" [attr.aria-current]="categoryId === category.id ? 'true' : null" (click)="selectCategory(category.id)">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor(category.icon)"/></svg>
+      {{ category | localName }}
+    </button>
+    <button type="button" class="shortcut" [class.active]="showPackagesOnly" [attr.aria-current]="showPackagesOnly ? 'true' : null" (click)="selectPackagesOnly()">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconPathFor('package')"/></svg>
+      {{ 'ui.packages' | t }}
+    </button>
   </nav>
 
+  <p class="text-muted count" *ngIf="!loading && !error && !showPackagesOnly" role="status" aria-live="polite">{{ 'ui.showing' | t }} {{ showingFrom }}–{{ showingTo }} {{ 'ui.of' | t }} {{ results.length }} {{ (results.length === 1 ? 'ui.product' : 'ui.products') | t }}</p>
+  <p class="text-muted count" *ngIf="!loading && !error && showPackagesOnly" role="status" aria-live="polite">{{ visiblePackages.length }} {{ 'ui.equipment-packages' | t | lowercase }}</p>
+
   <div class="catalog">
-    <aside id="product-filters" class="card card-body filters" [class.open]="filtersOpen" [attr.aria-label]="'ui.product-filters' | t">
-      <div class="filters-head">
-        <h2 class="filters-title">{{ 'ui.filters' | t }}</h2>
-        <button type="button" class="btn btn-link" (click)="clear()" [disabled]="!activeFilters && sort === 'newest' && !selectedDate">{{ 'ui.clear-all' | t }}</button>
+    <aside id="product-filters" class="filters" [class.open]="filtersOpen" [attr.aria-label]="'ui.product-filters' | t">
+      <div class="card card-body sidebar-section">
+        <h2 class="filters-title">{{ 'ui.categories' | t }}</h2>
+        <ul class="category-list" role="list">
+          <li><button type="button" [class.active]="!categoryId && !showPackagesOnly" (click)="selectCategory('')">{{ 'ui.all-products' | t }}</button></li>
+          <li *ngFor="let category of categories"><button type="button" [class.active]="categoryId === category.id" (click)="selectCategory(category.id)">{{ category | localName }}</button></li>
+          <li><button type="button" [class.active]="showPackagesOnly" (click)="selectPackagesOnly()">{{ 'ui.packages' | t }}</button></li>
+        </ul>
       </div>
 
-      <div class="form-group availability-filter">
-        <label class="form-label" for="product-availability">{{ 'ui.availability' | t }}</label>
-        <select id="product-availability" class="form-select" [(ngModel)]="availability" (ngModelChange)="apply()">
-          <option value="">{{ 'ui.all-products' | t }}</option>
-          <option value="in-stock">{{ 'ui.in-stock-only' | t }}</option>
-          <option value="out-of-stock">{{ 'ui.out-of-stock-only' | t }}</option>
-        </select>
-      </div>
-      <div class="price-row">
-        <div class="form-group">
-          <label class="form-label" for="min-price">{{ 'ui.min-price-jod' | t }}</label>
-          <input id="min-price" class="form-control" type="number" min="0" inputmode="decimal" [(ngModel)]="minPrice" (ngModelChange)="apply()" />
+      <div class="card card-body sidebar-section">
+        <div class="filters-head">
+          <h2 class="filters-title">{{ 'ui.filters' | t }}</h2>
+          <button type="button" class="btn btn-link" (click)="clear()" [disabled]="!activeFilters && sort === 'newest' && !selectedDate">{{ 'ui.clear-all' | t }}</button>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="max-price">{{ 'ui.max-price-jod' | t }}</label>
-          <input id="max-price" class="form-control" type="number" min="0" inputmode="decimal" [(ngModel)]="maxPrice" (ngModelChange)="apply()" />
+
+        <div class="form-group availability-filter">
+          <label class="form-label" for="product-availability">{{ 'ui.availability' | t }}</label>
+          <select id="product-availability" class="form-select" [(ngModel)]="availability" (ngModelChange)="apply()">
+            <option value="">{{ 'ui.all-products' | t }}</option>
+            <option value="in-stock">{{ 'ui.in-stock-only' | t }}</option>
+            <option value="out-of-stock">{{ 'ui.out-of-stock-only' | t }}</option>
+          </select>
         </div>
+
+        <div class="form-group">
+          <label class="form-label" for="offer-type-all">{{ 'ui.offer' | t }}</label>
+          <div class="offer-switch" role="group" id="offer-type-all" [attr.aria-label]="'ui.offer' | t">
+            <button type="button" [class.active]="offerType === ''" [attr.aria-pressed]="offerType === ''" (click)="offerType = ''; apply()">{{ 'ui.all-products' | t }}</button>
+            <button type="button" [class.active]="offerType === 'sale'" [attr.aria-pressed]="offerType === 'sale'" (click)="offerType = 'sale'; apply()">{{ 'ui.for-sale' | t }}</button>
+            <button type="button" [class.active]="offerType === 'rent'" [attr.aria-pressed]="offerType === 'rent'" (click)="offerType = 'rent'; apply()">{{ 'ui.for-rent' | t }}</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="min-price">{{ 'ui.price-range' | t }}</label>
+          <div class="price-slider">
+            <input type="range" class="range-min" min="0" [max]="priceCeiling" [value]="minPrice ?? 0" (input)="onMinPriceSlider($any($event.target).valueAsNumber)" [attr.aria-label]="'ui.min-price-jod' | t" />
+            <input type="range" class="range-max" min="0" [max]="priceCeiling" [value]="maxPrice ?? priceCeiling" (input)="onMaxPriceSlider($any($event.target).valueAsNumber)" [attr.aria-label]="'ui.max-price-jod' | t" />
+            <div class="price-slider-track" [style.--min-pct.%]="(100 * (minPrice ?? 0)) / priceCeiling" [style.--max-pct.%]="(100 * (maxPrice ?? priceCeiling)) / priceCeiling"></div>
+          </div>
+          <div class="price-row">
+            <div class="form-group">
+              <label class="visually-hidden" for="min-price">{{ 'ui.min-price-jod' | t }}</label>
+              <input id="min-price" class="form-control" type="number" min="0" inputmode="decimal" [(ngModel)]="minPrice" (ngModelChange)="apply()" />
+            </div>
+            <div class="form-group">
+              <label class="visually-hidden" for="max-price">{{ 'ui.max-price-jod' | t }}</label>
+              <input id="max-price" class="form-control" type="number" min="0" inputmode="decimal" [(ngModel)]="maxPrice" (ngModelChange)="apply()" />
+            </div>
+          </div>
+          <p class="form-error" *ngIf="priceError" role="alert">{{ priceError | tr }}</p>
+          <p class="form-hint price-hint" *ngIf="offerType === ''">{{ 'ui.rental-prices-are-per-day' | t }}</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="product-condition">{{ 'ui.condition' | t }}</label>
+          <select id="product-condition" class="form-select" [(ngModel)]="condition" (ngModelChange)="apply()">
+            <option value="">{{ 'ui.any-condition' | t }}</option>
+            <option *ngFor="let c of conditions" [value]="c.value">{{ c.label | tr }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="product-location">{{ 'reg.location' | t }}</label>
+          <select id="product-location" class="form-select" [(ngModel)]="location" (ngModelChange)="apply()">
+            <option value="">{{ 'ui.any-city' | t }}</option>
+            <option *ngFor="let city of cityOptions" [value]="city">{{ city }}</option>
+          </select>
+        </div>
+
+        <div class="form-group" *ngIf="companies.length">
+          <label class="form-label" for="product-company">{{ 'ui.company-3' | t }}</label>
+          <select id="product-company" class="form-select" [(ngModel)]="companyId" (ngModelChange)="apply()">
+            <option value="">{{ 'ui.all-companies' | t }}</option>
+            <option *ngFor="let company of companies" [value]="company.id">{{ company.name }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="product-rating">{{ 'ui.minimum-rating' | t }}</label>
+          <select id="product-rating" class="form-select" [(ngModel)]="minRating" (ngModelChange)="apply()">
+            <option [ngValue]="0">{{ 'ui.any-rating' | t }}</option>
+            <option [ngValue]="3">{{ 'ui.3-stars' | t }}</option>
+            <option [ngValue]="4">{{ 'ui.4-stars' | t }}</option>
+            <option [ngValue]="4.5">{{ 'ui.4-5-stars' | t }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="product-date">{{ 'ui.event-date' | t }}</label>
+          <input id="product-date" class="form-control" type="date" [min]="today" [(ngModel)]="selectedDate" (ngModelChange)="changeDate()" />
+          <p class="form-hint" *ngIf="selectedDate && !dateError">{{ 'ui.showing-products-that-can-be-rented-on' | t }}</p>
+          <p class="form-error" *ngIf="dateError" role="alert">{{ dateError | tr }}</p>
+        </div>
+
+        <button type="button" class="btn btn-gold filters-done" (click)="filtersOpen = false">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M7 12h10M10 19h4"/></svg>
+          {{ 'ui.apply-filters' | t }}
+        </button>
       </div>
-      <p class="form-error" *ngIf="priceError" role="alert">{{ priceError | tr }}</p>
-      <p class="form-hint price-hint" *ngIf="offerType === ''">{{ 'ui.rental-prices-are-per-day' | t }}</p>
-      <div class="form-group">
-        <label class="form-label" for="product-condition">{{ 'ui.condition' | t }}</label>
-        <select id="product-condition" class="form-select" [(ngModel)]="condition" (ngModelChange)="apply()">
-          <option value="">{{ 'ui.any-condition' | t }}</option>
-          <option *ngFor="let c of conditions" [value]="c.value">{{ c.label | tr }}</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="product-rating">{{ 'ui.minimum-rating' | t }}</label>
-        <select id="product-rating" class="form-select" [(ngModel)]="minRating" (ngModelChange)="apply()">
-          <option [ngValue]="0">{{ 'ui.any-rating' | t }}</option>
-          <option [ngValue]="3">{{ 'ui.3-stars' | t }}</option>
-          <option [ngValue]="4">{{ 'ui.4-stars' | t }}</option>
-          <option [ngValue]="4.5">{{ 'ui.4-5-stars' | t }}</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="product-location">{{ 'reg.location' | t }}</label>
-        <input id="product-location" class="form-control" [(ngModel)]="location" (ngModelChange)="apply()" [placeholder]="'reg.city' | t" />
-      </div>
-      <div class="form-group" *ngIf="companies.length">
-        <label class="form-label" for="product-company">{{ 'ui.company-3' | t }}</label>
-        <select id="product-company" class="form-select" [(ngModel)]="companyId" (ngModelChange)="apply()">
-          <option value="">{{ 'ui.all-companies' | t }}</option>
-          <option *ngFor="let company of companies" [value]="company.id">{{ company.name }}</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="product-date">{{ 'ui.event-date' | t }}</label>
-        <input id="product-date" class="form-control" type="date" [min]="today" [(ngModel)]="selectedDate" (ngModelChange)="changeDate()" />
-        <p class="form-hint" *ngIf="selectedDate && !dateError">{{ 'ui.showing-products-that-can-be-rented-on' | t }}</p>
-        <p class="form-error" *ngIf="dateError" role="alert">{{ dateError | tr }}</p>
-      </div>
-      <button type="button" class="btn btn-primary filters-done" (click)="filtersOpen = false">{{ 'ui.show' | t }} {{ results.length }} {{ 'ui.products' | t }}</button>
     </aside>
 
     <section class="results" [attr.aria-label]="'nav.products' | t">
-      <div class="toolbar">
-        <p class="text-muted count" *ngIf="!loading && !error" role="status" aria-live="polite">{{ 'ui.showing' | t }} {{ showingFrom }}–{{ showingTo }} {{ 'ui.of' | t }} {{ results.length }} {{ (results.length === 1 ? 'ui.product' : 'ui.products') | t }}</p>
-        <div class="form-group sort">
-          <label class="form-label" for="product-sort">{{ 'ui.sort-by' | t }}</label>
-          <select id="product-sort" class="form-select" [(ngModel)]="sort" (ngModelChange)="apply()" [disabled]="!!aiScores" [attr.title]="(aiScores ? 'Sorted by best match' : null) | tr">
-            <option value="newest">{{ 'ui.newest' | t }}</option>
-            <option value="price-low">{{ 'ui.price-low-to-high' | t }}</option>
-            <option value="price-high">{{ 'ui.price-high-to-low' | t }}</option>
-            <option value="rating">{{ 'ui.highest-rated' | t }}</option>
-            <option value="popular">{{ 'ui.most-reviewed' | t }}</option>
-            <option value="name">{{ 'ui.name-a-z' | t }}</option>
-          </select>
-        </div>
-      </div>
-
-      <app-loading *ngIf="loading" [label]="'Loading products\u2026' | tr"></app-loading>
+      <app-loading *ngIf="loading" [label]="'Loading products…' | tr"></app-loading>
 
       <div class="card card-body" *ngIf="!loading && error">
         <p class="form-error" role="alert">{{ error | tr }}</p>
@@ -109,13 +159,15 @@
       </div>
 
       <app-empty-state *ngIf="!loading && !error && products.length === 0" [title]="'ui.no-products-yet' | t" [message]="'Products from event companies will appear here.' | tr"></app-empty-state>
-      <app-empty-state *ngIf="!loading && !error && products.length > 0 && results.length === 0" [title]="'ui.no-products-found' | t" message="Try a different search or remove some filters.">
+      <app-empty-state *ngIf="!loading && !error && products.length > 0 && !showPackagesOnly && results.length === 0" [title]="'ui.no-products-found' | t" message="Try a different search or remove some filters.">
         <button type="button" class="btn btn-secondary" (click)="clear()">{{ 'ui.clear-filters' | t }}</button>
       </app-empty-state>
 
-      <div class="card-grid" *ngIf="!loading && !error && results.length">
+      <div class="card-grid" *ngIf="!loading && !error && !showPackagesOnly && results.length">
         <app-product-card *ngFor="let product of shown" [name]="title(product)" [category]="categoryName(product.categoryId)"
           [imageUrl]="imageOf(product)" [link]="['/products', product.id]" [linkQueryParams]="productLinkParams">
+          <div card-status class="out-of-stock-bar" *ngIf="!inStock(product)">{{ 'ui.out-of-stock' | t }}</div>
+          <span card-badge class="badge badge-new" *ngIf="isNewProduct(product)">{{ 'ui.new' | t }}</span>
           <span card-badge class="badge">{{ offerLabel(product) | tr }}</span>
           <ensemble-wishlist-toggle *ngIf="user()" class="card-wishlist" type="product" [refId]="product.id" [iconOnly]="true"></ensemble-wishlist-toggle>
           <p class="company text-muted">{{ companyName(product.companyId) }}</p>
@@ -130,14 +182,16 @@
               <div *ngIf="product.sale && offerType !== 'rent'"><dt>{{ 'ui.buy-for' | t }}</dt><dd>{{ product.sale.price | money }}</dd></div>
               <div *ngIf="product.rental && offerType !== 'sale'"><dt>{{ 'ui.rent-from' | t }}</dt><dd>{{ product.rental.dailyPrice | money }} <small class="text-muted">{{ 'ui.day' | t }}</small></dd></div>
             </dl>
-            <span class="stock-badge" [class.stock-in]="inStock(product)" [class.stock-out]="!inStock(product)">
-              <svg *ngIf="inStock(product)" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <svg *ngIf="!inStock(product)" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6m0 4h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              {{ (inStock(product) ? 'ui.in-stock' : 'ui.out-of-stock') | t }}
+            <span class="stock-badge" [class.stock-in]="inStock(product)" [class.stock-out]="!inStock(product)" *ngIf="inStock(product)">
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              {{ 'ui.in-stock' | t }}
             </span>
           </div>
           <div class="card-actions">
-            <a class="btn btn-primary details-link" [routerLink]="['/products', product.id]" [queryParams]="productLinkParams">{{ 'ui.view-details' | t }}</a>
+            <button type="button" class="btn btn-primary add-cart-button" [disabled]="cartBusyId === product.id" (click)="addToCart(product)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.4 12.2a2 2 0 0 0 2 1.8h7.2a2 2 0 0 0 2-1.6L21 8H6"/></svg>
+              {{ (canAddDirectly(product) ? 'ui.add-to-cart' : 'ui.view-details') | t }}
+            </button>
             <button type="button" class="btn btn-secondary compare-button" [disabled]="compareIds.length >= 3 && !compareIds.includes(product.id)" [attr.aria-pressed]="compareIds.includes(product.id)" (click)="toggleCompare(product.id)">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="13" rx="1"/><rect x="14" y="5" width="7" height="13" rx="1"/><path d="M11 9h2m-2 5h2"/></svg>
               {{ compareIds.includes(product.id) ? ('✓ Added' | tr) : ('Compare' | tr) }}
@@ -156,10 +210,11 @@
           </app-product-card>
         </div>
       </section>
+      <app-empty-state *ngIf="!loading && !error && showPackagesOnly && !visiblePackages.length" [title]="'ui.no-products-yet' | t" [message]="'No equipment packages are published yet.' | tr"></app-empty-state>
 
       <div class="compare-bar card" *ngIf="compareIds.length" role="status"><span>{{ compareIds.length }} {{ 'ui.of-3-selected-for-comparison' | t }}</span><a class="btn btn-primary" [routerLink]="['/products/compare']" [queryParams]="{ ids: compareIds.join(',') }">{{ 'ui.compare-products-2' | t }}</a><button type="button" class="btn btn-link" (click)="compareIds = []">{{ 'ui.clear' | t }}</button></div>
 
-      <nav class="pagination" *ngIf="!loading && !error && results.length" aria-label="Pagination">
+      <nav class="pagination" *ngIf="!loading && !error && !showPackagesOnly && results.length" aria-label="Pagination">
         <button type="button" class="btn btn-secondary" (click)="previousPage()" [disabled]="page === 1">‹ {{ 'ui.previous' | t }}</button>
         <ul class="page-numbers">
           <li *ngFor="let n of pageNumbers">
