@@ -15,11 +15,10 @@
 
 .sidebar-brand {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2) var(--space-3);
-  border-block-end: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-4);
+  border-block-end: 1px solid color-mix(in srgb, var(--gold) 23%, transparent);
   color: var(--on-primary);
   font-family: var(--font-heading);
   font-size: var(--h3-size);
@@ -30,23 +29,13 @@
 
 .sidebar-brand img {
   display: block;
+  inline-size: 2.45rem;
+  block-size: 2.45rem;
   padding: var(--space-1);
   border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
   border-radius: 50%;
   background: color-mix(in srgb, var(--on-primary) 7%, transparent);
   object-fit: contain;
-}
-
-.sidebar-brand.compact-brand {
-  flex-direction: row;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2) var(--space-4);
-  border-block-end-color: color-mix(in srgb, var(--gold) 23%, transparent);
-}
-
-.sidebar-brand.compact-brand img {
-  inline-size: 2.45rem;
-  block-size: 2.45rem;
 }
 
 nav {
@@ -129,9 +118,6 @@ nav a.active app-dashboard-icon { color: var(--primary); }
   .sidebar {
     padding: var(--space-3) var(--space-4);
   }
-
-  .sidebar-brand { flex-direction: row; gap: var(--space-2); }
-  .sidebar-brand img { inline-size: 2rem; block-size: 2rem; }
 
   nav {
     display: grid;
