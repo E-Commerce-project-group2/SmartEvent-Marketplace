@@ -1,10 +1,39 @@
 <section class="page-container payment">
   <app-page-header [title]="requestOnly ? ('Submit rental requests' | tr) : ('ui.test-payment' | t)"></app-page-header>
 
-  <app-empty-state *ngIf="!params['productId'] && !params['rentalId'] && !cartDraft" [title]="'ui.checkout-required' | t"
+  <app-empty-state *ngIf="!params['bookingId'] && !params['productId'] && !params['rentalId'] && !cartDraft" [title]="'ui.checkout-required' | t"
     [message]="'Start from checkout to make a test payment.' | tr"></app-empty-state>
 
-  <ng-container *ngIf="cartPaid">
+    <ng-container *ngIf="params['bookingId']">
+    <app-loading *ngIf="bookingLoading" [label]="'Checking booking payment...' | tr"></app-loading>
+    <p *ngIf="message" class="form-error" role="alert">{{ message | tr }}</p>
+    <p *ngIf="bookingPaid" class="status-confirmed status-block" role="status">{{ 'Booking payment recorded.' | tr }}</p>
+    <section *ngIf="!bookingPaid && bookingQuote as quote" class="card card-body">
+      <p class="payment-total"><span>{{ 'Service amount' | tr }}</span><strong>{{ quote.service | money }}</strong></p>
+      <p class="payment-total"><span>{{ 'ui.delivery-fee' | t }}</span><strong>{{ quote.delivery | money }}</strong></p>
+      <p class="payment-total"><span>{{ 'ui.total' | t }}</span><strong>{{ quote.total | money }}</strong></p>
+      <label *ngIf="!paypalRef">
+        <input type="checkbox" [(ngModel)]="bookingAccepted" [disabled]="busy">
+        {{ 'I confirm the final booking amount.' | tr }}
+      </label>
+      <ng-container *ngIf="bookingAccepted && !paypalRef">
+        <p class="text-muted">{{ 'PayPal Sandbox: test money only.' | tr }}</p>
+        <p *ngIf="usdAmount !== null" class="payment-total"><span>{{ 'PayPal charges' | tr }}</span><strong>{{ usdAmount | number:'1.2-2' }} USD</strong></p>
+        <p *ngIf="usdAmount === null" role="status">{{ 'The USD amount is unavailable. Reload and try again.' | tr }}</p>
+        <p *ngIf="paypalLoadError" class="form-error" role="alert">{{ paypalLoadError | tr }}</p>
+        <div *ngIf="usdAmount !== null" #paypalButtons class="paypal-buttons" [class.is-busy]="busy"></div>
+      </ng-container>
+      <ng-container *ngIf="paypalRef">
+        <p>{{ 'PayPal reference' | tr }} {{ paypalRef }}</p>
+        <button class="btn btn-primary payment-submit" type="button" (click)="saveBookingPayment()" [disabled]="busy">
+          {{ (busy ? 'Saving payment...' : 'Retry saving payment') | tr }}
+        </button>
+      </ng-container>
+    </section>
+    <p><a class="btn btn-link" routerLink="/services/my-bookings">{{ 'My Bookings' | tr }}</a></p>
+  </ng-container>
+
+  <ng-container *ngIf="!params['bookingId'] && cartPaid">
     <p class="status-confirmed status-block" role="status">{{ requestOnly ? ('Your requests were submitted.' | tr) : ('ui.test-payment-complete-your-requests-were-submitted' | t) }}</p>
     <div class="form-actions">
       <a class="btn btn-primary" routerLink="/cart/orders">{{ 'ui.my-orders' | t }}</a>
@@ -12,7 +41,7 @@
     </div>
   </ng-container>
 
-  <ng-container *ngIf="!cartPaid && (params['productId'] || params['rentalId'] || cartDraft)">
+  <ng-container *ngIf="!params['bookingId'] && !cartPaid && (params['productId'] || params['rentalId'] || cartDraft)">
     <p *ngIf="!requestOnly" class="status-info status-block">{{ 'ui.use-demo-details-only-no-money-will' | t }}</p>
 
     <form class="card card-body" (ngSubmit)="pay()" autocomplete="off" novalidate>
