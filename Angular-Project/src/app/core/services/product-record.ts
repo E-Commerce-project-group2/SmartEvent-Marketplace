@@ -2,7 +2,7 @@ import type { Product, ProductCondition, ProductOfferType, ProductStatus } from 
 import { MAX_SIDE_CM, MAX_WEIGHT_KG } from './cargo';
 import { cleanPeriods, periodsErrors, readPeriods } from './availability-periods';
 import { adjustmentLines, appendAdjustments } from './stock-adjustments';
-import { trackingError } from './unit-codes';
+import { trackingError, unitCodes } from './unit-codes';
 import { imageLinksError } from './image-links';
 
 /** What the Manage Products form edits. Plain values only, so the form stays simple. */
@@ -230,7 +230,16 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product, b
     status,
     ...(old?.archivedAt ? { archivedAt: old.archivedAt } : {}),
     availability: rents ? cleanPeriods(periodsOf(d)) : null,
-    tracking: tracking && (sells || rents) ? tracking : null,
+    // AIF-23: the storage place and the per-unit notes are kept when the product form is saved; notes of codes that no longer exist are dropped
+    tracking: tracking && (sells || rents) ? keepUnitNotes(tracking, old?.tracking) : null,
     ...(history.length ? { stockAdjustments: history } : {}),
   };
+}
+
+/** AIF-23: an edit of the code range keeps the location and the notes of the units whose codes still exist. */
+export function keepUnitNotes(next: { prefix: string; first: number; count: number }, old: Product['tracking'] | undefined): NonNullable<Product['tracking']> {
+  if (!old) return next;
+  const codes = new Set(unitCodes(next));
+  const units = Object.fromEntries(Object.entries(old.units ?? {}).filter(([code]) => codes.has(code)));
+  return { ...next, ...(old.location ? { location: old.location } : {}), ...(Object.keys(units).length ? { units } : {}) };
 }

@@ -139,3 +139,25 @@ export function freeUnitCodes(
   const wanted = Number.isInteger(quantity) && quantity > 0 ? quantity : 0;
   return { codes: free.slice(0, wanted), shortBy: Math.max(0, wanted - free.length), untracked };
 }
+
+// ---- AIF-23 location and condition of a unit ----
+
+export const MAX_NOTE = 120;
+
+/** Where a unit is now: with the customer while a rental holds it, otherwise its own recorded place or the product's storage place. */
+export function unitPlace(tracking: Tracking | null | undefined, code: string, activeRentalId: string | null): string {
+  if (activeRentalId) return `With the customer (rental ${activeRentalId})`;
+  return tracking?.units?.[code]?.location?.trim() || tracking?.location?.trim() || 'Not recorded';
+}
+
+/** The tracking record with one unit's location and condition set (blank values remove the note). Pure: the caller saves it. */
+export function withUnitNote(tracking: Tracking, code: string, note: { location: string; condition: string }, now = new Date().toISOString()): Tracking {
+  if (!unitCodes(tracking).includes(code)) throw new Error('This code is outside the range you currently label.');
+  const location = note.location.trim().slice(0, MAX_NOTE);
+  const condition = note.condition.trim().slice(0, MAX_NOTE);
+  const units = { ...(tracking.units ?? {}) };
+  if (location || condition) units[code] = { ...(location ? { location } : {}), ...(condition ? { condition } : {}), updatedAt: now };
+  else delete units[code];
+  const { units: _old, ...rest } = tracking;
+  return Object.keys(units).length ? { ...rest, units } : rest;
+}

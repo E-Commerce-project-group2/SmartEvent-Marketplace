@@ -101,6 +101,20 @@
       <p class="form-error" *ngIf="scanError" role="alert">{{ scanError | tr }}</p>
       <p class="status-block" [ngClass]="lookup.kind === 'unit' ? 'status-confirmed' : 'status-pending'" *ngIf="lookup" role="status">{{ lookupMessage() | tr }}</p>
       <ng-container *ngIf="lookup?.kind === 'unit'">
+        <p class="status-block status-confirmed"><strong>{{ 'Location now:' | tr }}</strong> {{ placeOfLookup() | tr }}</p>
+        <form class="unit-note" (ngSubmit)="saveUnitNote()" novalidate>
+          <label class="form-label" for="unit-loc">{{ 'Location of this unit (optional)' | tr }}
+            <input id="unit-loc" name="unitLoc" class="form-control" dir="auto" [maxlength]="maxNote" [(ngModel)]="unitNote.location" [placeholder]="'Warehouse A, shelf 3' | tr" />
+          </label>
+          <label class="form-label" for="unit-cond">{{ 'Condition of this unit (optional)' | tr }}
+            <input id="unit-cond" name="unitCond" class="form-control" dir="auto" [maxlength]="maxNote" [(ngModel)]="unitNote.condition" [placeholder]="'Scratch on the left leg' | tr" />
+          </label>
+          <label class="form-label" for="unit-store">{{ 'Storage place of all units of this product' | tr }}
+            <input id="unit-store" name="unitStore" class="form-control" dir="auto" [maxlength]="maxNote" [(ngModel)]="unitNote.storage" />
+          </label>
+          <button type="submit" class="btn btn-secondary" [disabled]="unitNoteBusy">{{ (unitNoteBusy ? 'Saving…' : 'Save location and condition') | tr }}</button>
+          <p class="form-error" *ngIf="unitNoteError" role="alert">{{ unitNoteError | tr }}</p>
+        </form>
         <h3 class="text-caption">{{ 'ui.unit-history' | t }}</h3>
         <p *ngIf="!unitMoves.length" class="text-muted">{{ 'ui.no-recorded-movement-only-rentals-that-stored' | t }}</p>
         <ol *ngIf="unitMoves.length" class="unit-history">
