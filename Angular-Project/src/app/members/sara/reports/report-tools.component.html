@@ -1,0 +1,61 @@
+<ng-content select="[dashboard-content]"></ng-content>
+
+<section *ngIf="canView" class="report-tools" [attr.aria-label]="'ui.report-actions' | t">
+  <div class="report-actions">
+    <div>
+      <h2>{{ 'ui.report-ai-title' | t }}</h2>
+      <p role="status">{{ (!canUse ? 'ui.report-ai-no-evidence' : analysisRows ? 'ui.report-ai-included' : 'ui.report-ai-scope') | t }}</p>
+    </div>
+    <div class="report-buttons">
+      <button type="button" class="btn btn-primary" [disabled]="busy || !canUse" (click)="generate()">
+        {{ (analysisRows ? 'ui.report-ai-regenerate' : 'ui.report-ai-generate') | t }}
+      </button>
+      <button *ngIf="busy" type="button" class="btn btn-secondary" (click)="cancel()">{{ 'common.cancel' | t }}</button>
+    </div>
+  </div>
+  <div *ngIf="!analysisRows && !busy && !analysisError" class="dashboard-ai-art" aria-hidden="true">
+    <span class="dashboard-ai-sheet"><i></i><i></i><i></i></span>
+    <span class="dashboard-ai-mascot"><i></i></span>
+  </div>
+  <p *ngIf="busy" class="report-feedback" role="status">{{ 'ui.report-ai-generating' | t }}</p>
+  <p *ngIf="analysisError" class="report-feedback" role="alert">{{ 'ui.report-ai-error' | t }}</p>
+  <div *ngIf="analysisRows as rows" class="analysis-result" aria-live="polite">
+    <div class="table-container">
+      <table class="data-table analysis-table">
+        <caption>{{ 'ui.report-ai-title' | t }}</caption>
+        <thead><tr>
+          <th scope="col">{{ 'ui.report-ai-section' | t }}</th>
+          <th scope="col">{{ 'ui.report-ai-content' | t }}</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let row of rows">
+            <th scope="row">{{ row.section }}</th>
+            <td dir="auto">{{ row.text }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="report-buttons analysis-downloads" role="group" [attr.aria-label]="'ui.report-ai-title' | t">
+      <button type="button" class="btn btn-secondary" (click)="download('xlsx', true)">
+        {{ 'ui.report-export-excel' | t }} · {{ 'ui.report-ai-title' | t }}
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="download('pdf', true)">
+        {{ 'ui.report-export-pdf' | t }} · {{ 'ui.report-ai-title' | t }}
+      </button>
+    </div>
+  </div>
+</section>
+
+<ng-content></ng-content>
+
+<ng-container *ngIf="showReportDownloads && !inlineDownloads">
+  <ng-container *ngTemplateOutlet="downloads"></ng-container>
+</ng-container>
+
+<ng-template #downloads>
+  <div *ngIf="canUse" class="report-buttons" [class.report-downloads]="!inlineDownloads">
+    <button type="button" class="btn btn-secondary" [disabled]="busy" (click)="download('xlsx')">{{ 'ui.report-export-excel' | t }}</button>
+    <button type="button" class="btn btn-secondary" [disabled]="busy" (click)="download('pdf')">{{ 'ui.report-export-pdf' | t }}</button>
+  </div>
+</ng-template>
+<p *ngIf="exportError" class="report-feedback" role="alert">{{ 'ui.report-export-error' | t }}</p>

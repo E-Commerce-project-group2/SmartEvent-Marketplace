@@ -34,6 +34,7 @@ export const AI_FEATURES: AiFeatureDef[] = [
   { id: 'contract-analyzer', number: '18', group: 'Help', title: 'AI Contract & Quote Analyzer', summary: 'Extract prices and terms with the quoted text.', roles: ALL_ROLES },
   { id: 'pricing-advisor', number: '19', group: 'Sell', title: 'AI Dynamic Pricing Advisor', summary: 'Price evidence from comparable listings and rentals.', roles: sellers },
   { id: 'risk-planner', number: '20', group: 'Plan', title: 'AI Risk & Contingency Planner', summary: 'Risks and backups, with the weather forecast.', roles: buyers },
+  { id: 'smart-cart', number: '32', group: 'Shop', title: 'AI Smart Cart', summary: 'Describe your event and budget; get the best products that fit and add them all to the cart.', roles: buyers },
   { id: 'sustainability-advisor', number: '21', group: 'Plan', title: 'AI Sustainability Advisor', summary: 'Reuse, rental and waste reduction ideas.', roles: buyers },
 ];
 

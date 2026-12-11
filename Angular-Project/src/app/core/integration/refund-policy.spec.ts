@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import type { RentalRecord } from '../../features/customer/rentals/rental.service';
 import { calculateReturnSettlement } from '../../features/customer/rentals/rental-return-settlement';
 import { refundMockPayment } from '../../features/customer/cart/mock-refund';
-import { REFUND_POLICY, RENTAL_FREE_CANCEL_HOURS, depositStatement, productRefundTerms, refundLedger, refundTotals } from './refund-policy';
+import { REFUND_POLICY, depositStatement, productRefundTerms, refundLedger, refundTotals } from './refund-policy';
 
 const rental = (over: Partial<RentalRecord> = {}): RentalRecord => ({
   id: 'r1', rentalNumber: 'R-1', customerId: 'c', productId: 'p', companyId: 'co', productSnapshot: { name: 'Chair' }, quantity: 1,
@@ -19,9 +19,11 @@ const rental = (over: Partial<RentalRecord> = {}): RentalRecord => ({
 test('O39-1: the policy screen states the cancellation window the rental service really applies', () => {
   // rental.service.ts needs the Angular compiler, so the rule is pinned to its source text instead of being called.
   const source = readFileSync('src/app/features/customer/rentals/rental.service.ts', 'utf8');
-  assert.ok(source.includes(`handover - now >= ${RENTAL_FREE_CANCEL_HOURS} * 60 * 60 * 1000`), 'canCancelRental still uses the same window');
-  assert.ok(source.includes("['pending', 'approved'].includes(rental.status)"), 'and the same statuses');
-  assert.ok(REFUND_POLICY.find((p) => p.id === 'rental-cancel')!.text.includes(`${RENTAL_FREE_CANCEL_HOURS} hours`));
+  assert.match(source, /return rental.status === .pending./);
+  assert.match(source, /approvedAt \+ 24 \* 60 \* 60 \* 1000/);
+  const policy = REFUND_POLICY.find((p) => p.id === 'rental-cancel')!.text;
+  assert.match(policy, /cancel before the supplier approves/);
+  assert.match(policy, /sign the rental agreement and pay within 24 hours/);
   assert.ok(REFUND_POLICY.some((p) => p.id === 'rental-early' && /policy accepted at checkout/i.test(p.text) && /no refund/i.test(p.text) && /deposit excluded/i.test(p.text) && !/waiting/i.test(p.text)), 'decision 7 (approved) is described as earlyReturnRefund applies it');
   assert.ok(REFUND_POLICY.some((p) => p.id === 'mock'));
 });
@@ -47,15 +49,16 @@ test('C40-1: the deposit statement follows the settlement the company recorded a
   const settlement = calculateReturnSettlement(r, '2026-12-05', 15);
   assert.deepEqual([settlement.lateDays, settlement.lateFee, settlement.depositDeducted, settlement.depositRefund, settlement.balanceDue], [2, 10, 25, 5, 0]);
   const st = depositStatement({ status: 'returned', pricing: { deposit: 30, depositStatus: 'partially_refunded' }, returnCheck: { conditionAfter: 'Damaged', damageCharge: 15, settlement } });
-  assert.deepEqual([st.stage, st.deducted, st.refunded, st.lateFee, st.damageCharge, st.canDispute], ['partly_refunded', 25, 5, 10, 15, true]);
+  assert.deepEqual([st.stage, st.deducted, st.refunded, st.lateFee, st.damageCharge], ['partly_refunded', 25, 5, 10, 15]);
 });
 
-test('C40-2: held, refunded, kept, cancelled and no-deposit rentals each get the right stage and dispute option', () => {
-  assert.deepEqual(['held', false], [depositStatement({ status: 'approved', pricing: { deposit: 30, depositStatus: 'held' } }).stage, depositStatement({ status: 'approved', pricing: { deposit: 30, depositStatus: 'held' } }).canDispute]);
+test('C40-2: held, refunded, kept, cancelled and no-deposit rentals each get the right stage', () => {
+  assert.equal(depositStatement({ status: 'approved', pricing: { deposit: 30, depositStatus: 'held' } }).stage, 'held');
   assert.equal(depositStatement({ status: 'returned', pricing: { deposit: 30, depositStatus: 'refunded' } }).stage, 'refunded');
   assert.equal(depositStatement({ status: 'returned', pricing: { deposit: 30, depositStatus: 'forfeited' } }).stage, 'kept');
   const stuck = depositStatement({ status: 'returned', pricing: { deposit: 30, depositStatus: 'held' } });
-  assert.deepEqual([stuck.stage, stuck.canDispute], ['held', true], 'held after return is suspicious');
+  assert.equal(stuck.stage, 'held');
+  assert.match(stuck.next, /Contact the company/, 'held after return is suspicious');
   assert.equal(depositStatement({ status: 'cancelled', pricing: { deposit: 30, depositStatus: 'held' } }).stage, 'not_collected');
   assert.equal(depositStatement({ status: 'approved', pricing: { deposit: 0 } }).stage, 'none');
 });

@@ -5,6 +5,7 @@ import { ServiceCatalogService } from '../../../../core/services/service-catalog
 import type { BookingRecord } from '../../../../core/models/booking.model';
 import type { ServiceRecord } from '../../../../core/models/service.model';
 import { canUpdateCalendarService, scopeCalendarBookings, scopeCalendarServices } from './calendar-scope';
+import { formatTimeForDisplay } from '../../../../members/dana/utils/time-display';
 
 interface CalendarDay { date: string; number: number; reserved: boolean; blocked: boolean }
 
@@ -12,7 +13,7 @@ interface CalendarDay { date: string; number: number; reserved: boolean; blocked
   selector: 'app-service-provider-availability-calendar',
   standalone: false,
   templateUrl: './service-provider-availability-calendar.component.html',
-  styleUrls: ['./service-provider-availability-calendar.component.css'],
+  styleUrls: ['./service-provider-availability-calendar.component.css', '../../provider-pages-theme.css', '../../provider-headings-theme.css'],
 })
 
 export class ServiceProviderAvailabilityCalendarComponent implements OnInit {
@@ -92,6 +93,8 @@ export class ServiceProviderAvailabilityCalendarComponent implements OnInit {
   }
 
   get selectedBooking(): BookingRecord | undefined { return this.bookings.find((item) => item.id === this.selectedBookingId); }
+
+  formatTime(time: string | null | undefined): string { return formatTimeForDisplay(time); }
 
   openBooking(booking: BookingRecord): void { this.selectedBookingId = booking.id; }
   closeBooking(): void { this.selectedBookingId = ''; }

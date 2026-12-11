@@ -1,22 +1,98 @@
 <main class="details-page" lang="en" *ngIf="venue?.venue as details; else missing">
-  <a class="back-link" routerLink="/venues">{{ 'ui.all-venues' | t }}</a>
-  <article class="details-card">
-    <div class="cover">
-      <img [src]="venue && venue.images.length ? venue.images[0].url : '/ensemble-public/venue.webp'" [alt]="venue && venue.images.length ? (venue.images[0].alt || venue.name) : venue?.name || ''" (error)="useFallback($event)" />
-      <span>{{ 'ui.venue' | t }}</span>
+  <nav class="breadcrumb" [attr.aria-label]="'ui.breadcrumb' | t">
+    <a class="back-link" routerLink="/venues">{{ 'ui.all-venues' | t }}</a>
+  </nav>
+
+  <article class="venue-page">
+    <div class="hero-layout">
+      <section class="photo-gallery" [attr.aria-label]="'ui.service-photos' | t">
+        <div class="main-photo">
+          <img [src]="currentPhoto?.url || '/ensemble-public/venue.webp'" [alt]="currentPhoto?.alt || venue?.name || ''" (error)="useFallback($event)" />
+          <span class="service-type">{{ 'ui.venue' | t }}</span>
+          <span *ngIf="galleryImages.length > 1" class="photo-count">{{ selectedPhotoIndex + 1 }} / {{ galleryImages.length }}</span>
+        </div>
+        <div *ngIf="galleryImages.length > 1" class="photo-thumbnails" [attr.aria-label]="'ui.choose-a-service-photo' | t">
+          <button *ngFor="let photo of galleryImages; let i = index" type="button" [class.selected]="i === selectedPhotoIndex" [attr.aria-label]="'Show photo ' + (i + 1)" [attr.aria-pressed]="i === selectedPhotoIndex" (click)="selectPhoto(i)">
+            <img [src]="photo.url" [alt]="photo.alt || venue?.name || ''" loading="lazy" (error)="useFallback($event)" />
+          </button>
+        </div>
+      </section>
+
+      <aside class="offer-summary">
+        <div class="summary-meta">
+          <span class="service-type-label">{{ 'ui.venue' | t }}</span>
+          <span *ngIf="venue?.rating?.count" class="rating">★ {{ venue?.rating?.avg }} <span>({{ ratingCountLabel(venue?.rating?.count ?? 0) }})</span></span>
+        </div>
+        <p class="location-line">{{ details.city }} <span aria-hidden="true">·</span> {{ details.address }}</p>
+        <h1>{{ venue?.name }}</h1>
+        <p class="description">{{ venue?.description }}</p>
+        <div class="price-panel">
+          <span>{{ 'Starting price' | tr }}</span>
+          <strong>{{ priceLabel() | tr }}</strong>
+          <small *ngIf="venue?.pricing?.model === 'per_hour' && venue?.pricing?.minOrder != null">{{ 'Minimum booking' | tr }}: {{ venue?.pricing?.minOrder }} {{ 'ui.hours' | t }}</small>
+        </div>
+        <a class="primary-action" [routerLink]="['/venues', venue?.id, 'book']">{{ 'ui.book-this-venue' | t }}</a>
+        <p class="booking-hint">{{ 'Check your date and guest count before sending a booking request.' | tr }}</p>
+      </aside>
     </div>
-    <div class="details-content">
-      <div *ngIf="venue && venue.images.length > 1" class="gallery" aria-label="Venue photos"><img *ngFor="let photo of venue.images" [src]="photo.url" [alt]="photo.alt || venue.name" loading="lazy" (error)="useFallback($event)" /></div>
-      <p class="eyebrow">{{ details.city }} · {{ details.address }}</p><h1>{{ venue?.name }}</h1>
-      <p class="description">{{ venue?.description }}</p>
-      <p class="price">{{ venue?.pricing?.amount }} {{ venue?.pricing?.currency }} {{ 'ui.per-hour-minimum' | t }} {{ venue?.pricing?.minOrder }} {{ 'ui.hours' | t }}</p>
-      <section class="info-section"><h2>{{ 'ui.capacity-and-amenities' | t }}</h2><p>{{ details.capacity.min }}–{{ details.capacity.max }} {{ 'ui.guests' | t }} {{ details.areaM2 }} m²</p><ul><li *ngFor="let item of details.amenities">{{ item }}</li></ul></section>
-      <section class="info-section"><h2>{{ 'ui.reviews-2' | t }}</h2><p *ngIf="venue?.rating?.count">★ {{ venue?.rating?.avg }} · {{ venue?.rating?.count }} {{ 'ui.reviews' | t }}</p><p *ngIf="!venue?.rating?.count">{{ 'ui.no-reviews-yet-2' | t }}</p></section>
-      <section *ngIf="providerList('eventTypes').length" class="info-section"><h2>Suitable events</h2><ul><li *ngFor="let item of providerList('eventTypes')">{{ item }}</li></ul></section>
-      <section *ngIf="providerList('services').length || providerList('equipment').length" class="info-section"><h2>Services and equipment</h2><ul><li *ngFor="let item of providerList('services')">{{ item }}</li><li *ngFor="let item of providerList('equipment')">{{ item }}</li></ul></section>
-      <section class="info-section"><h2>{{ 'ui.booking-availability' | t }}</h2><p>{{ venue?.availability?.openingHours?.from }}–{{ venue?.availability?.openingHours?.to }}</p><p>{{ 'ui.book-at-least' | t }} {{ venue?.availability?.leadTimeDays }} {{ 'ui.days-in-advance' | t }}</p><p *ngIf="venue?.availability?.blockedDates?.length">{{ 'ui.unavailable-dates' | t }} {{ venue?.availability?.blockedDates?.join(',  ') }}</p></section>
-      <section class="info-section"><h2>{{ 'ui.venue-rules' | t }}</h2><ul><li *ngFor="let rule of details.rules">{{ rule }}</li><li *ngFor="let term of venue?.bookingTerms">{{ term }}</li></ul></section>
-      <a class="primary-action" [routerLink]="['/venues', venue?.id, 'book']">{{ 'ui.book-this-venue' | t }}</a>
+
+    <div class="details-layout">
+      <div class="details-main">
+        <section class="detail-section">
+          <h2>{{ 'ui.capacity-and-amenities' | t }}</h2>
+          <dl class="fact-list">
+            <div><dt>{{ 'Address' | tr }}</dt><dd>{{ details.address }}, {{ details.city }}</dd></div>
+            <div><dt>{{ 'Capacity' | tr }}</dt><dd>{{ details.capacity.min }}–{{ details.capacity.max }} {{ 'ui.guests' | t }}</dd></div>
+            <div *ngIf="details.areaM2"><dt>{{ 'Area' | tr }}</dt><dd>{{ details.areaM2 }} m²</dd></div>
+          </dl>
+          <div *ngIf="details.amenities.length" class="detail-chips"><span *ngFor="let item of details.amenities">{{ item }}</span></div>
+          <p *ngIf="details.rules.length" class="supporting-copy"><strong>{{ 'ui.venue-rules' | t }}</strong> {{ details.rules.join(' · ') }}</p>
+        </section>
+
+        <section *ngIf="providerList('eventTypes').length" class="detail-section">
+          <h2>{{ 'Suitable events' | tr }}</h2>
+          <div class="detail-chips"><span *ngFor="let item of providerList('eventTypes')">{{ item }}</span></div>
+        </section>
+
+        <section *ngIf="providerList('services').length || providerList('equipment').length" class="detail-section">
+          <h2>{{ 'Services and equipment' | tr }}</h2>
+          <div class="detail-chips"><span *ngFor="let item of providerList('services')">{{ item }}</span><span *ngFor="let item of providerList('equipment')">{{ item }}</span></div>
+        </section>
+
+        <section class="detail-section">
+          <h2>{{ 'ui.availability' | t }}</h2>
+          <div class="availability-card">
+            <span class="availability-icon" aria-hidden="true">◷</span>
+            <p>{{ 'ui.book-at-least' | t }} <strong>{{ venue?.availability?.leadTimeDays }} {{ 'ui.days-in-advance' | t }}</strong><span *ngIf="venue?.availability?.openingHours"> · {{ formatOpeningTime(venue?.availability?.openingHours?.from || '') }}–{{ formatOpeningTime(venue?.availability?.openingHours?.to || '') }}</span>.</p>
+          </div>
+          <div *ngIf="venue?.availability?.blockedDates?.length" class="blocked-dates">
+            <h3>{{ 'ui.unavailable-dates' | t }}</h3>
+            <div class="detail-chips"><span *ngFor="let date of venue?.availability?.blockedDates">{{ date }}</span></div>
+          </div>
+        </section>
+
+        <section *ngIf="mapFrameUrl" class="detail-section map-section">
+          <div class="map-heading">
+            <div>
+              <h2>{{ 'Venue location' | tr }}</h2>
+              <p *ngIf="mapIsApproximate" class="map-note">{{ 'Approximate demo location — this pin marks the city center, not the venue entrance.' | tr }}</p>
+              <p *ngIf="!mapIsApproximate" class="map-note">{{ details.address }}, {{ details.city }}</p>
+            </div>
+            <a [href]="mapOpenUrl" target="_blank" rel="noopener noreferrer">{{ 'Open map' | tr }} ↗</a>
+          </div>
+          <iframe [src]="mapFrameUrl" [title]="('Map for' | tr) + ' ' + (venue?.name || '')" loading="lazy" referrerpolicy="no-referrer"></iframe>
+        </section>
+
+        <section class="detail-section reviews-section">
+          <h2>{{ 'Reviews' | tr }}</h2>
+          <ensemble-review-panel *ngIf="venue" [target]="{ targetType: 'service', targetId: venue.id, companyId: venue.companyId }"></ensemble-review-panel>
+        </section>
+
+        <section *ngIf="venue?.bookingTerms?.length" class="detail-section terms-section">
+          <h2>{{ 'Booking terms' | tr }}</h2>
+          <ul class="terms-list"><li *ngFor="let term of venue?.bookingTerms">{{ term }}</li></ul>
+        </section>
+      </div>
     </div>
   </article>
 </main>

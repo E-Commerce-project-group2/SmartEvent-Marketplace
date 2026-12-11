@@ -26,8 +26,6 @@ export interface DeliveryShipment {
   dropoff: DeliveryParty;
   vehicle: DeliveryVehicle | null;
   driver: DeliveryDriver | null;
-  /** The pickup time the supplier chose when requesting this shipment (approved 2026-12-11) - never typed by the provider, who only confirms it on accept. Null until the supplier adds one. */
-  requestedPickupAt?: string | null;
   scheduledPickupAt?: string | null;
   pickedUpAt?: string | null;
   estimatedDeliveryAt?: string | null;
@@ -49,6 +47,41 @@ export interface DeliveryProgressInput {
   location?: string;
   vehicle?: DeliveryVehicle;
   driver?: DeliveryDriver;
+  scheduledPickupAt?: string;
+}
+
+/** DFD SP21/DEL-02: a booking delivery must leave the supplier before the event; a return must wait until after it ends. */
+export function serviceBookingPickupProblem(
+  shipment: DeliveryShipment,
+  schedule: { date: string; startTime: string; endTime: string },
+  proposedPickupLocal: string,
+  nextStatus: DeliveryStatus,
+  now = Date.now(),
+): string {
+  const start = Date.parse(`${schedule.date}T${schedule.startTime}:00+03:00`);
+  const end = Date.parse(`${schedule.date}T${schedule.endTime}:00+03:00`);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 'The booking has an invalid event schedule.';
+  const planned = shipment.legType === 'return'
+    ? Date.parse(shipment.scheduledPickupAt ?? '')
+    : nextStatus === 'assigned' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(proposedPickupLocal)
+      ? Date.parse(`${proposedPickupLocal}:00+03:00`)
+      : Date.parse(shipment.scheduledPickupAt ?? '');
+  if (shipment.legType === 'delivery' && nextStatus === 'assigned'
+      && Number.isFinite(planned)
+      && new Date(planned + 3 * 60 * 60 * 1000).toISOString().slice(0, 16) !== proposedPickupLocal) {
+    return 'Enter a valid Jordan date and time for supplier pickup.';
+  }
+  if (!Number.isFinite(planned)) return shipment.legType === 'return'
+    ? 'The return pickup time is missing. Ask the service provider to schedule it after the event.'
+    : 'Choose a supplier pickup time before assigning the driver.';
+  if (shipment.legType === 'return') {
+    if (planned <= end) return 'The return pickup must be scheduled after the event ends.';
+    if (nextStatus === 'picked_up' && now < planned) return 'It is too early to collect the service equipment. Return pickup is scheduled after the event.';
+    return '';
+  }
+  if (planned >= start) return 'Arrange supplier pickup early enough for delivery before the event starts.';
+  if (nextStatus === 'assigned' && planned <= now) return 'Choose a future supplier pickup time before assigning the driver.';
+  return '';
 }
 
 const statuses: readonly string[] = ['pending', 'assigned', 'picked_up', 'in_transit', 'delivered', 'failed', 'cancelled'];
@@ -160,7 +193,6 @@ export function normalizeDeliveryShipment(value: unknown): DeliveryShipment | nu
     contractId: (item['contractId'] as DeliveryIdentifier | null | undefined) ?? null,
     customerId: (item['customerId'] as DeliveryIdentifier | null | undefined) ?? null,
     status: status as DeliveryStatus, pickup, dropoff, vehicle: vehicle(item['vehicle']), driver: driver(item['driver']),
-    requestedPickupAt: text(item['requestedPickupAt']) || null,
     scheduledPickupAt: text(item['scheduledPickupAt']) || null, pickedUpAt: text(item['pickedUpAt']) || null,
     estimatedDeliveryAt: text(item['estimatedDeliveryAt']) || null, deliveredAt: text(item['deliveredAt']) || null,
     deliveryFee: typeof item['deliveryFee'] === 'number' ? item['deliveryFee'] : 0,
@@ -190,11 +222,35 @@ export function listShipmentsForRental(values: readonly unknown[], rentalId: str
       && (item.sourceType === 'rental' || (!item.sourceType && item.orderId == null)));
 }
 
+export function salePickupWindow(shipment: DeliveryShipment): { from: number; until: number } | null {
+  if (!(shipment.sourceType === 'order' || (!shipment.sourceType && shipment.orderId && !shipment.rentalId))) return null;
+  const from = Date.parse(shipment.createdAt ?? shipment.trackingHistory[0]?.at ?? '');
+  return Number.isFinite(from) ? { from, until: from + 3 * 24 * 60 * 60 * 1000 } : null;
+}
+
+export function deliveryAssignmentProblem(vehicleInput: unknown, driverInput: unknown): string {
+  const assignedVehicle = vehicle(vehicleInput);
+  const assignedDriver = driver(driverInput);
+  if (!assignedVehicle || !assignedDriver) return 'Fill in all vehicle and driver fields.';
+  const plate = assignedVehicle.plateNumber.replace(/[\u0660-\u0669]/g, digit => String(digit.charCodeAt(0) - 0x660));
+  if (!/^\d{1,3}[ -]?\d{1,6}$/.test(plate)) return 'Enter a valid plate number, such as 12-34567.';
+  const phone = assignedDriver.phone.replace(/[\s-]/g, '')
+    .replace(/[\u0660-\u0669]/g, digit => String(digit.charCodeAt(0) - 0x660));
+  if (!/^\+?\d{7,15}$/.test(phone)) return 'Enter a valid driver phone number, such as 0791234567.';
+  return '';
+}
+
 export function prepareDeliveryProgressUpdate(current: DeliveryShipment, input: DeliveryProgressInput, at: string): Partial<DeliveryShipment> | null {
   if (!transitions[current.status]?.includes(input.status) || input.status === current.status) return null;
   const note = text(input.note);
   if (!note) return null;
-  if (input.status === 'assigned' && (!vehicle(input.vehicle) || !driver(input.driver))) return null;
+  if (input.status === 'assigned') {
+    if (current.sourceType === 'booking') {
+      if (!vehicle(input.vehicle) || !driver(input.driver)) return null;
+      if (current.legType === 'delivery' && input.scheduledPickupAt === undefined) return null;
+      if (current.legType === 'return' && !current.scheduledPickupAt) return null;
+    } else if (deliveryAssignmentProblem(input.vehicle, input.driver)) return null;
+  }
 
   const location = text(input.location) ? { city: text(input.location) } : null;
   const patch: Partial<DeliveryShipment> = {
@@ -202,7 +258,17 @@ export function prepareDeliveryProgressUpdate(current: DeliveryShipment, input: 
     updatedAt: at,
     trackingHistory: [...current.trackingHistory, { status: input.status, at, note, location }],
   };
-  if (input.status === 'assigned') { patch.vehicle = vehicle(input.vehicle); patch.driver = driver(input.driver); }
+  if (input.status === 'assigned') {
+    patch.vehicle = vehicle(input.vehicle);
+    patch.driver = driver(input.driver);
+    if (input.scheduledPickupAt !== undefined) {
+      const pickup = Date.parse(input.scheduledPickupAt);
+      if (!Number.isFinite(pickup) || pickup <= Date.parse(at)) return null;
+      const window = salePickupWindow(current);
+      if (window && (pickup < window.from || pickup > window.until)) return null;
+      patch.scheduledPickupAt = new Date(pickup).toISOString();
+    }
+  }
   if (input.status === 'picked_up') {
     patch.pickedUpAt = at;
     patch.pickupProof = { notes: note, capturedAt: at, photoUrl: null, signatureUrl: null };

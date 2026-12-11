@@ -1,3 +1,4 @@
+import { newestRequests } from '../../../cart/newest-requests';
 import { Component, OnInit } from '@angular/core';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { RentalRecord, RentalService } from '../../rental.service';
@@ -10,7 +11,6 @@ import { RentalRecord, RentalService } from '../../rental.service';
 })
 export class MyRentalsComponent implements OnInit {
   rentals: RentalRecord[] = [];
-  historyRental: RentalRecord | null = null;
   loading = false;
   errorMessage = '';
 
@@ -52,7 +52,7 @@ export class MyRentalsComponent implements OnInit {
     this.errorMessage = '';
 
     try {
-      this.rentals = await this.rentalService.getByCustomer(customerId);
+      this.rentals = newestRequests(await this.rentalService.getByCustomer(customerId));
     } catch {
       this.errorMessage = 'Could not load your rentals. Please try again.';
     } finally {

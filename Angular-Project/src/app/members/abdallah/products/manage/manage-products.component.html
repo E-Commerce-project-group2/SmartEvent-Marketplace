@@ -112,6 +112,7 @@
     <p class="form-error" *ngIf="errorCount" role="alert">{{ errorCount }} {{ (errorCount === 1 ? 'field needs attention. Review the message beside it.' : 'fields need attention. Review the messages beside them.') | tr }}</p>
     <p class="status-error status-block" *ngIf="editing?.status === 'suspended'" role="status">{{ visibilityNote }}</p>
     <p class="status-pending status-block" *ngIf="editing?.status === 'pending'" role="status">{{ visibilityNote }}</p>
+    <p class="form-hint product-steps">{{ 'How it works: 1) name, category and description, 2) photos customers will see, 3) sale or rental price and stock. Sections marked optional can stay empty. Save as draft to finish later, or publish to show it to customers.' | tr }}</p>
 
     <fieldset class="form-section">
       <legend>{{ 'ui.basics' | t }}</legend>
@@ -479,6 +480,28 @@
 
 <app-modal [open]="packages.open" [title]="(packages.editing ? 'Edit package' : 'Add package') | tr" size="lg" [closeOnBackdrop]="false" (closed)="packages.close()">
   <form id="package-form" class="product-form" (ngSubmit)="packages.save()" (input)="packages.revalidate()" (change)="packages.revalidate()" novalidate>
+    <fieldset class="form-section" *ngIf="!packages.editing">
+      <legend>{{ 'Suggest with AI' | tr }}</legend>
+      <p class="form-hint">{{ 'The AI picks from your own published products. You check every line; prices come from your products.' | tr }}</p>
+      <label class="form-group form-label" for="pk-ai-type">{{ 'Event type' | tr }}
+        <select id="pk-ai-type" name="pkAiType" class="form-select" [(ngModel)]="pkAi.type">
+          <option *ngFor="let t of eventTypes" [value]="t">{{ t | tr }}</option>
+        </select>
+      </label>
+      <label class="form-group form-label" for="pk-ai-guests">{{ 'Guests' | tr }}
+        <input id="pk-ai-guests" name="pkAiGuests" class="form-control" type="number" min="1" step="1" [(ngModel)]="pkAi.guests" />
+      </label>
+      <label class="form-group form-label" for="pk-ai-req">{{ 'Requirements' | tr }}
+        <textarea id="pk-ai-req" name="pkAiReq" class="form-control" rows="2" dir="auto" [(ngModel)]="pkAi.requirements"></textarea>
+      </label>
+      <button type="button" class="btn btn-secondary" (click)="suggestPackageWithAi()" [disabled]="pkAi.busy">{{ (pkAi.busy ? 'Thinking…' : 'Suggest a package') | tr }}</button>
+      <p class="form-error" *ngIf="pkAi.error" role="alert">{{ pkAi.error | tr }}</p>
+      <p class="form-hint" *ngIf="pkAi.note">{{ pkAi.note | tr }}</p>
+      <div *ngIf="pkAi.services.length" class="form-hint">
+        <strong>{{ 'Your services to offer with it (booked separately):' | tr }}</strong>
+        <span *ngFor="let x of pkAi.services; let last = last"> {{ x.name + ' (' + x.price + ' JOD / ' + x.unit + ')' + (last ? '' : ',') }}</span>
+      </div>
+    </fieldset>
     <fieldset class="form-section">
       <legend>{{ 'ui.package-3' | t }}</legend>
       <details class="ai-block optional-tool">

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { contractFor, contractForProvider, contractProblem, contractTransition, normalizeContract } from './delivery-cycle';
+import { contractFor, contractProblem, contractTransition, normalizeContract } from './delivery-cycle';
 import type { DeliveryContract } from './delivery-cycle';
 import { contractAttention, deliveryReport, openExceptions } from './delivery-report';
 
@@ -13,14 +13,6 @@ test('DEL-C1: a proposal is not used for shipments until the provider accepts', 
   assert.equal(proposed.status, 'proposed');
   assert.equal(contractFor([proposed], 'S', 'Amman'), null);
   assert.equal(contractFor([active], 'S', 'Amman')?.id, 'K1');
-});
-
-test('DEL-C5 (Phase 1): contractForProvider never crosses to a different provider than asked', () => {
-  const otherProvider: DeliveryContract = { ...active, id: 'K2', deliveryProviderCompanyId: 'Q' };
-  assert.equal(contractForProvider([active, otherProvider], 'S', 'P', 'Amman')?.id, 'K1');
-  assert.equal(contractForProvider([active, otherProvider], 'S', 'P', 'Zarqa'), null, 'the governorate still has to be covered');
-  assert.equal(contractForProvider([otherProvider], 'S', 'P', 'Amman'), null, 'a contract with a different provider is never returned');
-  assert.equal(contractForProvider([{ ...active, status: 'ended' }], 'S', 'P', 'Amman'), null, 'an ended contract is never reused');
 });
 
 test('DEL-C2: only the provider accepts or declines, only the supplier withdraws', () => {
@@ -83,10 +75,10 @@ import type { ShipmentSource } from './delivery-cycle';
 
 const bookingSource: ShipmentSource = { type: 'booking', id: 'B7', supplierCompanyId: 'S', customerId: 'C', status: 'confirmed', dropoff: { name: 'Lina', phone: '0790000000', address: 'Hall 2', city: 'Amman' } };
 
-test('SP21-1: a confirmed booking gets one delivery leg, never a return leg', () => {
+test('SP21/DEL-02: a confirmed booking supports a delivery leg and an optional return leg', () => {
   assert.equal(shipmentProblem(bookingSource, 'delivery', active, []), '');
   assert.match(shipmentProblem({ ...bookingSource, status: 'pending' }, 'delivery', active, []), /cannot be requested/);
-  assert.match(shipmentProblem(bookingSource, 'return', active, []), /Only a rental has a return leg/);
+  assert.equal(shipmentProblem(bookingSource, 'return', active, []), '');
   assert.match(shipmentProblem(bookingSource, 'delivery', proposed, []), /No active delivery contract/);
   assert.match(shipmentProblem(bookingSource, 'delivery', active, [{ recordType: 'shipment', bookingId: 'B7', legType: 'delivery', status: 'pending' }]), /already exists for this booking/);
 });
@@ -104,6 +96,17 @@ test('SP21-2: the shipment holds only bookingId and is read back by Dana\'s rule
   assert.equal(listShipmentsForOrder([saved], 'B7').length, 0);
   assert.equal(listShipmentsForRental([saved], 'B7').length, 0);
   assert.equal(normalizeDeliveryShipment({ ...saved, sourceType: 'booking', bookingId: '' }), null);
+});
+
+test('DEL-02: service return shipment keeps the booking link, reverse route and scheduled pickup', () => {
+  const pickup = { name: 'Decor Co', phone: '0780000000', address: 'Workshop', city: 'Amman' };
+  const at = '2026-12-20T18:00:00.000Z';
+  const row = buildShipment(bookingSource, 'return', active, pickup, quoteLeg(active), '2026-12-09T10:00:00Z', 'SH-BB7-R', null, at);
+  assert.equal(row['bookingId'], 'B7');
+  assert.equal(row['legType'], 'return');
+  assert.equal(row['scheduledPickupAt'], at);
+  assert.deepEqual([row['pickup'], row['dropoff']], [bookingSource.dropoff, pickup]);
+  assert.equal(listShipmentsForBooking([{ ...row, id: '100' }], 'B7').length, 1);
 });
 
 test('SP21-3: the governorate comes from the city only when it is a governorate name', () => {

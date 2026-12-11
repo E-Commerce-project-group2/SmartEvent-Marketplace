@@ -110,3 +110,13 @@ textarea { width: 100%; box-sizing: border-box; }
 @media (max-width: 40rem) {
   .request-submit { width: 100%; }
 }
+
+.field-hint { margin: 0 0 var(--space-3); color: var(--text-muted); }
+.supplier-list h3 { margin: var(--space-2) 0; font-size: 1rem; }
+.supplier-name-row { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.supplier-name-row input { margin: 0; }
+.supplier-name-row .match { grid-column: 2; justify-self: start; font-size: .75rem; }
+
+.offer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.offer label, .offer textarea { display: block; }
+.offer textarea { margin-top: var(--space-2); }

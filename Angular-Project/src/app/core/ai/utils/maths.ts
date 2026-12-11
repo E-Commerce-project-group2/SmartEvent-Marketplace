@@ -152,7 +152,7 @@ export function scheduleProblems(items: readonly ScheduleItem[], startTime: stri
 
 export type SeatingStyle = 'banquet' | 'theatre' | 'classroom';
 export interface Shape {
-  type: 'stage' | 'screen' | 'table' | 'seat' | 'aisle';
+  type: 'stage' | 'screen' | 'table' | 'seat' | 'aisle' | 'light' | 'speaker' | 'entrance';
   x: number;
   y: number;
   w: number;
@@ -163,7 +163,8 @@ export interface Shape {
 const MARGIN = 1; // perimeter circulation (m)
 const AISLE = 1.2; // central aisle, wheelchair width
 
-export function planLayout(i: { widthM: number; lengthM: number; guests: number; style: SeatingStyle; stage: boolean; screen: boolean }) {
+/** lighting and sound are optional so older callers keep the same sketch. Lights and speakers are markers on the walls, not fittings. */
+export function planLayout(i: { widthM: number; lengthM: number; guests: number; style: SeatingStyle; stage: boolean; screen: boolean; lighting?: boolean; sound?: boolean }) {
   const { widthM: W, lengthM: L, guests, style } = i;
   if (!(W >= 3 && W <= 200) || !(L >= 3 && L <= 200)) throw new Error('Enter room width and length between 3 and 200 metres.');
   assertQuantity(guests, 'Guests');
@@ -200,7 +201,23 @@ export function planLayout(i: { widthM: number; lengthM: number; guests: number;
       }
     }
   }
+  // Entrance at the back, centred on the aisle, so the aisle is the step-free route to the front.
+  add('entrance', (W - 2) / 2, L - 0.15, 2, 0.15);
+  if (i.sound) {
+    const front = i.stage ? 0.2 : 0.3;
+    add('speaker', MARGIN / 2, front, 0.5, 0.5);
+    add('speaker', W - MARGIN / 2 - 0.5, front, 0.5, 0.5);
+  }
+  if (i.lighting) {
+    // one wash light about every 4 m along both side walls
+    for (let y = 2; y < L - 1; y += 4) {
+      add('light', 0.1, y, 0.35, 0.35, true);
+      add('light', W - 0.45, y, 0.35, 0.35, true);
+    }
+  }
   const warnings = seats < guests ? [`Only about ${seats} of ${guests} guests fit with this style and these clearances.`] : [];
+  const area = W * L;
+  warnings.push(`Space use: ${Math.round((seats / Math.max(1, area)) * 100) / 100} seats per square metre (${money(area)} m²).`);
   warnings.push('Planning sketch only. It is not a certified safety, fire-exit or accessibility plan.');
   return { shapes, seats, tables, warnings };
 }
@@ -244,6 +261,33 @@ export function median(values: readonly number[]): number | null {
   const s = [...values].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
   return money(s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2);
+}
+
+/**
+ * AIF-19 market demand and season, from stored rentals of the whole category (not only this item). Counts rental days that start in each
+ * calendar month over the last 365 days, and the share of category stock already booked in the next 60 days. No invented trend.
+ */
+export function categoryDemand(p: Product, catalog: readonly Product[], reservations: readonly Reservation[], now = today()) {
+  const ids = new Set(catalog.filter((o) => o.category === p.category).map((o) => o.id));
+  const live = reservations.filter((r) => ids.has(r.productId) && !['cancelled', 'rejected'].includes(r.status) && isDay(r.start) && isDay(r.end) && r.end >= r.start);
+  const yearAgo = addDays(now, -365);
+  const byMonth = Array.from({ length: 12 }, () => 0);
+  for (const r of live) if (r.start >= yearAgo && r.start < now) byMonth[Number(r.start.slice(5, 7)) - 1]! += r.quantity * Math.max(1, dayCount(r.start, r.end) - 1);
+  const total = byMonth.reduce((a, b) => a + b, 0);
+  const avg = total / 12;
+  const busy = avg > 0 ? byMonth.map((n, i) => ({ month: i + 1, n })).filter((m) => m.n >= avg * 1.5).map((m) => m.month) : [];
+  const quiet = avg > 0 ? byMonth.map((n, i) => ({ month: i + 1, n })).filter((m) => m.n <= avg * 0.5).map((m) => m.month) : [];
+  const ahead = addDays(now, 60);
+  const stock = catalog.filter((o) => ids.has(o.id)).reduce((a, o) => a + (o.offerType === 'sale' ? 0 : o.rentQuantity), 0);
+  const bookedAhead = live.reduce((n, r) => {
+    const a = r.start > now ? r.start : now;
+    const b = r.end < ahead ? r.end : ahead;
+    return a < b ? n + r.quantity * (dayCount(a, b) - 1) : n;
+  }, 0);
+  const demandAhead = stock > 0 ? Math.min(1, bookedAhead / (stock * 60)) : null;
+  const thisMonth = Number(now.slice(5, 7));
+  const season = !total ? 'unknown' : busy.includes(thisMonth) ? 'busy' : quiet.includes(thisMonth) ? 'quiet' : 'normal';
+  return { byMonth, rentalsLastYear: total, busyMonths: busy, quietMonths: quiet, demandAhead, season };
 }
 
 export function priceEvidence(p: Product, catalog: readonly Product[], reservations: readonly Reservation[], now = today()) {

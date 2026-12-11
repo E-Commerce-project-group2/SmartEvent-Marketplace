@@ -44,8 +44,6 @@
             <td>
               <a class="btn btn-link" [routerLink]="['/rentals/order', rental.id]"
                 [attr.aria-label]="('View details for ' | tr) + rental.rentalNumber">{{ 'ui.view-details' | t }}</a>
-              <button *ngIf="rental.statusHistory.length" class="btn btn-link" type="button" (click)="historyRental = rental"
-                [attr.aria-label]="('Show status history for ' | tr) + rental.rentalNumber">{{ 'ui.status-history' | t }}</button>
             </td>
           </tr>
         </tbody>
@@ -53,18 +51,3 @@
     </div>
   </ng-container>
 </section>
-
-<app-modal [open]="!!historyRental" [title]="'ui.status-history' | t" (closed)="historyRental = null">
-  <ng-container *ngIf="historyRental as rental">
-    <p><strong>{{ rental.rentalNumber }}</strong></p>
-    <ol>
-      <li *ngFor="let entry of rental.statusHistory">
-        {{ entry.status | titlecase }} &middot; {{ entry.at | date:'medium' }}
-        <span *ngIf="entry.note"> &middot; {{ entry.note }}</span>
-      </li>
-    </ol>
-  </ng-container>
-  <ng-container modal-footer>
-    <button type="button" class="btn btn-secondary" (click)="historyRental = null">{{ 'ui.close' | t }}</button>
-  </ng-container>
-</app-modal>

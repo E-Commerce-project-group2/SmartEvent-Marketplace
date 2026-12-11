@@ -2,36 +2,23 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   acceptProblem, applyReplan, buildReplan, buildSettlement, buildTrip, buildVehicle, cargoProblem, declineProblem, matchVehicles,
-  normalizeVehicle, predefinedVehicle, replanProblem, replanResponseProblem, settlementStatement, vehicleProblems,
+  normalizeVehicle, replanProblem, replanResponseProblem, settlementStatement, vehicleProblems,
 } from './delivery-trips';
 import type { FleetVehicle } from './delivery-trips';
 
 const now = new Date('2026-12-09T10:00:00Z');
-const van: FleetVehicle = {
-  id: 'v1', deliveryProviderCompanyId: 'P', type: 'Van', plateNumber: '12-3456', model: 'Hiace', color: 'White', payloadKg: 1000, volumeM3: 8,
-  active: true, driverName: 'Omar Saleh', driverPhone: '+962790000101', createdAt: '2026-12-01T00:00:00.000Z',
-};
-const truck: FleetVehicle = { ...van, id: 'v2', plateNumber: '22-1111', type: 'Truck', payloadKg: 5000, volumeM3: 30, createdAt: '2026-12-02T00:00:00.000Z' };
+const van: FleetVehicle = { id: 'v1', deliveryProviderCompanyId: 'P', type: 'Van', plateNumber: '12-3456', model: 'Hiace', color: 'White', payloadKg: 1000, volumeM3: 8, active: true };
+const truck: FleetVehicle = { ...van, id: 'v2', plateNumber: '22-1111', type: 'Truck', payloadKg: 5000, volumeM3: 30 };
 const shipment = { recordType: 'shipment', id: 's1', status: 'pending', deliveryProviderCompanyId: 'P', customerId: 'C', cargo: { weightKg: 2000, volumeM3: 10 } };
 
-test('FLEET-1: a vehicle needs type, plate, model, payload, volume, driver name and phone; specs are never inferred; plates are unique', () => {
-  const ok = { type: 'Van', plateNumber: '12-3456', model: 'Hiace', color: '', payloadKg: 900, volumeM3: 6, driverName: 'Omar Saleh', driverPhone: '+962790000101' };
+test('FLEET-1: a vehicle needs type, plate, model, payload and volume; specs are never inferred; plates are unique', () => {
+  const ok = { type: 'Van', plateNumber: '12-3456', model: 'Hiace', color: '', payloadKg: 900, volumeM3: 6 };
   assert.deepEqual(vehicleProblems(ok, []), []);
   assert.equal(vehicleProblems({ ...ok, payloadKg: null, volumeM3: 0 }, []).length, 2);
-  assert.equal(vehicleProblems({ ...ok, driverName: '', driverPhone: '' }, []).length, 2, 'a vehicle without a driver is never a valid configuration');
   assert.match(vehicleProblems(ok, [van]).join(' '), /already in your fleet/);
   const row = { ...buildVehicle(ok, 'P', now.toISOString()), id: '9' };
   assert.equal(normalizeVehicle(row)?.payloadKg, 900);
-  assert.equal(normalizeVehicle(row)?.driverName, 'Omar Saleh');
   assert.equal(normalizeVehicle({ ...row, payloadKg: undefined }), null, 'a vehicle without specs is never offered');
-});
-
-test('FLEET-2 (Phase 1): the predefined vehicle is the oldest active one that also has a driver on file', () => {
-  assert.equal(predefinedVehicle([]), null, 'no vehicle configured yet');
-  const noDriver = { ...van, id: 'v3', driverName: '', createdAt: '2026-11-01T00:00:00.000Z' };
-  assert.equal(predefinedVehicle([noDriver]), null, 'an active vehicle with no driver saved is not a valid configuration');
-  assert.equal(predefinedVehicle([truck, van])?.id, 'v1', 'the oldest fully-configured active vehicle wins, deterministically');
-  assert.equal(predefinedVehicle([{ ...van, active: false }]), null, 'an inactive vehicle is never the predefined one');
 });
 
 test('MATCH-1: only free vehicles that carry the cargo match; unknown cargo is flagged, not guessed', () => {

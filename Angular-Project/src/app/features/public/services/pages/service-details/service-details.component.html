@@ -1,5 +1,5 @@
 <main class="details-page" lang="en" *ngIf="service; else missing">
-  <nav class="breadcrumb" aria-label="Breadcrumb">
+  <nav class="breadcrumb" [attr.aria-label]="'ui.breadcrumb' | t">
     <a class="back-link" routerLink="/services" [queryParams]="eventQueryParams">{{ 'ui.all-services' | t }}</a>
     <span aria-hidden="true">/</span>
     <span>{{ service.name }}</span>
@@ -7,14 +7,14 @@
 
   <article class="service-page">
     <div class="hero-layout">
-      <section class="photo-gallery" aria-label="Service photos">
+      <section class="photo-gallery" [attr.aria-label]="'ui.service-photos' | t">
         <div class="main-photo">
           <img [src]="currentPhoto?.url || imageFallback()" [alt]="currentPhoto?.alt || service.name" (error)="useFallback($event)" />
-          <span class="service-type">{{ (service.serviceType === 'venue' ? 'Venue' : service.serviceType === 'catering' ? 'Catering' : 'Event service') | tr }}</span>
-          <span *ngIf="service.images.length > 1" class="photo-count">{{ selectedPhotoIndex + 1 }} / {{ service.images.length }}</span>
+          <span class="service-type">{{ typeLabel() | localName }}</span>
+          <span *ngIf="galleryImages.length > 1" class="photo-count">{{ selectedPhotoIndex + 1 }} / {{ galleryImages.length }}</span>
         </div>
-        <div *ngIf="service.images.length > 1" class="photo-thumbnails" aria-label="Choose a service photo">
-          <button *ngFor="let photo of service.images; let i = index" type="button" [class.selected]="i === selectedPhotoIndex" [attr.aria-label]="'Show photo ' + (i + 1)" [attr.aria-pressed]="i === selectedPhotoIndex" (click)="selectPhoto(i)">
+        <div *ngIf="galleryImages.length > 1" class="photo-thumbnails" [attr.aria-label]="'ui.choose-a-service-photo' | t">
+          <button *ngFor="let photo of galleryImages; let i = index" type="button" [class.selected]="i === selectedPhotoIndex" [attr.aria-label]="'Show photo ' + (i + 1)" [attr.aria-pressed]="i === selectedPhotoIndex" (click)="selectPhoto(i)">
             <img [src]="photo.url" [alt]="photo.alt || service.name" loading="lazy" (error)="useFallback($event)" />
           </button>
         </div>
@@ -22,8 +22,8 @@
 
       <aside class="offer-summary">
         <div class="summary-meta">
-          <span class="service-type-label">{{ (service.serviceType === 'venue' ? 'Venue' : service.serviceType === 'catering' ? 'Catering' : 'Event service') | tr }}</span>
-          <span *ngIf="service.rating.count" class="rating">★ {{ service.rating.avg }} <span>({{ service.rating.count }} {{ 'ui.reviews' | t }})</span></span>
+          <span class="service-type-label">{{ typeLabel() | localName }}</span>
+          <span *ngIf="service.rating.count" class="rating">★ {{ service.rating.avg }} <span>({{ ratingCountLabel(service.rating.count) }})</span></span>
         </div>
         <p *ngIf="provider" class="provider-name">{{ provider.name }}</p>
         <h1>{{ service.name }}</h1>
@@ -96,7 +96,7 @@
           <h2>{{ 'ui.availability' | t }}</h2>
           <div class="availability-card">
             <span class="availability-icon" aria-hidden="true">◷</span>
-            <p>{{ 'ui.book-at-least' | t }} <strong>{{ service.availability.leadTimeDays }} {{ 'ui.days-in-advance-2' | t }}</strong><span *ngIf="service.availability.openingHours"> · {{ service.availability.openingHours.from }}–{{ service.availability.openingHours.to }}</span>.</p>
+            <p>{{ 'ui.book-at-least' | t }} <strong>{{ service.availability.leadTimeDays }} {{ 'ui.days-in-advance-2' | t }}</strong><span *ngIf="service.availability.openingHours"> · {{ formatOpeningTime(service.availability.openingHours.from) }}–{{ formatOpeningTime(service.availability.openingHours.to) }}</span>.</p>
           </div>
           <div *ngIf="service.availability.blockedDates.length" class="blocked-dates">
             <h3>{{ 'Unavailable dates' | tr }}</h3>
@@ -105,9 +105,8 @@
         </section>
 
         <section class="detail-section reviews-section">
-          <h2>{{ 'ui.reviews-2' | t }}</h2>
-          <p *ngIf="service.rating.count">★ {{ service.rating.avg }} {{ 'ui.from-2' | t }} {{ service.rating.count }} {{ 'ui.reviews-3' | t }}</p>
-          <p *ngIf="!service.rating.count" class="empty-copy">{{ 'ui.no-reviews-yet-2' | t }}</p>
+          <p class="rating-summary" *ngIf="service.rating.count">★ {{ service.rating.avg }} · {{ ratingCountLabel(service.rating.count) }}</p>
+          <ensemble-review-panel [target]="{ targetType: 'service', targetId: service.id, companyId: service.companyId }"></ensemble-review-panel>
         </section>
 
         <section *ngIf="service.bookingTerms.length" class="detail-section">
@@ -116,30 +115,11 @@
         </section>
 
         <section *ngIf="service.portfolio?.length" class="detail-section portfolio-section">
-          <div class="portfolio-heading"><div><h2>{{ 'ui.work-portfolio' | t }}</h2><p>{{ 'A selection of this provider’s work.' | tr }}</p></div><span>{{ service.portfolio?.length ?? 0 }}</span></div>
-          <div class="portfolio-grid">
-            <article class="portfolio-card" *ngFor="let item of service.portfolio">
-              <button class="portfolio-image" type="button" [attr.aria-label]="('View portfolio image' | tr) + ': ' + (item.altText || item.title)" (click)="openPortfolioImage(item)">
-                <img [src]="item.imageUrl" [alt]="item.altText || item.title" loading="lazy" (error)="useFallback($event)" />
-                <span>{{ (item.kind === 'concept' ? 'Concept' : 'Completed work') | tr }}</span>
-                <span class="portfolio-zoom" aria-hidden="true">＋</span>
-              </button>
-              <div class="portfolio-copy"><h3>{{ item.title }}</h3><p *ngIf="item.description">{{ item.description }}</p></div>
-            </article>
-          </div>
+          <app-service-portfolio [portfolio]="service.portfolio ?? []" [fallbackImage]="imageFallback()"></app-service-portfolio>
         </section>
       </div>
     </div>
   </article>
 
-  <div *ngIf="activePortfolioItem as item" class="portfolio-lightbox" role="dialog" aria-modal="true" [attr.aria-label]="item.title" (click)="closePortfolioImage()">
-    <button class="lightbox-close" type="button" [attr.aria-label]="'Close image' | tr" (click)="closePortfolioImage()">×</button>
-    <button *ngIf="(service.portfolio?.length ?? 0) > 1" class="lightbox-arrow lightbox-previous" type="button" [attr.aria-label]="'Previous image' | tr" (click)="$event.stopPropagation(); movePortfolioImage(-1)">‹</button>
-    <figure class="lightbox-content" (click)="$event.stopPropagation()">
-      <img [src]="item.imageUrl" [alt]="item.altText || item.title" (error)="useFallback($event)" />
-      <figcaption><strong>{{ item.title }}</strong><span *ngIf="item.description">{{ item.description }}</span><small>{{ activePortfolioIndex + 1 }} / {{ service.portfolio?.length ?? 0 }}</small></figcaption>
-    </figure>
-    <button *ngIf="(service.portfolio?.length ?? 0) > 1" class="lightbox-arrow lightbox-next" type="button" [attr.aria-label]="'Next image' | tr" (click)="$event.stopPropagation(); movePortfolioImage(1)">›</button>
-  </div>
 </main>
 <ng-template #missing><main class="details-page"><section class="empty-state"><h1>{{ 'ui.service-unavailable' | t }}</h1><p>{{ 'ui.we-could-not-find-this-service' | t }}</p><a routerLink="/services">{{ 'ui.back-to-services' | t }}</a></section></main></ng-template>

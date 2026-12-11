@@ -22,6 +22,7 @@ export const EVENT_BUDGET_CATEGORIES = [
   'Decoration',
   'Photography',
   'Services',
+  'Transport',
 ];
 
 export const EVENT_REQUIREMENT_TEMPLATES = [
@@ -59,6 +60,14 @@ export function exceedsPlannedBudget(budget: EventBudget): boolean {
   return allocatedFils > Math.round(budget.total * 1000);
 }
 
+export function formatEventTime(time: string): string {
+  const [hour, minute] = time.split(':');
+  const hours = Number(hour);
+  return Number.isInteger(hours) && minute
+    ? `${hours % 12 || 12}:${minute} ${hours < 12 ? 'AM' : 'PM'}`
+    : time;
+}
+
 export function isValidEventTimeRange(start: string, end: string): boolean {
   const timeFormat = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
   return timeFormat.test(start) && timeFormat.test(end) && start < end;
@@ -67,6 +76,7 @@ export function isValidEventTimeRange(start: string, end: string): boolean {
 export function isValidVenuePhotoUrl(value?: string): boolean {
   const url = value?.trim();
   if (!url) return true;
+  if (/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(url)) return true;
 
   try {
     const photo = new URL(url);

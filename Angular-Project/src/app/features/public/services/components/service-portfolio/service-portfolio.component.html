@@ -1,0 +1,21 @@
+<!-- Work portfolio of a service: photo grid plus a full-screen viewer (Escape, arrows, click outside to close). -->
+<div class="portfolio-heading"><div><h2>{{ 'ui.work-portfolio' | t }}</h2><p>{{ 'A selection of this provider’s work.' | tr }}</p></div><span>{{ portfolio.length }}</span></div>
+<div class="portfolio-grid">
+  <article class="portfolio-card" *ngFor="let item of portfolio">
+    <button class="portfolio-image" type="button" [attr.aria-label]="('View portfolio image' | tr) + ': ' + (item.altText || item.title)" (click)="openPortfolioImage(item)">
+      <img [src]="item.imageUrl" [alt]="item.altText || item.title" loading="lazy" (error)="useFallback($event)" />
+      <span>{{ (item.kind === 'concept' ? 'Concept' : 'Completed work') | tr }}</span>
+      <span class="portfolio-zoom" aria-hidden="true">＋</span>
+    </button>
+    <div class="portfolio-copy"><h3>{{ item.title }}</h3><p *ngIf="item.description">{{ item.description }}</p></div>
+  </article>
+</div>
+<div *ngIf="activePortfolioItem as item" class="portfolio-lightbox" role="dialog" aria-modal="true" [attr.aria-label]="item.title" (click)="closePortfolioImage()">
+  <button class="lightbox-close" type="button" [attr.aria-label]="'Close image' | tr" (click)="closePortfolioImage()">×</button>
+  <button *ngIf="(portfolio.length) > 1" class="lightbox-arrow lightbox-previous" type="button" [attr.aria-label]="'Previous image' | tr" (click)="$event.stopPropagation(); movePortfolioImage(-1)">‹</button>
+  <figure class="lightbox-content" (click)="$event.stopPropagation()">
+    <img [src]="item.imageUrl" [alt]="item.altText || item.title" (error)="useFallback($event)" />
+    <figcaption><strong>{{ item.title }}</strong><span *ngIf="item.description">{{ item.description }}</span><small>{{ activePortfolioIndex + 1 }} / {{ portfolio.length }}</small></figcaption>
+  </figure>
+  <button *ngIf="(portfolio.length) > 1" class="lightbox-arrow lightbox-next" type="button" [attr.aria-label]="'Next image' | tr" (click)="$event.stopPropagation(); movePortfolioImage(1)">›</button>
+</div>

@@ -23,10 +23,11 @@
       <div class="request-grid">
         <fieldset [disabled]="loading || saving">
           <legend>{{ 'ui.requirements-to-price' | t }}</legend>
+          <p class="field-hint">{{ 'Describe a product or service you want priced.' | tr }}</p>
           @for (item of draftItems; track item; let index = $index) {
             <div class="item-row">
               <label>{{ 'ui.item-name' | t }}
-                <input [name]="'name-' + index" [(ngModel)]="item.name" maxlength="120" required />
+                <input [name]="'name-' + index" [(ngModel)]="item.name" [placeholder]="'e.g. 3-hour event photography' | tr" maxlength="120" required />
               </label>
               <label>{{ 'ui.quantity' | t }}
                 <input type="number" [name]="'quantity-' + index" [(ngModel)]="item.quantity" min="1" step="1" required />
@@ -44,25 +45,39 @@
           @if (suppliers.length) {
             <label class="supplier-search">
               {{ 'Search suppliers' | tr }}
-              <input type="search" name="supplierSearch" [(ngModel)]="supplierSearch" />
+              <input type="search" name="supplierSearch" [(ngModel)]="supplierSearch" [placeholder]="'Company, product or service' | tr" />
             </label>
           }
           @if (catalogError) {
             <p role="status">{{ catalogError | tr }}</p>
           }
           @let matches = matchedSuppliers;
-          @if (matches.length) {
-            <p>{{ 'ui.matches-from-the-published-catalog-suppliers-confirm' | t }}</p>
+          @let visible = visibleSuppliers(matches);
+          @if (matches.size) {
+            <button class="btn btn-secondary" type="button" (click)="showAllSuppliers = !showAllSuppliers">
+              {{ (showAllSuppliers ? 'Show matching suppliers' : 'Show all suppliers') | tr }}
+            </button>
           }
+          @let selectedVisible = visible.filter(supplierSelected).length;
+          <label class="rfq-option">
+            <input #allSuppliers type="checkbox" [disabled]="!visible.length"
+              [checked]="visible.length > 0 && selectedVisible === visible.length"
+              [indeterminate]="selectedVisible > 0 && selectedVisible < visible.length"
+              (change)="selectSuppliers(visible, allSuppliers.checked)" />
+            <span>{{ (visible.length === suppliers.length ? 'Select all suppliers' : 'Select all shown suppliers') | tr }}</span>
+          </label>
           <div class="supplier-list">
-            @for (supplier of visibleSuppliers; track supplier.id) {
-              <label class="rfq-option">
-                <input type="checkbox" [name]="'supplier-' + supplier.id" [(ngModel)]="selectedSuppliers[supplier.id]" />
-                <span>{{ supplier.name }}</span>
-                @if (matches.includes(supplier)) {
-                  <span class="match">{{ 'ui.catalog-match' | t }}</span>
-                }
-              </label>
+            @for (group of supplierGroups(visible); track group.label) {
+              <h3>{{ group.label | tr }}</h3>
+              @for (supplier of group.suppliers; track supplier.id) {
+                <label class="rfq-option supplier-name-row">
+                  <input type="checkbox" [name]="'supplier-' + supplier.id" [(ngModel)]="selectedSuppliers[supplier.id]" />
+                  <span>{{ supplier.name }}</span>
+                  @if (matches.has(supplier.id)) {
+                    <span class="match">{{ 'ui.catalog-match' | t }}</span>
+                  }
+                </label>
+              }
             } @empty {
               <p>{{ (suppliers.length ? 'No suppliers match your search.' : 'No approved suppliers available.') | tr }}</p>
             }
@@ -77,11 +92,19 @@
         <div>
           <label for="quote-expiry">{{ 'ui.request-expiry' | t }}</label>
           <input id="quote-expiry" type="datetime-local" name="expiry" [(ngModel)]="expiresAt"
-            [disabled]="loading || saving" required />
+            [min]="earliestExpiry" [max]="latestExpiry" aria-describedby="quote-expiry-limit"
+            [disabled]="loading || saving || !canSetExpiry" required />
+          <p id="quote-expiry-limit" class="field-hint">
+            @if (canSetExpiry) {
+              {{ 'Latest expiry' | tr }} · {{ latestExpiry + ':00Z' | date:'medium':'UTC' }} ({{ 'Jordan time' | tr }})
+            } @else {
+              {{ 'No future expiry is available at least one hour before this event starts.' | tr }}
+            }
+          </p>
         </div>
         <div class="request-submit">
           <p>{{ 'ui.suppliers' | t }} · {{ selectedSupplierCount }}</p>
-          <button class="btn btn-primary" type="submit" [disabled]="loading || saving">{{ 'ui.send-quote-request' | t }}</button>
+          <button class="btn btn-primary" type="submit" [disabled]="loading || saving || !canSetExpiry">{{ 'ui.send-quote-request' | t }}</button>
         </div>
       </div>
     </form>
@@ -105,10 +128,35 @@
                 <li>{{ item.name }} · {{ item.offeredQuantity }} × {{ item.unitPrice | number }} {{ quote.currency }}</li>
               }
             </ul>
+            @if (quote.deliveryFee) {
+              <p>{{ 'ui.delivery-fee' | t }} · {{ quote.deliveryFee | number }} {{ quote.currency }}</p>
+            }
             <p><strong>{{ 'ui.total' | t }} {{ quoteTotal(quote) | number }} {{ quote.currency }}</strong></p>
             <p>{{ quote.terms }}</p>
+            @if (responseError?.quoteId === quote.id) {
+              <p class="notice error" role="alert">{{ (responseError?.message ?? '') | tr }}</p>
+            }
             @if (request.acceptedQuoteId === quote.id) {
               <p class="notice success">{{ 'ui.accepted-offer' | t }}</p>
+              <p>{{ 'This event’s budget ledger shows the accepted quotation. The supplier can see the selection in Quote requests.' | tr }}</p>
+              @let problem = continuationProblem(quote);
+              @let refs = { eventId: request.eventId, rfqId: request.id, acceptedQuoteId: quote.id };
+              @let fulfillment = quote.fulfillment;
+              @let kind = quote.items.length ? quote.items[0].kind : null;
+              @if (request.status === 'awarded' && problem) { <p>{{ problem | tr }}</p> }
+              <div class="offer-actions">
+                @if (request.status === 'awarded' && !problem) {
+                  @if (kind === 'service' && fulfillment) {
+                    <a class="btn btn-primary" [routerLink]="['/services', fulfillment.serviceId, 'book']"
+                      [queryParams]="refs">{{ 'Continue to booking' | tr }}</a>
+                  } @else {
+                    <a class="btn btn-primary" routerLink="/cart/checkout" [queryParams]="refs">
+                      {{ (kind === 'rental' ? 'Continue to rental checkout' : 'Continue to checkout') | tr }}
+                    </a>
+                  }
+                }
+                <a class="btn btn-secondary" [routerLink]="['/events', eventId]" fragment="event-budget-ledger">{{ 'View event budget ledger' | tr }}</a>
+              </div>
             } @else if (quote.revisionRequest) {
               <p>{{ 'ui.revision-requested' | t }} {{ quote.revisionRequest.message | tr }}</p>
             } @else if (canRespond(request, quote)) {
@@ -118,23 +166,28 @@
                     {{ 'ui.what-should-the-supplier-revise' | t }}
                     <textarea rows="3" maxlength="500" [(ngModel)]="draft.note" [disabled]="saving"></textarea>
                   </label>
+                  <div class="offer-actions">
                   <button class="btn btn-primary" type="button" [disabled]="saving || !draft.note.trim()"
                     (click)="respond(request, quote, draft.note)">{{ 'ui.send-revision-request' | t }}</button>
                   <button class="btn btn-secondary" type="button" [disabled]="saving" (click)="revision = null">{{ 'common.cancel' | t }}</button>
+                  </div>
                 }
               }
               @if (acceptance?.quoteId === quote.id && acceptance?.requestId === request.id) {
                 <p>{{ 'ui.accept-version' | t }} {{ quote.version }} {{ 'ui.of-this-offer' | t }}</p>
+                <div class="offer-actions">
                 <button class="btn btn-primary" type="button" [disabled]="saving"
                   (click)="respond(request, quote, null)">{{ 'ui.confirm-acceptance' | t }}</button>
                 <button class="btn btn-secondary" type="button" [disabled]="saving" (click)="acceptance = null">{{ 'common.cancel' | t }}</button>
+                </div>
               } @else {
-                <div class="page-actions">
+                <div class="offer-actions">
                   <button class="btn btn-secondary" type="button" [disabled]="saving"
                     (click)="acceptance = null; revision = { quoteId: quote.id, requestId: request.id, note: '' }">{{ 'ui.request-revision' | t }}</button>
-                  <button class="btn btn-primary" type="button" [disabled]="saving"
+                  <button class="btn btn-primary" type="button" [disabled]="saving || !!acceptProblem(quote)"
                     (click)="revision = null; acceptance = { quoteId: quote.id, requestId: request.id }">{{ 'ui.accept-offer' | t }}</button>
                 </div>
+                @if (acceptProblem(quote); as problem) { <p>{{ problem | tr }}</p> }
               }
             }
           </section>

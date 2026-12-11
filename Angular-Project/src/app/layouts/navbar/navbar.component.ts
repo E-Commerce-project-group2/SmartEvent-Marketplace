@@ -62,7 +62,6 @@ export class NavbarComponent {
           { label: 'My Addresses', url: '/account/addresses' },
           { label: 'My Wishlist', url: '/products/wishlist' },
           { label: 'My Reviews', url: '/account/reviews' },
-          { label: 'My Disputes', url: '/account/disputes' },
           { label: 'My Deposits', url: '/account/deposits' },
           { label: 'My Orders', url: '/cart/orders' },
           { label: 'My Rentals', url: '/rentals' },

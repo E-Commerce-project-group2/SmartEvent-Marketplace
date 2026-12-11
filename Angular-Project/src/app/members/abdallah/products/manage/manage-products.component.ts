@@ -8,7 +8,7 @@ import type { Product } from '../../../../core/models/product.model';
 import { CategoryService } from '../../../../core/services/category.service';
 import { buildRecord, emptyDraft, MAX_IMAGES, newestFirst, toDraft, validateDraft } from '../../../../core/services/product-record';
 import type { CompanyOfferMode, ProductDraft } from '../../../../core/services/product-record';
-import { MAX_UPLOAD_IMAGES } from '../../../../core/services/image-links';
+import { MAX_UPLOADED_PHOTOS } from '../../../../core/services/image-links';
 import type { ImageLink } from '../../../../core/services/image-links';
 import { ProductService } from '../../../../core/services/product.service';
 import { StockService } from '../../../../core/services/stock.service';
@@ -21,6 +21,9 @@ import { suggestListing } from '../../ai/seller-assistant';
 import { checkStale, staleMessage } from '../stale-update';
 import { PackageEditor } from '../package-editor';
 import type { PackageItem } from '../package-rules';
+import { ActivatedRoute } from '@angular/router';
+import { PACKAGE_HANDOFF_KEY, suggestPackage as suggestServicePackage } from '../../../../features/ai/package-suggest';
+import type { PackageSuggestion, ServiceCandidate } from '../../../../features/ai/package-suggest';
 import { browserEnhanceIo } from '../../ai/image-canvas';
 import { enhanceImage, LIGHTING_CHOICES } from '../../ai/image-enhancer';
 import type { Enhanced, Lighting } from '../../ai/image-enhancer';
@@ -68,7 +71,7 @@ export class ManageProductsComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly maxImages = MAX_IMAGES;
-  readonly maxUploadImages = MAX_UPLOAD_IMAGES;
+  readonly maxUploadImages = MAX_UPLOADED_PHOTOS;
   readonly conditions = [
     { value: 'new', label: 'New' },
     { value: 'like_new', label: 'Like new' },
@@ -108,6 +111,9 @@ export class ManageProductsComponent implements OnInit {
   /** PROD-12: the Packages tab. */
   view: 'products' | 'packages' = 'products';
   readonly packages = new PackageEditor(this.productsApi, this.toast, () => this.companyId, () => this.products);
+  /** AIF-12: "Suggest with AI" inside the package form. */
+  pkAi = { type: 'wedding', guests: 100, requirements: '', busy: false, error: '', note: '', services: [] as ServiceCandidate[] };
+  private readonly route = inject(ActivatedRoute);
   /** AI-PROD-04: price advice for the form. It only suggests; the seller clicks Use to put a price in the form. */
   readonly pricePanel = new SuggestionPanel();
   /** AI-PROD-01: listing suggestions from a photo or facts. The photo stays in the browser. */
@@ -155,6 +161,7 @@ export class ManageProductsComponent implements OnInit {
       this.company = company;
       this.packages.error = '';
       await this.packages.load().catch(() => { this.packages.list = []; this.packages.error = 'Your packages could not be loaded. Reload the page to try again.'; });
+      this.openAiHandoff();
     } catch {
       this.error = 'Your products could not be loaded. Please try again.';
     } finally {
@@ -227,6 +234,44 @@ export class ManageProductsComponent implements OnInit {
 
   categoryName(id: string): string {
     return this.categories.find((c) => c.id === id)?.name ?? 'Unknown category';
+  }
+
+  /** AIF-12: a suggestion made on the /ai page opens here, in the package form, for the same company only. */
+  private openAiHandoff(): void {
+    if (this.route.snapshot.queryParamMap.get('aiPackage') !== '1') return;
+    let saved: { companyId: string; suggestion: PackageSuggestion } | null = null;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(PACKAGE_HANDOFF_KEY) ?? 'null');
+      sessionStorage.removeItem(PACKAGE_HANDOFF_KEY);
+    } catch {
+      saved = null;
+    }
+    if (!saved || saved.companyId !== this.companyId) return;
+    this.view = 'packages';
+    this.showSuggestion(saved.suggestion);
+  }
+
+  async suggestPackageWithAi(): Promise<void> {
+    if (this.pkAi.busy) return;
+    this.pkAi.busy = true;
+    this.pkAi.error = '';
+    try {
+      const own = this.packages.choices.map((p) => ({ id: p.id, name: p.name, category: this.categories.find((c) => c.id === p.categoryId)?.name ?? 'Other' }));
+      const services = (await this.ai.catalog.listings().catch(() => []))
+        .filter((l) => l.companyId === this.companyId && l.kind !== 'package')
+        .map((l) => ({ id: l.id, name: l.name, kind: l.kind, price: l.price, unit: l.unit }));
+      this.showSuggestion(await suggestServicePackage(this.ai, { type: this.pkAi.type, guests: Number(this.pkAi.guests), requirements: this.pkAi.requirements }, own, services));
+    } catch (e) {
+      this.pkAi.error = aiErrorMessage(e);
+    } finally {
+      this.pkAi.busy = false;
+    }
+  }
+
+  private showSuggestion(s: PackageSuggestion): void {
+    const kept = this.packages.applySuggestion(s);
+    this.pkAi.services = s.services;
+    this.pkAi.note = kept < s.items.length ? 'Some suggested products are not published any more and were left out.' : '';
   }
 
   offerLabel(p: Product): string {

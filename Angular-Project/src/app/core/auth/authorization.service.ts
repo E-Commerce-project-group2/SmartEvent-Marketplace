@@ -5,7 +5,7 @@ import { UserService } from '../data/user.service';
 import { CategoryService } from '../services/category.service';
 import { AuthService } from './auth.service';
 import { effectiveAccountStatus } from './account-lifecycle';
-import { ANONYMOUS_CONTEXT, DELIVERY_CATEGORY_SLUG, buildAiPermissionContext, effectivePermissions, hasCategory, hasPermission, hasRole, isServiceCategorySlug, ownsCompany } from './authorization.models';
+import { ANONYMOUS_CONTEXT, DELIVERY_CATEGORY_SLUG, buildAiPermissionContext, effectivePermissions, hasCategory, hasPermission, hasRole, isServiceCategoryKind, isServiceCategorySlug, ownsCompany } from './authorization.models';
 import type { AiPermissionContext, AuthorizationContext, Permission, ServiceCategorySlug } from './authorization.models';
 import type { UserRole } from './auth.models';
 
@@ -103,7 +103,7 @@ export class AuthorizationService {
   private async slugOf(categoryId: string | null): Promise<ServiceCategorySlug | null> {
     if (!categoryId) return null;
     try {
-      const row = (await this.categories.list()).find((c) => c.id === categoryId && c.kind === 'service' && c.isActive);
+      const row = (await this.categories.list()).find((c) => c.id === categoryId && isServiceCategoryKind(c.kind) && c.isActive);
       return row && isServiceCategorySlug(row.slug) ? row.slug : null;
     } catch {
       return null;

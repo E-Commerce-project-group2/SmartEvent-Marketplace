@@ -7,9 +7,14 @@
   <section *ngIf="bookings.length" class="booking-list" [attr.aria-label]="'ui.my-bookings' | t">
     <article class="booking-card" *ngFor="let booking of bookings">
       <div class="booking-heading"><div><p class="booking-type">{{ (booking.serviceType === 'venue' ? 'Venue' : booking.serviceType === 'catering' ? 'Catering' : 'Service') | tr }}</p><h2>{{ booking.serviceSnapshot.name }}</h2></div><span class="status" [attr.data-status]="booking.status">{{ statusLabel(booking.status) | tr }}</span></div>
-      <div class="booking-meta"><span>{{ booking.eventType }}</span><span>{{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</span><span>{{ booking.guests }} {{ 'ui.guests-2' | t }}</span></div>
+      <div class="booking-meta"><span>{{ booking.eventType }}</span><span>{{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ formatTime(booking.schedule.startTime) }}–{{ formatTime(booking.schedule.endTime) }}</span><span>{{ booking.guests }} {{ 'ui.guests-2' | t }}</span></div>
       <p class="location">{{ booking.location.address }},  {{ booking.location.city }}</p>
-      <p class="price">{{ booking.pricing.total }} {{ booking.pricing.currency }} · {{ booking.package.name }}</p>
+      <p *ngIf="booking.rfqId && booking.acceptedQuoteId" class="text-muted">Accepted service subtotal: {{ booking.pricing.base | money }}</p>
+      <p *ngIf="hasAcceptedQuoteDeliveryFee(booking)" class="text-muted">Accepted delivery fee: {{ quoteDeliveryFee(booking) | money }}</p>
+      <p class="price">{{ booking.pricing.total | money }} · {{ booking.package.name }}</p>
+      <p *ngIf="stage(booking) === 'paid' && booking.rfqId && booking.acceptedQuoteId && booking.payment" class="text-muted">
+        Paid breakdown: service {{ booking.payment.serviceAmount | money }} + delivery {{ booking.payment.deliveryCharge | money }} = {{ booking.payment.amount | money }}
+      </p>
       <p *ngIf="stage(booking) === 'paid'" class="text-muted">{{ 'ui.booking-paid' | t }} {{ booking.payment?.amount ?? booking.pricing.total | money }} · {{ booking.paymentId }}</p>
       <p *ngIf="stage(booking) === 'requested'" class="text-muted">{{ 'ui.booking-awaiting-acceptance' | t }}</p>
       <div *ngIf="booking.concepts?.length" class="booking-payment">
@@ -26,16 +31,14 @@
         <p>{{ 'ui.booking-accepted-pay' | t }}</p>
         <button *ngIf="payingId !== booking.id" type="button" class="change-button" (click)="preparePayment(booking)">{{ 'ui.booking-pay' | t }}</button>
         <ng-container *ngIf="payingId === booking.id && payQuote">
-          <p>{{ 'ui.booking-service-price' | t }} {{ booking.pricing.total | money }}</p>
-          <p *ngIf="payQuote.delivery !== null">{{ 'ui.delivery-fee' | t }} {{ payQuote.delivery | money }}</p>
+          <p>{{ 'ui.booking-service-price' | t }} {{ (booking.rfqId && booking.acceptedQuoteId ? booking.pricing.base : booking.pricing.total) | money }}</p>
+          <p *ngIf="hasAcceptedQuoteDeliveryFee(booking)">Accepted delivery fee: {{ quoteDeliveryFee(booking) | money }}</p>
+          <p *ngIf="payQuote.delivery !== null && !hasAcceptedQuoteDeliveryFee(booking)">{{ 'ui.delivery-fee' | t }} {{ payQuote.delivery | money }}</p>
           <p *ngIf="payQuote.due === null" role="status">{{ 'The delivery fee for this booking is not quoted yet. Pay after the provider confirms it.' | tr }}</p>
           <ng-container *ngIf="payQuote.due !== null">
             <p><strong>{{ 'ui.total' | t }} {{ payQuote.due | money }}</strong></p>
             <label><input type="checkbox" [(ngModel)]="payAccepted" name="terms-{{ booking.id }}" /> {{ 'ui.booking-accept-terms' | t }}</label>
-            <label>{{ 'ui.payment-method' | t }}
-              <select [(ngModel)]="payMethod" name="method-{{ booking.id }}"><option value="card">{{ 'ui.mock-card' | t }}</option><option value="cash">{{ 'ui.cash' | t }}</option></select>
-            </label>
-            <button type="button" class="change-button" [disabled]="!payAccepted || payBusy" (click)="pay(booking)">{{ 'ui.booking-pay-confirm' | t }}</button>
+            <button type="button" class="change-button" [disabled]="!payAccepted || payBusy" (click)="pay(booking)">{{ (payBusy ? 'Opening PayPal…' : 'Continue to PayPal Sandbox') | tr }}</button>
           </ng-container>
         </ng-container>
         <p *ngIf="payingId === booking.id && payError" class="error" role="alert">{{ payError | tr }}</p>
@@ -48,26 +51,24 @@
             <ul *ngIf="entry.evidenceUrls.length"><li *ngFor="let evidence of entry.evidenceUrls"><a [href]="evidence" target="_blank" rel="noopener noreferrer">{{ 'ui.view-evidence' | t }}</a></li></ul>
           </li>
         </ol>
-        <p *ngIf="booking.execution?.status === 'disputed'" class="error">{{ 'ui.your-issue-is-recorded-this-booking-remains' | t }}</p>
         <div *ngIf="booking.execution?.status === 'awaiting_customer'" class="execution-review">
           <p>{{ 'ui.the-provider-submitted-evidence-confirm-completion-or' | t }}</p>
-          <label>{{ 'ui.issue-details-required-to-dispute' | t }}<textarea [name]="'executionNote' + booking.id" [(ngModel)]="executionNotes[booking.id]" rows="3" maxlength="800"></textarea></label>
+          <label>{{ 'ui.note-optional' | t }}<textarea [name]="'executionNote' + booking.id" [(ngModel)]="executionNotes[booking.id]" rows="3" maxlength="800"></textarea></label>
           <p *ngIf="executionError" class="error" role="alert">{{ executionError | tr }}</p>
-          <button type="button" class="change-button" [disabled]="executionBusyId === booking.id" (click)="decideExecution(booking, 'confirm')">{{ 'ui.confirm-completion' | t }}</button>
-          <button type="button" class="cancel-button" [disabled]="executionBusyId === booking.id" (click)="decideExecution(booking, 'dispute')">{{ 'ui.report-an-issue' | t }}</button>
+          <button type="button" class="change-button" [disabled]="executionBusyId === booking.id" (click)="confirmExecution(booking)">{{ 'ui.confirm-completion' | t }}</button>
         </div>
       </section>
       <section *ngIf="booking.rescheduleRequest" class="reschedule-status" [attr.aria-label]="'ui.schedule-change-status' | t">
         <p>{{ 'ui.schedule-change' | t }} {{ booking.rescheduleRequest.status | tr }}.</p>
-        <p>{{ 'ui.requested-time' | t }} {{ booking.rescheduleRequest.proposedSchedule.date | date:'mediumDate' }}, {{ booking.rescheduleRequest.proposedSchedule.startTime }}–{{ booking.rescheduleRequest.proposedSchedule.endTime }}</p>
+        <p>{{ 'ui.requested-time' | t }} {{ booking.rescheduleRequest.proposedSchedule.date | date:'mediumDate' }}, {{ formatTime(booking.rescheduleRequest.proposedSchedule.startTime) }}–{{ formatTime(booking.rescheduleRequest.proposedSchedule.endTime) }}</p>
         <p *ngIf="booking.rescheduleRequest.note">{{ 'ui.provider-note' | t }} {{ booking.rescheduleRequest.note }}</p>
       </section>
       <button *ngIf="booking.status === 'confirmed' && booking.rescheduleRequest?.status !== 'pending' && reschedulingId !== booking.id" type="button" class="change-button" (click)="beginReschedule(booking)">{{ 'ui.request-schedule-change' | t }}</button>
       <form *ngIf="reschedulingId === booking.id" class="reschedule-form" (ngSubmit)="submitReschedule(booking)">
         <h3>{{ 'ui.proposed-schedule' | t }}</h3>
         <label>{{ 'ui.new-date' | t }}<input name="rescheduleDate" type="date" [(ngModel)]="rescheduleDraft.date" [min]="minDate" required /></label>
-        <label>{{ 'ui.start-time' | t }}<input name="rescheduleStart" type="time" [(ngModel)]="rescheduleDraft.startTime" required /></label>
-        <label>{{ 'ui.end-time' | t }}<input name="rescheduleEnd" type="time" [(ngModel)]="rescheduleDraft.endTime" required /></label>
+        <label>{{ 'ui.start-time' | t }}<input name="rescheduleStart" type="time" [(ngModel)]="rescheduleDraft.startTime" required /><small *ngIf="rescheduleDraft.startTime">{{ formatTime(rescheduleDraft.startTime) }}</small></label>
+        <label>{{ 'ui.end-time' | t }}<input name="rescheduleEnd" type="time" [(ngModel)]="rescheduleDraft.endTime" required /><small *ngIf="rescheduleDraft.endTime">{{ formatTime(rescheduleDraft.endTime) }}</small></label>
         <p *ngIf="rescheduleError" class="error" role="alert">{{ rescheduleError | tr }}</p>
         <button class="change-button" type="submit" [disabled]="rescheduleBusyId === booking.id">{{ (rescheduleBusyId === booking.id ? 'Checking…' : 'Send request') | tr }}</button>
         <button class="cancel-button" type="button" (click)="reschedulingId = ''; rescheduleError = ''">{{ 'common.cancel' | t }}</button>

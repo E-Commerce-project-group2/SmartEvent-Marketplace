@@ -34,6 +34,13 @@
                 </select>
                 <small class="muted" *ngIf="f.multiple && products()?.length">{{ 'ui.hold-ctrl-to-select-more-than-one' | t }}</small>
               </ng-container>
+              <ng-container *ngSwitchCase="'event'">
+                <span class="muted" *ngIf="events() === null">{{ 'Loading your events…' | tr }}</span>
+                <select *ngIf="events() !== null" [name]="f.key" [(ngModel)]="model[f.key]">
+                  <option value="">{{ 'No event (do not link)' | tr }}</option>
+                  <option *ngFor="let e of events()" [value]="e.id">{{ e.name }} ({{ e.date }})</option>
+                </select>
+              </ng-container>
               <input *ngSwitchDefault type="text" dir="auto" [name]="f.key" [(ngModel)]="model[f.key]" maxlength="500" />
             </ng-container>
           </label>

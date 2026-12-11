@@ -1,5 +1,5 @@
 <main class="page-container" lang="en">
-  <app-page-header [title]="'ui.booking-requests' | t" [description]="'ui.review-venue-service-and-catering-requests-and' | t">
+  <app-page-header class="provider-page-heading" [title]="'ui.booking-requests' | t" [description]="'ui.review-venue-service-and-catering-requests-and' | t">
     <a page-actions class="btn btn-secondary" [routerLink]="isDeliveryProvider ? '/dashboard/service-provider/deliveries' : '/dashboard/service-provider/delivery'">{{ (isDeliveryProvider ? 'Delivery management' : 'Hire delivery') | tr }}</a>
   </app-page-header>
   <p *ngIf="notice" class="status-block status-info" role="status">{{ notice | tr }}</p>
@@ -31,7 +31,7 @@
         </div>
         <div class="booking-meta text-muted">
           <span>{{ 'ui.date-2' | t }} {{ booking.schedule.date | date:'mediumDate' }}</span>
-          <span>{{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</span>
+          <span>{{ formatTime(booking.schedule.startTime) }}–{{ formatTime(booking.schedule.endTime) }}</span>
           <span>{{ booking.guests }} {{ 'ui.guests-2' | t }}</span>
         </div>
         <p class="location text-muted">{{ booking.location.address }}, {{ booking.location.city }}</p>
@@ -63,7 +63,7 @@
 
       <div *ngIf="detailsTab === 'details'" class="booking-details-tab">
         <dl class="details-grid">
-          <div><dt>{{ 'ui.date-2' | t }}</dt><dd>{{ booking.schedule.date | date:'mediumDate' }}, {{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</dd></div>
+          <div><dt>{{ 'ui.date-2' | t }}</dt><dd>{{ booking.schedule.date | date:'mediumDate' }}, {{ formatTime(booking.schedule.startTime) }}–{{ formatTime(booking.schedule.endTime) }}</dd></div>
           <div><dt>{{ 'ui.guests-2' | t }}</dt><dd>{{ booking.guests }}</dd></div>
           <div><dt>{{ 'Location' | tr }}</dt><dd>{{ booking.location.address }}, {{ booking.location.city }}</dd></div>
           <div><dt>{{ 'ui.package' | t }}</dt><dd>{{ booking.package.name }}</dd></div>
@@ -74,7 +74,7 @@
         <p *ngIf="stage(booking) === 'paid'" class="notes">{{ 'ui.booking-paid' | t }} {{ booking.payment?.amount ?? booking.pricing.total | money }}</p>
         <section *ngIf="booking.rescheduleRequest?.status === 'pending'" class="logistics-panel" [attr.aria-label]="'ui.requested-schedule-change' | t">
           <h4>{{ 'ui.schedule-change-requested' | t }}</h4>
-          <p>{{ booking.rescheduleRequest?.proposedSchedule?.date | date:'mediumDate' }}, {{ booking.rescheduleRequest?.proposedSchedule?.startTime }}–{{ booking.rescheduleRequest?.proposedSchedule?.endTime }}</p>
+          <p>{{ booking.rescheduleRequest?.proposedSchedule?.date | date:'mediumDate' }}, {{ formatTime(booking.rescheduleRequest?.proposedSchedule?.startTime) }}–{{ formatTime(booking.rescheduleRequest?.proposedSchedule?.endTime) }}</p>
           <div class="row-actions"><button type="button" class="btn btn-gold" [disabled]="busyId === booking.id" (click)="respondToReschedule(booking, true)">{{ 'ui.accept-change' | t }}</button><button type="button" class="btn btn-danger" [disabled]="busyId === booking.id" (click)="respondToReschedule(booking, false)">{{ 'ui.decline-change' | t }}</button></div>
         </section>
       </div>
@@ -114,7 +114,6 @@
           <ol *ngIf="booking.execution?.history?.length" class="execution-history">
             <li *ngFor="let entry of booking.execution?.history">{{ executionLabel(entry.status) | tr }} · {{ entry.at | date:'short' }}<span *ngIf="entry.note"> · {{ entry.note }}</span></li>
           </ol>
-          <p *ngIf="booking.execution?.status === 'disputed'" class="open-dispute">{{ 'ui.customer-reported-an-issue-this-booking-remains' | t }}</p>
           <div *ngIf="booking.status === 'confirmed' && (!booking.execution || booking.execution.status === 'setup')" class="row-actions">
             <button *ngIf="!booking.execution" type="button" class="btn btn-gold" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'setup')">{{ 'ui.mark-setup-started' | t }}</button>
             <button type="button" class="btn btn-gold" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'in_progress')">{{ (booking.execution ? 'Start service' : 'Start service now') | tr }}</button>

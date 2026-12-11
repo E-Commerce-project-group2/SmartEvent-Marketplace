@@ -1,0 +1,90 @@
+/* Admin theme. Scope it to the existing dashboard role marker. */
+:host:has(.admin-workspace) {
+  --admin-shadow: 0 .35rem 1.3rem color-mix(in srgb, var(--primary) 8%, transparent);
+  --admin-border: color-mix(in srgb, var(--primary) 14%, var(--surface));
+  --admin-tint: color-mix(in srgb, var(--gold) 9%, var(--surface));
+  --admin-cream: color-mix(in srgb, var(--gold) 13%, var(--surface));
+  --admin-gold-edge: color-mix(in srgb, var(--gold) 34%, var(--surface));
+  --admin-panel: linear-gradient(135deg, var(--surface) 35%, var(--admin-tint));
+
+  .dashboard-content {
+    background: radial-gradient(ellipse at top, var(--admin-cream), transparent 40rem), var(--background);
+  }
+
+  .dashboard-toolbar { border-color: var(--admin-border); }
+}
+
+:host ::ng-deep .admin-workspace {
+  & :is(.record, .tool-panel, .report-panel, .risk-summary, .table-container, .event-detail, .access-accounts) {
+    box-shadow: var(--admin-shadow);
+  }
+
+  & :is(.filters, .tool-filter, .tool-form, .transaction-links, .report-panel, .risk-summary):not(.record *, .bell *),
+  & > app-admin-access-log > label {
+    border-color: var(--admin-gold-edge);
+    border-radius: 1rem;
+    background: var(--admin-panel);
+    box-shadow: var(--admin-shadow);
+  }
+
+  & > app-admin-access-log > label {
+    padding: var(--space-4);
+    border: 1px solid var(--admin-gold-edge);
+  }
+
+  & :is(.filters, .tool-filter, .tool-form, .report-controls, app-admin-access-log > label)
+    :is(input[type='search'], input:not([type]), select) {
+    border-radius: var(--radius-control);
+    background-color: var(--surface);
+  }
+
+  & :is(.filters, .tool-filter, .report-controls):not(.category-filters) input[type='search'] {
+    padding-inline-start: 2.35rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23785a2a' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6'/%3E%3Cpath d='m15 15 5 5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 1rem;
+    background-position: left .8rem center;
+    &:dir(rtl) { background-position: right .8rem center; }
+  }
+
+  & .records > .record:not(.category-card),
+  & > * > article.card {
+    border-color: var(--admin-gold-edge);
+    border-radius: 1rem;
+    background: var(--admin-panel);
+  }
+
+  & .record-heading :is(h2, h3) { color: var(--primary); }
+  & .record-facts > div { background: color-mix(in srgb, var(--selected-bg) 56%, var(--surface)); }
+
+  & :is(.data-table, .access-accounts) > thead > tr > th {
+    background: var(--admin-cream);
+    color: var(--primary);
+    border-block-end-color: var(--admin-border);
+  }
+
+  & .data-table > tbody > tr:nth-child(even):not(:hover) { background: var(--admin-tint); }
+  & .access-history-panel { box-shadow: none; }
+
+  & :is(.tool-stats > div, .metrics-showcase .metric, .overview-links a) {
+    border-color: var(--admin-border);
+    box-shadow: var(--admin-shadow);
+  }
+
+  & .metrics-showcase .metric-revenue {
+    border-inline-start-color: var(--gold);
+    background: linear-gradient(130deg, var(--surface), var(--warning-bg));
+  }
+
+  & .overview-links a {
+    background: linear-gradient(130deg, var(--surface), var(--admin-tint));
+  }
+
+  & .overview-links a:hover,
+  & .overview-links a:focus-visible { border-color: var(--gold); background: var(--warning-bg); }
+
+  & > app-notification-center li {
+    border-color: var(--admin-gold-edge);
+    box-shadow: var(--admin-shadow);
+  }
+}

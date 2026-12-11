@@ -1,8 +1,8 @@
 import { latestConcept } from '../../../../../core/integration/concept-exchange';
 import { DeliveryCycleService } from '../../../../../core/integration/delivery-cycle.service';
-import { MasterOrderService } from '../../../../customer/cart/master-order.service';
-import { amountDue, bookingAllocation, paymentStage } from '../../../../../core/integration/service-payment';
+import { amountDue, paymentStage } from '../../../../../core/integration/service-payment';
 import { Component, OnInit, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { BookingService } from '../../../../../core/services/booking.service';
 import { BookingAvailabilityService } from '../../../../../core/services/booking-availability.service';
@@ -11,6 +11,7 @@ import { CompanyService } from '../../../../../core/data/company.service';
 import { NotificationService } from '../../../../../core/data/notification.service';
 import { hasSameDuration } from '../../../../../core/services/booking-reschedule-rules';
 import type { BookingRecord } from '../../../../../core/models/booking.model';
+import { formatTimeForDisplay } from '../../../../../members/dana/utils/time-display';
 
 @Component({
   selector: 'app-my-bookings',
@@ -20,6 +21,7 @@ import type { BookingRecord } from '../../../../../core/models/booking.model';
 })
 export class MyBookingsComponent implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly bookingsService = inject(BookingService);
   private readonly availability = inject(BookingAvailabilityService);
   private readonly catalog = inject(ServiceCatalogService);
@@ -54,14 +56,22 @@ export class MyBookingsComponent implements OnInit {
 
   // ---- Decision 10: pay an accepted booking (mock payment), after accepting the booking terms ----
   private readonly delivery = inject(DeliveryCycleService);
-  private readonly masterOrders = inject(MasterOrderService);
   readonly stage = paymentStage;
   payingId = '';
   payQuote: { id: string; delivery: number | null; due: number | null } | null = null;
   payAccepted = false;
-  payMethod: 'card' | 'cash' = 'card';
   payError = '';
   payBusy = false;
+
+  quoteDeliveryFee(booking: BookingRecord): number {
+    if (!booking.rfqId || !booking.acceptedQuoteId) return 0;
+    return Math.round((booking.pricing.extras ?? []).reduce((sum, item) =>
+      sum + (item.name.trim().toLowerCase() === 'delivery' && Number.isFinite(item.price) ? item.price : 0), 0) * 1000) / 1000;
+  }
+
+  hasAcceptedQuoteDeliveryFee(booking: BookingRecord): boolean {
+    return !!booking.rfqId && !!booking.acceptedQuoteId && this.quoteDeliveryFee(booking) > 0;
+  }
 
   async preparePayment(booking: BookingRecord): Promise<void> {
     const customerId = this.auth.user()?.id;
@@ -71,7 +81,11 @@ export class MyBookingsComponent implements OnInit {
     this.payError = '';
     this.payQuote = null;
     try {
-      const charge = await this.delivery.bookingChargeForCustomer(booking.id, customerId);
+      // A delivery fee already committed in an accepted quote is included in pricing.total.
+      // Do not add the same fee again from the shipment flow.
+      const charge = this.hasAcceptedQuoteDeliveryFee(booking)
+        ? 0
+        : await this.delivery.bookingChargeForCustomer(booking.id, customerId);
       this.payQuote = { id: booking.id, delivery: charge, due: amountDue(booking, charge) };
     } catch {
       this.payError = 'The delivery fee could not be read. Please try again.';
@@ -79,19 +93,15 @@ export class MyBookingsComponent implements OnInit {
   }
 
   async pay(booking: BookingRecord): Promise<void> {
-    const customerId = this.auth.user()?.id;
     const q = this.payQuote;
-    if (!customerId || !q || q.due === null || !this.payAccepted || this.payBusy) return;
+    if (!this.auth.user()?.id || !q || q.id !== booking.id || q.due === null || !this.payAccepted || this.payBusy) return;
     this.payBusy = true;
     this.payError = '';
     try {
-      const saved = await this.bookingsService.payByCustomer(booking.id, customerId, this.payMethod, q.delivery, q.due);
-      if (saved.payment) await this.masterOrders.addAllocation(saved.payment.checkoutId, customerId, bookingAllocation(saved.id, saved.payment));
-      this.bookings = this.bookings.map((b) => (b.id === saved.id ? saved : b));
-      this.payingId = '';
-      this.payQuote = null;
+      const opened = await this.router.navigate(['/cart/payment'], { queryParams: { bookingId: booking.id } });
+      if (!opened) this.payError = 'Could not open PayPal. Your booking has not been charged.';
     } catch (e) {
-      this.payError = e instanceof Error ? e.message : 'The payment could not be completed. Please try again.';
+      this.payError = e instanceof Error ? e.message : 'Could not open PayPal. Your booking has not been charged.';
     } finally {
       this.payBusy = false;
     }
@@ -117,6 +127,8 @@ export class MyBookingsComponent implements OnInit {
     const labels: Record<string, string> = { pending: 'Pending', confirmed: 'Confirmed', rejected: 'Rejected', completed: 'Completed', cancelled: 'Cancelled' };
     return labels[status] ?? status;
   }
+
+  formatTime(time: string | null | undefined): string { return formatTimeForDisplay(time); }
 
   beginReschedule(booking: BookingRecord): void {
     this.reschedulingId = booking.id;
@@ -152,21 +164,20 @@ export class MyBookingsComponent implements OnInit {
     } finally { this.rescheduleBusyId = ''; }
   }
 
-  async decideExecution(booking: BookingRecord, decision: 'confirm' | 'dispute'): Promise<void> {
+  async confirmExecution(booking: BookingRecord): Promise<void> {
     const user = this.auth.user();
     if (!user?.id || this.executionBusyId) return;
     const note = this.executionNotes[booking.id] ?? '';
-    if (decision === 'dispute' && !note.trim()) { this.executionError = 'Describe the issue before opening a dispute.'; return; }
     this.executionBusyId = booking.id;
     this.executionError = '';
     try {
-      const updated = await this.bookingsService.decideExecutionByCustomer(booking.id, user.id, decision, note);
+      const updated = await this.bookingsService.confirmExecutionByCustomer(booking.id, user.id, note);
       if (!updated) { this.executionError = 'The booking changed before your response was saved. Refresh and try again.'; return; }
       this.bookings = this.bookings.map((item) => item.id === updated.id ? updated : item);
       this.executionNotes[booking.id] = '';
       const company = await this.companies.getById(booking.companyId).catch(() => null);
       const notified = company?.ownerUserId
-        ? await this.notifications.notifyUser(company.ownerUserId, 'booking_status', decision === 'confirm' ? 'Work confirmed by customer' : 'Customer reported an execution issue', `${booking.serviceSnapshot.name}: ${decision === 'confirm' ? 'the customer confirmed completion.' : 'the customer opened a dispute.'}`, '/dashboard/service-provider/bookings', { type: 'booking', refId: booking.id })
+        ? await this.notifications.notifyUser(company.ownerUserId, 'booking_status', 'Work confirmed by customer', `${booking.serviceSnapshot.name}: the customer confirmed completion.`, '/dashboard/service-provider/bookings', { type: 'booking', refId: booking.id })
         : false;
       this.notice = notified ? 'Your response was saved and the provider was notified.' : 'Your response was saved. The provider can see it in Booking Requests.';
     } catch {

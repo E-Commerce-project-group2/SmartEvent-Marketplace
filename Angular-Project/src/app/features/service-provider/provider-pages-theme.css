@@ -1,0 +1,343 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+:host .page-container,
+:host .manage-page,
+:host .page {
+  box-sizing: border-box;
+  width: min(100%, var(--container-max, 76rem));
+  max-width: var(--container-max, 76rem);
+  margin-inline: auto;
+  padding: clamp(var(--space-4), 2.2vw, var(--space-6));
+}
+
+:host .page-container > .grid,
+:host .manage-page > .grid,
+:host .page-container > .card-grid,
+:host .page-container > .filter-bar {
+  gap: var(--space-4);
+}
+
+:host .page-container h1,
+:host .manage-page h1,
+:host .page h1 {
+  color: var(--primary);
+  letter-spacing: -.02em;
+}
+
+:host .page-container h2,
+:host .manage-page h2,
+:host .page h2 {
+  color: var(--primary);
+}
+
+:host .card,
+:host .contract-card,
+:host .shipment-card,
+:host .tracking-card,
+:host .calendar-panel,
+:host .day-panel {
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 .25rem .75rem color-mix(in srgb, var(--primary) 5%, transparent);
+}
+
+:host .stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-3);
+  margin-block: var(--space-3) var(--space-5);
+}
+
+:host .stats-row > * {
+  width: auto;
+  max-width: none;
+  min-width: 0;
+}
+
+:host .stat-tile {
+  min-height: 6rem;
+  padding: var(--space-4);
+  border-block-start: 3px solid var(--gold);
+  text-align: start;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+:host .stat-tile:hover,
+:host .stat-tile.active {
+  border-color: var(--gold);
+  background: var(--warning-bg);
+}
+
+:host .card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+:host .filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(11rem, 1fr);
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+:host .filter-bar :is(input, select),
+:host .page-container :is(input, select, textarea),
+:host .manage-page :is(input, select, textarea) {
+  min-width: 0;
+  border-radius: var(--radius-control);
+}
+
+:host .empty-state,
+:host .status-block {
+  border-radius: var(--radius-control);
+}
+
+:host .provider-dashboard-view {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+:host .provider-dashboard-view .overview-heading,
+:host .provider-dashboard-view .overview-links {
+  margin-block: 0;
+}
+
+:host .provider-dashboard-view .overview-links {
+  padding: var(--space-3);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+:host .provider-calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(17rem, .85fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+:host .provider-calendar-layout > * {
+  width: auto;
+  max-width: none;
+  min-width: 0;
+}
+
+:host .calendar-panel .day {
+  min-height: 5rem;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+:host .calendar-panel .day:hover:not(.blank),
+:host .calendar-panel .day:focus-visible:not(.blank) {
+  border-color: var(--primary);
+}
+
+:host .booking-card {
+  border-block-start: 3px solid var(--gold);
+}
+
+:host .booking-meta span {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted, var(--selected-bg));
+  font-size: var(--caption-size);
+}
+
+:host .provider-contract-page,
+:host .supplier-rfq-page,
+:host .provider-report-page {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+:host .provider-contract-page > h2,
+:host .provider-contract-page > .delivery-report h2 {
+  margin: 0;
+  padding-block-end: var(--space-2);
+  border-block-end: 2px solid var(--gold);
+}
+
+:host .provider-contract-page .table-container {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+:host .supplier-rfq-page > article.card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-inline-start: 4px solid var(--gold);
+}
+
+:host .supplier-rfq-page > article.card > h3 {
+  margin: 0;
+  color: var(--primary);
+  line-height: 1.35;
+}
+
+:host .supplier-rfq-page > article.card > p {
+  margin: 0;
+}
+
+:host .supplier-rfq-page details {
+  padding: var(--space-3);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-control);
+  background: var(--surface-muted, var(--selected-bg));
+}
+
+:host .supplier-rfq-page details summary {
+  color: var(--primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:host .supplier-rfq-page form.stack {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background: var(--selected-bg);
+}
+
+:host .supplier-rfq-page fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+:host .supplier-rfq-page legend {
+  padding-inline: var(--space-2);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+:host .supplier-rfq-page label {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+:host .supplier-rfq-page :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+:host .manage-page .service-form {
+  border-color: var(--border-color);
+  box-shadow: 0 .25rem .8rem color-mix(in srgb, var(--primary) 5%, transparent);
+}
+
+:host .manage-page .form-title {
+  padding-block-end: var(--space-3);
+  border-block-end: 2px solid var(--gold);
+}
+
+:host .manage-page .form-section {
+  border-inline-start: 3px solid color-mix(in srgb, var(--gold) 65%, var(--border-color));
+  background: color-mix(in srgb, var(--surface) 96%, var(--primary) 4%);
+}
+
+:host .manage-page .service-list {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-5);
+}
+
+:host .manage-page .service-list > h2 {
+  margin: 0;
+  padding-block-end: var(--space-2);
+  border-block-end: 2px solid var(--gold);
+}
+
+:host .manage-page .service-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border-color);
+  border-inline-start: 4px solid var(--gold);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+:host .manage-page .service-row h3,
+:host .manage-page .service-row p {
+  margin-block: 0 var(--space-2);
+}
+
+:host .manage-page .service-row > .row-actions {
+  grid-column: 2;
+  justify-content: flex-end;
+}
+
+:host .manage-page .service-row > .provider-ai-tools {
+  grid-column: 1 / -1;
+  margin-block-start: 0;
+  background: var(--selected-bg);
+}
+
+@media (max-width: 720px) {
+  :host .page-container,
+  :host .manage-page,
+  :host .page {
+    padding: var(--space-4);
+  }
+
+  :host .filter-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :host .provider-calendar-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :host .supplier-rfq-page fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :host .manage-page .service-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :host .manage-page .service-row > .row-actions {
+    grid-column: auto;
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host *,
+  :host *::before,
+  :host *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+

@@ -2,7 +2,7 @@
 import { EVENT_TYPES, PRODUCT_CATEGORIES } from '../../../core/ai/models/domain.models';
 import type { Product } from '../../../core/ai/models/domain.models';
 import { median, money, planLayout } from '../../../core/ai/utils/maths';
-import { prepareImage, videoFrames } from '../../../core/ai/utils/media';
+import { pdfText, prepareImage, videoFrames } from '../../../core/ai/utils/media';
 import type { PreparedImage } from '../../../core/ai/utils/media';
 import { IMAGE_PROMPT } from '../../../core/ai/prompts/prompts';
 import { arr, int, obj, oneOf, str } from '../../../core/ai/validators/schema';
@@ -47,6 +47,7 @@ const designer: FeatureForm = {
     { key: 'length', label: 'Room length (m)', type: 'number' },
     { key: 'photo', label: 'Venue photo (optional)', type: 'files', accept: IMAGES },
     { key: 'requirements', label: 'Requirements', type: 'textarea' },
+    { key: 'offer', label: 'Rent or buy the equipment', type: 'select', options: ['rent', 'buy', 'cheapest'], value: 'rent' },
     { key: 'image', label: 'Generate a conceptual image', type: 'checkbox', value: true },
   ],
   async run(v, io) {
@@ -68,24 +69,33 @@ const designer: FeatureForm = {
     const products = await ai.catalog.products();
     const picked: Product[] = [];
     let total = 0;
+    const want = v.text('offer') || 'rent';
     const rows = design.equipment.map((need) => {
-      const best = products
+      const rent = products
         .filter((p) => p.category === need.category && p.offerType !== 'sale' && p.rentPricePerDay > 0 && p.rentQuantity >= need.quantity)
         .sort((a, b) => a.rentPricePerDay - b.rentPricePerDay)[0];
+      const buy = products
+        .filter((p) => p.category === need.category && p.offerType !== 'rent' && p.salePrice > 0 && p.quantity >= need.quantity)
+        .sort((a, b) => a.salePrice - b.salePrice)[0];
+      const rentLine = rent ? money(rent.rentPricePerDay * need.quantity + rent.deliveryFee) : null;
+      const buyLine = buy ? money(buy.salePrice * need.quantity + buy.deliveryFee) : null;
+      const useRent = want === 'rent' ? rentLine !== null : want === 'buy' ? buyLine === null && rentLine !== null : rentLine !== null && (buyLine === null || rentLine <= buyLine);
+      const best = useRent ? rent : buyLine !== null ? buy : undefined;
+      const line = useRent ? rentLine! : buyLine ?? 0;
       if (best) picked.push(best);
-      const line = best ? money(best.rentPricePerDay * need.quantity + best.deliveryFee) : 0;
       total = money(total + line);
-      return [need.category, need.quantity, best?.name ?? 'none listed', best ? line : '-'];
+      return [need.category, need.quantity, best?.name ?? 'none listed', best ? (useRent ? 'rent' : 'buy') : '-', rentLine ?? '-', buyLine ?? '-', best ? line : '-'];
     });
 
     const blocks: Block[] = [
       { kind: 'draft', title: 'Concept (edit, then copy or download)', text: `${design.concept}\n\nFurniture: ${design.furniture}\nLighting: ${design.lighting}\nDecoration: ${design.decoration}\nLayout: ${design.layout}` },
-      table('Equipment list (one rental day)', ['Category', 'Qty', 'Real listing', 'JOD'], rows),
+      table('Equipment list (rent = one day, delivery included)', ['Category', 'Qty', 'Real listing', 'Chosen', 'Rent JOD', 'Buy JOD', 'Line JOD'], rows),
     ];
     if (total > v.num('budget')) blocks.push(list('Over budget', [`Listed equipment is ${total} JOD, above your ${v.num('budget')} JOD. Reduce quantities or simplify.`], 'warn'));
     blocks.push(products.length ? cards('Matching products', picked) : text('Products', NO_CATALOG));
     if (v.num('width') && v.num('length')) {
-      const layout = planLayout({ widthM: v.num('width'), lengthM: v.num('length'), guests: v.num('guests'), style: 'banquet', stage: true, screen: false });
+      const has = (c: string) => design.equipment.some((e) => e.category === c);
+      const layout = planLayout({ widthM: v.num('width'), lengthM: v.num('length'), guests: v.num('guests'), style: v.text('type') === 'conference' ? 'theatre' : 'banquet', stage: true, screen: has('Screens'), lighting: true, sound: true });
       blocks.push({ kind: 'layout', title: `Seating sketch: ${layout.seats} seats`, width: v.num('width'), length: v.num('length'), shapes: layout.shapes }, list('Layout notes', layout.warnings, 'warn'));
     }
     if (v.bool('image')) {
@@ -107,6 +117,8 @@ const scanner: FeatureForm = {
   note: 'Photos cannot give reliable measurements or capacity; none are estimated.',
   fields: [
     { key: 'media', label: 'Venue photos (up to 4) or a short video', type: 'files', accept: `${IMAGES},video/mp4,video/webm,video/quicktime`, multiple: true, required: true },
+    { key: 'type', label: 'Event type', type: 'select', options: EVENT_TYPES, value: 'wedding' },
+    { key: 'guests', label: 'Guests', type: 'number' },
     { key: 'goal', label: 'What would you like it to become?', type: 'text' },
     { key: 'redesign', label: 'Generate a before/after concept', type: 'checkbox' },
   ],
@@ -116,7 +128,7 @@ const scanner: FeatureForm = {
     const frames = files[0]?.type.startsWith('video/') ? await videoFrames(files[0]) : await pictures(files);
     io.status('Analysing the room…');
     const room = await io.ai.vision<{ summary: string; furniture: string[]; lighting: string; stage: string; decor: string; suggestions: string[]; categories: string[] }>(
-      `Analyse the room in these images. Goal: ${io.ai.security.clean(v.text('goal')) || 'prepare it for an event'}. Never estimate dimensions or capacity.`,
+      `Analyse the room in these images for a ${v.text('type')}${v.num('guests') ? ` with ${v.num('guests')} guests` : ''}. Goal: ${io.ai.security.clean(v.text('goal')) || 'prepare it for an event'}. Suggest where furniture, stage, screen, lighting and decor should go. Never estimate dimensions or capacity.`,
       frames.map((f) => f.base64),
       obj({ summary: str(), furniture: arr(str(), 10), lighting: str(), stage: str(), decor: str(), suggestions: arr(str(), 8), categories: arr(oneOf(PRODUCT_CATEGORIES), 6) }),
       io.signal,
@@ -128,7 +140,7 @@ const scanner: FeatureForm = {
       list('Suggestions', room.suggestions),
       products.length ? cards('Inventory that could help', products.filter((p) => room.categories.includes(p.category)).slice(0, 8)) : text('Products', NO_CATALOG),
     ];
-    if (v.bool('redesign')) blocks.push(await visual(io, () => redesign(io, frames[0]!.blob, `${v.text('goal') || 'elegant event setup'}. ${room.suggestions.join(', ')}`)));
+    if (v.bool('redesign')) blocks.push(await visual(io, () => redesign(io, frames[0]!.blob, `${v.text('type')} setup. ${v.text('goal') || 'elegant event setup'}. ${room.suggestions.join(', ')}`)));
     return blocks;
   },
 };
@@ -161,10 +173,11 @@ const seller: FeatureForm = {
 
 const enhancer: FeatureForm = {
   button: 'Enhance',
-  note: 'Only brightness, size and sharpness are changed, so defects stay visible. Background removal is off: no verified model for it is installed.',
+  note: 'Only the background, brightness, size and sharpness are changed, so defects on the item stay visible.',
   fields: [
     { key: 'photo', label: 'Product photo', type: 'files', accept: IMAGES, required: true },
     { key: 'light', label: 'Lighting', type: 'select', options: ['keep', 'brighter', 'much brighter', 'darker'], value: 'brighter' },
+    { key: 'cutout', label: 'Remove the background (transparent and white versions)', type: 'checkbox', value: true },
   ],
   async run(v, io) {
     const [photo] = await pictures(v.files('photo'), 1);
@@ -179,18 +192,50 @@ const enhancer: FeatureForm = {
     bitmap.close();
     const lit = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), 'image/jpeg', 0.95));
     const before = { url: URL.createObjectURL(photo!.blob), label: 'Original' };
+    const blocks: Block[] = [];
+    let enhanced: Blob = lit;
     try {
       const result = await io.ai.generate({ workflow: 'product-enhance', image: lit, signal: io.signal, onStatus: io.status });
-      return [{ kind: 'images', title: 'Before and after', items: [before, { url: result.url, label: 'Lighting, upscale and sharpen (ComfyUI)' }] }];
+      enhanced = await (await fetch(result.url)).blob();
+      blocks.push({ kind: 'images', title: 'Before and after', items: [before, { url: result.url, label: 'Lighting, upscale and sharpen (ComfyUI)' }] });
     } catch (e) {
       if (io.signal.aborted) throw e;
-      return [
+      blocks.push(
         { kind: 'images', title: 'Before and after', items: [before, { url: URL.createObjectURL(lit), label: 'Lighting only' }] },
         list('ComfyUI step skipped', [e instanceof Error ? e.message : 'Unavailable.'], 'warn'),
-      ];
+      );
     }
+    if (v.bool('cutout')) {
+      try {
+        io.status('Removing the background…');
+        // ComfyUI's JPEG upload needs an image under the size limit; the enhanced photo is re-encoded if it grew too large
+        const source = enhanced.size > 9 * 1024 * 1024 ? lit : enhanced;
+        const cut = await io.ai.generate({ workflow: 'product-cutout', image: source, signal: io.signal, onStatus: io.status });
+        const white = await onWhite(await (await fetch(cut.url)).blob());
+        blocks.push({ kind: 'images', title: 'Background removed', items: [{ url: cut.url, label: 'Transparent background (PNG)' }, { url: URL.createObjectURL(white), label: 'White background, ready for the listing' }] });
+      } catch (e) {
+        if (io.signal.aborted) throw e;
+        const missing = e instanceof Error && /birefnet|bg_removal|not in list|background|rejected|status 400/i.test(e.message);
+        blocks.push(list('Background not removed', [missing ? 'The background removal model is not installed in ComfyUI. Put birefnet.safetensors in ComfyUI/models/background_removal and restart ComfyUI.' : e instanceof Error ? e.message : 'Unavailable.'], 'warn'));
+      }
+    }
+    return blocks;
   },
 };
+
+/** A cut-out PNG drawn on white, for marketplaces that want a plain background. */
+async function onWhite(png: Blob): Promise<Blob> {
+  const bitmap = await createImageBitmap(png);
+  const canvas = document.createElement('canvas');
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The white version could not be made.'))), 'image/jpeg', 0.95));
+}
 
 const condition: FeatureForm = {
   button: 'Check condition',
@@ -237,9 +282,9 @@ const squash = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
 const documents: FeatureForm = {
   button: 'Analyse documents',
-  note: 'Not legal advice. Read the original. PDF files are not supported: paste the text or upload page photos.',
+  note: 'Not legal advice. Read the original. PDF text is read in the browser; a scanned PDF has no text, so upload photos of its pages instead.',
   fields: [
-    { key: 'files', label: 'Quotes or contracts (text files or page photos, up to 3)', type: 'files', accept: `.txt,.md,.csv,${IMAGES}`, multiple: true },
+    { key: 'files', label: 'Quotes or contracts (PDF, text files or page photos, up to 3)', type: 'files', accept: `.pdf,application/pdf,.txt,.md,.csv,${IMAGES}`, multiple: true },
     { key: 'pasted', label: 'Or paste the text', type: 'textarea' },
   ],
   async run(v, io) {
@@ -250,9 +295,14 @@ const documents: FeatureForm = {
         const image = await prepareImage(file, 1600);
         const { transcript } = await io.ai.vision<{ transcript: string }>('Transcribe all text in this document exactly, line by line.', [image.base64], obj({ transcript: str() }), io.signal);
         docs.push({ name: file.name, body: transcript, transcribed: true });
+      } else if ((file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) && file.size < 10_000_000) {
+        io.status(`Reading ${file.name}…`);
+        const body = await pdfText(file);
+        if (body.trim().length < 20) throw new Error(`${file.name}: no text found in this PDF (it may be scanned). Upload photos of its pages instead.`);
+        docs.push({ name: file.name, body, transcribed: false });
       } else if (/\.(txt|md|csv)$/i.test(file.name) && file.size < 1_000_000) {
         docs.push({ name: file.name, body: await file.text(), transcribed: false });
-      } else throw new Error(`${file.name}: use a text file or an image under the size limit.`);
+      } else throw new Error(`${file.name}: use a PDF, a text file or an image under the size limit.`);
     }
     if (v.text('pasted').trim()) docs.push({ name: 'Pasted text', body: v.text('pasted'), transcribed: false });
     if (!docs.length) throw new Error('Add a file or paste the text.');

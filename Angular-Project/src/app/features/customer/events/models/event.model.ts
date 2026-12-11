@@ -51,6 +51,8 @@ export interface EventTask {
 export interface EventTeamMember {
   userId: string;
   role: 'owner' | 'editor' | 'viewer';
+  /** Display name saved at invitation time (AIF-26). Older members have none. */
+  name?: string;
 }
 
 export interface EventModel {

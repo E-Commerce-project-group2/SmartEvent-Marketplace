@@ -58,7 +58,7 @@ export function checkBookingAvailability(
     const opens = minutes(hours.from);
     const closes = minutes(hours.to);
     if (opens === null || closes === null || start < opens || end > closes) {
-      return unavailable('Choose a time within the provider’s opening hours.');
+      return unavailable('The requested time is outside the provider’s opening hours. Choose a time the provider can serve, or choose another provider.');
     }
   }
 

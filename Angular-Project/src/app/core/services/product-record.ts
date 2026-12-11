@@ -2,7 +2,7 @@ import type { Product, ProductCondition, ProductOfferType, ProductStatus } from 
 import { MAX_SIDE_CM, MAX_WEIGHT_KG } from './cargo';
 import { cleanPeriods, periodsErrors, readPeriods } from './availability-periods';
 import { adjustmentLines, appendAdjustments } from './stock-adjustments';
-import { trackingError } from './unit-codes';
+import { trackingError, unitCodes } from './unit-codes';
 import { imageLinksError } from './image-links';
 
 /** What the Manage Products form edits. Plain values only, so the form stays simple. */
@@ -143,7 +143,7 @@ export function validateDraft(d: ProductDraft, companyMode?: CompanyOfferMode, a
   if (rents && d.earlyReturnPolicy !== 'no_refund' && d.earlyReturnPolicy !== 'prorated') errors['earlyReturnPolicy'] = 'Choose an early-return policy.';
   if (sells && !(isCount(d.stockForSale) && d.stockForSale <= MAX_STOCK)) errors['stockForSale'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
   if (rents && !(isCount(d.stockForRent) && d.stockForRent <= MAX_STOCK)) errors['stockForRent'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
-  const imageProblem = imageLinksError(d.images, MAX_IMAGES);
+  const imageProblem = imageLinksError(d.images, MAX_IMAGES, true); // a product also takes photos from the computer
   if (imageProblem) errors['images'] = imageProblem;
   const sides = [d.width, d.depth, d.height].map(side);
   if (sides.some((n) => n < 0 || n > MAX_SIDE_CM || !Number.isFinite(n))) errors['size'] = `Each size must be between 0 and ${MAX_SIDE_CM} cm.`;
@@ -230,7 +230,8 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product, b
     status,
     ...(old?.archivedAt ? { archivedAt: old.archivedAt } : {}),
     availability: rents ? cleanPeriods(periodsOf(d)) : null,
-    tracking: tracking && (sells || rents) ? tracking : null,
+    // AIF-23: the storage place and the per-unit notes are kept when the product form is saved; notes of codes that no longer exist are dropped
+    tracking: tracking && (sells || rents) ? keepUnitNotes(tracking, old?.tracking) : null,
     ...(history.length ? { stockAdjustments: history } : {}),
   };
 }
@@ -246,4 +247,12 @@ export function newestFirst<T extends { id: string; createdAt?: string | null }>
   if (Number.isFinite(at) && Number.isFinite(bt) && at !== bt) return bt - at;
   if (Number.isFinite(at) !== Number.isFinite(bt)) return Number.isFinite(bt) ? 1 : -1;
   return Number(b.id) - Number(a.id) || b.id.localeCompare(a.id);
+}
+
+/** AIF-23: an edit of the code range keeps the location and the notes of the units whose codes still exist. */
+export function keepUnitNotes(next: { prefix: string; first: number; count: number }, old: Product['tracking'] | undefined): NonNullable<Product['tracking']> {
+  if (!old) return next;
+  const codes = new Set(unitCodes(next));
+  const units = Object.fromEntries(Object.entries(old.units ?? {}).filter(([code]) => codes.has(code)));
+  return { ...next, ...(old.location ? { location: old.location } : {}), ...(Object.keys(units).length ? { units } : {}) };
 }

@@ -1,0 +1,127 @@
+/* Provider page titles share the same generous serif scale and warm image-led banner. */
+:host header.provider-page-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  text-align: start;
+  gap: var(--space-3) var(--space-5);
+  min-block-size: clamp(9rem, 15vw, 12rem);
+  margin-block: 0 var(--space-5);
+  padding: clamp(1rem, 3vw, 2.25rem);
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, var(--surface));
+  border-radius: calc(var(--radius-card) * 1.65);
+  background: radial-gradient(ellipse at 25% 0%, var(--warning-bg), transparent 70%), #fcf8f1;
+  box-shadow: 0 .5rem 1.4rem color-mix(in srgb, var(--warning) 11%, transparent);
+}
+
+:host header.provider-page-heading::before,
+:host ::ng-deep app-page-header.provider-page-heading .page-header::before {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 46%;
+  border-inline-start: .55rem solid var(--gold);
+  border-block-end: .24rem solid var(--gold);
+  border-end-start-radius: 72% 125%;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 18%, transparent), transparent), url('/ensemble-public/reception.webp') 70% 65% / cover no-repeat;
+  content: '';
+}
+
+:host ::ng-deep app-page-header.provider-page-heading .page-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-block-size: clamp(9rem, 15vw, 12rem);
+  margin-block: 0 var(--space-5);
+  padding: clamp(1rem, 3vw, 2.25rem);
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, var(--surface));
+  border-radius: calc(var(--radius-card) * 1.65);
+  background: radial-gradient(ellipse at 25% 0%, var(--warning-bg), transparent 70%), #fcf8f1;
+  box-shadow: 0 .5rem 1.4rem color-mix(in srgb, var(--warning) 11%, transparent);
+}
+
+:host header.provider-page-heading > div:first-child,
+:host ::ng-deep app-page-header.provider-page-heading .page-header > div:first-child { min-inline-size: 0; max-inline-size: 58%; }
+:host header.provider-page-heading h1,
+:host ::ng-deep app-page-header.provider-page-heading .page-title {
+  margin: 0;
+  color: var(--primary);
+  font: 600 clamp(1.9rem, 4.5vw, 3.65rem)/1.12 var(--font-heading);
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+:host header.provider-page-heading > p:last-of-type,
+:host ::ng-deep app-page-header.provider-page-heading .page-description {
+  max-inline-size: 42ch;
+  margin: var(--space-2) 0 0;
+  color: var(--text-primary);
+  font-size: clamp(.95rem, 1.25vw, 1.12rem);
+  line-height: 1.5;
+}
+:host header.provider-page-heading > p:last-of-type::after,
+:host ::ng-deep app-page-header.provider-page-heading .page-description::after {
+  display: block;
+  inline-size: 3.25rem;
+  block-size: 2px;
+  margin-block-start: var(--space-3);
+  background: var(--gold);
+  content: '';
+}
+:host header.provider-page-heading .eyebrow { margin: 0 0 var(--space-2); color: var(--warning); font-size: var(--caption-size); font-weight: 800; }
+:host ::ng-deep app-page-header.provider-page-heading .page-actions { margin-inline-start: auto; }
+:host .provider-dashboard-view .overview-heading h1 { font-size: clamp(1.9rem, 4.5vw, 3.65rem); }
+
+:host .page .page-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-block-size: clamp(9rem, 15vw, 12rem);
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, var(--surface));
+  border-radius: calc(var(--radius-card) * 1.65);
+  background: radial-gradient(ellipse at 25% 0%, var(--warning-bg), transparent 70%), #fcf8f1;
+  color: var(--primary);
+}
+:host .page .page-hero::before { position: absolute; z-index: -1; inset-block: 0; inset-inline-end: 0; inline-size: 46%; border-inline-start: .55rem solid var(--gold); border-block-end: .24rem solid var(--gold); border-end-start-radius: 72% 125%; background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 18%, transparent), transparent), url('/ensemble-public/reception.webp') 70% 65% / cover no-repeat; content: ''; }
+:host .page .page-hero .hero-copy { max-inline-size: 58%; }
+:host .page .page-hero .hero-copy h1 { color: var(--primary); font: 600 clamp(1.9rem, 4.5vw, 3.65rem)/1.12 var(--font-heading); letter-spacing: -.02em; }
+:host .page .page-hero .hero-copy > p:last-child { color: var(--text-primary); }
+:host .page .page-hero .hero-mark { display: none; }
+
+/* Request and tracking records use a readable vertical list with five records per page. */
+:host .requests-section .shipment-grid,
+:host .tracking-section .tracking-grid { grid-template-columns: minmax(0, 1fr); }
+:host .requests-section .shipment-card,
+:host .tracking-section .tracking-card { border-inline-start: 4px solid var(--gold); }
+:host .shipment-pagination { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--space-2); margin-block-start: var(--space-2); }
+:host .shipment-pagination .page-number.active { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+:host .tracking-card-heading > div { min-width: 0; }
+:host .shipment-associated-name { color: var(--text-primary); font: 500 var(--body-size)/1.3 var(--font-body); }
+:host .carrier-name { margin: var(--space-1) 0 0; color: var(--text-muted); font-size: var(--caption-size); }
+:host .tracking-leg-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); border-block-start: 1px solid var(--border-color); }
+:host .tracking-details-button { justify-self: start; }
+:host .shipment-modal-title { margin-block: 0 var(--space-2); color: var(--primary); font: 600 1.5rem/1.2 var(--font-heading); }
+:host .shipment-modal-title span { color: var(--text-muted); font: 500 1rem/1.4 var(--font-body); }
+
+@media (max-width: 560px) {
+  :host header.provider-page-heading { min-block-size: 0; padding: 6rem var(--space-4) var(--space-4); }
+  :host ::ng-deep app-page-header.provider-page-heading .page-header { min-block-size: 0; padding: 6rem var(--space-4) var(--space-4); }
+  :host header.provider-page-heading::before,
+  :host ::ng-deep app-page-header.provider-page-heading .page-header::before,
+  :host .page .page-hero::before { inset-block-end: auto; block-size: 5rem; inline-size: 100%; border-end-start-radius: 42% 60%; }
+  :host header.provider-page-heading > div:first-child,
+  :host ::ng-deep app-page-header.provider-page-heading .page-header > div:first-child,
+  :host .page .page-hero .hero-copy { max-inline-size: 100%; }
+  :host header.provider-page-heading h1,
+  :host ::ng-deep app-page-header.provider-page-heading .page-title,
+  :host .page .page-hero .hero-copy h1 { font-size: clamp(1.8rem, 8vw, 2.5rem); }
+}
+
+

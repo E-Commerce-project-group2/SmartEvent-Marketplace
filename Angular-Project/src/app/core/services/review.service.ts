@@ -32,6 +32,18 @@ export class ReviewService {
     );
   }
 
+  reviewerName(review: ReviewRecord): string {
+    const viewer = this.auth.user();
+    return review.authorName?.trim() ||
+      (viewer?.id === review.userId ? this.publicReviewerName(viewer.name) : '');
+  }
+
+  private publicReviewerName(name: string | null | undefined): string {
+    if (typeof name !== 'string') return '';
+    const parts = name.trim().split(/\s+/);
+    return parts.length > 1 ? parts[0] + ' ' + parts[parts.length - 1].charAt(0) + '.' : parts[0];
+  }
+
   /** Review signals for supplier reports; delivery is separate from the current review targets. */
   async publishedCompanyFeedback(companyId: string) {
     if (!this.auth.hasRole(['admin'])) throw new Error('Only an administrator can read supplier feedback reports.');
@@ -60,6 +72,7 @@ export class ReviewService {
     const review = await this.api.create<ReviewRecord>('reviews', {
       ...target,
       userId: user.id,
+      authorName: this.publicReviewerName(user.name),
       rating,
       title: title.trim(),
       body: body.trim(),

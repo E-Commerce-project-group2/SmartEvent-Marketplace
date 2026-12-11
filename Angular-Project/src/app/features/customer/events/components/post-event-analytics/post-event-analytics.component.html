@@ -28,6 +28,36 @@
     <p class="data-note">{{ 'ui.linked-records-are-unavailable-spending-and-supplier' | t }}</p>
   }
 
+  @if (outcomes; as o) {
+    <h3>{{ 'Supplier performance' | tr }}</h3>
+    @if (o.suppliers.length) {
+      <table class="outcomes">
+        <thead><tr><th>{{ 'Supplier' | tr }}</th><th>{{ 'Completed' | tr }}</th><th>{{ 'Cancelled' | tr }}</th><th>{{ 'Late' | tr }}</th><th>{{ 'Your rating' | tr }}</th></tr></thead>
+        <tbody>
+          @for (s of o.suppliers; track s.id) {
+            <tr><td dir="auto">{{ s.name }}</td><td>{{ s.completed }} / {{ s.records }}</td><td>{{ s.cancelled }}</td><td>{{ s.late }}</td>
+              <td>{{ s.rating === null ? ('Not rated' | tr) : s.rating + ' / 5' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    } @else { <p class="data-note">{{ 'No supplier is linked to this event.' | tr }}</p> }
+    <dl class="metrics">
+      <div><dt>{{ 'Bookings completed' | tr }}</dt><dd>{{ o.efficiency.completedPct === null ? ('Unavailable' | tr) : o.efficiency.completedPct + '%' }}</dd></div>
+      <div><dt>{{ 'Cancelled or rejected' | tr }}</dt><dd>{{ o.efficiency.cancelled }}</dd></div>
+      <div><dt>{{ 'Requirements with a supplier' | tr }}</dt><dd>{{ o.efficiency.requirementsLinkedPct === null ? ('Unavailable' | tr) : o.efficiency.requirementsLinkedPct + '%' }}</dd></div>
+    </dl>
+    <h3>{{ 'Your feedback' | tr }}</h3>
+    @if (reviewsUnavailable) { <p class="data-note">{{ 'Your reviews could not be loaded.' | tr }}</p> }
+    @else if (o.feedback.count) {
+      <p>{{ 'Average' | tr }} {{ o.feedback.average }} / 5 · {{ o.feedback.count }} {{ 'reviews' | tr }}</p>
+      <ul class="insights">@for (f of o.feedback.items; track $index) { <li dir="auto">{{ f.name }}: {{ f.rating }}/5 · {{ f.title }}</li> }</ul>
+    } @else { <p class="data-note">{{ 'You have not reviewed the products or services of this event yet.' | tr }}</p> }
+    <h3>{{ 'Operational issues' | tr }}</h3>
+    @if (o.issues.length) {
+      <ul class="insights">@for (i of o.issues; track $index) { <li dir="auto">{{ i }}</li> }</ul>
+    } @else { <p class="data-note">{{ 'No issue was recorded.' | tr }}</p> }
+  }
+
   <div class="page-actions">
     <button class="btn btn-primary" type="button" [disabled]="busy || loading" (click)="review()">{{ 'ui.generate-improvement-ideas' | t }}</button>
     @if (busy) { <button class="btn btn-secondary" type="button" (click)="cancel()">{{ 'common.cancel' | t }}</button> }

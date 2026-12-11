@@ -81,6 +81,21 @@ export class PackageEditor {
     this.draft.items = this.draft.items.filter((_, i) => i !== index);
   }
 
+  /**
+   * AIF-12: fills the form from an AI suggestion. Only the company's own published products are kept, the package opens as a draft, and
+   * nothing is saved until the company clicks Save. Prices and stock are still worked out from the products, never from the AI.
+   */
+  applySuggestion(s: { name: string; description: string; items: { productId: string; quantity: number }[] }): number {
+    const allowed = new Set(this.choices.map((p) => p.id));
+    const items = s.items.filter((i) => allowed.has(i.productId)).slice(0, 20).map((i) => ({ productId: i.productId, quantity: Math.max(1, Math.floor(i.quantity)) }));
+    this.editing = null;
+    this.draft = { ...emptyPackageDraft(), name: s.name, description: s.description, status: 'draft', items: items.length ? items : emptyPackageDraft().items };
+    this.errors = {};
+    this.error = '';
+    this.open = true;
+    return items.length;
+  }
+
   revalidate(): void {
     if (Object.keys(this.errors).length) this.errors = validatePackage(this.draft, this.products(), this.companyId());
   }

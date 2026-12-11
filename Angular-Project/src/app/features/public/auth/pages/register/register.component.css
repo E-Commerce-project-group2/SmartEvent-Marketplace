@@ -51,3 +51,102 @@
 .upload-btn { position: relative; cursor: pointer; }
 .upload-btn.disabled { opacity: .6; pointer-events: none; }
 .upload-btn:focus-within { outline: 2px solid var(--focus-ring, var(--primary)); outline-offset: 2px; }
+.gallery-grid { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-start; }
+.gallery-item { display: grid; gap: 2px; justify-items: center; }
+.gallery-item img { width: 88px; height: 88px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border-color); }
+
+/* Register uses its own skin on the shared auth shell. */
+:host {
+  --register-ink: #13213a;
+  --register-cream: #f7efe5;
+  --register-gold: #b97923;
+  --register-brand-shade: linear-gradient(90deg, #101d3470, #13213a55 60%, #13213a2e);
+}
+
+:host ::ng-deep app-auth-shell > .auth.plain {
+  background: var(--register-cream);
+}
+
+:host ::ng-deep app-auth-shell > .auth.plain > .brand {
+  align-items: flex-start;
+  padding: clamp(48px, 10vh, 100px) clamp(24px, 4.5vw, 90px);
+  border-inline-end: 4px solid #d9ad64;
+  background:
+    linear-gradient(#0b142a30, #0b142a30),
+    var(--register-brand-shade),
+    url('/ensemble-public/register-jordanian-banquet.webp') right top / cover no-repeat,
+    var(--register-ink);
+}
+
+:host ::ng-deep app-auth-shell > .auth.plain > .brand:dir(rtl) {
+  --register-brand-shade: linear-gradient(270deg, #101d34ba, #13213a44 76%);
+}
+
+:host ::ng-deep app-auth-shell > .auth.plain .brand-body {
+  width: min(100%, clamp(245px, 24vw, 390px));
+  text-shadow: 0 1px 5px #091220ed, 0 2px 14px #091220c9;
+}
+
+:host ::ng-deep app-auth-shell > .auth.plain .brand .logo {
+  font-size: clamp(40px, 4.5vw, 78px);
+}
+
+:host ::ng-deep app-auth-shell > .auth.plain .brand .tagline::after {
+  content: '';
+  display: block;
+  width: 74px;
+  height: 3px;
+  margin-block-start: 18px;
+  border-radius: 999px;
+  background: #e9ba66;
+}
+
+:host ::ng-deep app-auth-shell > .auth.plain .brand li::before,
+:host ::ng-deep app-auth-shell > .auth.plain .brand .arc { display: none; }
+
+:host ::ng-deep app-auth-shell > .auth.plain .brand li span {
+  max-width: 26ch;
+}
+
+:host ::ng-deep app-auth-shell > .auth.plain .brand li svg {
+  display: block;
+  box-sizing: content-box;
+  width: 24px;
+  height: 24px;
+  padding: 9px;
+  border: 1px solid #e9ba669c;
+  border-radius: 12px;
+  background: #f0ce941c;
+  stroke: #f1c679;
+}
+
+:host ::ng-deep app-auth-shell > .auth.plain > .panel {
+  background: radial-gradient(ellipse at 87% 0%, #ffe8bf99, transparent 58%), var(--register-cream);
+}
+
+:host ::ng-deep app-auth-shell > .auth.plain .auth-card {
+  border: 1px solid #e7c99a;
+  border-top-color: #fffcf8;
+  border-radius: clamp(20px, 2.3vw, 34px);
+  background: linear-gradient(155deg, #fffdfb, #faf4ee);
+  box-shadow: 0 22px 56px -26px #63462878;
+}
+
+@media (min-width: 861px) {
+  :host ::ng-deep app-auth-shell > .auth.plain {
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  }
+}
+
+@media (max-width: 860px) {
+  :host ::ng-deep app-auth-shell > .auth.plain > .brand {
+    padding: 24px clamp(24px, 6vw, 48px) 28px;
+    border: 0;
+    border-block-end: 3px solid #d9ad64;
+    border-end-end-radius: 25% 14%;
+  }
+
+  :host ::ng-deep app-auth-shell > .auth.plain .brand .logo {
+    font-size: clamp(34px, 7vw, 46px);
+  }
+}

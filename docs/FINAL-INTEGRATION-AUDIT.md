@@ -111,7 +111,6 @@ On live data on 2026-12-09, rental 6 (pending since 2026-12-06) no longer holds 
     - AD18 (content management: page-text storage undecided)
   - **External:**
     - C02 (passkey sign-in: Identity Platform plus a passkey OIDC provider)
-    - AD27 (`disputes` collection)
     - AD46 (`aiAudit` collection)
     - AD51 (`faq` collection)
 - **Verification:**
@@ -144,7 +143,7 @@ On live data on 2026-12-09, rental 6 (pending since 2026-12-06) no longer holds 
 
 ## 10. Remaining external dependencies (genuine)
 
-- `disputes`, `aiAudit` and `faq` MockAPI collections (404 today; the pages say "not set up")
+- `aiAudit` and `faq` MockAPI collections (404 today; the pages say "not set up")
 - a trusted passkey provider
 - an approved Delivery provider company and an active contract
 - authorized live test accounts for the four roles and eight provider categories

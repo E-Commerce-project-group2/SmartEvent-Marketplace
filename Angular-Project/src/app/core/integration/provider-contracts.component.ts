@@ -1,3 +1,4 @@
+import { downloadAgreementPdf } from './e-signature/agreement-pdf';
 import { Component, OnInit, inject } from '@angular/core';
 import { DeliveryApiService } from '../../members/dana/delivery/delivery-api.service';
 import { SharedModule } from '../../shared/shared.module';
@@ -20,8 +21,10 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
   selector: 'app-provider-contracts',
   standalone: true,
   imports: [SharedModule, SignaturePadComponent],
+  styleUrls: ['../../features/service-provider/provider-pages-theme.css', '../../features/service-provider/provider-headings-theme.css'],
   template: `
-    <app-page-header [title]="'ui.pc-title' | t" [description]="'ui.pc-subtitle' | t"></app-page-header>
+    <main class="page-container provider-contract-page">
+    <app-page-header class="provider-page-heading" [title]="'ui.pc-title' | t" [description]="'ui.pc-subtitle' | t"></app-page-header>
     <p *ngIf="loading" role="status">{{ 'common.loading' | t }}</p>
     <p class="status-block status-pending" *ngIf="error && !selectedContract" role="alert">{{ error | tr }}</p>
     <p class="status-block status-confirmed" *ngIf="message && !selectedContract" role="status">{{ message | tr }}</p>
@@ -51,6 +54,7 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
 
     <app-modal [open]="!!selectedContract" [title]="'Contract details' | tr" size="lg" [closeOnBackdrop]="!busy" (closed)="closeDetails()">
     <article class="contract-detail" *ngIf="selectedContract as c">
+      <p *ngIf="contractDownloadError" class="status-block status-pending" role="alert">{{ contractDownloadError | tr }}</p>
       <p class="status-block status-pending" *ngIf="error" role="alert">{{ error | tr }}</p>
       <p class="status-block status-confirmed" *ngIf="message" role="status">{{ message | tr }}</p>
       <h3>{{ nameOf(c.supplierCompanyId) }} · {{ ('del.status.' + c.status) | t }}</h3>
@@ -86,6 +90,8 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
         <button type="button" class="btn btn-secondary" (click)="act(c, 'end')" [disabled]="busy || !(reasons[c.id] || '').trim()">{{ 'del.end' | t }}</button>
       </div>
     </article>
+      <button modal-footer *ngIf="selectedContract as c" type="button" class="btn btn-primary"
+        [disabled]="downloadingContract" (click)="downloadContract(c)">{{ 'Download PDF' | tr }}</button>
     <button modal-footer type="button" class="btn btn-secondary" (click)="closeDetails()" [disabled]="busy">{{ 'ui.close' | t }}</button>
     </app-modal>
 
@@ -104,6 +110,7 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
     </dl>
       <p class="text-muted">{{ 'ui.dr-note' | t }}</p>
     </section>
+    </main>
   `,
   styles: [`
     .contract-detail { display: grid; gap: .75rem; }
@@ -117,6 +124,25 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
   `],
 })
 export class ProviderContractsComponent implements OnInit {
+  downloadingContract = false;
+  contractDownloadError = '';
+
+  async downloadContract(c: DeliveryContract): Promise<void> {
+    if (this.downloadingContract) return;
+    this.downloadingContract = true;
+    this.contractDownloadError = '';
+    try {
+      const signatures = [];
+      if (c.supplierSignature) signatures.push({ ...c.supplierSignature, label: 'Supplier signature' });
+      if (c.providerSignature) signatures.push({ ...c.providerSignature, label: 'Delivery provider signature' });
+      await downloadAgreementPdf('Delivery-contract-' + c.id, deliveryContractText(c), signatures);
+    } catch {
+      this.contractDownloadError = 'Could not download the delivery contract PDF.';
+    } finally {
+      this.downloadingContract = false;
+    }
+  }
+
   private readonly cycle = inject(DeliveryCycleService);
   private readonly shipments = inject(DeliveryApiService);
   private readonly companies = inject(CompanyService);

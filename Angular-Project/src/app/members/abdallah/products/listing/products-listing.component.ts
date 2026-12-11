@@ -32,7 +32,7 @@ const NEW_WITHIN_DAYS = 14;
   selector: 'app-products-listing',
   standalone: false,
   templateUrl: './products-listing.component.html',
-  styleUrls: ['./products-listing.component.css'],
+  styleUrls: ['./products-listing.component.css', './products-catalog-theme.css'],
 })
 export class ProductsListingComponent implements OnInit {
   private readonly productsApi = inject(ProductService);

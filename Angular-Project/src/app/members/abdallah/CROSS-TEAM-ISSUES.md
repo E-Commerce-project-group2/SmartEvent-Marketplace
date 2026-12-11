@@ -10,7 +10,6 @@ These belong to other members' files. **I changed none of them.** Each line says
 | 2 | Nada, Yaqeen | The cart and the checkout quote do not check that the product's company is approved (`catalogFactory.product` only returns the product). Products of a suspended company can be added and bought. Product Details, listing and compare do check. | `core/integration/app-integrations.ts:80-85`, `members/nada/cart/cart-catalog.service.ts:237-239`, `features/customer/cart/cart-checkout.service.ts` (quote) | confirmed in part |
 | 3 | Dana | The provider availability calendar loads every company's services and every booking, and its blocked-date toggle writes to any service. | `features/service-provider/pages/service-provider-availability-calendar/*.component.ts` (`ngOnInit`, `toggleBlocked`) | confirmed |
 | 4 | Dana | Every edit of a service writes `images: []`, `rating: {avg:0,count:0}` and `bookingTerms: []`; the form has no image field. | `members/dana/.../manage-services.component.ts` (`buildRecord`, `save`) | reported |
-| 5 | Dana | A customer dispute sets `execution.status = 'disputed'` and no transition leaves it, so the booking never completes and cannot be reviewed. | `members/dana/.../booking-execution-rules.ts:51-54` | reported |
 | 6 | Tariq | `ADMIN_CONTENT` has no provider, so the admin Content page is permanently "not connected". | `features/admin/pages/admin-content/admin-content.component.ts:11, 24` | confirmed |
 
 ## Stock and orders (affect my Inventory numbers)

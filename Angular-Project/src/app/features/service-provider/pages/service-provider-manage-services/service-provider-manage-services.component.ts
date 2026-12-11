@@ -1,12 +1,12 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { NgForm } from '@angular/forms';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { ApiError } from '../../../../core/data/mock-api.service';
 import { AuthorizationService } from '../../../../core/auth/authorization.service';
 import { DELIVERY_CATEGORY_SLUG } from '../../../../core/auth/authorization.models';
+import { ApiError } from '../../../../core/data/mock-api.service';
 import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
 import { DanaServiceAiService } from '../../../../members/dana/services/dana-service-ai.service';
-import type { PricingAdvice, ServiceAssistantReply, ServicePackageIdeas } from '../../../../members/dana/services/dana-service-ai.service';
+import type { PricingAdvice, ServiceAssistantReply } from '../../../../members/dana/services/dana-service-ai.service';
 import type { ServicePriceEvidence } from '../../../../core/services/service-price-evidence';
 import { CategoryService } from '../../../../core/services/category.service';
 import type { Category } from '../../../../core/models/category.model';
@@ -17,6 +17,7 @@ import type { ServicePortfolioDraft } from '../../../../core/services/service-po
 import { buildServiceImages } from '../../../../core/services/service-form-rules';
 import type { ServiceRecord, ServiceType } from '../../../../core/models/service.model';
 import { fitServiceImagePayload, MAX_SERVICE_IMAGES, optimizeServiceImage, serviceImageFileError } from './service-image-upload';
+import { formatTimeForDisplay } from '../../../../members/dana/utils/time-display';
 
 interface ServiceDraft {
   categoryId: string;
@@ -27,7 +28,10 @@ interface ServiceDraft {
   address: string;
   coverageNotes: string;
   images: { url: string; alt: string }[];
-  areaM2: number;
+  areaM2: number | null;
+  latitude: number | null;
+  longitude: number | null;
+  locationIsApproximate: boolean;
   amenities: string;
   venueRules: string;
   venueEventTypes: string;
@@ -51,12 +55,14 @@ interface ServiceDraft {
   selector: 'app-service-provider-manage-services',
   standalone: false,
   templateUrl: './service-provider-manage-services.component.html',
-  styleUrls: ['./service-provider-manage-services.component.css'],
+  styleUrls: ['./service-provider-manage-services.component.css', '../../provider-pages-theme.css', '../../provider-headings-theme.css'],
 })
 export class ServiceProviderManageServicesComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly authz = inject(AuthorizationService);
   private readonly catalog = inject(ServiceCatalogService);
+
+  formatTime(time: string | null | undefined): string { return formatTimeForDisplay(time); }
   private readonly serviceAi = inject(DanaServiceAiService);
   private readonly categoryService = inject(CategoryService);
   services: ServiceRecord[] = [];
@@ -71,8 +77,6 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   aiNotice = '';
   aiReply: ServiceAssistantReply | null = null;
   aiReplyServiceId = '';
-  packageIdeas: ServicePackageIdeas['packages'] = [];
-  packageIdeaServiceId = '';
   pricingEvidence: ServicePriceEvidence | null = null;
   pricingAdvice: PricingAdvice | null = null;
   pricingServiceId = '';
@@ -85,86 +89,6 @@ export class ServiceProviderManageServicesComponent implements OnInit {
     'Modern', 'Classic', 'Minimalist', 'Luxury', 'Rustic', 'Boho', 'Romantic', 'Floral',
     'Garden', 'Vintage', 'Industrial', 'Traditional', 'Arabesque', 'Tropical', 'Corporate', 'Kids and fairytale',
   ];
-
-  // ---- Card grid + modal (UI state only; save/validation logic below is unchanged) ----
-  showModal = false;
-  searchQuery = '';
-  categoryFilter = '';
-  statusFilter: 'all' | ServiceRecord['status'] = 'all';
-
-  // ---- AI Service Assistant: one panel, linked to whichever service is selected (approved design) ----
-  selectedServiceId = '';
-  activeAiTab: 'pricing' | 'packages' = 'pricing';
-  showMarketDetail = false;
-  builderEventType = '';
-  builderAttendeeCount: number | null = null;
-
-  get selectedService(): ServiceRecord | undefined { return this.services.find((item) => item.id === this.selectedServiceId); }
-
-  openAiAssistant(item: ServiceRecord): void {
-    this.selectedServiceId = item.id;
-    this.activeAiTab = 'pricing';
-    this.showMarketDetail = false;
-    if (this.pricingServiceId !== item.id) void this.reviewPricing(item);
-  }
-
-  setAiTab(tab: 'pricing' | 'packages'): void { this.activeAiTab = tab; }
-  toggleMarketDetail(): void { this.showMarketDetail = !this.showMarketDetail; }
-
-  /** The real, observed gap between the current price and the comparable median - never a made-up trend. Null
-   * when there is not enough comparable evidence to say anything. */
-  get suggestedPriceDeltaPercent(): number | null {
-    const service = this.selectedService;
-    if (!service || !this.pricingEvidence?.median || !service.pricing.amount) return null;
-    return Math.round(((this.pricingEvidence.median - service.pricing.amount) / service.pricing.amount) * 100);
-  }
-
-  /** Fills the suggested price into the edit form; the provider still reviews and clicks Save changes themselves. */
-  applySuggestedPrice(): void {
-    const service = this.selectedService;
-    if (!service || !this.pricingEvidence?.median) return;
-    this.openEditModal(service);
-    this.draft.amount = Math.round(this.pricingEvidence.median * 100) / 100;
-    this.notice = 'Suggested price filled in - review and save changes to apply it.';
-  }
-
-  async generatePackageIdeas(): Promise<void> {
-    const service = this.selectedService;
-    if (service) await this.suggestPackages(service);
-  }
-
-  async suggestPackages(item: ServiceRecord): Promise<void> {
-    this.aiBusy = true; this.aiNotice = ''; this.packageIdeas = []; this.packageIdeaServiceId = item.id;
-    try { this.packageIdeas = (await this.serviceAi.suggestPackages(item)).packages; if (!this.packageIdeas.length) this.aiNotice = 'There is not enough verified offer detail to suggest packages.'; }
-    catch { this.aiNotice = 'AI is unavailable. You can still add packages manually.'; }
-    finally { this.aiBusy = false; }
-  }
-
-  /** Estimated from the service's own verified price and the attendee count entered here - never invented by AI. */
-  estimatedPackagePrice(): number | null {
-    const service = this.selectedService;
-    if (!service || !service.pricing.amount) return null;
-    return service.pricing.model === 'per_person' && this.builderAttendeeCount && this.builderAttendeeCount > 0
-      ? Math.round(service.pricing.amount * this.builderAttendeeCount * 100) / 100
-      : service.pricing.amount;
-  }
-
-  get filteredServices(): ServiceRecord[] {
-    const q = this.searchQuery.trim().toLowerCase();
-    return this.services.filter((item) =>
-      (!q || item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q)) &&
-      (!this.categoryFilter || item.categoryId === this.categoryFilter) &&
-      (this.statusFilter === 'all' || item.status === this.statusFilter));
-  }
-
-  get publishedCount(): number { return this.services.filter((item) => item.status === 'published').length; }
-  get suspendedCount(): number { return this.services.filter((item) => item.status === 'suspended').length; }
-
-  categoryNameOf(categoryId: string): string { return this.categories.find((item) => item.id === categoryId)?.name ?? ''; }
-
-  openAddModal(): void { this.cancelEdit(); this.showModal = true; }
-  openEditModal(item: ServiceRecord): void { this.edit(item); this.showModal = true; }
-  closeModal(): void { this.showModal = false; this.cancelEdit(); }
 
   async ngOnInit(): Promise<void> { await Promise.all([this.loadOwnServices(), this.loadCategories()]); }
 
@@ -183,6 +107,8 @@ export class ServiceProviderManageServicesComponent implements OnInit {
       categoryId: item.categoryId, serviceType: item.serviceType, name: item.name, description: item.description,
       city: item.coverage.cities[0] ?? '', address: item.venue?.address ?? '', coverageNotes: item.coverage.notes ?? '',
       images: item.images.map((image) => ({ url: image.url, alt: image.alt ?? '' })), areaM2: item.venue?.areaM2 ?? 0,
+      latitude: item.venue?.lat ?? null, longitude: item.venue?.lng ?? null,
+      locationIsApproximate: item.venue?.locationIsApproximate ?? false,
       amenities: item.venue?.amenities.join(', ') ?? '', venueRules: item.venue?.rules.join('\n') ?? '',
       venueEventTypes: item.venue?.eventTypes?.join(', ') ?? '', venueServices: item.venue?.services?.join(', ') ?? '', venueEquipment: item.venue?.equipment?.join(', ') ?? '',
       cateringMenus: (item.catering?.menu ?? []).map((menu) => ({ id: menu.id, name: menu.name, section: menu.section, pricePerPerson: menu.pricePerPerson, dietary: menu.dietary.join(', ') })),
@@ -215,6 +141,21 @@ export class ServiceProviderManageServicesComponent implements OnInit {
       this.saveError = 'Complete the service name, category, city, and a price greater than zero.';
       return;
     }
+    if (!Number.isFinite(this.draft.amount) || !Number.isFinite(this.draft.leadTimeDays)
+      || !Number.isInteger(this.draft.leadTimeDays) || this.draft.leadTimeDays < 0) {
+      this.saveError = 'Enter a valid price and a whole-number booking lead time of zero days or more.';
+      return;
+    }
+    if (this.draft.serviceType !== 'service' && (!Number.isInteger(this.draft.minCapacity)
+      || !Number.isInteger(this.draft.maxCapacity) || this.draft.minCapacity < 1 || this.draft.maxCapacity < this.draft.minCapacity)) {
+      this.saveError = 'Enter whole-number guest limits. The minimum must be at least 1 and the maximum cannot be lower than the minimum.';
+      return;
+    }
+    if (this.draft.serviceType === 'venue' && this.draft.areaM2 !== null && this.draft.areaM2 !== 0
+      && (!Number.isFinite(this.draft.areaM2) || this.draft.areaM2 <= 0)) {
+      this.saveError = 'Enter a valid venue area greater than zero, or leave it empty.';
+      return;
+    }
     const category = this.categories.find((item) => item.id === this.draft.categoryId && item.isActive && item.kind !== 'product');
     if (!category) { this.saveError = this.categoryError || 'Choose an active service category before saving.'; return; }
     const detailsError = validateServiceCategoryDetails(serviceCategoryForm(category.slug), this.draft.providerDetails);
@@ -224,6 +165,25 @@ export class ServiceProviderManageServicesComponent implements OnInit {
       return;
     }
     if (this.draft.serviceType === 'venue' && !this.draft.address.trim()) { this.saveError = 'Enter the venue’s verified address.'; return; }
+    if (this.draft.serviceType === 'venue') {
+      const hasLatitude = this.draft.latitude !== null && String(this.draft.latitude).trim() !== '';
+      const hasLongitude = this.draft.longitude !== null && String(this.draft.longitude).trim() !== '';
+      if (hasLatitude !== hasLongitude) { this.saveError = 'Enter both map coordinates, or leave both empty.'; return; }
+      if (hasLatitude && hasLongitude && (!Number.isFinite(this.draft.latitude) || !Number.isFinite(this.draft.longitude)
+        || this.draft.latitude! < -90 || this.draft.latitude! > 90 || this.draft.longitude! < -180 || this.draft.longitude! > 180)) {
+        this.saveError = 'Map coordinates are invalid. Latitude must be from −90 to 90 and longitude from −180 to 180.';
+        return;
+      }
+    }
+    if (!this.validTimeRange(this.draft.openingFrom, this.draft.openingTo)) {
+      this.saveError = 'Opening time must be earlier than closing time. Overnight opening hours are not supported.';
+      return;
+    }
+    const blockedDates = this.draft.blockedDates.split(',').map((date) => date.trim()).filter(Boolean);
+    if (blockedDates.some((date) => !this.validCalendarDate(date))) {
+      this.saveError = 'Enter unavailable dates as real dates in YYYY-MM-DD format, separated by commas.';
+      return;
+    }
     if (this.draft.serviceType === 'catering' && this.draft.cateringMenus.some((item) => {
       const hasContent = !!item.name.trim() || !!item.section.trim() || String(item.pricePerPerson).trim() !== '' || !!item.dietary.trim();
       return hasContent && (!item.name.trim() || !item.section.trim() || String(item.pricePerPerson).trim() === '' || !Number.isFinite(Number(item.pricePerPerson)) || Number(item.pricePerPerson) < 0 || !item.dietary.trim());
@@ -253,11 +213,13 @@ export class ServiceProviderManageServicesComponent implements OnInit {
         await this.catalog.create(record);
       }
 
-      this.showModal = false;
       this.cancelEdit();
       this.notice = wasEditing ? 'Service updated successfully.' : 'Service added successfully.';
-      // loadOwnServices never throws: it keeps the previous list on a failed read and reports it here
-      if (!(await this.loadOwnServices())) this.notice = 'The service was saved, but the offers list could not refresh. Refresh the page to see it.';
+      try {
+        await this.loadOwnServices();
+      } catch {
+        this.notice = 'The service was saved, but the offers list could not refresh. Refresh the page to see it.';
+      }
     } catch (error) {
       this.saveError = error instanceof ApiError ? this.saveFailureMessage(error)
         : error instanceof Error ? error.message
@@ -401,61 +363,82 @@ export class ServiceProviderManageServicesComponent implements OnInit {
       portfolio: buildServicePortfolio(this.draft.portfolio),
       coverage: { cities: [city], notes: this.draft.coverageNotes.trim() || undefined },
       availability: { leadTimeDays: this.draft.leadTimeDays, blockedDates: this.draft.blockedDates.split(',').map((date) => date.trim()).filter(Boolean), openingHours: { from: this.draft.openingFrom, to: this.draft.openingTo } },
-      venue: this.draft.serviceType === 'venue' ? { capacity: { min: this.draft.minCapacity, max: this.draft.maxCapacity }, areaM2: this.draft.areaM2 || undefined, amenities: this.splitList(this.draft.amenities), address: this.draft.address.trim(), city, rules: this.draft.venueRules.split('\n').map((item) => item.trim()).filter(Boolean), eventTypes: this.splitList(this.draft.venueEventTypes), services: this.splitList(this.draft.venueServices), equipment: this.splitList(this.draft.venueEquipment) } : null,
+      venue: this.draft.serviceType === 'venue' ? { capacity: { min: this.draft.minCapacity, max: this.draft.maxCapacity }, areaM2: this.draft.areaM2 || undefined, amenities: this.splitList(this.draft.amenities), address: this.draft.address.trim(), city, ...(this.draft.latitude !== null && this.draft.longitude !== null ? { lat: this.draft.latitude, lng: this.draft.longitude, locationIsApproximate: this.draft.locationIsApproximate } : {}), rules: this.draft.venueRules.split('\n').map((item) => item.trim()).filter(Boolean), eventTypes: this.splitList(this.draft.venueEventTypes), services: this.splitList(this.draft.venueServices), equipment: this.splitList(this.draft.venueEquipment) } : null,
       catering: this.draft.serviceType === 'catering' ? { pricePerPerson: this.draft.amount, minGuests: this.draft.minCapacity, maxGuests: this.draft.maxCapacity, menu: this.draft.cateringMenus.filter((item) => item.name.trim()).map((item) => ({ id: item.id || this.newId('menu'), name: item.name.trim(), section: item.section.trim(), pricePerPerson: Number(item.pricePerPerson) || 0, dietary: this.splitList(item.dietary) })), staffIncluded: this.draft.staffIncluded } : null,
       bookingTerms: [], rating: { avg: 0, count: 0 }, status: 'published',
     };
   }
 
-  /** True when the list was read; false when there is no company or the read failed (the previous list stays on screen). */
-  private async loadOwnServices(): Promise<boolean> {
+  private async loadOwnServices(): Promise<void> {
     const companyId = this.auth.user()?.companyId;
     if (!companyId) {
       this.services = [];
       this.notice = 'Your provider account is not linked to a company profile yet.';
-      return false;
+      return;
     }
-    try {
-      this.services = await this.catalog.listByCompany(companyId);
-      return true;
-    } catch {
-      // A failed read must read as "could not load", never silently as "you have no services" - a prior, successful
-      // list is kept on screen instead of being replaced by an empty one from this failed refresh.
-      this.notice = 'Could not load your services. Please try again.';
-      return false;
-    }
+    this.services = await this.catalog.listByCompany(companyId);
   }
 
   private async loadCategories(): Promise<void> {
     try {
+      const ctx = await this.authz.context();
+      const isDeliveryProvider = ctx.serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
       this.categories = (await this.categoryService.list())
-        .filter((item) => item.isActive && item.kind !== 'product')
+        .filter((item) => item.isActive && item.kind !== 'product' && (isDeliveryProvider || item.slug !== DELIVERY_CATEGORY_SLUG))
         .sort((a, b) => a.sortOrder - b.sortOrder);
       if (!this.categories.length) this.categoryError = 'No active service categories are available yet.';
     } catch {
       this.categories = [];
       this.categoryError = 'Service categories could not be loaded. Check that the shared category API is available.';
-      return;
-    }
-    // Excluding Delivery is a separate, best-effort check: if it cannot be confirmed (any failure resolving the
-    // account's own category), default to excluding it rather than let that failure empty the whole category list -
-    // the category list itself loaded fine above and must not be thrown away because of this unrelated lookup.
-    if (!(await this.isOwnCategoryDelivery())) this.categories = this.categories.filter((item) => item.slug !== DELIVERY_CATEGORY_SLUG);
-  }
-
-  private async isOwnCategoryDelivery(): Promise<boolean> {
-    try {
-      return (await this.authz.context()).serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
-    } catch {
-      return false;
     }
   }
 
   private splitList(value: string): string[] { return value.split(',').map((item) => item.trim()).filter(Boolean); }
 
+  useDemoVenueLocation(): void {
+    const pin = this.cityPin(this.draft.city);
+    if (!pin) {
+      this.saveError = 'A demo pin is available for Amman, Zarqa, Irbid, Aqaba, Madaba, and Salt. Enter coordinates for another city.';
+      return;
+    }
+    this.draft.latitude = pin.latitude;
+    this.draft.longitude = pin.longitude;
+    this.draft.locationIsApproximate = true;
+  }
+
+  private cityPin(city: string): { latitude: number; longitude: number } | null {
+    const points: Record<string, { latitude: number; longitude: number }> = {
+      amman: { latitude: 31.9539, longitude: 35.9106 }, 'عمان': { latitude: 31.9539, longitude: 35.9106 },
+      zarqa: { latitude: 32.0728, longitude: 36.088 }, 'الزرقاء': { latitude: 32.0728, longitude: 36.088 },
+      irbid: { latitude: 32.5556, longitude: 35.85 }, 'إربد': { latitude: 32.5556, longitude: 35.85 }, 'اربد': { latitude: 32.5556, longitude: 35.85 },
+      aqaba: { latitude: 29.5321, longitude: 35.0063 }, 'العقبة': { latitude: 29.5321, longitude: 35.0063 },
+      madaba: { latitude: 31.7167, longitude: 35.7939 }, 'مادبا': { latitude: 31.7167, longitude: 35.7939 },
+      salt: { latitude: 32.0392, longitude: 35.7272 }, 'السلط': { latitude: 32.0392, longitude: 35.7272 },
+    };
+    const normalizedCity = city.trim().toLowerCase();
+    const key = Object.keys(points).find((name) => normalizedCity === name || normalizedCity.includes(name));
+    return key ? points[key] : null;
+  }
+
+  private validTimeRange(from: string, to: string): boolean {
+    const parse = (value: string): number | null => {
+      const match = /^(?:[01]\d|2[0-3]):[0-5]\d$/.exec(value);
+      return match ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5)) : null;
+    };
+    const start = parse(from);
+    const end = parse(to);
+    return start !== null && end !== null && start < end;
+  }
+
+  private validCalendarDate(value: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+
   private newId(prefix: string): string { return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`; }
 
   private emptyDraft(): ServiceDraft {
-    return { categoryId: '', serviceType: 'service', name: '', description: '', city: '', address: '', coverageNotes: '', images: [], areaM2: 0, amenities: '', venueRules: '', venueEventTypes: '', venueServices: '', venueEquipment: '', cateringMenus: [], staffIncluded: false, amount: 0, pricingModel: 'fixed', minCapacity: 1, maxCapacity: 100, portfolio: [], providerDetails: {}, blockedDates: '', leadTimeDays: 1, openingFrom: '08:00', openingTo: '22:00' };
+    return { categoryId: '', serviceType: 'service', name: '', description: '', city: '', address: '', coverageNotes: '', images: [], areaM2: 0, latitude: null, longitude: null, locationIsApproximate: false, amenities: '', venueRules: '', venueEventTypes: '', venueServices: '', venueEquipment: '', cateringMenus: [], staffIncluded: false, amount: 0, pricingModel: 'fixed', minCapacity: 1, maxCapacity: 100, portfolio: [], providerDetails: {}, blockedDates: '', leadTimeDays: 1, openingFrom: '08:00', openingTo: '22:00' };
   }
 }

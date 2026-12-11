@@ -10,7 +10,6 @@ import { OrderService } from '../../../customer/cart/order.service';
   selector: 'app-company-financial-reports',
   standalone: false,
   templateUrl: './company-financial-reports.component.html',
-  styleUrls: ['./company-financial-reports.component.css'],
   providers: [
     ReportService,
     {
@@ -25,7 +24,6 @@ import { OrderService } from '../../../customer/cart/order.service';
 export class CompanyFinancialReportsComponent implements OnInit {
   readonly summaryComponent = ReportSummaryComponent;
   report: DashboardReport | null = null;
-  revenueTotal: number | null = null;
   loading = false;
   errorMessage = '';
 
@@ -47,7 +45,6 @@ export class CompanyFinancialReportsComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
     this.report = null;
-    this.revenueTotal = null;
 
     try {
       const companyId = user.companyId ?? (await this.companies.findByOwner(user.id))?.id;
@@ -59,11 +56,6 @@ export class CompanyFinancialReportsComponent implements OnInit {
       const report = await this.reports.company(companyId);
       if (this.auth.user()?.id !== user.id) return;
 
-      const sales = report.metrics.find(metric => metric.label === 'Sales')?.value;
-      const rentals = report.metrics.find(metric => metric.label === 'Rental revenue')?.value;
-      if (sales != null && rentals != null) {
-        this.revenueTotal = (Math.round(sales * 1000) + Math.round(rentals * 1000)) / 1000;
-      }
       this.report = report;
     } catch {
       this.errorMessage = 'Could not load financial reports. Please try again.';

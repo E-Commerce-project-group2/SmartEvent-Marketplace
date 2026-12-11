@@ -1,20 +1,26 @@
+import { normalizeCondition, conditionChange } from '../services/condition';
+
 /**
- * REV-10 / O44: supplier quality score. Weights and rules approved by Tariq on 2026-12-09 (no team or instructor approval is
- * recorded here). Pure and deterministic: the same evidence always gives the same score and the same explanation.
+ * REV-10 / O44: supplier quality score. Weights and rules approved by Tariq on 2026-12-09, changed by Tariq on 2026-12-11
+ * (equipment condition and pricing transparency added). No team or instructor approval
+ * is recorded here. Pure and deterministic: the same evidence always gives the same score and the same explanation.
  *
- *   Published reviews ......................... 40 %   (average of published verified reviews, 1–5 mapped to 0–100)
- *   Successful transactions ................... 25 %   (completed ÷ all finished transactions)
- *   On-time completion ........................ 20 %   (completed on or before the promised date ÷ completions with a promised date)
+ *   Published reviews ......................... 35 %   (average of published verified reviews, 1–5 mapped to 0–100)
+ *   Successful transactions ................... 20 %   (completed ÷ all finished transactions)
+ *   On-time completion ........................ 15 %   (completed on or before the promised date ÷ completions with a promised date)
  *   Low supplier-attributable cancellations ... 10 %   (100 − supplier cancellations/rejections ÷ finished transactions)
- *   Dispute-free performance ..................  5 %   (100 − disputes resolved in the customer's favour ÷ finished transactions)
+ *   Equipment condition ....................... 10 %   (rentals handed over in Good condition or better ÷ hand-overs with a recorded condition)
+ *   Pricing transparency ...................... 10 %   (100 − damage charges without a recorded worse condition ÷ completed transactions)
  *
- * A score exists only with at least five completed transactions AND verified evidence for every one of the five metrics. Otherwise
- * the answer is "Insufficient data": a missing metric is never invented and its weight is never moved to the others.
+ * A score exists only with at least five completed transactions AND verified evidence for every metric. Otherwise the answer is
+ * "Insufficient data": a missing metric is never invented and its weight is never moved to the others.
+ * One exception: equipment condition applies only to a supplier that has handed over rental equipment. For a supplier with no
+ * hand-over at all it is "not applicable" and the score is the weighted mean of the other five metrics (out of 90 %).
  * Grades: 90–100 Excellent, 75–<90 Good, 60–<75 Fair, <60 Needs improvement.
  */
-export type QualityComponentKey = 'reviews' | 'success' | 'onTime' | 'cancellations' | 'disputes';
+export type QualityComponentKey = 'reviews' | 'success' | 'onTime' | 'cancellations' | 'condition' | 'pricing';
 
-export const QUALITY_WEIGHTS: Readonly<Record<QualityComponentKey, number>> = { reviews: 40, success: 25, onTime: 20, cancellations: 10, disputes: 5 };
+export const QUALITY_WEIGHTS: Readonly<Record<QualityComponentKey, number>> = { reviews: 35, success: 20, onTime: 15, cancellations: 10, condition: 10, pricing: 10 };
 export const MIN_COMPLETED_TRANSACTIONS = 5;
 /** Verified evidence needed for the review and on-time metrics: at least one item (no higher threshold was decided). */
 export const MIN_VERIFIED_REVIEWS = 1;
@@ -32,8 +38,13 @@ export interface SupplierEvidence {
   /** Completions with a promised date, and how many of them were on time. */
   completionsMeasured: number;
   completionsOnTime: number;
-  /** Finalized disputes about the supplier: null when the disputes store is not available (then the metric is missing). */
-  disputesResolvedAgainst: number | null;
+  /** Rentals handed over (null or 0 = the supplier rents nothing out, so equipment condition is not applicable). */
+  handoversTotal: number;
+  /** Hand-overs with a recorded condition, and how many of them were Good or better. */
+  handoversRecorded: number;
+  handoversGoodOrBetter: number;
+  /** Completed rentals charged for damage although no worse condition was recorded at the return check. */
+  unsupportedCharges: number;
 }
 
 export type QualityGrade = 'excellent' | 'good' | 'fair' | 'needs_improvement';
@@ -86,15 +97,24 @@ export function computeSupplierQuality(evidence: SupplierEvidence): SupplierQual
     components.push({ key: 'onTime', value: round1((onTime / measured) * 100), weight: QUALITY_WEIGHTS.onTime, detail: `${onTime} of ${measured} completions on or before the promised date` });
   } else missing.push('on-time completion: no completion with a promised date');
 
-  if (evidence.disputesResolvedAgainst === null || evidence.disputesResolvedAgainst === undefined) {
-    missing.push('disputes: the disputes store is not available, so dispute outcomes cannot be verified');
-  } else if (finished > 0) {
-    const against = count(evidence.disputesResolvedAgainst);
-    components.push({ key: 'disputes', value: round1(Math.max(0, 100 - (against / finished) * 100)), weight: QUALITY_WEIGHTS.disputes, detail: `${against} disputes resolved in the customer's favour in ${finished} finished transactions` });
+  const handovers = count(evidence.handoversTotal);
+  const recorded = count(evidence.handoversRecorded);
+  const good = count(evidence.handoversGoodOrBetter);
+  if (handovers > 0) {
+    if (recorded >= 1 && good <= recorded) {
+      components.push({ key: 'condition', value: round1((good / recorded) * 100), weight: QUALITY_WEIGHTS.condition, detail: `${good} of ${recorded} rentals handed over in Good condition or better` });
+    } else missing.push('equipment condition: no hand-over with a recorded condition');
   }
 
-  if (missing.length || components.length !== 5) return { status: 'insufficient-data', score: null, grade: null, components, missing };
-  const score = round1(components.reduce((sum, c) => sum + c.value * c.weight, 0) / 100);
+  if (completed > 0) {
+    const unsupported = Math.min(count(evidence.unsupportedCharges), completed);
+    components.push({ key: 'pricing', value: round1(100 - (unsupported / completed) * 100), weight: QUALITY_WEIGHTS.pricing, detail: `${unsupported} of ${completed} completed transactions had a damage charge without a recorded worse condition` });
+  }
+
+  const expected = handovers > 0 ? 6 : 5;
+  if (missing.length || components.length !== expected) return { status: 'insufficient-data', score: null, grade: null, components, missing };
+  const weights = components.reduce((sum, c) => sum + c.weight, 0);
+  const score = round1(components.reduce((sum, c) => sum + c.value * c.weight, 0) / weights);
   return { status: 'scored', score, grade: gradeOf(score), components, missing: [] };
 }
 
@@ -175,7 +195,29 @@ export function measureDeliveries(shipments: readonly { status: string; estimate
   return measureCompletions({ orders: [], rentals: [], shipments });
 }
 
-/** Disputes about the supplier that were finalized in the customer's favour ('resolved'); 'rejected' disputes do not count. */
-export function disputesAgainst(disputes: readonly { companyId: string; status: string }[], companyId: string): number {
-  return disputes.filter((d) => String(d.companyId) === String(companyId) && d.status === 'resolved').length;
+/** The part of a rental the condition and pricing metrics read. */
+export interface RentalConditionLike {
+  status: string;
+  returnCheck?: { conditionBefore?: string; conditionAfter?: string; damageCharge?: number } | null;
+}
+
+const GOOD_OR_BETTER = ['new', 'like_new', 'good'];
+
+/**
+ * Equipment condition and pricing transparency from the supplier's own rentals.
+ * A hand-over is a rental that reached 'delivered' or later; its condition is the one the supplier recorded at hand-over.
+ * An unsupported charge is a damage charge on a returned rental whose return condition is not recorded as worse than at hand-over.
+ */
+export function measureRentalCare(rentals: readonly RentalConditionLike[]): { handoversTotal: number; handoversRecorded: number; handoversGoodOrBetter: number; unsupportedCharges: number } {
+  const handed = rentals.filter((r) => ['delivered', 'active', 'returned', 'completed'].includes(r.status));
+  const graded = handed.map((r) => normalizeCondition(r.returnCheck?.conditionBefore)).filter((g) => g !== null);
+  const unsupportedCharges = rentals.filter((r) => ['returned', 'completed'].includes(r.status)
+    && (r.returnCheck?.damageCharge ?? 0) > 0
+    && conditionChange(r.returnCheck?.conditionBefore, r.returnCheck?.conditionAfter) !== 'worse').length;
+  return {
+    handoversTotal: handed.length,
+    handoversRecorded: graded.length,
+    handoversGoodOrBetter: graded.filter((g) => GOOD_OR_BETTER.includes(g as string)).length,
+    unsupportedCharges,
+  };
 }

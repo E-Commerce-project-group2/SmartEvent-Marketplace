@@ -49,69 +49,38 @@
   background: var(--background);
 }
 
-.records > .record > .company-details {
+.company-actions app-dashboard-icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.decision-form { display: grid; gap: var(--space-3); }
+.company-description { margin: 0; }
+
+.company-history ol {
   margin: 0;
   padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  border-inline-start: 2px solid var(--admin-gold-edge, var(--border-color));
+  list-style: none;
 }
 
-.company-details > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: var(--control-height);
-  margin: 0;
-  padding: var(--space-2) var(--space-1);
-  border: 0;
-  border-block-start: 1px solid var(--border-color);
-  color: var(--primary);
-  background: transparent;
-  font: 600 var(--label-size)/var(--label-line) var(--font-body);
-  text-align: start;
-  cursor: pointer;
-}
-
-.company-details > summary::-webkit-details-marker { display: none; }
-.company-details > summary:hover { background: var(--selected-bg); }
-
-.company-details > summary::after {
-  content: '';
-  flex: none;
-  width: 0.45rem;
-  height: 0.45rem;
-  margin-inline-end: var(--space-2);
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
-.company-details[open] > summary::after {
-  transform: rotate(225deg);
-}
-
-.company-details-body, .decision-form {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.company-details-body {
-  padding: var(--space-3);
-  border-radius: var(--radius-control);
-  background: var(--background);
-}
+.company-history li { padding-inline-start: var(--space-2); }
+.company-history li + li { margin-block-start: var(--space-2); }
+.company-history li > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.company-history time { color: var(--text-muted); font-size: var(--caption-size); }
+.company-history p { margin: var(--space-1) 0 0; }
 
 .decision-subject { margin: 0; overflow-wrap: anywhere; }
 .decision-form .error { margin: 0; }
 
 .gallery-moderation,
+.licence-review,
+.company-history,
 .quality {
   padding: var(--space-3);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--admin-gold-edge, var(--border-color));
   border-radius: var(--radius-control);
-  background: var(--background);
+  background: var(--surface);
 }
 
 .gallery-moderation {
@@ -148,3 +117,7 @@
 
 .quality p { margin-block-start: var(--space-2); }
 .quality ul { margin-block-end: 0; padding-inline-start: var(--space-5); }
+
+.licence-review h3, .company-history h3 { margin: 0 0 var(--space-2); color: var(--primary); font-size: var(--label-size); }
+.licence-review .status-note, .licence-link { display: block; margin: var(--space-2) 0 0; }
+.licence-review img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border-color); border-radius: var(--radius-control); }

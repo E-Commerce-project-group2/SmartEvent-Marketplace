@@ -1,3 +1,5 @@
+import { downloadAgreementPdf } from '../../../../core/integration/e-signature/agreement-pdf';
+import { newestRequests } from '../../../customer/cart/newest-requests';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { DeliveryCycleService } from '../../../../core/integration/delivery-cycle.service';
@@ -8,9 +10,11 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { conditionChange } from '../../../../core/services/condition';
 import { deliveredShipment, OrderShipmentService } from '../../../customer/cart/order-shipment.service';
 import type { LinkedShipment } from '../../../customer/cart/order-shipment.service';
+import { agreementText, signatureMatches } from '../../../../core/integration/e-signature/rental-agreement';
+import { CompanyService } from '../../../../core/data/company.service';
 import { UserService } from '../../../../core/data/user.service';
 import { rentalDays } from '../../../customer/rentals/rental-estimate';
-import { RentalService } from '../../../customer/rentals/rental.service';
+import { RentalService, rentalApprovalDeadline } from '../../../customer/rentals/rental.service';
 import type { RentalRecord, RentalAction } from '../../../customer/rentals/rental.service';
 import { calculateReturnSettlement, returnDateInJordan } from '../../../customer/rentals/rental-return-settlement';
 
@@ -21,17 +25,19 @@ import { calculateReturnSettlement, returnDateInJordan } from '../../../customer
   styleUrls: ['./company-manage-rentals.component.css'],
 })
 export class CompanyManageRentalsComponent implements OnInit {
+  readonly approvalDeadline = rentalApprovalDeadline;
   rentalsList: RentalRecord[] = [];
   customerNames: Record<string, string> = {};
   selectedRental: RentalRecord | null = null;
+  signedAgreementText = '';
+  downloadingAgreement = false;
+  agreementError = '';
   shipments: LinkedShipment[] = [];
   loadingShipments = false;
   shipmentError = '';
   shipmentRow: ShippableRow | null = null;
   carrierOptions: { contract: DeliveryContract; name: string }[] = [];
   selectedContractId = '';
-  /** The pickup time you choose for the delivery provider (approved 2026-12-11) - required before requesting; the provider only confirms it, never retypes it. */
-  requestedPickupAt = '';
   requestingShipment = false;
   shipmentRequestError = '';
   shipmentMessage = '';
@@ -41,9 +47,6 @@ export class CompanyManageRentalsComponent implements OnInit {
   errorMessage = '';
   actionMessage = '';
   conditions = ['Like new', 'Good', 'Fair', 'Damaged'];
-  /** INV-06: what the company records when it hands the equipment over. */
-  handoverConditions = ['New', 'Like new', 'Good', 'Fair'];
-  handoverCondition: Record<string, string> = {};
   returnCondition: Record<string, string> = {};
   returnNotes: Record<string, string> = {};
   damageCharges: Record<string, number | null> = {};
@@ -55,6 +58,7 @@ export class CompanyManageRentalsComponent implements OnInit {
     private users: UserService,
     private shipmentService: OrderShipmentService,
     private deliveryCycle: DeliveryCycleService,
+    private companyService: CompanyService,
   ) {}
 
   ngOnInit(): void {
@@ -71,7 +75,7 @@ export class CompanyManageRentalsComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
     try {
-      this.rentalsList = await this.rentals.getByCompany(companyId);
+      this.rentalsList = newestRequests(await this.rentals.getByCompany(companyId));
       const customerIds = [...new Set(this.rentalsList.map(rental => rental.customerId))];
       this.customerNames = {};
       await Promise.all(customerIds.map(async id => {
@@ -88,8 +92,9 @@ export class CompanyManageRentalsComponent implements OnInit {
   openDetails(rental: RentalRecord): void {
     this.actionMessage = '';
     this.selectedRental = rental;
+    this.signedAgreementText = '';
+    this.agreementError = '';
     this.selectedContractId = '';
-    this.requestedPickupAt = '';
     this.shipmentRequestError = '';
     this.shipmentMessage = '';
     void this.loadShipments();
@@ -142,6 +147,36 @@ export class CompanyManageRentalsComponent implements OnInit {
     }
   }
 
+  async viewSignedAgreement(rental: RentalRecord): Promise<void> {
+    const signature = rental.agreement;
+    if (!signature) return;
+    this.agreementError = '';
+    try {
+      let text = signature.signedText;
+      if (!text) {
+        const company = await this.companyService.getById(rental.companyId);
+        text = agreementText(rental, company?.name ?? 'the supplier');
+      }
+      if (!(await signatureMatches(signature, text))) throw new Error('Invalid agreement');
+      if (this.selectedRental?.id === rental.id) this.signedAgreementText = text;
+    } catch {
+      if (this.selectedRental?.id === rental.id) this.agreementError = 'The original signed agreement could not be verified.';
+    }
+  }
+
+  async downloadAgreement(rental: RentalRecord): Promise<void> {
+    if (!rental.agreement || !this.signedAgreementText || this.downloadingAgreement) return;
+    this.downloadingAgreement = true;
+    this.agreementError = '';
+    try {
+      await downloadAgreementPdf('Rental-agreement-' + rental.rentalNumber, this.signedAgreementText, [rental.agreement]);
+    } catch {
+      this.agreementError = 'Could not download the rental agreement PDF.';
+    } finally {
+      this.downloadingAgreement = false;
+    }
+  }
+
   get selectedQuote() {
     const option = this.carrierOptions.find(option => option.contract.id === this.selectedContractId);
     return option ? quoteLeg(option.contract) : null;
@@ -149,16 +184,15 @@ export class CompanyManageRentalsComponent implements OnInit {
 
   async requestDelivery(): Promise<void> {
     const row = this.shipmentRow;
-    if (!row || !this.selectedQuote || !this.requestedPickupAt || this.requestingShipment || this.savingId) return;
+    if (!row || !this.selectedQuote || this.requestingShipment || this.savingId) return;
 
     this.requestingShipment = true;
     this.shipmentRequestError = '';
     this.shipmentMessage = '';
     try {
-      await this.deliveryCycle.requestShipment(row, null, null, this.selectedContractId, this.requestedPickupAt);
+      await this.deliveryCycle.requestShipment(row, null, null, this.selectedContractId);
       this.shipmentMessage = 'Shipment requested. The provider was notified.';
       this.selectedContractId = '';
-      this.requestedPickupAt = '';
       await this.loadShipments();
     } catch (error) {
       this.shipmentRequestError = error instanceof Error ? error.message : 'Could not request this shipment.';
@@ -184,19 +218,29 @@ export class CompanyManageRentalsComponent implements OnInit {
     return rentalDays(rental.period.startDate, rental.period.endDate);
   }
 
+  shipmentInProgress(leg: LinkedShipment['legType']): boolean {
+    return !this.carrierConfirmed(leg) && this.shipments.some(shipment =>
+      shipment.legType === leg && !['failed', 'cancelled'].includes(shipment.status));
+  }
+
   carrierConfirmed(leg: LinkedShipment['legType']): boolean {
     return !!deliveredShipment(this.shipments, leg);
   }
 
-  returnPreview(rental: RentalRecord) {
+  returnPreview(rental: RentalRecord, damageCharge = this.enteredDamage(rental)) {
     const deliveredAt = rental.delivery.method === 'delivery'
       ? deliveredShipment(this.shipments, 'return')?.deliveredAt : null;
     const actual = deliveredAt && Number.isFinite(Date.parse(deliveredAt)) ? new Date(deliveredAt) : new Date();
-    return calculateReturnSettlement(rental, returnDateInJordan(actual), this.enteredDamage(rental));
+    return calculateReturnSettlement(rental, returnDateInJordan(actual), damageCharge);
+  }
+
+  damageLimit(rental: RentalRecord): number {
+    return this.returnPreview(rental, 0).depositRefund;
   }
 
   enteredDamage(rental: RentalRecord): number {
-    return this.returnCondition[rental.id] === 'Damaged' ? this.damageCharges[rental.id] ?? 0 : 0;
+    return this.returnCondition[rental.id] === 'Damaged' && this.damageLimit(rental) > 0
+      ? this.damageCharges[rental.id] ?? 0 : 0;
   }
 
   /** True when the condition chosen on return is worse than the one recorded at hand-over (a hint for the damage charge). */
@@ -213,7 +257,7 @@ export class CompanyManageRentalsComponent implements OnInit {
     try {
       const updated = await this.rentals.updateCompanyStatus(
         rental.id, actor.companyId, actor.id, status, this.route.snapshot.queryParamMap.get('demo') === '1',
-        status === 'delivered' ? this.handoverCondition[rental.id] : this.returnCondition[rental.id], this.returnNotes[rental.id], this.enteredDamage(rental),
+        status === 'returned' ? this.returnCondition[rental.id] : undefined, this.returnNotes[rental.id], this.enteredDamage(rental),
       );
       this.rentalsList = this.rentalsList.map(item => item.id === updated.id ? updated : item);
       this.selectedRental = updated;

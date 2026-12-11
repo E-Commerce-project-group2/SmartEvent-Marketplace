@@ -118,8 +118,8 @@ import type { ServiceCategorySlug } from '../authorization.models';
 
 /** All eight agreed categories (fake test ids) plus product categories for equipment specialisations. */
 export const FULL_CATALOG = [
-  { id: 'c1', kind: 'service', slug: 'venue-space-booking', isActive: true },
-  { id: 'c2', kind: 'service', slug: 'food-catering', isActive: true },
+  { id: 'c1', kind: 'venue', slug: 'venue-space-booking', isActive: true },
+  { id: 'c2', kind: 'catering', slug: 'food-catering', isActive: true },
   { id: 'c3', kind: 'service', slug: 'event-planning', isActive: true },
   { id: 'c4', kind: 'service', slug: 'decoration-design', isActive: true },
   { id: 'c5', kind: 'service', slug: 'photography-media', isActive: true },
@@ -146,13 +146,15 @@ export function validAnswers(slug: ServiceCategorySlug): Record<string, string |
 export const BIZ = {
   name: 'Royal Chairs', email: 'biz@x.test', phone: '+96261234567', governorate: 'Amman' as const, city: 'Amman',
   address: '12 Rainbow Street', description: 'We rent premium chairs and tables for events.', logo: 'https://img.example/logo.png', cover: '',
+  // Every business sends its trade licence and at least two photos (sign-up change requested by Tariq).
+  commercialRegistrationNo: 'CR-200451', licenseDocument: 'https://img.example/licence.png', gallery: ['https://img.example/a.png', 'https://img.example/b.png'],
 };
 export const customerInput = (o: Partial<RegisterInput> = {}): RegisterInput =>
   ({ accountType: 'customer', name: 'Cara Doe', email: 'cara@x.test', phone: '+962790000000', password: 'Passw0rd!', ...o }) as RegisterInput;
 export const companyInput = (activity: 'sale' | 'rent' | 'both' = 'rent', extra: Record<string, unknown> = {}): RegisterInput =>
-  ({ ...customerInput({ email: 'seller@x.test' }), accountType: 'company', company: { ...BIZ, equipmentActivity: activity, specializationCategoryIds: ['p1'], ...extra } }) as RegisterInput;
+  ({ ...customerInput({ email: 'seller@x.test' }), accountType: 'company', company: { ...BIZ, equipmentActivity: activity, specializationCategoryIds: ['p1'], commercialRegistrationNo: 'CR-200451', ...extra } }) as RegisterInput;
 export const providerInput = (slug: ServiceCategorySlug, catalog: { id: string; slug: string; kind: string; isActive: boolean }[] = FULL_CATALOG, extra: Record<string, unknown> = {}): RegisterInput => {
-  const row = catalog.find((c) => c.slug === slug && c.kind === 'service' && c.isActive);
+  const row = catalog.find((c) => c.slug === slug && ['service', 'venue', 'catering'].includes(c.kind) && c.isActive);
   return {
     ...customerInput({ email: 'provider@x.test' }), accountType: 'service_provider',
     company: { ...BIZ, serviceCategoryId: row?.id ?? 'missing', serviceScope: 'Weddings and conferences in Amman', coveredLocations: ['Amman', 'Zarqa'], categoryAnswers: validAnswers(slug), ...extra },

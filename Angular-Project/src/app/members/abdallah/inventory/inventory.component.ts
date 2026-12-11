@@ -17,7 +17,7 @@ import type { RentalRecord } from '../../../features/customer/rentals/rental.ser
 import { describeAdjustment, MAX_REASON, newRequestId, reasonError } from '../../../core/services/stock-adjustments';
 import type { StockAdjustment } from '../../../core/models/product.model';
 import { qrPath, qrSvg } from '../../../core/services/qr-code';
-import { labelsHtml, lookupUnit, qrText, unitCodes } from '../../../core/services/unit-codes';
+import { labelsHtml, lookupUnit, MAX_NOTE, qrText, unitCodes, unitPlace, withUnitNote } from '../../../core/services/unit-codes';
 import { unitHistory } from '../../../core/integration/unit-history';
 import type { UnitMovement } from '../../../core/integration/unit-history';
 import type { LookupResult } from '../../../core/services/unit-codes';
@@ -269,6 +269,46 @@ export class InventoryComponent implements OnInit, OnDestroy {
     this.lookup = this.lookupText.trim() ? lookupUnit(this.lookupText, this.companyId, this.products, this.rentals) : null;
     const r = this.lookup;
     this.unitMoves = r?.kind === 'unit' ? unitHistory(r.code, r.productId, this.rentals as never) : [];
+    const tracking = r?.kind === 'unit' ? this.products.find((p) => p.id === r.productId)?.tracking : null;
+    const note = r?.kind === 'unit' ? tracking?.units?.[r.code] : undefined;
+    this.unitNote = { location: note?.location ?? '', condition: note?.condition ?? '', storage: tracking?.location ?? '' };
+    this.unitNoteError = '';
+  }
+
+  // ---- AIF-23: where a unit is and its condition ----
+  readonly maxNote = MAX_NOTE;
+  unitNote = { location: '', condition: '', storage: '' };
+  unitNoteError = '';
+  unitNoteBusy = false;
+
+  /** Where the unit found by the lookup is now (rental, its own place, or the product's storage place). */
+  placeOfLookup(): string {
+    const r = this.lookup;
+    if (r?.kind !== 'unit') return '';
+    return unitPlace(this.products.find((p) => p.id === r.productId)?.tracking, r.code, r.activeRentalId);
+  }
+
+  async saveUnitNote(): Promise<void> {
+    const r = this.lookup;
+    if (r?.kind !== 'unit' || this.unitNoteBusy) return;
+    this.unitNoteBusy = true;
+    this.unitNoteError = '';
+    try {
+      const latest = await this.productsApi.getById(r.productId); // read again so a newer change is never overwritten
+      if (!latest || latest.companyId !== this.companyId || !latest.tracking) throw new Error('This product is no longer available.');
+      const storage = this.unitNote.storage.trim().slice(0, MAX_NOTE);
+      const base = { ...latest.tracking };
+      if (storage) base.location = storage;
+      else delete base.location;
+      await this.productsApi.update(latest.id, { tracking: withUnitNote(base, r.code, this.unitNote) });
+      this.toast.success(`Saved for ${r.code}`);
+      this.products = await this.productsApi.listByCompany(this.companyId);
+      this.findCode();
+    } catch (error) {
+      this.unitNoteError = error instanceof Error ? error.message : 'The unit could not be updated. Please try again.';
+    } finally {
+      this.unitNoteBusy = false;
+    }
   }
 
   /** INV-05: rentals that recorded this unit, oldest first (only rentals that stored unit codes). */

@@ -1,3 +1,4 @@
+import { newestRequests } from '../../../customer/cart/newest-requests';
 import { Component, OnInit } from '@angular/core';
 import { DeliveryCycleService } from '../../../../core/integration/delivery-cycle.service';
 import type { ShippableRow } from '../../../../core/integration/delivery-cycle.service';
@@ -26,8 +27,6 @@ export class CompanyManageOrdersComponent implements OnInit {
   shipmentRow: ShippableRow | null = null;
   carrierOptions: { contract: DeliveryContract; name: string }[] = [];
   selectedContractId = '';
-  /** The pickup time you choose for the delivery provider (approved 2026-12-11) - required before requesting; the provider only confirms it, never retypes it. */
-  requestedPickupAt = '';
   requestingShipment = false;
   shipmentRequestError = '';
   shipmentMessage = '';
@@ -38,7 +37,7 @@ export class CompanyManageOrdersComponent implements OnInit {
   actionError = '';
   readonly labels: Record<OrderAction, string> = {
     confirmed: 'Confirm order', shipped: 'Mark as shipped', delivered: 'Record handover',
-    completed: 'Complete order', cancelled: 'Cancel order',
+    cancelled: 'Cancel order',
   };
 
   constructor(
@@ -60,7 +59,7 @@ export class CompanyManageOrdersComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
     try {
-      this.orders = await this.orderService.getByCompany(companyId);
+      this.orders = newestRequests(await this.orderService.getByCompany(companyId));
       const ids = [...new Set(this.orders.map(order => order.customerId))];
       this.customerNames = {};
       await Promise.all(ids.map(async id => {
@@ -78,7 +77,6 @@ export class CompanyManageOrdersComponent implements OnInit {
     this.actionError = '';
     this.selectedOrder = order;
     this.selectedContractId = '';
-    this.requestedPickupAt = '';
     this.shipmentRequestError = '';
     this.shipmentMessage = '';
     void this.loadShipments();
@@ -134,16 +132,15 @@ export class CompanyManageOrdersComponent implements OnInit {
 
   async requestDelivery(): Promise<void> {
     const row = this.shipmentRow;
-    if (!row || !this.selectedQuote || !this.requestedPickupAt || this.requestingShipment || this.saving) return;
+    if (!row || !this.selectedQuote || this.requestingShipment || this.saving) return;
 
     this.requestingShipment = true;
     this.shipmentRequestError = '';
     this.shipmentMessage = '';
     try {
-      await this.deliveryCycle.requestShipment(row, null, null, this.selectedContractId, this.requestedPickupAt);
+      await this.deliveryCycle.requestShipment(row, null, null, this.selectedContractId);
       this.shipmentMessage = 'Shipment requested. The provider was notified.';
       this.selectedContractId = '';
-      this.requestedPickupAt = '';
       await this.loadShipments();
     } catch (error) {
       this.shipmentRequestError = error instanceof Error ? error.message : 'Could not request this shipment.';

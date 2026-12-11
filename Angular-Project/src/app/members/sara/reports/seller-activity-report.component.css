@@ -1,0 +1,84 @@
+:host { display: block; min-width: 0; container-type: inline-size; }
+
+.report-filters {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.report-type {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-block-end: 1px solid var(--border-color);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: color-mix(in srgb, var(--gold) 10%, var(--surface));
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.report-type select {
+  flex: 1 1 14rem;
+  max-inline-size: 26rem;
+  min-inline-size: 0;
+  font-weight: 600;
+}
+
+.filter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.filter-fields label {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  flex: 1 1 9rem;
+  min-inline-size: 0;
+}
+
+.filter-fields .filter-search { flex-basis: 13rem; }
+.filter-fields :is(input, select) { min-inline-size: 0; }
+.filter-error { padding: 0 var(--space-5) var(--space-3); }
+
+.filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border-block-start: 1px solid var(--border-color);
+}
+
+@container (max-width: 36rem) {
+  .report-type, .filter-fields, .filter-actions { padding-inline: var(--space-4); }
+  .report-type select { flex-basis: 100%; max-inline-size: none; }
+  .filter-fields .filter-search { flex-basis: 100%; }
+}
+
+@container (max-width: 25rem) {
+  .filter-actions { gap: var(--space-3); }
+  .filter-actions .btn-primary { flex: 1; }
+}
+
+.seller-report { margin-block-start: var(--space-4); }
+.report-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+.report-heading h2 {
+  margin: 0;
+  color: var(--primary);
+  font: 600 var(--h3-size)/var(--h3-line) var(--font-heading);
+}
+.report-scroll { overflow-x: auto; }
+.report-note, .report-error { padding: var(--space-3) var(--space-4); }

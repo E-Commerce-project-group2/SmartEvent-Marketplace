@@ -46,7 +46,7 @@
       <div class="actions">
         <button *ngIf="review.status === 'published'" type="button" class="btn btn-danger"
           [disabled]="records.saving" (click)="changeVisibility(review, 'hidden')">{{ 'ui.hide-review' | t }}</button>
-        <button *ngIf="review.status === 'hidden'" type="button" class="btn btn-secondary"
+        <button *ngIf="review.status === 'hidden'" type="button" class="btn btn-success"
           [disabled]="records.saving" (click)="changeVisibility(review, 'published')">{{ 'ui.restore-review' | t }}</button>
       </div>
     </article>

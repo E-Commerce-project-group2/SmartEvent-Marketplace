@@ -110,6 +110,12 @@ test('PROD-13: a photo is an http(s) link or a compressed photo data address; no
   assert.equal(imageLinksError([{ url: 'https://a.com/1.jpg', alt: '' }]), '');
   assert.match(imageLinksError([{ url: 'https://a.com/1.jpg', alt: '' }, { url: 'HTTPS://a.com/1.jpg', alt: '' }]), /twice/);
   assert.match(imageLinksError(Array.from({ length: 9 }, (_, i) => ({ url: `https://a.com/${i}.jpg`, alt: '' }))), /at most 8/);
+  // Products also take photos chosen from the computer (small JPEG data addresses), at most 4; other pages still take links only.
+  const up = (n: number) => ({ url: 'data:image/jpeg;base64,' + 'A'.repeat(n * 4), alt: '' });
+  assert.match(imageLinksError([up(1)]), /http/, 'links only by default');
+  assert.equal(imageLinksError([up(1), { url: 'https://a.com/1.jpg', alt: '' }], 8, true), '');
+  assert.match(imageLinksError([up(1), up(2), up(3), up(4), up(5)], 8, true), /at most 4/);
+  assert.match(imageLinksError([{ url: 'data:image/svg+xml;base64,AAAA', alt: '' }], 8, true), /computer or a link/);
   assert.deepEqual(tidyImageLinks([{ url: ' https://a.com/1.jpg ', alt: ' ' }], ' Chair '), [{ url: 'https://a.com/1.jpg', alt: 'Chair' }]);
 });
 

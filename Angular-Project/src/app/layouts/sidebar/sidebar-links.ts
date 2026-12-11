@@ -6,6 +6,7 @@ export interface SidebarLink {
   path: string;
   /** true when only the exact path should be highlighted (the dashboard home). */
   exact?: boolean;
+  sectionStart?: boolean;
   /** Shown only once the signed-in service provider's category is confirmed to be Delivery (never while unresolved). */
   deliveryOnly?: boolean;
   /** Hidden once the signed-in service provider's category is confirmed to be Delivery; shown to every other category, and while unresolved. */
@@ -36,13 +37,14 @@ export const LINKS: Partial<Record<UserRole, {
     title: 'Administration',
     links: [
       { label: 'ui.admin-dashboard-home', path: '/dashboard/admin', exact: true },
-      { label: 'ui.manage-users', path: '/dashboard/admin/users' },
+      { label: 'ui.manage-users', path: '/dashboard/admin/users', sectionStart: true },
       { label: 'ui.manage-companies', path: '/dashboard/admin/companies' },
       { label: 'ui.manage-products', path: '/dashboard/admin/products' },
       { label: 'ui.manage-services-and-venues', path: '/dashboard/admin/services-venues' },
       { label: 'ui.manage-categories', path: '/dashboard/admin/categories' },
-      { label: 'ui.manage-orders-and-rentals', path: '/dashboard/admin/orders-rentals' },
+      { label: 'ui.manage-orders-and-rentals', path: '/dashboard/admin/orders-rentals', sectionStart: true },
       { label: 'ui.manage-bookings', path: '/dashboard/admin/bookings' },
+      { label: 'ui.admin-events', path: '/dashboard/admin/events' },
       { label: 'dash.reports', path: '/dashboard/admin/reports' },
     ],
     support: { label: 'dash.contactMessages', path: '/dashboard/admin/contact' },
@@ -64,7 +66,6 @@ export const LINKS: Partial<Record<UserRole, {
       { label: 'Orders', path: '/dashboard/company/orders' },
       { label: 'Delivery', path: '/dashboard/company/delivery' },
       { label: 'Quote requests', path: '/dashboard/company/quote-requests' },
-      { label: 'Disputes', path: '/dashboard/company/disputes' },
       { label: 'Refunds and policy', path: '/dashboard/company/refunds' },
       { label: 'Reports', path: '/dashboard/company/reports' },
       { label: 'Profile', path: '/dashboard/company/profile' },
@@ -80,10 +81,8 @@ export const LINKS: Partial<Record<UserRole, {
       { label: 'Deliveries', path: '/dashboard/service-provider/deliveries', deliveryOnly: true },
       { label: 'Delivery contracts', path: '/dashboard/service-provider/delivery-contracts', deliveryOnly: true },
       { label: 'Hire delivery', path: '/dashboard/service-provider/delivery', hiddenFromDelivery: true },
-      { label: 'Schedule', path: '/dashboard/service-provider/delivery-trips', deliveryOnly: true },
       { label: 'Reports', path: '/dashboard/service-provider/reports' },
       { label: 'Quote requests', path: '/dashboard/service-provider/quote-requests', hiddenFromDelivery: true },
-      { label: 'Disputes', path: '/dashboard/service-provider/disputes' },
     ],
   },
 };

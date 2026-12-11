@@ -12,112 +12,39 @@
     [message]="'Check My Rentals for requests placed with your account.' | tr"></app-empty-state>
 
   <ng-container *ngIf="!loading && !errorMessage && rental as order">
-    <section class="card rental-section">
-      <header class="card-header">
-        <h2>{{ order.rentalNumber }}</h2>
-        <span class="badge">{{ order.status | titlecase }}</span>
-      </header>
-      <div class="card-body">
-        <h3>{{ 'ui.equipment-and-rental-period' | t }}</h3>
-        <p>{{ order.productSnapshot.name }} &times; {{ order.quantity }}</p>
-        <p>{{ order.period.startDate | date:'mediumDate' }} &ndash; {{ order.period.endDate | date:'mediumDate' }}</p>
-        <p *ngIf="order.status === 'cancelled'" class="status-info status-block" role="status">{{ 'ui.this-rental-was-cancelled' | t }}</p>
-        <p *ngIf="actionError" class="form-error" role="alert">{{ actionError | tr }}</p>
-        <button *ngIf="cancellationAvailable" type="button" class="btn btn-danger" [disabled]="cancelling"
-          (click)="confirmCancellation = true">{{ (cancelling ? 'Cancelling...' : 'Cancel rental') | tr }}</button>
-        <p *ngIf="!cancellationAvailable && (order.status === 'pending' || order.status === 'approved')" class="text-muted">
-          {{ 'ui.online-cancellation-is-available-until-72-hours' | t }}
-        </p>
+    <section class="card card-body rental-section rental-summary">
+      <div class="rental-summary-header">
+        <div>
+          <p class="text-muted rental-reference">{{ order.rentalNumber }}</p>
+          <h2>{{ order.productSnapshot.name }} &times; {{ order.quantity }}</h2>
+        </div>
+        <span class="badge" [attr.data-status]="order.status">{{ order.status | titlecase }}</span>
       </div>
+      <p class="rental-period">{{ order.period.startDate | date:'mediumDate' }} &ndash; {{ order.period.endDate | date:'mediumDate' }}</p>
+      <p *ngIf="order.status === 'pending'">{{ 'Payment opens after the company approves your request.' | tr }}</p>
+      <p *ngIf="order.status === 'cancelled'" class="status-info status-block" role="status">{{ 'ui.this-rental-was-cancelled' | t }}</p>
+      <p *ngIf="actionError" class="form-error" role="alert">{{ actionError | tr }}</p>
+      <button *ngIf="cancellationAvailable" type="button" class="btn btn-secondary rental-action" [disabled]="cancelling"
+        (click)="confirmCancellation = true">{{ (cancelling ? 'Cancelling...' : 'Cancel rental') | tr }}</button>
     </section>
 
-    <section *ngIf="canPreviewExtension" class="card card-body rental-section">
-      <h3>{{ 'ui.rental-extension-estimate' | t }}</h3>
-      <p>{{ 'ui.check-availability-and-estimated-rental-charges-for' | t }}</p>
-      <form (submit)="$event.preventDefault(); previewExtension()">
-        <div class="form-group">
-          <label for="extension-end">{{ 'ui.new-rental-end-date' | t }}</label>
-          <input id="extension-end" class="form-control" type="date" required
-            [min]="order.period.endDate" [value]="extensionEnd" [disabled]="checkingExtension || cancelling"
-            (input)="changeExtensionDate($any($event.target).value)">
-        </div>
-        <button class="btn btn-secondary" type="submit" [disabled]="checkingExtension || cancelling">
-          {{ (checkingExtension ? 'Checking...' : 'Check availability') | tr }}
-        </button>
-      </form>
-      <p *ngIf="extensionMessage" class="form-error" role="alert">{{ extensionMessage | tr }}</p>
-      <p *ngIf="extensionPrice !== null" role="status">
-        {{ 'ui.equipment-available-estimated-charge-for-the-extra' | t }} {{ extensionPrice | money }}.
+    <section *ngIf="order.status === 'approved' && !order.payment" class="card card-body rental-section rental-next">
+      <h3>{{ (order.agreement ? 'Pay for your rental' : 'Sign your rental agreement') | tr }}</h3>
+      <p *ngIf="approvalDeadline as deadline" class="rental-deadline">
+        <strong>{{ 'Deadline' | tr }}</strong> {{ deadline | date:'medium':'+0300' }}
       </p>
-    </section>
-
-    <section class="card card-body rental-section">
-      <h3>{{ 'ui.rental-change-title' | t }}</h3>
-      <p class="text-muted">{{ earlyReturnPolicyText | tr }}</p>
-      <ul *ngIf="order.modifications?.length">
-        <li *ngFor="let m of order.modifications">{{ m.at | date:'medium' }} · {{ m.from.startDate }} – {{ m.from.endDate }} → {{ m.to.startDate }} – {{ m.to.endDate }} · {{ m.difference | money }}</li>
-      </ul>
-      <p *ngIf="order.returnCheck?.earlyReturn as er">{{ 'ui.rental-early-refund' | t }} {{ er.refund | money }}<span *ngIf="er.reason"> · {{ er.reason | tr }}</span></p>
-      <ng-container *ngIf="canChangeDates">
-        <button *ngIf="!changeStart" type="button" class="btn btn-secondary" (click)="openDateChange()">{{ 'ui.rental-change-open' | t }}</button>
-        <form *ngIf="changeStart" class="stack" (submit)="$event.preventDefault(); quoteDateChange()">
-          <label>{{ 'ui.rental-change-start' | t }} <input class="form-control" type="date" name="changeStart" [(ngModel)]="changeStart" [disabled]="order.status === 'delivered'" /></label>
-          <label>{{ 'ui.new-rental-end-date' | t }} <input class="form-control" type="date" name="changeEnd" [(ngModel)]="changeEnd" /></label>
-          <button class="btn btn-secondary" type="submit" [disabled]="changeBusy">{{ 'ui.rental-change-check' | t }}</button>
-        </form>
-        <p *ngIf="changeError" class="form-error" role="alert">{{ changeError | tr }}</p>
-        <div *ngIf="changeQuote" role="status">
-          <p>{{ (changeQuote.difference >= 0 ? 'ui.rental-change-charge' : 'ui.rental-change-refund') | t }} {{ (changeQuote.difference >= 0 ? changeQuote.difference : -changeQuote.difference) | money }}</p>
-          <button type="button" class="btn btn-primary" (click)="confirmDateChange()" [disabled]="changeBusy">{{ 'ui.rental-change-confirm' | t }}</button>
-        </div>
-        <p *ngIf="changeDone" role="status">{{ changeDone | tr }}</p>
-      </ng-container>
-    </section>
-
-    <section class="card card-body rental-section">
-      <h3>{{ 'ui.rental-agreement' | t }}</h3>
-      <p *ngIf="order.agreement as sig">{{ 'ui.signed-by' | t }} {{ sig.signedName }} {{ 'ui.on' | t }} {{ sig.signedAt | date:'medium' }}.
-        <span *ngIf="signatureValid === false" class="error">{{ 'ui.the-rental-terms-changed-after-signing-the' | t }}</span>
+      <p>{{ 'Sign and pay within 24 hours of approval or the rental will be cancelled.' | tr }}</p>
+      <p *ngIf="order.pricing as pricing" class="rental-total">
+        <strong>{{ 'ui.amount' | t }}</strong> {{ pricing.total | money }}
+        <span *ngIf="pricing.deposit" class="text-muted">{{ 'Includes refundable deposit' | tr }} {{ pricing.deposit | money }}</span>
       </p>
-      <button *ngIf="!agreementOpen" type="button" class="btn btn-secondary" (click)="openAgreement()">{{ (order.agreement ? 'View agreement' : 'Review and sign') | tr }}</button>
-      <ng-container *ngIf="agreementOpen">
-        <pre class="agreement-text">{{ agreementTextShown }}</pre>
-        <form *ngIf="!order.agreement" (ngSubmit)="signAgreement()">
-          <label><input type="checkbox" name="consent" [(ngModel)]="signConsent"> {{ 'ui.i-have-read-and-agree-to-this' | t }}</label>
-          <label>{{ 'ui.type-your-full-name-to-sign' | t }} <input name="signName" [(ngModel)]="signName" autocomplete="name" maxlength="120"></label>
-          <p class="text-muted">{{ 'ui.this-is-a-simple-electronic-signature-recorded' | t }}</p>
-          <p *ngIf="signError" class="error" role="alert">{{ signError | tr }}</p>
-          <button type="submit" class="btn btn-primary" [disabled]="signing">{{ 'ui.sign-agreement' | t }}</button>
-        </form>
-      </ng-container>
+      <a *ngIf="order.agreement && order.pricing" class="btn btn-primary rental-action"
+        routerLink="/cart/payment" [queryParams]="{ rentalId: order.id }">{{ 'Continue to payment' | tr }}</a>
+      <ng-container *ngTemplateOutlet="agreementDetails"></ng-container>
     </section>
 
-    <section class="card card-body rental-section">
-      <h3>{{ 'ui.company-3' | t }}</h3>
-      <ng-container *ngIf="company as seller; else companyUnavailable">
-        <p>{{ seller.name }}</p>
-        <p>{{ seller.address.line1 }}, {{ seller.address.city }}</p>
-        <p *ngIf="seller.contact.phone">{{ seller.contact.phone }}</p>
-      </ng-container>
-      <ng-template #companyUnavailable><p>{{ 'ui.company-details-are-unavailable' | t }}</p></ng-template>
-    </section>
-
-    <section class="card card-body rental-section">
-      <h3>{{ 'ui.payment-2' | t }}</h3>
-      <a *ngIf="order.status === 'approved' && !order.payment && order.pricing" class="btn btn-primary"
-        routerLink="/cart/payment" [queryParams]="{ rentalId: order.id }">
-        {{ 'Pay rental and deposit' | tr }} ? {{ order.pricing.total | money }}
-      </a>
-      <dl *ngIf="order.payment as payment; else noPayment">
-        <dt>{{ 'ui.amount' | t }}</dt><dd>{{ payment.amount | currency:payment.currency:'code' }}</dd>
-        <dt>{{ 'ui.status' | t }}</dt><dd>{{ payment.status.replace('_', ' ') | titlecase }}</dd>
-        <dt>{{ 'ui.method' | t }}</dt><dd>{{ payment.method | titlecase }}</dd>
-        <dt>{{ 'ui.transaction-reference' | t }}</dt><dd>{{ (payment.transactionRef || 'Unavailable') | tr }}</dd>
-      </dl>
-      <ng-template #noPayment><p>{{ (order.status === 'pending' ? 'Payment opens after the company approves your request.' : 'No payment recorded.') | tr }}</p></ng-template>
-    </section>
-
-    <section class="card card-body rental-section">
+    <div class="rental-info-grid">
+    <section class="card card-body rental-section rental-panel">
       <h3>{{ 'ui.delivery-and-return' | t }}</h3>
       <dl>
         <ng-container *ngIf="order.delivery.method === 'delivery'"><dt>{{ 'ui.method' | t }}</dt><dd>{{ 'Delivery' | tr }}</dd></ng-container>
@@ -139,6 +66,94 @@
         </ng-container>
       </dl>
     </section>
+
+    <section class="card card-body rental-section rental-panel">
+      <h3>{{ 'ui.company-3' | t }}</h3>
+      <ng-container *ngIf="company as seller; else companyUnavailable">
+        <dl>
+          <dt>{{ 'Company name' | tr }}</dt><dd>{{ seller.name }}</dd>
+          <dt>{{ 'Company address' | tr }}</dt><dd>{{ seller.address.line1 }}, {{ seller.address.city }}</dd>
+          <ng-container *ngIf="seller.contact.phone as phone">
+            <dt>{{ 'Company phone' | tr }}</dt><dd><a [href]="'tel:' + phone">{{ phone }}</a></dd>
+          </ng-container>
+        </dl>
+      </ng-container>
+      <ng-template #companyUnavailable><p>{{ 'ui.company-details-are-unavailable' | t }}</p></ng-template>
+    </section>
+    </div>
+
+    <details *ngIf="order.payment" class="card card-body rental-section rental-disclosure">
+      <summary>{{ 'ui.payment-2' | t }} <span class="badge">{{ order.payment.status.replace('_', ' ') | titlecase }}</span></summary>
+      <dl *ngIf="order.payment as payment">
+        <dt>{{ 'ui.amount' | t }}</dt><dd>{{ payment.amount | currency:payment.currency:'code' }}</dd>
+        <dt>{{ 'ui.status' | t }}</dt><dd>{{ payment.status.replace('_', ' ') | titlecase }}</dd>
+        <dt>{{ 'ui.method' | t }}</dt><dd>{{ payment.method | titlecase }}</dd>
+        <dt>{{ 'ui.transaction-reference' | t }}</dt><dd>{{ (payment.transactionRef || 'Unavailable') | tr }}</dd>
+      </dl>
+    </details>
+
+    <details *ngIf="order.agreement && (order.status !== 'approved' || order.payment)" class="card card-body rental-section rental-disclosure">
+      <summary>{{ 'ui.rental-agreement' | t }}</summary>
+      <ng-container *ngTemplateOutlet="agreementDetails"></ng-container>
+    </details>
+
+    <details class="card card-body rental-section rental-disclosure">
+      <summary>{{ 'Early return policy' | tr }}</summary>
+      <p class="text-muted">{{ earlyReturnPolicyText | tr }}</p>
+      <p *ngIf="order.earlyReturnRequest as request" role="status">
+        {{ 'Early return requested' | tr }} &middot; {{ request.pickupAt.replace('T', ' ') }} {{ 'Jordan time' | tr }}
+      </p>
+      <ng-container *ngIf="order.status === 'delivered' && !order.delivery.actualReturnDate && !order.earlyReturnRequest">
+        <form *ngIf="earlyPickupWindow as window; else noEarlyPickup"
+          class="rental-sign-form" (ngSubmit)="requestEarlyReturn()">
+          <label for="early-pickup">{{ 'Preferred pickup date and time (Jordan time)' | tr }}</label>
+          <input id="early-pickup" class="form-control" type="datetime-local" name="earlyPickup" [(ngModel)]="earlyPickup" [attr.min]="window.min" [attr.max]="window.max" required>
+          <p>{{ 'The supplier will review your request and arrange collection.' | tr }}</p>
+          <button class="btn btn-primary" type="submit" [disabled]="!earlyPickup || earlyPickup < window.min || earlyPickup > window.max || requestingEarlyReturn">{{ 'Request early return' | tr }}</button>
+          <p *ngIf="earlyReturnError" class="form-error" role="alert">{{ earlyReturnError | tr }}</p>
+        </form>
+        <ng-template #noEarlyPickup><p>{{ 'No earlier pickup time is available within this rental period.' | tr }}</p></ng-template>
+      </ng-container>
+      <p *ngIf="order.returnCheck?.earlyReturn as result">
+        {{ 'ui.rental-early-refund' | t }} {{ result.refund | money }}
+        <span *ngIf="result.reason">&middot; {{ result.reason | tr }}</span>
+      </p>
+    </details>
+
+    <details class="card card-body rental-section rental-disclosure">
+      <summary>{{ 'ui.status-history' | t }}</summary>
+      <p *ngIf="!order.statusHistory.length">{{ 'ui.no-status-updates-yet' | t }}</p>
+      <ol *ngIf="order.statusHistory.length">
+        <li *ngFor="let entry of order.statusHistory">
+          {{ entry.status | titlecase }} &middot; {{ entry.at | date:'medium' }}
+          <span *ngIf="entry.note"> &middot; {{ entry.note }}</span>
+        </li>
+      </ol>
+    </details>
+
+    <ng-template #agreementDetails>
+      <p *ngIf="order.agreement as sig">{{ 'ui.signed-by' | t }} {{ sig.signedName }} {{ 'ui.on' | t }} {{ sig.signedAt | date:'medium' }}.
+        <span *ngIf="signatureValid === false" class="error">{{ 'ui.the-rental-terms-changed-after-signing-the' | t }}</span>
+      </p>
+      <button *ngIf="!agreementOpen && (order.agreement || order.status === 'approved')" type="button" class="btn btn-secondary rental-action" (click)="openAgreement()">{{ (order.agreement ? 'View agreement' : 'Review and sign') | tr }}</button>
+      <ng-container *ngIf="agreementOpen">
+        <pre class="agreement-text">{{ agreementTextShown }}</pre>
+        <img *ngIf="order.agreement?.image as image" class="agreement-signature" [src]="image" [alt]="'Customer signature' | tr">
+        <form class="rental-sign-form" *ngIf="!order.agreement && order.status === 'approved'" (ngSubmit)="signAgreement()">
+          <div class="rental-sign-pad">
+            <app-signature-pad (changed)="drawing = $event"></app-signature-pad>
+          </div>
+          <div class="rental-sign-actions">
+            <label class="rental-sign-consent">
+              <input type="checkbox" name="consent" [(ngModel)]="signConsent" [disabled]="signing">
+              <span>{{ 'ui.i-have-read-and-agree-to-this' | t }}</span>
+            </label>
+            <button type="submit" class="btn btn-primary" [disabled]="signing || !signConsent || !drawing.image">{{ 'ui.sign-agreement' | t }}</button>
+            <p *ngIf="signError" class="error" role="alert">{{ signError | tr }}</p>
+          </div>
+        </form>
+      </ng-container>
+    </ng-template>
   </ng-container>
 </section>
 <app-confirm-dialog [open]="confirmCancellation" [title]="'ui.cancel-rental' | t"

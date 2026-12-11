@@ -1,79 +1,53 @@
+import { RentalService } from '../../../features/customer/rentals/rental.service';
 import { OrderService } from '../../../features/customer/cart/order.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
-import { CompanyService } from '../../../core/data/company.service';
-import type { DeliveryProgressInput, DeliveryShipment, DeliveryStatus } from './delivery-rules';
+import { deliveryAssignmentProblem, salePickupWindow, serviceBookingPickupProblem } from './delivery-rules';
+import type { DeliveryProgressInput, DeliveryShipment, DeliveryStatus, DeliveryDriver, DeliveryVehicle } from './delivery-rules';
 import { DeliveryApiService } from './delivery-api.service';
+import { BookingService } from '../../../core/services/booking.service';
+import type { BookingRecord } from '../../../core/models/booking.model';
 import { shipmentTrackingSteps } from '../../../core/services/tracking-steps';
 import type { TrackingStep } from '../../../core/services/tracking-steps';
-import { DeliveryTripsService } from '../../../core/integration/delivery-trips.service';
-import { cargoOf, predefinedVehicle } from '../../../core/integration/delivery-trips';
-import type { FleetVehicle, VehicleMatch } from '../../../core/integration/delivery-trips';
+import { environment } from '../../../../environments/environment';
 
-type Row = Record<string, unknown>;
-type Tab = 'requests' | 'active' | 'completed' | 'returns';
+interface AssignmentDraft { type: string; plateNumber: string; model: string; color: string; driverName: string; driverPhone: string; pickup: string; }
 
-const IN_PROGRESS: DeliveryStatus[] = ['assigned', 'picked_up', 'in_transit'];
-const DONE: DeliveryStatus[] = ['delivered', 'failed', 'cancelled'];
-const newestFirst = (a: DeliveryShipment, b: DeliveryShipment) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''));
-
-/**
- * Redesigned 2026-12-11 to the approved Delivery Management mockup, then corrected the same day: the pickup time is
- * the supplier's own, chosen when they requested the shipment (DeliveryCycleService.requestShipment()'s new
- * pickupAt parameter) - it is never typed here. This page only displays it, alongside the customer's own requested
- * delivery/return date, and lets the provider confirm the request with the default vehicle (or an additional one if
- * it's busy). A request the supplier sent with no pickup time is explicitly flagged - never guessed, and never
- * acceptable until the supplier adds one. The vehicle assignment and conflict-check logic itself
- * (matchVehicles/busyVehicleIds in core/integration/delivery-trips.ts, DeliveryTripsService.accept/acceptAndAssign)
- * is reused unchanged; the decline reason still opens in its own modal.
- */
 @Component({
   selector: 'app-dana-delivery-management',
   standalone: false,
   templateUrl: './delivery-management.component.html',
-  styleUrls: ['./delivery-management.component.css'],
+  styleUrls: ['./delivery-management.component.css', '../../../features/service-provider/provider-pages-theme.css', '../../../features/service-provider/provider-headings-theme.css'],
 })
 export class DanaDeliveryManagementComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly deliveriesApi = inject(DeliveryApiService);
   private readonly orders = inject(OrderService);
-  private readonly trips = inject(DeliveryTripsService);
-  private readonly companies = inject(CompanyService);
+  private readonly rentals = inject(RentalService);
+  private readonly bookings = inject(BookingService);
   shipments: DeliveryShipment[] = [];
+  bookingDetails: Record<string, BookingRecord | null> = {};
   selectedShipmentId = '';
-  tab: Tab = 'requests';
+  loadingBookingId = '';
+  rentalPickupDay = '';
+  preferredPickup = '';
+  loadingPickupDay = false;
+  filter: DeliveryStatus | 'all' = 'all';
   loading = false;
   busyId = '';
   error = '';
   notice = '';
   note: Record<string, string> = {};
   location: Record<string, string> = {};
-  /** supplierCompanyId -> name, resolved once per load() so a card never shows a raw internal id. */
-  supplierNames: Record<string, string> = {};
-
-  // ---- Trip requests ----
-  pending: Row[] = [];
-  vehicle: FleetVehicle | null = null;
-  tripBusy = false;
-  tripError = '';
-  tripMessage = '';
-  matches: Record<string, VehicleMatch> = {};
-  chosenVehicleId: Record<string, string> = {};
-  reasons: Record<string, string> = {};
-  declineModalShipment: Row | null = null;
+  assignment: Record<string, AssignmentDraft> = {};
+  private readonly simulatedClock: Record<string, number> = {};
+  readonly presentationSimulationAvailable = !environment.production;
+  readonly statuses: DeliveryStatus[] = ['pending', 'assigned', 'picked_up', 'in_transit', 'delivered', 'failed', 'cancelled'];
 
   ngOnInit(): void { void this.load(); }
 
-  get activeDeliveries(): DeliveryShipment[] {
-    return this.shipments.filter((s) => s.legType !== 'return' && IN_PROGRESS.includes(s.status)).sort(newestFirst);
-  }
-
-  get returnShipments(): DeliveryShipment[] {
-    return this.shipments.filter((s) => s.legType === 'return' && IN_PROGRESS.includes(s.status)).sort(newestFirst);
-  }
-
-  get completedShipments(): DeliveryShipment[] {
-    return this.shipments.filter((s) => DONE.includes(s.status)).sort(newestFirst);
+  get filtered(): DeliveryShipment[] {
+    return this.shipments.filter((item) => this.filter === 'all' || item.status === this.filter);
   }
 
   get selectedShipment(): DeliveryShipment | undefined {
@@ -84,154 +58,158 @@ export class DanaDeliveryManagementComponent implements OnInit {
     this.error = '';
     this.notice = '';
     this.selectedShipmentId = shipment.id;
+    this.rentalPickupDay = '';
+    this.preferredPickup = '';
+    this.loadingPickupDay = false;
+    if (shipment.sourceType === 'booking' && shipment.bookingId) void this.loadBookingDetails(shipment);
+    if (shipment.status === 'pending' && shipment.rentalId) void this.loadPickupDay(shipment);
+    if (shipment.status === 'delivered' && shipment.rentalId && shipment.legType === 'delivery') {
+      void this.syncRentalDelivery(shipment);
+    }
+  }
+
+  private async loadBookingDetails(shipment: DeliveryShipment): Promise<void> {
+    this.loadingBookingId = shipment.id;
+    try {
+      const booking = await this.bookings.getById(String(shipment.bookingId));
+      if (this.selectedShipmentId !== shipment.id) return;
+      if (!booking || booking.serviceType === 'venue' || String(booking.companyId) !== String(shipment.supplierCompanyId)) {
+        this.bookingDetails[shipment.id] = null;
+        this.error = 'The linked service booking could not be verified. Refresh before updating this shipment.';
+        return;
+      }
+      this.bookingDetails[shipment.id] = booking;
+    } catch {
+      if (this.selectedShipmentId === shipment.id) {
+        this.bookingDetails[shipment.id] = null;
+        this.error = 'Could not load the linked service booking. Refresh before updating this shipment.';
+      }
+    } finally {
+      if (this.loadingBookingId === shipment.id) this.loadingBookingId = '';
+    }
+  }
+
+  bookingFor(shipment: DeliveryShipment): BookingRecord | null {
+    return this.bookingDetails[shipment.id] ?? null;
+  }
+
+  formatTime(value: string): string {
+    const [hoursText, minutes] = value.split(':');
+    const hours = Number(hoursText);
+    if (!Number.isInteger(hours) || hours < 0 || hours > 23 || !minutes) return value;
+    return `${hours % 12 || 12}:${minutes} ${hours >= 12 ? 'PM' : 'AM'}`;
+  }
+
+
+  private async rentalSchedule(shipment: DeliveryShipment): Promise<{ day: string; preferred: string }> {
+    if (!shipment.rentalId || !shipment.customerId || this.hasAmbiguousSource(shipment)) return { day: '', preferred: '' };
+    const rental = await this.rentals.getById(String(shipment.rentalId), String(shipment.customerId));
+    if (!rental || String(rental.companyId) !== String(shipment.supplierCompanyId)) return { day: '', preferred: '' };
+    const returning = shipment.legType === 'return';
+    const preferred = returning ? rental.earlyReturnRequest?.pickupAt ?? '' : '';
+    const day = returning ? rental.delivery.returnDate ?? rental.period.endDate : rental.delivery.deliveryDate ?? rental.period.startDate;
+    return { day: day.slice(0, 10), preferred };
+  }
+
+  private async loadPickupDay(shipment: DeliveryShipment): Promise<void> {
+    this.loadingPickupDay = true;
+    try {
+      const schedule = await this.rentalSchedule(shipment);
+      if (this.selectedShipmentId !== shipment.id) return;
+      this.rentalPickupDay = schedule.day;
+      this.preferredPickup = schedule.preferred;
+    } catch {
+      if (this.selectedShipmentId === shipment.id) this.error = 'Could not load the rental pickup day.';
+    } finally {
+      if (this.selectedShipmentId === shipment.id) this.loadingPickupDay = false;
+    }
   }
 
   closeDetails(): void {
     if (!this.busyId) this.selectedShipmentId = '';
   }
 
-  /** The requested date/time label for a shipment's own leg - clear and explicit, never a fabricated date. */
-  requestedLabel(legType: unknown): string {
-    return legType === 'return' ? 'ui.requested-return' : 'ui.requested-delivery';
-  }
-
-  supplierName(id: unknown): string {
-    return this.supplierNames[String(id ?? '')] ?? `#${String(id ?? '')}`;
-  }
-
   async load(): Promise<void> {
     const companyId = this.auth.user()?.companyId;
     if (!companyId) { this.shipments = []; this.error = 'Your delivery-provider account is not linked to a company.'; return; }
     this.loading = true; this.error = '';
-    try {
-      const [shipments, fleet, rawShipments] = await Promise.all([
-        this.deliveriesApi.listForProvider(companyId), this.trips.fleet(), this.trips.shipments(),
-      ]);
-      this.shipments = shipments;
-      this.vehicle = predefinedVehicle(fleet);
-      this.pending = rawShipments.filter((s) => s['status'] === 'pending');
-
-      const supplierIds = [...new Set([
-        ...this.pending.map((s) => String(s['supplierCompanyId'] ?? '')),
-        ...shipments.map((s) => String(s.supplierCompanyId ?? '')),
-      ].filter(Boolean))];
-      await Promise.all(supplierIds.filter((id) => !this.supplierNames[id]).map(async (id) => {
-        const company = await this.companies.getById(id).catch(() => null);
-        if (company?.name) this.supplierNames[id] = company.name;
-      }));
-
-      // Both dates are already on the shipment - the supplier's own chosen pickup time, and the customer's own
-      // requested date - so the default vehicle's availability can be checked immediately for every request.
-      await Promise.all(this.pending.filter((s) => this.pickupAt(s)).map((s) => this.findVehicles(s)));
-    }
+    try { this.shipments = await this.deliveriesApi.listForProvider(companyId); }
     catch { this.error = 'Could not load delivery requests. Check the deliveries API and try again.'; }
     finally { this.loading = false; }
   }
 
-  // ---- Trip requests: accept (with the predefined vehicle, or an additional one if it's busy) or decline ----
-
-  id(s: Row): string { return String(s['id']); }
-  cargo(s: Row) { return cargoOf(s); }
-  /** The customer's own requested date for this leg (buildShipment() copies it to estimatedDeliveryAt), or null - never fabricated. */
-  requestedAt(s: Row): string | null { return (s['estimatedDeliveryAt'] as string | null | undefined) ?? null; }
-  /** The supplier's own chosen pickup time, set when they requested the shipment - null when they haven't added one yet. */
-  pickupAt(s: Row): string | null { return (s['requestedPickupAt'] as string | null | undefined) ?? null; }
-
-  openDeclineModal(s: Row): void {
-    this.tripError = '';
-    this.tripMessage = '';
-    this.declineModalShipment = s;
+  assignmentFor(shipment: DeliveryShipment): AssignmentDraft {
+    return this.assignment[shipment.id] ??= { type: '', plateNumber: '', model: '', color: '', driverName: '', driverPhone: '', pickup: '' };
   }
 
-  closeDeclineModal(): void {
-    if (!this.tripBusy) this.declineModalShipment = null;
-  }
-
-  defaultAvailable(s: Row): boolean {
-    const id = this.vehicle?.id;
-    return !!id && (this.matches[this.id(s)]?.candidates.some((v) => v.id === id) ?? false);
-  }
-
-  otherCandidates(s: Row): FleetVehicle[] {
-    const id = this.vehicle?.id;
-    return (this.matches[this.id(s)]?.candidates ?? []).filter((v) => v.id !== id);
-  }
-
-  /** Can "Accept & Assign" run as one click: a vehicle is configured, the supplier added a pickup time, and some vehicle is free for it. */
-  readyToAccept(s: Row): boolean {
-    return !!this.vehicle && !!this.pickupAt(s) && !!(this.matches[this.id(s)]?.candidates.length);
-  }
-
-  /** Why no vehicle is free for the supplier's requested pickup time, once a match has been checked - never guessed. */
-  matchReason(s: Row): string {
-    return this.matches[this.id(s)]?.reason ?? '';
-  }
-
-  /**
-   * One compact warning per card for missing scheduling information, picking the single most relevant reason -
-   * never several stacked messages saying the same thing. A scheduling *conflict* (info present, no vehicle free
-   * for it) is a different case and keeps its own small message next to the vehicle, not duplicated here.
-   */
-  cardWarning(s: Row): string {
-    if (!this.vehicle) return 'ui.trip-no-fleet';
-    if (!this.pickupAt(s)) return 'ui.pickup-missing-flag';
-    return '';
-  }
-
-  async findVehicles(s: Row): Promise<void> {
-    try {
-      const m = await this.trips.match(s);
-      this.matches[this.id(s)] = m;
-      const defaultId = this.vehicle?.id;
-      const defaultFree = !!defaultId && m.candidates.some((v) => v.id === defaultId);
-      this.chosenVehicleId[this.id(s)] = defaultFree ? defaultId! : (m.candidates.find((v) => v.id !== defaultId)?.id ?? '');
-    } catch (e) {
-      this.tripError = e instanceof Error ? e.message : 'The vehicle could not be checked.';
-    }
-  }
-
-  private async runTrip(action: () => Promise<unknown>, done: string): Promise<void> {
-    if (this.tripBusy) return;
-    this.tripBusy = true;
-    this.tripError = '';
-    this.tripMessage = '';
-    try {
-      await action();
-      this.tripMessage = done;
-      this.declineModalShipment = null;
-      await this.load();
-    } catch (e) {
-      this.tripError = e instanceof Error ? e.message : 'The change could not be saved.';
-    } finally {
-      this.tripBusy = false;
-    }
-  }
-
-  acceptAndAssign(s: Row): Promise<void> {
-    return this.runTrip(() => this.trips.acceptAndAssign(this.id(s), this.chosenVehicleId[this.id(s)] ?? ''), 'Trip accepted and assigned. The supplier was notified.');
-  }
-
-  declineRequest(s: Row): Promise<void> {
-    return this.runTrip(() => this.trips.decline(this.id(s), this.reasons[this.id(s)] ?? ''), 'Trip declined. The supplier was notified.');
-  }
-
-  /** 'pending' is answered in the Trip Requests tab, never here. */
   nextStatus(shipment: DeliveryShipment): DeliveryStatus | null {
-    return shipment.status === 'assigned' ? 'picked_up'
-      : shipment.status === 'picked_up' ? 'in_transit'
-        : shipment.status === 'in_transit' ? 'delivered' : null;
+    return shipment.status === 'pending' ? 'assigned'
+      : shipment.status === 'assigned' ? 'picked_up'
+        : shipment.status === 'picked_up' ? 'in_transit'
+          : shipment.status === 'in_transit' ? 'delivered' : null;
   }
 
   actionLabel(status: DeliveryStatus | null): string {
-    return status === 'picked_up' ? 'Confirm pickup'
-      : status === 'in_transit' ? 'Mark in transit'
-        : status === 'delivered' ? 'Confirm delivery' : '';
+    return status === 'assigned' ? 'Accept and assign driver'
+      : status === 'picked_up' ? 'Confirm pickup'
+        : status === 'in_transit' ? 'Mark in transit'
+          : status === 'delivered' ? 'Confirm delivery' : '';
   }
 
-  legLabel(shipment: DeliveryShipment): string { return shipment.legType === 'return' ? 'Rental return collection' : 'Order delivery'; }
+  legLabel(shipment: DeliveryShipment): string {
+    if (shipment.sourceType === 'booking') return shipment.legType === 'return' ? 'Service equipment return collection' : 'Service booking delivery';
+    return shipment.legType === 'return' ? 'Rental return collection' : 'Order delivery';
+  }
+  salePickupEarliest(shipment: DeliveryShipment): string | null {
+    const window = salePickupWindow(shipment);
+    if (!window) return null;
+    const earliest = Math.max(window.from, Date.now() + 1);
+    const nextMinute = Math.ceil(earliest / 60_000) * 60_000;
+    return new Date(nextMinute + 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
+  }
+
+  salePickupDeadline(shipment: DeliveryShipment): string | null {
+    const window = salePickupWindow(shipment);
+    if (!window) return null;
+    return new Date(window.until + 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
+  }
+
   trackingStepsOf(shipment: DeliveryShipment): TrackingStep[] { return shipmentTrackingSteps(shipment); }
   hasAmbiguousSource(shipment: DeliveryShipment): boolean { return !!shipment.orderId && !!shipment.rentalId && !shipment.sourceType; }
   statusLabel(status: string): string { return status.replaceAll('_', ' '); }
+
+  canSimulateScheduledPickup(shipment: DeliveryShipment): boolean {
+    const scheduled = Date.parse(shipment.scheduledPickupAt ?? '');
+    return this.presentationSimulationAvailable && shipment.sourceType === 'booking'
+      && shipment.legType === 'return' && shipment.status === 'assigned'
+      && Number.isFinite(scheduled) && scheduled > Date.now() && this.simulatedClock[shipment.id] === undefined;
+  }
+
+  simulateScheduledPickup(shipment: DeliveryShipment): void {
+    if (!this.canSimulateScheduledPickup(shipment)) return;
+    const scheduled = Date.parse(shipment.scheduledPickupAt ?? '');
+    this.simulatedClock[shipment.id] = Math.max(Date.now(), scheduled);
+    this.error = '';
+    this.notice = 'Presentation simulation active for this shipment. The saved appointment time was not changed.';
+  }
+
+  demoTime(shipment: DeliveryShipment): number | null {
+    return this.simulatedClock[shipment.id] ?? null;
+  }
+
+  private currentTimeFor(shipment: DeliveryShipment): number {
+    return Math.max(Date.now(), this.simulatedClock[shipment.id] ?? 0);
+  }
+
+  private async syncRentalDelivery(shipment: DeliveryShipment): Promise<void> {
+    try {
+      await this.rentals.syncCarrierDelivery(shipment);
+    } catch {
+      if (this.selectedShipmentId === shipment.id) {
+        this.error = 'Delivery was confirmed, but the rental could not be updated. Reopen the shipment to retry.';
+      }
+    }
+  }
 
   async progress(shipment: DeliveryShipment, status: DeliveryStatus): Promise<void> {
     const companyId = this.auth.user()?.companyId;
@@ -239,19 +217,75 @@ export class DanaDeliveryManagementComponent implements OnInit {
     const note = (this.note[shipment.id] ?? '').trim();
     if (!note) { this.error = 'Add an update note before confirming this step.'; return; }
     const input: DeliveryProgressInput = { status, note, location: (this.location[shipment.id] ?? '').trim() };
+    if (status === 'assigned') {
+      const draft = this.assignmentFor(shipment);
+      const vehicle: DeliveryVehicle = { type: draft.type.trim(), plateNumber: draft.plateNumber.trim(), model: draft.model.trim(), color: draft.color.trim() };
+      const driver: DeliveryDriver = { name: draft.driverName.trim(), phone: draft.driverPhone.trim() };
+      const problem = deliveryAssignmentProblem(vehicle, driver);
+      if (problem) { this.error = problem; return; }
+      input.vehicle = vehicle; input.driver = driver;
+    }
     this.busyId = shipment.id; this.error = ''; this.notice = '';
     try {
-      const saved = await this.deliveriesApi.updateProgress(shipment, companyId, input);
-      if (!saved) { this.error = 'This shipment changed or the update is not allowed. It will reload automatically.'; await this.load(); return; }
+      if (shipment.sourceType === 'booking') {
+        const booking = await this.bookings.getById(String(shipment.bookingId));
+        const allowedStatus = booking && (booking.status === 'confirmed' || (shipment.legType === 'return' && booking.status === 'completed'));
+        if (!booking || String(booking.companyId) !== String(shipment.supplierCompanyId) || !allowedStatus) {
+          this.error = 'The service booking is no longer active. Refresh and check its status before updating delivery.';
+          return;
+        }
+        if (status !== 'failed') {
+          const proposedPickup = status === 'assigned' && shipment.legType === 'delivery' ? this.assignmentFor(shipment).pickup : '';
+          const scheduleProblem = serviceBookingPickupProblem(shipment, booking.schedule, proposedPickup, status, this.currentTimeFor(shipment));
+          if (scheduleProblem) { this.error = scheduleProblem; return; }
+          if (proposedPickup) input.scheduledPickupAt = new Date(Date.parse(`${proposedPickup}:00+03:00`)).toISOString();
+        }
+      }
+      if (status === 'assigned' && shipment.sourceType !== 'booking') {
+        const draft = this.assignmentFor(shipment);
+        let pickup = draft.pickup;
+        if (shipment.rentalId) {
+          const schedule = await this.rentalSchedule(shipment);
+          const shownDay = this.preferredPickup ? this.preferredPickup.slice(0, 10) : this.rentalPickupDay;
+          const currentDay = schedule.preferred ? schedule.preferred.slice(0, 10) : schedule.day;
+          if (!currentDay || currentDay !== shownDay) {
+            await this.loadPickupDay(shipment);
+            this.error = 'The rental pickup day is unavailable or changed. Review the pickup schedule.';
+            return;
+          }
+          pickup = `${currentDay}T${draft.pickup}`;
+        }
+        const time = Date.parse(pickup + ':00+03:00');
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(pickup) || !Number.isFinite(time) || time <= Date.now()) {
+          this.error = 'Choose a future pickup time before accepting the shipment.';
+          return;
+        }
+        if (!shipment.rentalId && shipment.orderId) {
+          const window = salePickupWindow(shipment);
+          if (!window || time < window.from || time > window.until) {
+            this.error = 'Choose a pickup time within 3 days of the supplier sending the shipment request.';
+            return;
+          }
+        }
+        input.scheduledPickupAt = new Date(time).toISOString();
+      }
+      const recordedAt = new Date(this.currentTimeFor(shipment)).toISOString();
+      const saved = await this.deliveriesApi.updateProgress(shipment, companyId, input, recordedAt);
+      if (!saved) { this.error = 'This shipment changed or the update is not allowed. Refresh and review it again.'; return; }
+      this.shipments = this.shipments.map((item) => item.id === saved.id ? saved : item);
+      if (this.simulatedClock[saved.id] !== undefined) {
+        if (saved.status === 'delivered' || saved.status === 'failed' || saved.status === 'cancelled') delete this.simulatedClock[saved.id];
+        else this.simulatedClock[saved.id] = Math.max(Date.now(), this.simulatedClock[saved.id] + 60_000);
+      }
       this.note[saved.id] = '';
       this.location[saved.id] = '';
       this.notice = `${saved.shipmentNumber} updated to ${this.statusLabel(saved.status)}.`;
       try {
-        await this.orders.syncCarrierProgress(saved);
+        if (saved.rentalId) await this.syncRentalDelivery(saved);
+        else if (saved.orderId) await this.orders.syncCarrierProgress(saved);
       } catch {
-        this.error = 'Shipment saved. The linked order could not be updated automatically.';
+        this.error = 'Shipment saved. The linked order could not be updated. Refresh the order to review it.';
       }
-      await this.load();
     } catch { this.error = 'Could not save the delivery update. No status change was confirmed.'; }
     finally { this.busyId = ''; }
   }

@@ -7,7 +7,7 @@ import { AdminRecords } from '../../admin-records';
   selector: 'app-admin-manage-products',
   standalone: false,
   templateUrl: './admin-manage-products.component.html',
-  styleUrls: ['../../admin-page.css'],
+  styleUrls: ['../../admin-page.css', './admin-manage-products.component.css'],
 })
 export class AdminManageProductsComponent {
   private readonly products = inject(ProductService);

@@ -1,0 +1,18 @@
+.booking-fields > .menu-selection { grid-column: 1 / -1; min-width: 0; }
+.menu-selection { display: grid; gap: var(--space-3); }
+.menu-selection-heading { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.menu-selection-heading h2 { margin: 0; color: var(--text-primary); font-family: var(--font-heading); font-size: 1.35rem; }
+.menu-selection-heading > span { color: var(--text-muted); font-size: .86rem; }
+.menu-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-3); }
+.booking-form .menu-option { display: grid; grid-template-columns: 1.15rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-width: 0; margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease; }
+.booking-form .menu-option:hover { border-color: color-mix(in srgb, var(--gold) 65%, var(--border-color)); }
+.booking-form .menu-option.selected { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--surface)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 28%, transparent); }
+.booking-form .menu-option:has(input:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.booking-form .menu-option input[type="checkbox"] { width: 1.15rem; min-width: 1.15rem; min-height: 1.15rem; margin: 0; padding: 0; accent-color: var(--primary); }
+.menu-option-copy { display: grid; min-width: 0; gap: .2rem; }
+.menu-option-copy strong { color: var(--text-primary); line-height: 1.35; overflow-wrap: anywhere; }
+.menu-option-copy small { color: var(--text-muted); font-size: .8rem; font-weight: 400; }
+.menu-option-copy .dietary-tags { color: var(--primary); }
+.menu-option-price { color: var(--text-primary); font-size: .9rem; font-weight: 750; text-align: end; white-space: nowrap; }
+.menu-option-price small { display: block; margin-top: .15rem; color: var(--text-muted); font-size: .76rem; font-weight: 400; }
+@media (max-width: 620px) { .booking-fields > .menu-selection { grid-column: auto; } }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SERVICE_CATEGORY_SLUGS } from '../authorization.models';
 import {
-  CATEGORY_FIELDS, EQUIPMENT_ACTIVITIES, PUBLIC_ACCOUNT_TYPES, availableCategoryCount, businessTypesFor, isAcceptableImageFile, MAX_IMAGE_DATA_LENGTH,
+  CATEGORY_FIELDS, EQUIPMENT_ACTIVITIES, MAX_GALLERY_PHOTOS, PUBLIC_ACCOUNT_TYPES, availableCategoryCount, businessTypesFor, isAcceptableImageFile, MAX_IMAGE_DATA_LENGTH,
   isBusinessPhone, isEmail, isImageReference, isStrongPassword, normalizeJordanNumber, registrationErrorCode, sanitizeDraft, validateRegistration,
 } from '../registration.models';
 import { BIZ, FULL_CATALOG, WITHOUT_DELIVERY, companyInput, customerInput, providerInput } from './support';
@@ -46,10 +46,10 @@ test('a customer cannot carry company data, and a business cannot carry a person
   assert.ok(fields(validateRegistration({ ...companyInput(), address: { line1: '5 Queen Rania St', city: 'Amman', governorate: 'Amman' } }, cat)).includes('avatar'));
 });
 
-test('equipment company: Sale or Rental, not Both, are the only activities a new registration can pick', () => {
-  assert.deepEqual([...EQUIPMENT_ACTIVITIES], ['sale', 'rent']);
+test('equipment company: sale, rental or both are accepted (sign-up sends both; products choose sale or rent)', () => {
+  assert.deepEqual([...EQUIPMENT_ACTIVITIES], ['sale', 'rent', 'both']);
   for (const a of EQUIPMENT_ACTIVITIES) assert.deepEqual(validateRegistration(companyInput(a), cat), [], a);
-  for (const a of ['both', 'lease', 'delivery', '', 'SALE', undefined]) {
+  for (const a of ['lease', 'delivery', '', 'SALE', undefined]) {
     assert.deepEqual(fields(validateRegistration(companyInput('rent', { equipmentActivity: a }), cat)), ['company.equipmentActivity'], String(a));
   }
 });
@@ -83,7 +83,8 @@ test('business rules: required fields, business phone, description length, pictu
   assert.deepEqual(bad({ logo: 'not a link' }), ['company.logo']);
   assert.deepEqual(bad({ cover: 'ftp://x' }), ['company.cover']);
   assert.deepEqual(validateRegistration(companyInput('rent', { cover: 'https://img.example/cover.jpg', phone: '+96261234567' }), cat), []);
-  assert.deepEqual(validateRegistration(companyInput('rent', { phone: '+962791234567' }), cat), [], 'a mobile is also a valid business phone');
+  assert.deepEqual(bad({ phone: '+962791234567' }), ['company.phone'], 'a mobile is not a business phone: it must start with 06');
+  assert.deepEqual(bad({ phone: '+96221234567' }), ['company.phone'], 'only 06 is accepted');
 });
 
 test('every one of the eight categories registers, with its own questions', () => {
@@ -176,7 +177,8 @@ test('a business request without company data is refused', () => {
 test('small format helpers', () => {
   assert.ok(isEmail('a@b.co') && !isEmail('a@b') && !isEmail('a b@c.co') && !isEmail('@c.co'));
   assert.ok(isStrongPassword('abcdefg1') && !isStrongPassword('abcdefgh') && !isStrongPassword('1234567') && !isStrongPassword('a'.repeat(129) + '1'));
-  assert.ok(isBusinessPhone('06 123 4567') && isBusinessPhone('079 123 4567') && isBusinessPhone('+96261234567') && !isBusinessPhone('0123'));
+  assert.ok(isBusinessPhone('06 123 4567') && isBusinessPhone('+96261234567') && isBusinessPhone('00962 6 123 4567') && !isBusinessPhone('0123'));
+  assert.ok(!isBusinessPhone('079 123 4567') && !isBusinessPhone('077 123 4567') && !isBusinessPhone('02 123 4567'), 'only 06 numbers');
   assert.equal(normalizeJordanNumber('079 123 4567'), '+962791234567');
   assert.equal(normalizeJordanNumber('06-123-4567'), '+96261234567');
   assert.equal(normalizeJordanNumber('00962791234567'), '+962791234567');
@@ -204,4 +206,37 @@ test('drafts never contain a password, at any depth', () => {
   assert.ok(!/Secret123|password|confirm|token|abc/i.test(text.replace('"step"', '')), text);
   assert.equal((draft as any).account.name, 'A');
   assert.equal((draft as any).account.nested[0].ok, 1);
+});
+
+test('business licence and photos: registration number and licence picture required, tax number digits, 2 to 4 photos; providers too', () => {
+  const c = { categories: FULL_CATALOG };
+  const pic = 'data:image/jpeg;base64,AAAA';
+  assert.deepEqual(validateRegistration(companyInput('rent', { taxNumber: '1234567', gallery: [pic, pic] }), c), []);
+  assert.deepEqual(validateRegistration(companyInput('sale', { taxNumber: '' }), c), [], 'tax number may be empty');
+  for (const bad of [undefined, '', 'ab', 'CR 12', 'x'.repeat(31)]) {
+    assert.deepEqual(fields(validateRegistration(companyInput('rent', { commercialRegistrationNo: bad }), c)), ['company.commercialRegistrationNo'], String(bad));
+  }
+  for (const bad of ['12345', 'TX123456', 12345678]) {
+    assert.deepEqual(fields(validateRegistration(companyInput('rent', { taxNumber: bad }), c)), ['company.taxNumber'], String(bad));
+  }
+  const tooMany = Array.from({ length: MAX_GALLERY_PHOTOS + 1 }, () => pic);
+  for (const bad of [tooMany, [pic], [], [''], ['not a picture'], 'x']) {
+    assert.deepEqual(fields(validateRegistration(companyInput('rent', { gallery: bad }), c)), ['company.gallery'], JSON.stringify(bad).slice(0, 40));
+  }
+  for (const bad of [undefined, '', 'not a picture']) {
+    assert.deepEqual(fields(validateRegistration(companyInput('rent', { licenseDocument: bad }), c)), ['company.licenseDocument'], String(bad));
+    assert.deepEqual(fields(validateRegistration(providerInput('photography-media', FULL_CATALOG, { licenseDocument: bad }), c)), ['company.licenseDocument'], 'provider ' + String(bad));
+  }
+  assert.deepEqual(validateRegistration(providerInput('photography-media', FULL_CATALOG, { taxNumber: '1234567' }), c), [], 'a provider sends the licence too');
+  assert.deepEqual(fields(validateRegistration(providerInput('photography-media', FULL_CATALOG, { gallery: [pic] }), c)), ['company.gallery']);
+});
+
+test('Venue & Space Booking (kind venue) and Food & Catering (kind catering) are real service categories a provider can pick', () => {
+  const c = { categories: FULL_CATALOG };
+  assert.equal(availableCategoryCount(c), SERVICE_CATEGORY_SLUGS.length, 'all eight categories are selectable');
+  for (const slug of ['venue-space-booking', 'food-catering'] as const) {
+    assert.deepEqual(validateRegistration(providerInput(slug), c), [], slug);
+  }
+  const productOnly = { categories: FULL_CATALOG.map((r) => (r.slug === 'food-catering' ? { ...r, kind: 'product' } : r)) };
+  assert.deepEqual(fields(validateRegistration(providerInput('food-catering', productOnly.categories), productOnly)), ['company.serviceCategoryId'], 'a product row is never a service category');
 });

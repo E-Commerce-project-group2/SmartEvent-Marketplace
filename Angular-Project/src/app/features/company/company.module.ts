@@ -1,7 +1,6 @@
 import { SupplierRfqComponent } from '../../core/integration/supplier-rfq.component';
 import { EquipmentCalendarComponent } from '../../core/integration/equipment-calendar.component';
 import { CompanyRefundsComponent } from '../../core/integration/refund-policy.component';
-import { CompanyDisputesComponent } from '../../core/integration/disputes/company-disputes.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
@@ -26,7 +25,6 @@ const routes: Routes = [
   { path: 'reports', component: CompanyFinancialReportsComponent },
   { path: 'profile', component: CompanyProfileEditComponent },
   { path: 'delivery', component: DeliveryContractsComponent },
-  { path: 'disputes', component: CompanyDisputesComponent },
   { path: 'quote-requests', component: SupplierRfqComponent },
   { path: 'calendar', component: EquipmentCalendarComponent },
   { path: 'refunds', component: CompanyRefundsComponent },

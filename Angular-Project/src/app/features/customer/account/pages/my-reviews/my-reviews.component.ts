@@ -7,17 +7,27 @@ import { ReviewService } from '../../../../../core/services/review.service';
   selector: 'app-my-reviews',
   standalone: false,
   templateUrl: './my-reviews.component.html',
-  styleUrls: ['../../../../../members/nada/ensemble-page.css'],
+  styleUrls: [
+    '../../../../../members/nada/ensemble-page.css',
+    '../../../../../members/nada/reviews/feedback-panel.css',
+    './my-reviews.component.css',
+  ],
 })
 export class MyReviewsComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly reviews = inject(ReviewService);
   records: ReviewRecord[] = [];
+  readonly ratingOptions = [1, 2, 3, 4, 5];
+  ratingFilter: number | null = null;
   editing: { id: string; rating: number; title: string; body: string } | null = null;
   confirmingId: string | null = null;
   loading = true;
   busy = false;
   error = '';
+
+  get visibleReviews(): ReviewRecord[] {
+    return this.ratingFilter === null ? this.records : this.records.filter(review => review.rating === this.ratingFilter);
+  }
 
   ngOnInit(): void { void this.load(); }
 

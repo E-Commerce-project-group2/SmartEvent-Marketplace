@@ -83,7 +83,5 @@
       82%{opacity:.6}
       100%{background-position:0 center;opacity:0;clip-path:inset(0)}
     }
-    .journey-frame{animation:video-arrival linear both;animation-timeline:view();animation-range:entry 0% entry 95%}
-    @keyframes video-arrival{from{scale:.975}to{scale:1}}
   }
 }

@@ -33,6 +33,11 @@ export interface NewCompanyInput {
   serviceAreas?: Governorate[];
   serviceScope?: string;
   specializationCategoryIds?: string[];
+  /** Sign-up of a company or provider: licence numbers and a picture of the trade licence (seen by the reviewing admin) and photos (the gallery). */
+  commercialRegistrationNo?: string;
+  taxNumber?: string;
+  licenseDocument?: string;
+  gallery?: string[];
   categoryProfile?: Record<string, string | number | string[]>;
 }
 
@@ -222,6 +227,10 @@ export class CompanyService implements CompanyReviewContract {
       cover: input.cover?.trim() ?? '',
       ...(isProvider && { serviceScope: input.serviceScope?.trim() ?? '', categoryProfile: input.categoryProfile ?? {} }),
       ...(!isProvider && { specializationCategoryIds: input.specializationCategoryIds ?? [] }),
+      commercialRegistrationNo: input.commercialRegistrationNo?.trim() ?? '',
+      taxNumber: input.taxNumber?.trim() ?? '',
+      ...(input.licenseDocument ? { licenseDocument: input.licenseDocument } : {}),
+      gallery: input.gallery ?? [],
       status: 'pending',
       statusHistory: [{ status: 'pending', reason: '', byUserId: null, at: now }],
     };

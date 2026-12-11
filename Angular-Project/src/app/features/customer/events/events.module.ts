@@ -1,3 +1,6 @@
+import { EventTeamMessagesComponent } from './components/event-team-messages/event-team-messages.component';
+import { EventTasksComponent } from './components/event-tasks/event-tasks.component';
+import { EventTeamComponent } from './components/event-team/event-team.component';
 import { EventAttentionComponent } from '../../../core/integration/event-attention.component';
 import { EventMoneyComponent } from '../../../core/integration/event-money.component';
 import { NgModule } from '@angular/core';
@@ -55,6 +58,6 @@ const routes: Routes = [
     EventScheduleGeneratorComponent,
   ],
   providers: [{ provide: EVENT_LINKS_SOURCE, useClass: EventLinksService }],
-  imports: [EventMoneyComponent, EventAttentionComponent, SharedModule, AiResultComponent, RouterModule.forChild(routes)],
+  imports: [EventMoneyComponent, EventAttentionComponent, EventTeamMessagesComponent, EventTasksComponent, EventTeamComponent, SharedModule, AiResultComponent, RouterModule.forChild(routes)],
 })
 export class EventsModule {}

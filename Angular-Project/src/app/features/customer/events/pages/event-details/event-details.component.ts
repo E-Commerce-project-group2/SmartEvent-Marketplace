@@ -3,7 +3,8 @@ import type { OnInit } from '@angular/core';
 import type { NgForm } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
-import { EVENT_BUDGET_CATEGORIES, exceedsPlannedBudget, getEventRole, isValidEventDate, isValidEventTimeRange } from '../../event.helpers';
+import { NotificationService } from '../../../../../core/data/notification.service';
+import { EVENT_BUDGET_CATEGORIES, exceedsPlannedBudget, formatEventTime, getEventRole, isValidEventDate, isValidEventTimeRange } from '../../event.helpers';
 import type { EventBudget, EventModel, EventScheduleItem } from '../../models/event.model';
 import type { ScheduleProposal } from '../../components/event-schedule-generator/event-schedule-generator.component';
 import { EVENT_LINKS_SOURCE } from '../../services/event-links';
@@ -20,12 +21,16 @@ export class EventDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   private readonly eventService = inject(EventService);
+  private readonly notifications = inject(NotificationService);
 
   private readonly linksSource = inject(EVENT_LINKS_SOURCE, { optional: true });
 
+  readonly formatEventTime = formatEventTime;
   readonly budgetCategories = EVENT_BUDGET_CATEGORIES;
   readonly exceedsPlannedBudget = exceedsPlannedBudget;
   budgetDraft: EventBudget | null = null;
+  allocationCategory = '';
+  allocationAmount: number | null = null;
   budgetPlannerOpen = false;
   budgetSaving = false;
   budgetError = '';
@@ -33,6 +38,7 @@ export class EventDetailsComponent implements OnInit {
 
   readonly scheduleKinds: EventScheduleItem['kind'][] = ['session', 'break', 'other'];
   scheduleDraft: EventScheduleItem[] | null = null;
+  scheduleEditor: EventScheduleItem | null = null;
   scheduleGeneratorOpen = false;
   private scheduleWindow: Pick<ScheduleProposal, 'start' | 'end'> | null = null;
   scheduleSaving = false;
@@ -89,6 +95,7 @@ export class EventDetailsComponent implements OnInit {
     this.budgetDraft = null;
     this.budgetPlannerOpen = false;
     this.scheduleDraft = null;
+    this.scheduleEditor = null;
     this.scheduleError = '';
     this.scheduleSaved = false;
     this.budgetError = '';
@@ -120,6 +127,7 @@ export class EventDetailsComponent implements OnInit {
         this.event = event;
         this.eventRole = role;
         this.loadLinks(event.id);
+        if (this.activeSection === 'event-budget-ledger') this.scrollToSection('event-budget-ledger');
       },
       error: (error) => {
         this.loading = false;
@@ -168,7 +176,41 @@ export class EventDetailsComponent implements OnInit {
   editBudget(budget: EventBudget): void {
     this.budgetError = '';
     this.budgetSaved = false;
+    this.resetAllocationEditor();
     this.budgetDraft = { ...budget, allocations: budget.allocations.map((item) => ({ ...item })) };
+  }
+
+  resetAllocationEditor(): void {
+    this.allocationCategory = '';
+    this.allocationAmount = null;
+  }
+
+  selectAllocation(category: string, draft: EventBudget): void {
+    this.allocationCategory = category;
+    this.allocationAmount = draft.allocations.find(item => item.category === category)?.planned ?? null;
+    this.budgetError = '';
+  }
+
+  applyAllocation(draft: EventBudget): boolean {
+    const category = this.allocationCategory;
+    const planned = this.allocationAmount;
+    if (!category || planned === null || !Number.isFinite(planned) || planned < 0) {
+      this.budgetError = 'Select a category and enter a valid planned amount.';
+      return false;
+    }
+
+    const existing = draft.allocations.find(item => item.category === category);
+    if (existing) existing.planned = planned;
+    else draft.allocations.push({ category, planned });
+    this.resetAllocationEditor();
+    this.budgetError = '';
+    return true;
+  }
+
+  removeAllocation(index: number, draft: EventBudget): void {
+    if (draft.allocations[index].category === this.allocationCategory) this.resetAllocationEditor();
+    draft.allocations.splice(index, 1);
+    this.budgetError = '';
   }
 
   reviewBudgetPlan(budget: EventBudget): void {
@@ -181,6 +223,7 @@ export class EventDetailsComponent implements OnInit {
     if (this.savingEvent || !this.event || !this.canEdit) return;
 
     this.budgetError = '';
+    if ((this.allocationCategory || this.allocationAmount !== null) && !this.applyAllocation(draft)) return;
     if (form.invalid || !Number.isFinite(draft.total) || draft.total < 0 ||
         draft.allocations.some((item) => !item.category.trim() ||
           !Number.isFinite(item.planned) || item.planned < 0)) {
@@ -214,6 +257,7 @@ export class EventDetailsComponent implements OnInit {
     this.scheduleWindow = null;
     this.scheduleError = '';
     this.scheduleSaved = false;
+    this.scheduleEditor = null;
     this.scheduleDraft = schedule.map((item) => ({ ...item }));
   }
 
@@ -223,9 +267,12 @@ export class EventDetailsComponent implements OnInit {
     this.scheduleWindow = { start: proposal.start, end: proposal.end };
   }
 
+  allocatedBudget(budget: EventBudget): number {
+    return budget.allocations.reduce((total, allocation) => total + Math.round(allocation.planned * 1000), 0) / 1000;
+  }
+
   unallocatedBudget(budget: EventBudget): number {
-    const allocated = budget.allocations.reduce((total, allocation) => total + (allocation.planned ?? 0), 0);
-    return Math.round((budget.total - allocated) * 1000) / 1000;
+    return Math.round(((budget.total ?? 0) - this.allocatedBudget(budget)) * 1000) / 1000;
   }
 
   get scheduleBounds(): { start: string; end: string } {
@@ -252,6 +299,7 @@ export class EventDetailsComponent implements OnInit {
 
   get scheduleTimeline(): { id: string; start: string; end: string; item: EventScheduleItem | null }[] {
     const schedule = this.event?.schedule ?? [];
+    if (!schedule.length) return [];
     return [
       ...schedule.map(item => ({ id: item.id, start: item.start, end: item.end, item })),
       ...this.openScheduleTimes(schedule).map(slot => ({ ...slot, id: 'free-' + slot.start, item: null })),
@@ -259,41 +307,58 @@ export class EventDetailsComponent implements OnInit {
   }
 
   addScheduleItem(draft: EventScheduleItem[], start = this.openScheduleTimes(draft)[0]?.start ?? ''): void {
-    draft.push({ id: crypto.randomUUID(), title: '', speaker: '', kind: 'session', start, end: '' });
+    if (this.scheduleEditor) return;
+    this.scheduleError = '';
+    this.scheduleEditor = { id: crypto.randomUUID(), title: '', speaker: '', kind: 'session', start, end: '' };
   }
 
-  saveSchedule(form: NgForm, draft: EventScheduleItem[]): void {
-    if (!this.event || this.savingEvent || !this.canEdit) return;
-
+  selectScheduleItem(item: EventScheduleItem): void {
+    if (this.scheduleEditor) return;
     this.scheduleError = '';
-    if (form.invalid || draft.some((item) => !item.title.trim() ||
-        !this.scheduleKinds.includes(item.kind) || !isValidEventTimeRange(item.start, item.end))) {
-      this.scheduleError = 'Enter a title and an end time after the start time for every schedule item.';
-      return;
+    this.scheduleEditor = { ...item };
+  }
+
+  applyScheduleItem(draft: EventScheduleItem[]): boolean {
+    const item = this.scheduleEditor;
+    if (!item) return true;
+    const schedule = [...draft.filter(entry => entry.id !== item.id), item];
+    this.scheduleError = this.checkSchedule(schedule);
+    if (this.scheduleError) return false;
+    draft.splice(0, draft.length, ...schedule.sort((first, second) => first.start.localeCompare(second.start)));
+    this.scheduleEditor = null;
+    return true;
+  }
+
+  private checkSchedule(draft: EventScheduleItem[]): string {
+    if (draft.some(item => !item.title.trim() || !this.scheduleKinds.includes(item.kind) ||
+        !isValidEventTimeRange(item.start, item.end))) {
+      return 'Enter a title and an end time after the start time for every schedule item.';
     }
 
     const event = this.event;
-    if (draft.some((item) => item.start < event.startTime || item.end > event.endTime)) {
-      this.scheduleError = 'Schedule items must be within the event start and end times.';
-      return;
+    if (!event || draft.some(item => item.start < event.startTime || item.end > event.endTime)) {
+      return 'Schedule items must be within the event start and end times.';
     }
 
     const window = this.scheduleWindow;
     if (window && draft.some(item => item.start < window.start || item.end > window.end)) {
-      this.scheduleError = 'Schedule items must fit within the checked venue hours.';
-      return;
+      return 'Schedule items must fit within the checked venue hours.';
     }
 
-    const schedule = draft.map((item) => ({
-      ...item,
-      title: item.title.trim(),
-      speaker: item.speaker.trim(),
-    })).sort((first, second) => first.start.localeCompare(second.start));
+    const ordered = [...draft].sort((first, second) => first.start.localeCompare(second.start));
+    return ordered.some((item, index) => index > 0 && item.start < ordered[index - 1].end)
+      ? 'Schedule items cannot overlap. Back-to-back items are allowed.' : '';
+  }
 
-    if (schedule.some((item, index) => index > 0 && item.start < schedule[index - 1].end)) {
-      this.scheduleError = 'Schedule items cannot overlap. Back-to-back items are allowed.';
-      return;
-    }
+  saveSchedule(draft: EventScheduleItem[]): void {
+    const event = this.event;
+    if (!event || this.savingEvent || !this.canEdit) return;
+    if (!this.applyScheduleItem(draft)) return;
+    this.scheduleError = this.checkSchedule(draft);
+    if (this.scheduleError) return;
+
+    const schedule = draft.map(item => ({ ...item, title: item.title.trim(), speaker: item.speaker.trim() }))
+      .sort((first, second) => first.start.localeCompare(second.start));
 
     this.scheduleSaving = true;
     this.eventService.updateEvent({ ...event, schedule }).subscribe({
@@ -302,12 +367,24 @@ export class EventDetailsComponent implements OnInit {
         this.scheduleDraft = null;
         this.scheduleSaving = false;
         this.scheduleSaved = true;
+        this.tellTeamScheduleChanged(updatedEvent);
       },
       error: () => {
         this.scheduleSaving = false;
         this.scheduleError = 'Could not save the schedule. Please try again.';
       },
     });
+  }
+
+  /** AIF-28: everyone else in the event team hears that the schedule changed. */
+  private tellTeamScheduleChanged(event: EventModel): void {
+    const me = this.auth.user()?.id;
+    const people = new Set([event.userId, ...(event.team ?? []).map((m) => m.userId)]);
+    for (const userId of people) {
+      if (userId === me) continue;
+      void this.notifications.notifyUser(userId, 'event_updated', 'Schedule changed', `${event.name}: the event schedule was changed.`,
+        `/events/${encodeURIComponent(event.id)}`, { type: 'event', refId: event.id }).catch(() => false);
+    }
   }
 
   get linkedProducts() {

@@ -3,7 +3,9 @@ import { DATE_CHANGE_REASON, EARLY_RETURN_REASON, checkDateChange, earlyReturnRe
 import type { DateChangeCheck, EarlyReturnResult, RentalTermsSnapshot } from '../../../core/integration/rental-lifecycle';
 import { periodError } from '../../../core/services/availability-periods';
 import type { AvailabilityPeriods } from '../../../core/models/product.model';
-import { bufferOfProduct } from '../../../core/integration/equipment-calendar';
+import { addDays, bufferOfProduct } from '../../../core/integration/equipment-calendar';
+import { agreementText, signatureMatches } from '../../../core/integration/e-signature/rental-agreement';
+import type { DeliveryShipment } from '../../../members/dana/delivery/delivery-rules';
 import type { RentalAgreementSignature } from '../../../core/integration/e-signature/rental-agreement';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Injector, inject } from '@angular/core';
@@ -60,6 +62,8 @@ export interface RentalRecord {
   id: string;
   rentalNumber: string;
   checkoutId?: string;
+  rfqId?: string;
+  acceptedQuoteId?: string;
   eventId?: string | null;
   customerId: string;
   productId: string;
@@ -96,15 +100,38 @@ export interface RentalRecord {
   statusHistory: { status: string; at: string; byUserId?: string; note?: string }[];
   /** Customer's typed-name signature of the rental agreement (core/integration/e-signature). Absent = not signed. */
   agreement?: RentalAgreementSignature | null;
+  earlyReturnRequest?: { pickupAt: string; requestedAt: string } | null;
 }
 
-// The map proposes free cancellation at least 72 hours before handover.
-// MockAPI stores date-only handover dates, so use midnight in Jordan.
-export function canCancelRental(rental: RentalRecord, now = Date.now()): boolean {
-  if (!['pending', 'approved'].includes(rental.status) || rental.delivery.actualReturnDate) return false;
-  const date = rental.delivery.deliveryDate ?? rental.period.startDate;
-  const handover = Date.parse(date.slice(0, 10) + 'T00:00:00+03:00');
-  return Number.isFinite(handover) && handover - now >= 72 * 60 * 60 * 1000;
+export function earlyReturnWindow(rental: RentalRecord, now = Date.now()): { min: string; max: string } | null {
+  const start = rental.period.startDate.slice(0, 10);
+  const end = rental.period.endDate.slice(0, 10);
+  const returnDay = (rental.delivery.returnDate ?? end).slice(0, 10);
+  const cutoff = end < returnDay ? end : returnDay;
+  if (![start, cutoff].every(day => /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)))) return null;
+  const nextMinute = Math.ceil((now + 1) / 60_000) * 60_000;
+  const jordanTime = new Date(nextMinute + 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
+  const min = jordanTime > start + 'T00:00' ? jordanTime : start + 'T00:00';
+  const max = addDays(cutoff, -1) + 'T23:59';
+  return min <= max ? { min, max } : null;
+}
+
+export function canCancelRental(rental: RentalRecord): boolean {
+  return rental.status === 'pending' && !rental.delivery?.actualReturnDate;
+}
+
+export function rentalApprovalDeadline(rental: RentalRecord): number | null {
+  if (rental.status !== 'approved' || rental.payment || rental.delivery?.actualReturnDate) return null;
+  const approval = rental.statusHistory?.find(entry => entry.status === 'approved');
+  const approvedAt = Date.parse(approval?.at ?? '');
+  return Number.isFinite(approvedAt) ? approvedAt + 24 * 60 * 60 * 1000 : null;
+}
+
+const EXPIRY_NOTE = 'Automatically cancelled because the 24-hour signing and payment deadline expired.';
+
+function rentalHasExpired(rental: RentalRecord, now = Date.now()): boolean {
+  const deadline = rentalApprovalDeadline(rental);
+  return deadline !== null && deadline <= now;
 }
 
 
@@ -138,13 +165,51 @@ export class RentalService {
       const rental = await firstValueFrom(
         this.http.get<RentalRecord>(`${this.url}/${encodeURIComponent(id)}`),
       );
-      return rental.customerId === customerId ? rental : null;
+      return rental.customerId === customerId ? this.expireRental(rental) : null;
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         return null;
       }
       throw error;
     }
+  }
+
+  private async expireRental(rental: RentalRecord): Promise<RentalRecord> {
+    if (!rentalHasExpired(rental)) return rental;
+    const user = this.auth.user();
+    const ownsRental = user?.role === 'customer' && String(user.id) === rental.customerId;
+    const suppliesRental = user?.role === 'company' && String(user.companyId) === rental.companyId;
+    if (!ownsRental && !suppliesRental) return { ...rental, status: 'cancelled' };
+
+    const url = `${this.url}/${encodeURIComponent(rental.id)}`;
+    const fresh = await firstValueFrom(this.http.get<RentalRecord>(url));
+    if (fresh.customerId !== rental.customerId || fresh.companyId !== rental.companyId || !rentalHasExpired(fresh)) return fresh;
+    const at = new Date().toISOString();
+    return firstValueFrom(this.http.put<RentalRecord>(url, {
+      status: 'cancelled',
+      statusHistory: [...fresh.statusHistory, { status: 'cancelled', at, note: EXPIRY_NOTE }],
+    }));
+  }
+
+  async requestEarlyReturn(id: string, pickupAt: string): Promise<RentalRecord> {
+    const user = this.auth.user();
+    if (user?.role !== 'customer') throw new Error('Sign in to request an early return.');
+    const rental = await this.getById(id, String(user.id));
+    if (!rental || rental.status !== 'delivered' || rental.delivery.actualReturnDate || rental.earlyReturnRequest) {
+      throw new Error('This rental is not eligible for an early return request.');
+    }
+    const window = earlyReturnWindow(rental);
+    const requestedTime = Date.parse(pickupAt + ':00+03:00');
+    if (!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(pickupAt) ||
+        !window || !Number.isFinite(requestedTime) || pickupAt < window.min || pickupAt > window.max ||
+        returnDateInJordan(new Date(requestedTime)) !== pickupAt.slice(0, 10)) {
+      throw new Error('Choose a future pickup time within the rental period and before the scheduled return day.');
+    }
+    const earlyReturnRequest = { pickupAt, requestedAt: new Date().toISOString() };
+    const saved = await firstValueFrom(this.http.put<RentalRecord>(`${this.url}/${encodeURIComponent(id)}`, { earlyReturnRequest }));
+    if (saved.earlyReturnRequest?.pickupAt !== pickupAt) throw new Error('The early return request could not be saved.');
+    this.alerts.rentalEarlyReturnRequested(saved, pickupAt);
+    return saved;
   }
 
   async cancelByCustomer(id: string, customerId: string): Promise<RentalRecord> {
@@ -170,6 +235,7 @@ export class RentalService {
   async signAgreement(id: string, customerId: string, signature: RentalAgreementSignature): Promise<RentalRecord> {
     const rental = await this.getById(id, customerId);
     if (!rental) throw new Error('Rental not found for your account.');
+    if (rental.status !== 'approved') throw new Error('The rental must be approved and within its payment deadline before signing.');
     if (rental.agreement) throw new Error('This agreement is already signed.');
     if (signature.signedByUserId !== customerId) throw new Error('Only the customer of this rental can sign it.');
     const saved = await firstValueFrom(this.http.put<RentalRecord>(`${this.url}/${encodeURIComponent(id)}`, { agreement: signature }));
@@ -195,7 +261,7 @@ export class RentalService {
       const rentals = await firstValueFrom(
         this.http.get<RentalRecord[]>(this.url, { params: { productId } }),
       );
-      return rentals.filter(rental => rental.productId === productId);
+      return rentals.filter(rental => rental.productId === productId && !rentalHasExpired(rental));
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         return [];
@@ -209,28 +275,70 @@ export class RentalService {
       const rentals = await firstValueFrom(
         this.http.get<RentalRecord[]>(this.url, { params: { companyId } }),
       );
-      return rentals.filter(rental => rental.companyId === companyId).map(withDeliveryGovernorate);
+      const owned = rentals.filter(rental => rental.companyId === companyId);
+      return (await Promise.all(owned.map(rental => this.expireRental(rental)))).map(withDeliveryGovernorate);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) return [];
       throw error;
     }
   }
 
-  async payApprovedRental(id: string, customerId: string, method: string): Promise<RentalRecord> {
+  /**
+   * PAY-02: every check that must pass before a rental can be paid. The payment page runs it before PayPal takes any money,
+   * and payApprovedRental runs it again when the payment is saved. A rental that is already paid is returned as it is.
+   */
+  async payableRental(id: string, customerId: string): Promise<RentalRecord> {
     const customer = this.auth.user();
     if (customer?.role !== 'customer' || customer.id !== customerId) throw new Error('Sign in to pay for your rental.');
     const rental = await this.getById(id, customerId);
     if (!rental || rental.status !== 'approved' || !rental.pricing) throw new Error('This rental is not awaiting payment.');
     if (rental.payment?.status === 'paid') return rental;
+    const signature = rental.agreement;
+    if (!signature || signature.signedByUserId !== customerId || !signature.consent) {
+      throw new Error('Sign the rental agreement before paying.');
+    }
+    if (signature.supplierName && !(await signatureMatches(signature, agreementText(rental, signature.supplierName, signature.signedName, signature.version)))) {
+      throw new Error('The rental terms changed after signing. Contact the supplier before paying.');
+    }
     if (rental.payment || rental.period.startDate < returnDateInJordan()) throw new Error('This rental can no longer be paid.');
     const { pricing } = rental;
     if (pricing.currency !== 'JOD' || !Number.isFinite(pricing.total) || pricing.total < 0) throw new Error('The rental total is invalid.');
+    return rental;
+  }
+
+  /** Saves the payment of an approved rental. transactionRef is the PayPal reference; without one a mock reference is used. */
+  async payApprovedRental(id: string, customerId: string, method: string, transactionRef?: string): Promise<RentalRecord> {
+    const rental = await this.payableRental(id, customerId);
+    if (rental.payment?.status === 'paid') return rental;
+    const pricing = rental.pricing!; // checked in payableRental
     const at = new Date().toISOString();
     return firstValueFrom(this.http.put<RentalRecord>(`${this.url}/${encodeURIComponent(id)}`, {
       payment: { provider: 'mock', method, status: 'paid', amount: pricing.total, currency: pricing.currency,
-        transactionRef: `MOCK-RENTAL-${id}`, paidAt: at, refunds: [] },
+        transactionRef: transactionRef ?? `MOCK-RENTAL-${id}`, paidAt: at, refunds: [] },
       pricing: { ...pricing, depositStatus: (pricing.deposit ?? 0) > 0 ? 'held' : null },
     }));
+  }
+
+  async syncCarrierDelivery(shipment: DeliveryShipment): Promise<void> {
+    const carrier = this.auth.user();
+    if (carrier?.role !== 'service_provider' || !carrier.companyId ||
+        String(carrier.companyId) !== String(shipment.deliveryProviderCompanyId)) return;
+    if (!shipment.rentalId || shipment.orderId || shipment.bookingId ||
+        (shipment.sourceType && shipment.sourceType !== 'rental') ||
+        shipment.legType !== 'delivery' || shipment.status !== 'delivered') return;
+
+    const url = `${this.url}/${encodeURIComponent(shipment.rentalId)}`;
+    const rental = await firstValueFrom(this.http.get<RentalRecord>(url));
+    if (String(rental.companyId) !== String(shipment.supplierCompanyId) ||
+        (shipment.customerId && String(rental.customerId) !== String(shipment.customerId)) ||
+        rental.delivery.method !== 'delivery' || rental.status !== 'approved' || rental.payment?.status !== 'paid') return;
+
+    const at = shipment.deliveredAt || new Date().toISOString();
+    const saved = await firstValueFrom(this.http.put<RentalRecord>(url, {
+      status: 'delivered',
+      statusHistory: [...rental.statusHistory, { status: 'delivered', at, byUserId: carrier.id, note: 'Carrier confirmed rental delivery.' }],
+    }));
+    this.alerts.rentalChanged(rental, saved);
   }
 
   async updateCompanyStatus(
@@ -300,6 +408,9 @@ export class RentalService {
         throw new Error('Enter a valid damage charge for damaged equipment.');
       }
       const actualReturnDate = carrierReturnDate ?? returnDateInJordan(now);
+      if (damageCharge > calculateReturnSettlement(rental, actualReturnDate, 0).depositRefund) {
+        throw new Error('The damage charge cannot exceed the remaining held deposit.');
+      }
       const settlement = calculateReturnSettlement(rental, actualReturnDate, damageCharge);
       const depositPayment = refundMockPayment(
         rental.payment, 'rental', id, 'Deposit returned after equipment return', now.toISOString(), settlement.depositRefund,
@@ -413,7 +524,8 @@ export class RentalService {
         this.http.get<RentalRecord[]>(this.url, { params: { customerId } }),
       );
       // MockAPI can match part of an ID.
-      return rentals.filter(rental => rental.customerId === customerId);
+      const owned = rentals.filter(rental => rental.customerId === customerId);
+      return Promise.all(owned.map(rental => this.expireRental(rental)));
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         return [];

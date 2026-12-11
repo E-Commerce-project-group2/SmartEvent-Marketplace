@@ -12,26 +12,15 @@
     [message]="'Check My Orders for purchases placed with your account.' | tr"></app-empty-state>
 
   <ng-container *ngIf="!loading && !errorMessage && order as purchase">
-    <section class="card order-section">
-      <header class="card-header">
-        <h2>{{ purchase.orderNumber }}</h2>
-        <span class="badge">{{ (purchase.status === 'confirmed' ? 'preparing' : purchase.status) | titlecase }}</span>
-      </header>
-      <div class="card-body" *ngIf="purchase.status === 'placed'">
-        <p class="text-muted">{{ 'ui.order-cancel-hint' | t }}</p>
-        <label>{{ 'ui.order-cancel-reason' | t }} <input class="form-control" name="cancelReason" [(ngModel)]="cancelReason" maxlength="250" /></label>
-        <button type="button" class="btn btn-danger" (click)="cancel()" [disabled]="cancelling">{{ 'ui.order-cancel' | t }}</button>
-        <p class="error" role="alert" *ngIf="cancelError">{{ cancelError | tr }}</p>
+    <section class="card card-body order-section order-summary">
+      <div class="order-summary-header">
+        <div>
+          <p class="text-muted">{{ purchase.createdAt | date:'mediumDate' }}</p>
+          <h2>{{ purchase.orderNumber }}</h2>
+        </div>
+        <span class="badge order-status" [attr.data-status]="purchase.status">{{ (purchase.status === 'confirmed' ? 'preparing' : purchase.status) | titlecase }}</span>
       </div>
-      <div class="card-body">
-        <h3>{{ 'ui.selling-company' | t }}</h3>
-        <ng-container *ngIf="company as seller; else noCompany">
-          <p>{{ seller.name }}</p>
-          <p>{{ seller.address.line1 }}, {{ seller.address.city }}</p>
-          <p *ngIf="seller.contact.phone">{{ seller.contact.phone }}</p>
-        </ng-container>
-        <ng-template #noCompany><p>{{ 'ui.company-details-are-unavailable' | t }}</p></ng-template>
-      </div>
+      <p class="order-total">{{ 'ui.total' | t }} <strong>{{ purchase.pricing.total | currency:purchase.pricing.currency:'code' }}</strong></p>
     </section>
 
     <section class="card card-body order-section">
@@ -59,17 +48,8 @@
       </dl>
     </section>
 
-    <section class="card card-body order-section">
-      <h3>{{ 'ui.payment-2' | t }}</h3>
-      <dl *ngIf="purchase.payment as payment; else noPayment">
-        <dt>{{ 'ui.status' | t }}</dt><dd>{{ payment.status.replace('_', ' ') | titlecase }}</dd>
-        <dt>{{ 'ui.method' | t }}</dt><dd>{{ payment.method | titlecase }}</dd>
-        <dt>{{ 'ui.amount' | t }}</dt><dd>{{ payment.amount | currency:payment.currency:'code' }}</dd>
-        <dt>{{ 'ui.transaction-reference' | t }}</dt><dd>{{ (payment.transactionRef || 'Unavailable') | tr }}</dd>
-      </dl>
-      <ng-template #noPayment><p>{{ 'ui.payment-details-are-unavailable' | t }}</p></ng-template>
-    </section>
 
+    <div class="order-info-grid">
     <section class="card card-body order-section">
       <h3>{{ 'del.title' | t }}</h3>
       <dl>
@@ -86,8 +66,38 @@
       </dl>
     </section>
 
-    <section class="card card-body order-section">
-      <h3>{{ 'ui.status-history' | t }}</h3>
+
+      <section class="card card-body order-section order-seller">
+        <h3>{{ 'ui.selling-company' | t }}</h3>
+        <ng-container *ngIf="company as seller; else noCompany">
+          <dl>
+            <dt>{{ 'Company name' | tr }}</dt><dd>{{ seller.name }}</dd>
+            <dt>{{ 'Company address' | tr }}</dt><dd>{{ seller.address.line1 }}, {{ seller.address.city }}</dd>
+            <ng-container *ngIf="seller.contact.phone as phone">
+              <dt>{{ 'Company phone' | tr }}</dt><dd><a [href]="'tel:' + phone">{{ phone }}</a></dd>
+            </ng-container>
+          </dl>
+        </ng-container>
+        <ng-template #noCompany><p>{{ 'ui.company-details-are-unavailable' | t }}</p></ng-template>
+      </section>
+    </div>
+
+    <details class="card card-body order-section order-disclosure">
+      <summary>{{ 'ui.payment-2' | t }}
+        <span *ngIf="purchase.payment as payment" class="badge">{{ payment.status.replace('_', ' ') | titlecase }}</span>
+      </summary>
+      <dl *ngIf="purchase.payment as payment; else noPayment">
+        <dt>{{ 'ui.status' | t }}</dt><dd>{{ payment.status.replace('_', ' ') | titlecase }}</dd>
+        <dt>{{ 'ui.method' | t }}</dt><dd>{{ payment.method | titlecase }}</dd>
+        <dt>{{ 'ui.amount' | t }}</dt><dd>{{ payment.amount | currency:payment.currency:'code' }}</dd>
+        <dt>{{ 'ui.transaction-reference' | t }}</dt><dd>{{ (payment.transactionRef || 'Unavailable') | tr }}</dd>
+      </dl>
+      <ng-template #noPayment><p>{{ 'ui.payment-details-are-unavailable' | t }}</p></ng-template>
+    </details>
+
+
+    <details class="card card-body order-section order-disclosure">
+      <summary>{{ 'ui.status-history' | t }}</summary>
       <p *ngIf="!purchase.statusHistory.length">{{ 'ui.no-status-updates-yet' | t }}</p>
       <ol *ngIf="purchase.statusHistory.length">
         <li *ngFor="let entry of purchase.statusHistory">
@@ -95,6 +105,16 @@
           <span *ngIf="entry.note"> &middot; {{ entry.note }}</span>
         </li>
       </ol>
-    </section>
+    </details>
+
+    <details *ngIf="purchase.status === 'placed'" class="card card-body order-section order-disclosure" [open]="!!cancelError">
+      <summary>{{ 'ui.order-cancel' | t }}</summary>
+      <div class="order-cancellation">
+        <p class="text-muted">{{ 'ui.order-cancel-hint' | t }}</p>
+        <label>{{ 'ui.order-cancel-reason' | t }} <input class="form-control" name="cancelReason" [(ngModel)]="cancelReason" maxlength="250" /></label>
+        <button type="button" class="btn btn-danger" (click)="cancel()" [disabled]="cancelling">{{ 'ui.order-cancel' | t }}</button>
+        <p class="error" role="alert" *ngIf="cancelError">{{ cancelError | tr }}</p>
+      </div>
+    </details>
   </ng-container>
 </section>

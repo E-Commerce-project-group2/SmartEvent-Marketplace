@@ -381,10 +381,10 @@ Decisions 7, 10, 18, 28, 29, the delivery fee payer and the REV-10 quality score
 | `CAL-01` / `RENT-03` availability with buffers (Decision 28, ED04) | Yaqeen, Abdallah, Dana | Implemented but Not Fully Verified | Unit-tested (ED04, D28). |
 | Mixed packages (Decision 29, C14) | Abdallah, Yaqeen | Partially Implemented | Mixed checkout and package customization work; a stored combined equipment+service package is not built. |
 | Delivery fee payer (`DEL-01`, `CART-08`) | Tariq (`core/integration`) | Implemented but Not Fully Verified | Two approved Delivery providers now exist (Swift Event Logistics, North Route Delivery) with live contracts and shipments (EXTERNAL-ACTIVATION §6); a full signed-in checkout pass showing the delivery quote has not been run. |
-| `REV-10` supplier quality (O44) | Tariq (`core/integration`), Sara (admin page) | Implemented but Not Fully Verified | Shows "Insufficient data" until the `disputes` collection exists. |
+| `REV-10` supplier quality (O44) | Tariq (`core/integration`), Sara (admin page) | Implemented but Not Fully Verified | Weights changed on 2026-12-11 (equipment condition and pricing transparency replace disputes). |
 | Access log (AD10) | Tariq | Implemented but Not Fully Verified | Unit-tested; real sign-ins not run. |
 | Provider feasibility (SP33), concept exchange (SP38) | Dana | Implemented but Not Fully Verified | Unit-tested; not run signed in. |
 | Exchange rates (C46) | Starter owner (`environments/`, `shared/`) | Implemented but Not Fully Verified | Live endpoint checked; currency picker not run in a browser. |
 | ComfyUI images (C22, C23, O08, SP07) | Tariq (AI) | Completed and Verified | Live suite on this machine with SDXL. |
 | Passkey (C02, `BIO-02`) | Tariq | Blocked by External Dependency | Identity Platform + OIDC provider (EXTERNAL-ACTIVATION §4). |
-| Disputes (AD27), AI audit (AD46) | Tariq | Blocked by External Dependency | `disputes` and `aiAudit` collections. |
+| AI audit (AD46) | Tariq | Blocked by External Dependency | `aiAudit` collection. |

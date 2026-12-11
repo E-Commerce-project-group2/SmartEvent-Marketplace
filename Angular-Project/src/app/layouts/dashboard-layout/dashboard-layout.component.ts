@@ -7,7 +7,17 @@ import { NotificationCenterComponent } from '../../members/sara/notifications/no
   selector: 'app-dashboard-layout',
   standalone: false,
   templateUrl: './dashboard-layout.component.html',
-  styleUrls: ['./dashboard-layout.component.css', '../../features/admin/admin-tools.css'],
+  styleUrls: [
+    './dashboard-layout.component.css',
+    './company-workspace.css',
+    './company-tables.css',
+    './company-calendar.css',
+    '../../features/admin/admin-tools.css',
+    '../../features/admin/admin-workspace.css',
+    '../../features/admin/admin-page-headers.css',
+    '../../features/admin/admin-buttons.css',
+    '../../features/admin/admin-transaction-workspace.css',
+  ],
 })
 export class DashboardLayoutComponent {
   readonly user = inject(AuthService).user;

@@ -7,6 +7,27 @@ import { DeliveryCycleService } from './delivery-cycle.service';
 import { platformRisks, riskCounts, riskPrompt } from './platform-risk';
 import type { RiskItem, RiskLevel } from './platform-risk';
 
+interface SummaryLine {
+  kind: RiskLevel | 'priority' | 'bullet' | 'paragraph';
+  text: string;
+}
+
+function summaryLines(text: string): SummaryLine[] {
+  return text.split(/\r?\n/).flatMap((raw): SummaryLine[] => {
+    const line = raw.trim().replace(/^#{1,6}\s+/, '').replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (_, bold, emphasis) => bold ?? emphasis);
+    const bullet = /^(?:[-*•]|\d+[.)])\s+/.exec(line);
+    const content = line.slice(bullet?.[0].length ?? 0).trim();
+    if (!content) return [];
+    const level = /^(?:\[\s*(high|medium|low)(?:\s+risk)?\s*\]\s*[:：]?|(high|medium|low)(?:\s+risk)?\s*[:：–—-])\s*/i.exec(content);
+    if (level) {
+      return [{ kind: (level[1] || level[2]).toLowerCase() as RiskLevel, text: content.slice(level[0].length) }];
+    }
+    const priority = /^(?:priority|next steps?|الأولوية|الخطوة التالية)\s*[:：]\s*/i.exec(content);
+    if (priority) return [{ kind: 'priority', text: content.slice(priority[0].length) }];
+    return [{ kind: bullet ? 'bullet' : 'paragraph', text: content }];
+  });
+}
+
 /**
  * /dashboard/admin/risks (DFD AD50): risks computed in TypeScript from orders, rentals, bookings and shipments.
  * Read-only: the page never cancels, pays or changes an account. The AI summary is optional and cannot call tools.
@@ -15,6 +36,7 @@ import type { RiskItem, RiskLevel } from './platform-risk';
   selector: 'app-admin-risks',
   standalone: true,
   imports: [SharedModule],
+  styleUrl: './admin-risks-summary.css',
   template: `
     <app-page-header [title]="'ui.risk-title' | t" [description]="'ui.risk-subtitle' | t"></app-page-header>
     <p *ngIf="loading" role="status">{{ 'common.loading' | t }}</p>
@@ -46,11 +68,35 @@ import type { RiskItem, RiskLevel } from './platform-risk';
         <p><strong>{{ 'ui.risk-proposed' | t }}</strong> {{ r.action | tr }}</p>
       </article>
 
-      <section class="tool-panel" *ngIf="risks.length">
-        <h2>{{ 'ui.risk-ai-title' | t }}</h2>
-        <button type="button" class="btn btn-secondary" (click)="explain()" [disabled]="asking">{{ 'ui.risk-ai-ask' | t }}</button>
-        <p class="text-muted" *ngIf="aiError" role="status">{{ aiError | tr }}</p>
-        <p *ngIf="summary" style="white-space: pre-line">{{ summary }}</p>
+      <section class="risk-summary" *ngIf="risks.length" aria-labelledby="risk-summary-title">
+        <header class="summary-heading">
+          <h2 id="risk-summary-title">{{ 'ui.risk-ai-title' | t }}</h2>
+          <button type="button" class="btn btn-primary" (click)="explain()" [disabled]="asking">{{ 'ui.risk-ai-ask' | t }}</button>
+        </header>
+        <div aria-live="polite" [attr.aria-busy]="asking">
+          <p class="summary-feedback" *ngIf="asking">{{ 'common.loading' | t }}</p>
+          <p class="summary-feedback" *ngIf="aiError" role="alert">{{ aiError | tr }}</p>
+          <div class="summary-results" *ngIf="summary.length">
+            @for (line of summary; track $index) {
+              @switch (line.kind) {
+                @case ('paragraph') { <p class="summary-text" dir="auto">{{ line.text }}</p> }
+                @case ('bullet') { <p class="summary-text summary-bullet" dir="auto">{{ line.text }}</p> }
+                @case ('priority') {
+                  <div class="summary-priority">
+                    <h3>{{ 'ui.risk-ai-priority' | t }}</h3>
+                    <p dir="auto">{{ line.text }}</p>
+                  </div>
+                }
+                @default {
+                  <div class="summary-finding">
+                    <span class="summary-level" [attr.data-level]="line.kind">{{ ('ui.risk-' + line.kind) | t }}</span>
+                    <p dir="auto">{{ line.text }}</p>
+                  </div>
+                }
+              }
+            }
+          </div>
+        </div>
       </section>
 
       <p class="text-muted">{{ 'ui.risk-limits' | t }}</p>
@@ -72,7 +118,7 @@ export class AdminRisksComponent implements OnInit {
   level: RiskLevel | 'all' = 'all';
   asking = false;
   aiError = '';
-  summary = '';
+  summary: SummaryLine[] = [];
 
   get shown(): RiskItem[] {
     return this.level === 'all' ? this.risks : this.risks.filter((r) => r.level === this.level);
@@ -100,8 +146,9 @@ export class AdminRisksComponent implements OnInit {
     this.aiError = '';
     try {
       // confirm always answers no: the summary can never cancel, pay or change anything
-      const reply = await this.ai.chat('assistant', riskPrompt(this.risks), { confirm: async () => false });
-      this.summary = reply.text;
+      const format = 'Start each bullet with [high], [medium] or [low]. End with a line beginning Priority:. Omit the introduction.';
+      const reply = await this.ai.chat('assistant', format + '\n\n' + riskPrompt(this.risks), { confirm: async () => false });
+      this.summary = summaryLines(reply.text);
     } catch {
       this.aiError = 'The assistant is not available right now. The list above is complete without it.';
     } finally {

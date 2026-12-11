@@ -7,10 +7,15 @@
  * the one place where a typed or uploaded photo is checked and tidied; product-record.ts uses the same rule for products.
  */
 export const MAX_IMAGE_LINKS = 8;
-/** How many photos the upload control itself offers per product/package (PROD-13's measured, team-approved target). The
- * schema still allows MAX_IMAGE_LINKS, so a product that already has more (all `http(s)://` links, pasted before this
- * decision) keeps every one of them; only adding new ones from the device is capped here. */
-export const MAX_UPLOAD_IMAGES = 3;
+/**
+ * Products may also take photos chosen from the computer (the team found that link-only photos never reached customers). Such a photo is
+ * shrunk in the browser to a small JPEG and kept in the record as a data address, like the sign-up pictures. At most this many per product,
+ * so a product row stays light.
+ */
+export const MAX_UPLOADED_PHOTOS = 4;
+/** Same size cap as the sign-up pictures (about 150 KB). */
+const MAX_UPLOAD_LENGTH = 200_000;
+const UPLOADED = /^data:image[/](?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 /** A single photo's data address, after compression, must stay under this many characters (a generous backstop above
  * image-compression.ts's own, smaller target) or it is refused outright rather than silently making the save fail later. */
 export const MAX_SINGLE_IMAGE_DATA_CHARS = 40_000;
@@ -39,10 +44,19 @@ export function isImageUrl(value: string): boolean {
   }
 }
 
-/** A message for the first problem in the list, or '' when it can be saved. */
-export function imageLinksError(links: readonly ImageLink[], max = MAX_IMAGE_LINKS): string {
-  if (links.length > max) return `Too many photos: use at most ${max}.`;
-  if (links.some((link) => !isImageUrl(link.url))) return 'Every photo needs to be chosen from your device or a valid photo link.';
+/** A photo chosen from the computer and kept as a small data address. Only JPEG, PNG and WEBP, never SVG or other data. */
+export function isUploadedPhoto(value: string): boolean {
+  return value.length <= MAX_UPLOAD_LENGTH && UPLOADED.test(value);
+}
+
+/** A message for the first problem in the list, or '' when it can be saved. `allowUploads`: products also accept photos from the computer. */
+export function imageLinksError(links: readonly ImageLink[], max = MAX_IMAGE_LINKS, allowUploads = false): string {
+  if (links.length > max) return `Use at most ${max} photos.`;
+  const uploaded = allowUploads ? links.filter((link) => isUploadedPhoto(link.url)).length : 0;
+  if (uploaded > MAX_UPLOADED_PHOTOS) return `Choose at most ${MAX_UPLOADED_PHOTOS} photos from your computer; add the others as links.`;
+  if (links.some((link) => !isImageUrl(link.url) && !(allowUploads && isUploadedPhoto(link.url)))) {
+    return allowUploads ? 'Every photo needs a picture from your computer or a link that starts with http:// or https://.' : 'Every photo needs a valid link that starts with http:// or https://.';
+  }
   const urls = links.map((link) => link.url.trim().toLowerCase());
   if (new Set(urls).size !== urls.length) return 'The same photo is listed twice.';
   const totalChars = links.reduce((sum, link) => sum + link.url.length, 0);

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { map, throwError } from 'rxjs';
 import type { Observable } from 'rxjs';
 import type { CommentModel, CommentReaction, CommentStatus, CommentTarget } from '../models/comment.model';
+import { COMMENT_REACTIONS, isCommentVoice } from '../models/comment.model';
 
 @Injectable({ providedIn: 'root' })
 export class CommentService {
@@ -43,20 +44,18 @@ export class CommentService {
     return this.http.delete<CommentModel>(this.apiUrl + '/' + encodeURIComponent(id));
   }
 
-  toggleReaction(comment: CommentModel, reaction: CommentReaction, userId: string): Observable<CommentModel> {
-    if (!userId.trim() || (reaction !== 'like' && reaction !== 'love')) {
+  setReaction(comment: CommentModel, reaction: CommentReaction | null, userId: string): Observable<CommentModel> {
+    if (!userId.trim() || (reaction !== null && !COMMENT_REACTIONS.includes(reaction))) {
       return throwError(() => new Error('Select a valid reaction and sign in before reacting.'));
     }
 
-    const userIds = comment.reactions[reaction];
-    const updatedUserIds = userIds.includes(userId)
-      ? userIds.filter((id) => id !== userId)
-      : [...userIds, userId];
-
-    return this.updateComment({
-      ...comment,
-      reactions: { ...comment.reactions, [reaction]: updatedUserIds },
-    });
+    const reactions = { ...comment.reactions, like: comment.reactions?.like ?? [], love: comment.reactions?.love ?? [] };
+    for (const type of COMMENT_REACTIONS) {
+      const users = reactions[type] ?? [];
+      if (type === reaction) reactions[type] = [...users.filter(id => id !== userId), userId];
+      else if (users.includes(userId)) reactions[type] = users.filter(id => id !== userId);
+    }
+    return this.http.put<CommentModel>(this.apiUrl + '/' + encodeURIComponent(comment.id), { reactions });
   }
 
   setStatus(comment: CommentModel, status: CommentStatus): Observable<CommentModel> {
@@ -64,13 +63,16 @@ export class CommentService {
   }
 
   private isValidComment(comment: Omit<CommentModel, 'id'>): boolean {
-    return (comment.targetType === 'product' || comment.targetType === 'service') &&
+    return (comment.targetType === 'product' || comment.targetType === 'service' || comment.targetType === 'event') &&
       !!comment.targetId.trim() && !!comment.userId.trim() && !!comment.authorName.trim() &&
-      !!comment.authorRole.trim() && !!comment.body.trim() &&
+      !!comment.authorRole.trim() && (!!comment.body.trim() || isCommentVoice(comment.voice)) &&
+      (comment.voice == null || (comment.targetType !== 'event' && isCommentVoice(comment.voice))) &&
       (comment.parentId === null || !!comment.parentId.trim()) &&
       Array.isArray(comment.reactions?.like) && Array.isArray(comment.reactions?.love) &&
-      comment.reactions.like.every((id) => typeof id === 'string' && !!id.trim()) &&
-      comment.reactions.love.every((id) => typeof id === 'string' && !!id.trim()) &&
+      COMMENT_REACTIONS.every(type => {
+        const users = comment.reactions[type];
+        return users === undefined || (Array.isArray(users) && users.every(id => typeof id === 'string' && !!id.trim()));
+      }) &&
       (comment.status === 'published' || comment.status === 'hidden') &&
       Number.isFinite(Date.parse(comment.createdAt)) &&
       (comment.editedAt === null || Number.isFinite(Date.parse(comment.editedAt)));

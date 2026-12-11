@@ -1,4 +1,7 @@
-import type { QuoteRequest, SupplierQuote } from '../../features/customer/events/models/quote-request.model';
+import type { QuoteRequest, ServiceFulfillment, SupplierQuote } from '../../features/customer/events/models/quote-request.model';
+import type { EventModel } from '../../features/customer/events/models/event.model';
+import { GOVERNORATES } from '../data/user-company.models';
+import { fulfillmentErrors, quoteCommitment, quoteFulfillmentProblem } from './quote-fulfillment';
 
 /**
  * Supplier side of the RFQ cycle (DFD O35–O38, SP12–SP13, AD26). Pure rules, no HTTP.
@@ -12,15 +15,65 @@ export interface QuoteDraftLine {
   itemId: string;
   offeredQuantity: number;
   unitPrice: number;
+  /** Required for every offered line of a new quote (docs/QUOTE-FULFILLMENT.md). */
+  kind?: 'purchase' | 'rental' | 'service' | '';
+  productId?: string;
+  serviceId?: string;
+  packageId?: string | null;
+  rentalPeriod?: { startDate: string; endDate: string } | null;
 }
 
 export interface QuoteDraft {
   lines: QuoteDraftLine[];
   terms: string;
   validUntil: string; // ISO date
+  /** Service quotes: the booking details (Dana's booking contract). */
+  fulfillment?: ServiceFulfillment | null;
+  /** JOD, once per quote. */
+  deliveryFee?: number;
+  /** JOD refundable rental deposit; not part of the total. Needs a rental line. */
+  deposit?: number;
 }
 
 export const MAX_TERMS = 1000;
+
+export class SupplierQuoteValidationError extends Error {
+  constructor(readonly fields: Record<string, string>) {
+    super(Object.values(fields)[0]);
+  }
+}
+
+type EventBookingDetails = Pick<ServiceFulfillment, 'eventType' | 'schedule' | 'guests' | 'location'>;
+
+export function eventBookingDetails(event: EventModel, bookedLocation?: ServiceFulfillment['location']): {
+  details: EventBookingDetails;
+  missing: string[];
+} {
+  const text = (value: unknown): string => typeof value === 'string' ? value.trim() : '';
+  const address = text(event.venue?.address) || text(bookedLocation?.address);
+  const addressWords = address.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().split(/[^\p{L}]+/u);
+  const arabicPlaces: Readonly<Record<string, string>> = {
+    عمان: 'Amman', الزرقاء: 'Zarqa', اربد: 'Irbid', إربد: 'Irbid', البلقاء: 'Balqa',
+    مادبا: 'Madaba', الكرك: 'Karak', الطفيلة: 'Tafilah', معان: 'Maan', العقبة: 'Aqaba',
+    جرش: 'Jerash', عجلون: 'Ajloun', المفرق: 'Mafraq',
+  };
+  const mentionedCities = new Set(addressWords.map((word) => Object.hasOwn(arabicPlaces, word) ? arabicPlaces[word] : GOVERNORATES.find((city) => city.toLowerCase() === word)).filter(Boolean));
+  const city = mentionedCities.size === 1 ? Array.from(mentionedCities)[0] ?? '' : text(bookedLocation?.city);
+  const details = {
+    eventType: text(event.type),
+    schedule: { date: text(event.date), startTime: text(event.startTime), endTime: text(event.endTime) },
+    guests: Number.isInteger(event.attendees) && event.attendees > 0 ? event.attendees : 0,
+    location: { address, city },
+  };
+  const missing = [
+    !details.eventType && 'Event type', !details.schedule.date && 'Event date',
+    !details.schedule.startTime && 'Start time', !details.schedule.endTime && 'End time',
+    !details.guests && 'Guest count', !address && 'Venue address', !city && 'Venue city',
+  ].filter((field): field is string => typeof field === 'string');
+  return { details, missing };
+}
+
+export type LinkedEventBooking = ReturnType<typeof eventBookingDetails>;
 
 /** Requests addressed to this company, newest first. */
 export function rfqsForSupplier(requests: readonly QuoteRequest[], companyId: string): QuoteRequest[] {
@@ -48,10 +101,20 @@ export function supplierStatus(request: QuoteRequest, companyId: string, now = D
   return last.revisionRequest ? 'revision-requested' : 'quoted';
 }
 
+/**
+ * The customer accepted this company's text-only (legacy) offer. It cannot be fulfilled or paid, so the company may issue a new
+ * version; sending it reopens the request so the customer accepts the new, fulfillable version. The old version stays as history.
+ */
+export function mustReissue(request: QuoteRequest, companyId: string): boolean {
+  const accepted = request.acceptedQuoteId ? (request.quotes ?? []).find((q) => q.id === request.acceptedQuoteId) : null;
+  return !!accepted && String(accepted.companyId) === String(companyId) && !!quoteFulfillmentProblem(accepted);
+}
+
 /** Why a quote cannot be sent now, or '' when it can. */
 export function canQuoteProblem(request: QuoteRequest, companyId: string, now = Date.now()): string {
   if (!rfqsForSupplier([request], companyId).length) return 'This request was not sent to your company.';
   const status = supplierStatus(request, companyId, now);
+  if (status === 'awarded-to-you' && mustReissue(request, companyId)) return '';
   if (status === 'awarded-to-you' || status === 'awarded-other') return 'This request has already been awarded.';
   if (status === 'closed') return 'The customer closed this request.';
   if (status === 'expired') return 'This request has expired.';
@@ -71,12 +134,13 @@ export function quoteDraftErrors(request: QuoteRequest, draft: QuoteDraft, now =
     else if (line.offeredQuantity > asked.quantity) errors[`qty-${line.itemId}`] = 'You cannot offer more than the customer asked for.';
     if (!Number.isFinite(line.unitPrice) || line.unitPrice < 0) errors[`price-${line.itemId}`] = 'Enter a price of 0 or more.';
   }
+  Object.assign(errors, fulfillmentErrors(draft, now));
   const terms = draft.terms.trim();
   if (!terms) errors['terms'] = 'Describe your terms (deposit, delivery, cancellation).';
   else if (terms.length > MAX_TERMS) errors['terms'] = `Terms can be at most ${MAX_TERMS} characters.`;
   const until = Date.parse(draft.validUntil);
   if (!(until > now)) errors['validUntil'] = 'The offer must be valid until a future date.';
-  else if (until > Date.parse(request.expiresAt)) errors['validUntil'] = 'The offer cannot be valid after the request expires.';
+  else if (!Number.isFinite(Date.parse(request.expiresAt)) || until > Date.parse(request.expiresAt)) errors['validUntil'] = 'The offer cannot be valid after the request expires.';
   return errors;
 }
 
@@ -87,14 +151,16 @@ export function buildSupplierQuote(request: QuoteRequest, companyId: string, dra
   const problem = canQuoteProblem(request, companyId, now.getTime());
   if (problem) throw new Error(problem);
   const errors = quoteDraftErrors(request, draft, now.getTime());
-  const first = Object.values(errors)[0];
-  if (first) throw new Error(first);
+  if (Object.keys(errors).length) throw new SupplierQuoteValidationError(errors);
   const version = (latestQuote(request, companyId)?.version ?? 0) + 1;
   const items = draft.lines
     .filter((l) => l.offeredQuantity > 0)
     .map((l) => {
       const asked = request.items.find((i) => i.itemId === l.itemId)!;
-      return { itemId: l.itemId, name: asked.name, offeredQuantity: l.offeredQuantity, unit: asked.unit, unitPrice: round(l.unitPrice), subtotal: round(l.offeredQuantity * l.unitPrice) };
+      const base = { itemId: l.itemId, name: asked.name, offeredQuantity: l.offeredQuantity, unit: asked.unit, unitPrice: round(l.unitPrice), subtotal: round(l.offeredQuantity * l.unitPrice) };
+      if (l.kind === 'purchase') return { ...base, kind: 'purchase' as const, productId: String(l.productId), offerMode: 'sale' as const };
+      if (l.kind === 'rental') return { ...base, kind: 'rental' as const, productId: String(l.productId), offerMode: 'rent' as const, rentalPeriod: { startDate: l.rentalPeriod!.startDate, endDate: l.rentalPeriod!.endDate } };
+      return { ...base, kind: 'service' as const, serviceId: String(l.serviceId), packageId: l.packageId || null };
     });
   return {
     id: `q${request.id}-${companyId}-v${version}`,
@@ -104,13 +170,17 @@ export function buildSupplierQuote(request: QuoteRequest, companyId: string, dra
     items,
     currency: 'JOD',
     terms: draft.terms.trim(),
+    ...(draft.fulfillment ? { fulfillment: { ...draft.fulfillment, packageId: draft.fulfillment.packageId || null, ...(draft.fulfillment.notes?.trim() ? { notes: draft.fulfillment.notes.trim() } : { notes: undefined }) } } : {}),
+    ...(draft.deliveryFee ? { deliveryFee: round(draft.deliveryFee) } : {}),
+    ...(draft.deposit ? { deposit: round(draft.deposit) } : {}),
     revisionRequest: null,
     createdAt: now.toISOString(),
     validUntil: new Date(draft.validUntil).toISOString(),
   };
 }
 
-export const quoteTotal = (q: SupplierQuote): number => round(q.items.reduce((s, i) => s + i.subtotal, 0));
+/** Lines plus the delivery fee (the refundable deposit is not included). */
+export const quoteTotal = (q: SupplierQuote): number => quoteCommitment(q);
 
 /** Admin overview numbers for one request. */
 export function rfqSummary(request: QuoteRequest, now = Date.now()) {

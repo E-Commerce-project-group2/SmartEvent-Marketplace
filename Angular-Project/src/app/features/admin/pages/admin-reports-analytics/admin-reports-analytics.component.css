@@ -6,8 +6,8 @@
 .report-panel {
   margin-block: var(--space-4);
   padding: var(--space-5);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-card);
+  border: 1px solid var(--admin-gold-edge, var(--border-color));
+  border-radius: 1rem;
   background: var(--surface);
 }
 
@@ -17,10 +17,7 @@
   font: 600 var(--h3-size)/var(--h3-line) var(--font-heading);
 }
 
-.report-panel:has(> #report-picker-title) {
-  border-block-start: 3px solid var(--gold);
-  background: linear-gradient(125deg, var(--surface) 65%, color-mix(in srgb, var(--gold) 10%, var(--surface)));
-}
+.report-workspace { border-block-start: 3px solid var(--gold); }
 
 .report-controls {
   display: flex;
@@ -34,25 +31,68 @@
   flex: 1 1 11rem;
 }
 
-.report-filter > summary {
-  display: list-item;
-  padding: 0;
+.report-picker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  margin-block-start: 0;
 }
 
-.report-filter > summary small {
-  display: inline-block;
-  margin-inline-start: var(--space-2);
+.report-icon {
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-height);
+  aspect-ratio: 1;
+  border-radius: var(--radius-control);
+  background: var(--primary);
+  color: var(--gold-hover);
+}
+
+.report-picker button app-dashboard-icon,
+.report-filter summary app-dashboard-icon { inline-size: 1rem; block-size: 1rem; }
+
+.report-filter {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+  border: 1px solid var(--admin-gold-edge, var(--border-color));
+  border-radius: .85rem;
+  background: var(--surface);
+}
+
+.report-filter > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1);
+}
+
+.report-filter > summary::-webkit-details-marker { display: none; }
+.report-filter > summary::after {
+  content: '';
+  inline-size: .45rem;
+  block-size: .45rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.report-filter[open] > summary::after { transform: rotate(225deg); }
+.report-filter > summary small,
+.report-results-heading p[role='status'] {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
-  background: var(--selected-bg);
-  color: var(--primary);
+  background: var(--warning-bg);
+  color: var(--warning);
   font-size: var(--caption-size);
   overflow-wrap: anywhere;
 }
 
+.report-filter > summary small { margin-inline-start: auto; }
+.report-filter .report-controls { padding-block-start: var(--space-3); border-block-start: 1px solid var(--admin-gold-edge); }
+
 .report-results-heading {
   display: flex;
-  align-items: start;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-3);
@@ -60,29 +100,12 @@
 }
 
 .report-results-heading p[role='status'] {
-  display: block;
-  margin: var(--space-1) 0 0;
-  padding: 0;
+  display: inline-block;
+  margin: var(--space-2) 0 0;
   border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--label-size);
 }
 
-.report-export {
-  margin: 0;
-  border: 1px solid var(--border-color);
-  background: var(--surface);
-}
-
-.report-export[open] { border-color: var(--gold); }
-
-.export-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-block-start: var(--space-2);
-}
+.report-output .table-container { border-color: var(--admin-gold-edge); }
 
 .report-results th,
 .report-results td {
@@ -91,7 +114,7 @@
 }
 
 .report-results thead th {
-  background: var(--selected-bg);
+  background: var(--admin-cream, var(--warning-bg));
 }
 
 .report-results tbody th {
@@ -118,8 +141,20 @@
   text-align: center;
 }
 
+:host ::ng-deep .admin-report-tools .report-tools {
+  padding: var(--space-5);
+  border-color: var(--admin-gold-edge);
+  border-inline-start-color: var(--gold);
+  border-radius: 1rem;
+  background: radial-gradient(ellipse at top right, var(--warning-bg), var(--surface) 72%);
+  box-shadow: var(--admin-shadow);
+}
+
 @media (max-width: 599px) {
   .report-panel { padding: var(--space-4); }
   .report-controls label { flex-basis: 100%; }
   .report-controls > button { flex: 1 1 auto; }
+  .report-picker { grid-template-columns: auto minmax(0, 1fr); }
+  .report-picker > button { grid-column: 1 / -1; }
+  :host ::ng-deep .admin-report-tools .report-tools { padding: var(--space-4); }
 }

@@ -3,7 +3,7 @@ import { NgFor, NgIf } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { compressImageFile } from '../../../core/services/image-compression';
 import { removeImageBackground } from '../../../core/services/background-removal';
-import { MAX_UPLOAD_IMAGES } from '../../../core/services/image-links';
+import { MAX_UPLOADED_PHOTOS } from '../../../core/services/image-links';
 import type { ImageLink } from '../../../core/services/image-links';
 import { SafeImageComponent } from '../safe-image/safe-image.component';
 
@@ -102,7 +102,7 @@ import { SafeImageComponent } from '../safe-image/safe-image.component';
 })
 export class ImageUploadComponent {
   @Input() images: ImageLink[] = [];
-  @Input() max = MAX_UPLOAD_IMAGES;
+  @Input() max = MAX_UPLOADED_PHOTOS;
   @Input() idPrefix = 'img-upload';
   @Input() fallbackAlt = '';
   @Output() imagesChange = new EventEmitter<ImageLink[]>();

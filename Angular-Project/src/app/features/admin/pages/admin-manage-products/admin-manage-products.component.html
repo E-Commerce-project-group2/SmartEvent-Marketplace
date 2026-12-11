@@ -32,10 +32,13 @@
       [facts]="{ title: product.name, offerType: product.offerType, status: product.status,
         hasDescription: !!product.description, salePriceJod: product.sale?.price, dailyRentalJod: product.rental?.dailyPrice }">
     </app-admin-ai-review>
-    <div class="actions" *ngIf="product.status === 'published' || product.status === 'suspended'">
-      <a class="btn btn-secondary" *ngIf="product.status === 'published'" [routerLink]="['/products', product.id]">{{ 'ui.view-listing' | t }}</a>
-      <button class="btn" [class.btn-danger]="product.status === 'published'" [class.btn-secondary]="product.status === 'suspended'"
+    <div class="actions listing-actions" *ngIf="product.status === 'published' || product.status === 'suspended'">
+      <a class="btn btn-primary" *ngIf="product.status === 'published'" [routerLink]="['/products', product.id]">
+        <app-dashboard-icon name="eye"></app-dashboard-icon>{{ 'ui.view-listing' | t }}
+      </a>
+      <button type="button" class="btn" [class.btn-danger]="product.status === 'published'" [class.btn-success]="product.status === 'suspended'"
         [disabled]="records.saving" (click)="change(product)">
+        <app-dashboard-icon [name]="product.status === 'suspended' ? 'restore' : 'power'"></app-dashboard-icon>
         {{ (product.status === 'suspended' ? 'Restore' : 'Suspend') | tr }}
       </button>
     </div>

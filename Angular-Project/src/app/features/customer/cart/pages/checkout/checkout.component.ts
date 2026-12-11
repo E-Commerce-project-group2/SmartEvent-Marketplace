@@ -25,8 +25,6 @@ export class CheckoutComponent implements OnInit {
   addressId = '';
   loading = false;
   errorMessage = '';
-  /** Requested delivery date/time for purchase lines (order.delivery.expectedDate) - never required for a rental, which already has its own dates. */
-  requestedDeliveryAt = '';
 
   constructor(
     public auth: AuthService,
@@ -53,18 +51,22 @@ export class CheckoutComponent implements OnInit {
     return this.addresses.find(address => address.id === this.addressId);
   }
 
-  /** A requested delivery date/time is asked for purchase lines only - a rental already carries its own start/end dates. */
-  get hasPurchaseLines(): boolean {
-    return !!this.quote?.lines.some(line => line.item.mode === 'buy');
-  }
-
   async load(): Promise<void> {
     const customer = this.auth.user();
     if (!customer || this.loading) return;
     this.loading = true;
     this.errorMessage = '';
     try {
-      const [quote, profile] = await Promise.all([this.checkout.quote(customer.id), this.users.getById(customer.id)]);
+      const params = this.route.snapshot.queryParamMap;
+      const eventId = params.get('eventId');
+      const rfqId = params.get('rfqId');
+      const acceptedQuoteId = params.get('acceptedQuoteId');
+      let acceptedQuote;
+      if (rfqId !== null || acceptedQuoteId !== null) {
+        if (!eventId || !rfqId || !acceptedQuoteId) throw new Error('Missing accepted quote details.');
+        acceptedQuote = { eventId, rfqId, acceptedQuoteId };
+      }
+      const [quote, profile] = await Promise.all([this.checkout.quote(customer.id, undefined, acceptedQuote), this.users.getById(customer.id)]);
       this.quote = quote;
       const previousId = this.route.snapshot.queryParamMap.get('cartCheckout');
       const previous = previousId ? this.checkout.get(previousId, customer.id) : null;
@@ -89,13 +91,9 @@ export class CheckoutComponent implements OnInit {
     const customer = this.auth.user();
     const address = this.selectedAddress;
     if (!customer || !address || !this.quote?.lines.length) return;
-    if (this.hasPurchaseLines && !this.requestedDeliveryAt.trim()) {
-      this.errorMessage = 'Choose a requested delivery date and time for your purchase before continuing.';
-      return;
-    }
 
     try {
-      const cartCheckout = this.checkout.start(customer.id, address, this.quote, this.eventIds, this.requestedDeliveryAt.trim() || null);
+      const cartCheckout = this.checkout.start(customer.id, address, this.quote, this.eventIds);
       this.carts.mergeNotice.set(null);
       await this.router.navigate(['/cart/payment'], { queryParams: { cartCheckout } });
     } catch {

@@ -1,9 +1,26 @@
 import { Component, OnInit, inject } from '@angular/core';
 import type { QuoteRequest, SupplierQuote } from '../../features/customer/events/models/quote-request.model';
 import { SharedModule } from '../../shared/shared.module';
-import { canQuoteProblem, latestQuote, myQuotes, quoteDraftErrors, quoteTotal, supplierStatus } from './supplier-rfq';
-import type { QuoteDraft, SupplierRfqStatus } from './supplier-rfq';
+import { ProductService } from '../services/product.service';
+import { ServiceCatalogService } from '../services/service-catalog.service';
+import type { Product } from '../models/product.model';
+import type { ServiceRecord } from '../models/service.model';
+import { quoteFulfillmentProblem } from './quote-fulfillment';
+import { canQuoteProblem, latestQuote, myQuotes, quoteDraftErrors, quoteTotal, supplierStatus, SupplierQuoteValidationError } from './supplier-rfq';
+import type { LinkedEventBooking, QuoteDraft, SupplierRfqStatus } from './supplier-rfq';
 import { SupplierRfqService } from './supplier-rfq.service';
+
+interface UiLine {
+  itemId: string;
+  offeredQuantity: number | null;
+  unitPrice: number | null;
+  kind: '' | 'purchase' | 'rental' | 'service';
+  productId: string;
+  serviceId: string;
+  packageId: string;
+  rentStart: string;
+  rentEnd: string;
+}
 
 interface Row {
   request: QuoteRequest;
@@ -17,66 +34,23 @@ interface Row {
   selector: 'app-supplier-rfq',
   standalone: true,
   imports: [SharedModule],
-  template: `
-    <app-page-header [title]="'ui.rfq-title' | t" [description]="'ui.rfq-subtitle' | t"></app-page-header>
-    <p *ngIf="loading" role="status">{{ 'common.loading' | t }}</p>
-    <p *ngIf="loadError" class="error" role="alert">{{ loadError | tr }}</p>
-    <p *ngIf="!loading && !loadError && !rows.length" class="text-muted">{{ 'ui.rfq-none' | t }}</p>
-
-    <article class="card card-body" *ngFor="let row of rows">
-      <h3>{{ 'ui.rfq-request' | t }} #{{ row.request.id }} · <span class="badge">{{ statusKey(row.status) | t }}</span></h3>
-      <p class="text-muted">{{ 'ui.rfq-expires' | t }} {{ row.request.expiresAt | date:'medium' }}</p>
-      <table class="table">
-        <thead><tr><th>{{ 'ui.rfq-item' | t }}</th><th>{{ 'ui.rfq-asked' | t }}</th><th>{{ 'ui.rfq-notes' | t }}</th></tr></thead>
-        <tbody><tr *ngFor="let item of row.request.items"><td>{{ item.name }}</td><td>{{ item.quantity }} {{ item.unit }}</td><td>{{ item.notes || '—' }}</td></tr></tbody>
-      </table>
-
-      <div *ngIf="row.latest?.revisionRequest as rev" class="notice" role="status">
-        <strong>{{ 'ui.rfq-revision-asked' | t }}</strong> {{ rev.message }}
-      </div>
-
-      <details *ngIf="row.history.length">
-        <summary>{{ 'ui.rfq-your-quotes' | t }} ({{ row.history.length }})</summary>
-        <p *ngFor="let q of row.history">v{{ q.version }} · {{ total(q) | money }} · {{ 'ui.rfq-valid-until' | t }} {{ q.validUntil | date:'mediumDate' }}<span *ngIf="q.id === row.request.acceptedQuoteId"> · {{ 'ui.rfq-accepted' | t }}</span></p>
-      </details>
-
-      <button type="button" class="btn btn-primary" *ngIf="!blocked(row) && openId !== row.request.id" (click)="open(row)">
-        {{ (row.latest ? 'ui.rfq-send-revised' : 'ui.rfq-send-quote') | t }}
-      </button>
-
-      <form *ngIf="openId === row.request.id" (ngSubmit)="submit(row)" class="stack">
-        <fieldset *ngFor="let line of draft.lines; let i = index">
-          <legend>{{ nameOf(row, line.itemId) }}</legend>
-          <label>{{ 'ui.rfq-offered-qty' | t }}
-            <input type="number" min="0" step="1" [name]="'qty' + i" [(ngModel)]="line.offeredQuantity" />
-          </label>
-          <span class="error" *ngIf="errors['qty-' + line.itemId]">{{ errors['qty-' + line.itemId] | tr }}</span>
-          <label>{{ 'ui.rfq-unit-price' | t }}
-            <input type="number" min="0" step="0.001" [name]="'price' + i" [(ngModel)]="line.unitPrice" />
-          </label>
-          <span class="error" *ngIf="errors['price-' + line.itemId]">{{ errors['price-' + line.itemId] | tr }}</span>
-        </fieldset>
-        <p class="text-muted">{{ 'ui.rfq-zero-hint' | t }}</p>
-        <span class="error" *ngIf="errors['lines']">{{ errors['lines'] | tr }}</span>
-        <label>{{ 'ui.rfq-terms' | t }}
-          <textarea name="terms" rows="3" maxlength="1000" [(ngModel)]="draft.terms"></textarea>
-        </label>
-        <span class="error" *ngIf="errors['terms']">{{ errors['terms'] | tr }}</span>
-        <label>{{ 'ui.rfq-valid-until' | t }}
-          <input type="datetime-local" name="validUntil" [(ngModel)]="draft.validUntil" />
-        </label>
-        <span class="error" *ngIf="errors['validUntil']">{{ errors['validUntil'] | tr }}</span>
-        <p><strong>{{ 'ui.rfq-total' | t }}</strong> {{ draftTotal() | money }}</p>
-        <p *ngIf="saveError" class="error" role="alert">{{ saveError | tr }}</p>
-        <button type="submit" class="btn btn-primary" [disabled]="saving">{{ 'ui.rfq-submit' | t }}</button>
-        <button type="button" class="btn" (click)="openId = ''">{{ 'common.cancel' | t }}</button>
-      </form>
-      <p *ngIf="blocked(row)" class="text-muted">{{ blocked(row) | tr }}</p>
-    </article>
-  `,
+  styleUrls: ['../../features/service-provider/provider-pages-theme.css', '../../features/service-provider/provider-headings-theme.css', './supplier-rfq.component.css'],
+  templateUrl: './supplier-rfq.component.html',
 })
 export class SupplierRfqComponent implements OnInit {
   private readonly svc = inject(SupplierRfqService);
+  private readonly productsApi = inject(ProductService);
+  private readonly servicesApi = inject(ServiceCatalogService);
+  products: Product[] = [];
+  services: ServiceRecord[] = [];
+  lines: UiLine[] = [];
+  linkedEvent: LinkedEventBooking | null = null;
+  eventError = '';
+  eventLoading = false;
+  deadlineLocal = '';
+  private eventLoadId = 0;
+  deliveryFee: number | null = null;
+  deposit: number | null = null;
   rows: Row[] = [];
   companyId = '';
   loading = false;
@@ -126,36 +100,150 @@ export class SupplierRfqComponent implements OnInit {
     this.openId = row.request.id;
     this.errors = {};
     this.saveError = '';
+    void this.loadListings();
+    this.lines = row.request.items.map((item) => {
+      const prev = last?.items.find((i) => i.itemId === item.itemId);
+      return {
+        itemId: item.itemId, offeredQuantity: prev?.offeredQuantity ?? item.quantity, unitPrice: prev?.unitPrice ?? 0,
+        kind: prev?.kind ?? '', productId: prev?.productId ?? '', serviceId: prev?.serviceId ?? '', packageId: prev?.packageId ?? '',
+        rentStart: prev?.rentalPeriod?.startDate ?? '', rentEnd: prev?.rentalPeriod?.endDate ?? '',
+      };
+    });
+    this.eventLoadId++;
+    this.linkedEvent = null;
+    this.eventError = '';
+    this.eventLoading = false;
+    const deadline = new Date(row.request.expiresAt);
+    this.deadlineLocal = Number.isFinite(deadline.getTime())
+      ? new Date(deadline.getTime() - deadline.getTimezoneOffset() * 60_000).toISOString().slice(0, 19)
+      : '';
+    this.deliveryFee = last?.deliveryFee ?? null;
+    this.deposit = last?.deposit ?? null;
     this.draft = {
-      lines: row.request.items.map((item) => {
-        const prev = last?.items.find((i) => i.itemId === item.itemId);
-        return { itemId: item.itemId, offeredQuantity: prev?.offeredQuantity ?? item.quantity, unitPrice: prev?.unitPrice ?? 0 };
-      }),
+      lines: [],
       terms: last?.terms ?? '',
-      validUntil: row.request.expiresAt.slice(0, 16),
+      validUntil: this.deadlineLocal,
     };
+    if (this.hasServiceSelection()) void this.loadLinkedEvent(row);
+  }
+
+  close(): void {
+    this.eventLoadId++;
+    this.openId = '';
+  }
+
+  clearErrors(...fields: string[]): void {
+    for (const field of fields) delete this.errors[field];
+  }
+
+  changeKind(line: UiLine, row: Row): void {
+    this.clearErrors('kind-' + line.itemId, 'listing-' + line.itemId, 'package-' + line.itemId, 'period-' + line.itemId);
+    line.productId = '';
+    line.serviceId = '';
+    line.packageId = '';
+    if (line.kind === 'service' && !this.linkedEvent && !this.eventLoading) void this.loadLinkedEvent(row);
+  }
+
+  async loadLinkedEvent(row: Row): Promise<void> {
+    const loadId = ++this.eventLoadId;
+    this.linkedEvent = null;
+    this.eventError = '';
+    this.eventLoading = true;
+    delete this.errors['fulfillment'];
+    delete this.errors['eventChanged'];
+    try {
+      const booking = await this.svc.linkedEvent(row.request);
+      if (loadId === this.eventLoadId) this.linkedEvent = booking;
+    } catch {
+      if (loadId === this.eventLoadId) {
+        this.eventError = String(row.request.eventId ?? '').trim()
+          ? 'The linked event could not be loaded. Refresh its details before sending a service offer.'
+          : 'No event is linked to this quote request. Ask the customer to link the event.';
+      }
+    } finally {
+      if (loadId === this.eventLoadId) this.eventLoading = false;
+    }
+  }
+
+  private async loadListings(): Promise<void> {
+    try {
+      const [products, services] = await Promise.all([this.productsApi.list(), this.servicesApi.listByCompany(this.companyId)]);
+      this.products = products.filter((p) => String(p.companyId) === this.companyId && p.status === 'published');
+      this.services = services.filter((sv) => sv.status === 'published');
+    } catch {
+      this.saveError = 'Your products and services could not be loaded. Close and try again.';
+    }
+  }
+
+  productsFor(kind: string): Product[] {
+    return this.products.filter((p) => (kind === 'purchase' ? p.offerType !== 'rent' && !!p.sale : p.offerType !== 'sale' && !!p.rental));
+  }
+
+  packagesOf(serviceId: string): { id: string; name: string }[] {
+    return this.services.find((sv) => String(sv.id) === String(serviceId))?.packages ?? [];
+  }
+
+  hasServiceSelection(): boolean {
+    return this.lines.some((line) => line.kind === 'service');
+  }
+
+  serviceBlocked(): boolean {
+    const offersService = this.lines.some((line) => line.kind === 'service' && Number(line.offeredQuantity) > 0);
+    return offersService && (this.eventLoading || !this.linkedEvent || this.linkedEvent.missing.length > 0 || !!this.errors['eventChanged']);
+  }
+
+  hasRental(): boolean {
+    return this.lines.some((l) => l.kind === 'rental' && Number(l.offeredQuantity) > 0);
+  }
+
+  textOnly(q: SupplierQuote): boolean {
+    return !!quoteFulfillmentProblem(q);
   }
 
   draftTotal(): number {
-    return Math.round(this.draft.lines.reduce((s, l) => s + (Number(l.offeredQuantity) || 0) * (Number(l.unitPrice) || 0), 0) * 1000) / 1000;
+    return Math.round((this.lines.reduce((s, l) => s + (Number(l.offeredQuantity) || 0) * (Number(l.unitPrice) || 0), 0) + (Number(this.deliveryFee) || 0)) * 1000) / 1000;
   }
 
   async submit(row: Row): Promise<void> {
+    if (this.saving || this.serviceBlocked()) return;
+    const service = this.lines.find((line) => line.kind === 'service' && Number(line.offeredQuantity) > 0);
+    const expiration = new Date(this.draft.validUntil);
     const draft: QuoteDraft = {
-      lines: this.draft.lines.map((l) => ({ itemId: l.itemId, offeredQuantity: Number(l.offeredQuantity), unitPrice: Number(l.unitPrice) })),
+      lines: this.lines.map((l) => ({
+        itemId: l.itemId, offeredQuantity: l.offeredQuantity ?? NaN, unitPrice: l.unitPrice ?? NaN, kind: l.kind,
+        productId: l.productId, serviceId: l.serviceId, packageId: l.packageId || null,
+        rentalPeriod: l.kind === 'rental' ? { startDate: l.rentStart, endDate: l.rentEnd } : null,
+      })),
+      ...(service && this.linkedEvent ? {
+        fulfillment: {
+          ...this.linkedEvent.details,
+          serviceId: service.serviceId,
+          packageId: service.packageId || null,
+          notes: row.latest?.fulfillment?.notes,
+        },
+      } : {}),
+      deliveryFee: this.deliveryFee === null || this.deliveryFee === undefined || String(this.deliveryFee) === '' ? undefined : Number(this.deliveryFee),
+      deposit: this.hasRental() ? this.deposit ?? undefined : undefined,
       terms: this.draft.terms,
-      validUntil: this.draft.validUntil ? new Date(this.draft.validUntil).toISOString() : '',
+      validUntil: Number.isFinite(expiration.getTime()) ? expiration.toISOString() : '',
     };
+    this.saveError = '';
     this.errors = quoteDraftErrors(row.request, draft);
+    if (service?.serviceId) {
+      const packages = this.packagesOf(service.serviceId);
+      if (packages.length && !packages.some((entry) => entry.id === service.packageId)) {
+        this.errors['package-' + service.itemId] = 'Choose one of the packages of that service.';
+      }
+    }
     if (Object.keys(this.errors).length) return;
     this.saving = true;
-    this.saveError = '';
     try {
       await this.svc.submitQuote(row.request.id, draft);
-      this.openId = '';
+      this.close();
       await this.load();
     } catch (e) {
-      this.saveError = e instanceof Error ? e.message : 'The quote was not saved. Refresh and try again.';
+      if (e instanceof SupplierQuoteValidationError) this.errors = e.fields;
+      else this.saveError = e instanceof Error ? e.message : 'The quote was not saved. Refresh and try again.';
     } finally {
       this.saving = false;
     }

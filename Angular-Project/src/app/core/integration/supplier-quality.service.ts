@@ -5,14 +5,13 @@ import { DeliveryApiService } from '../../members/dana/delivery/delivery-api.ser
 import { AuthService } from '../auth/auth.service';
 import { BookingService } from '../services/booking.service';
 import { ReviewService } from '../services/review.service';
-import { DisputeService } from './disputes/dispute.service';
-import { computeSupplierQuality, countFinishedTransactions, disputesAgainst, measureCompletions } from './supplier-quality';
+import { computeSupplierQuality, countFinishedTransactions, measureCompletions, measureRentalCare } from './supplier-quality';
 import type { SupplierQuality } from './supplier-quality';
 
 /**
  * REV-10: reads the real evidence for one supplier and hands it to the pure scoring function (approved weights).
  * Evidence: published verified reviews (ReviewService.publishedCompanyFeedback), the supplier's own orders, rentals and bookings,
- * its delivered shipments when it is a Delivery provider, and finalized disputes (DisputeService; missing while not configured).
+ * and its delivered shipments when it is a Delivery provider. Condition and pricing come from the return checks of its rentals.
  * Nothing is invented: a source that cannot be read fails the whole call.
  */
 @Injectable({ providedIn: 'root' })
@@ -23,7 +22,6 @@ export class SupplierQualityService {
   private readonly rentals = inject(RentalService);
   private readonly bookings = inject(BookingService);
   private readonly deliveries = inject(DeliveryApiService);
-  private readonly disputes = inject(DisputeService);
   private readonly cache = new Map<string, { at: number; value: Promise<SupplierQuality> }>();
 
   /** Administrator: the full result with every metric and what is missing. */
@@ -46,18 +44,18 @@ export class SupplierQualityService {
   }
 
   private async compute(companyId: string): Promise<SupplierQuality> {
-    const [feedback, orders, rentals, bookings, shipments, disputes] = await Promise.all([
+    const [feedback, orders, rentals, bookings, shipments] = await Promise.all([
       this.reviews.publishedCompanyFeedback(companyId),
       this.orders.getByCompany(companyId),
       this.rentals.getByCompany(companyId),
       this.bookings.listByCompany(companyId),
       this.deliveries.listForProvider(companyId),
-      this.disputes.outcomesForCompany(companyId),
     ]);
     const verifiedCount = feedback.reduce((sum, g) => sum + g.verifiedCount, 0);
     const verifiedSum = feedback.reduce((sum, g) => sum + (g.verifiedAverage ?? 0) * g.verifiedCount, 0);
     const finished = countFinishedTransactions({ orders, rentals, bookings });
     const timing = measureCompletions({ orders, rentals, shipments });
+    const care = measureRentalCare(rentals);
     return computeSupplierQuality({
       verifiedReviewAverage: verifiedCount ? verifiedSum / verifiedCount : null,
       verifiedReviewCount: verifiedCount,
@@ -66,7 +64,7 @@ export class SupplierQualityService {
       customerCancelledTransactions: finished.customerCancelled,
       completionsMeasured: timing.measured,
       completionsOnTime: timing.onTime,
-      disputesResolvedAgainst: disputes === null ? null : disputesAgainst(disputes, companyId),
+      ...care,
     });
   }
 }

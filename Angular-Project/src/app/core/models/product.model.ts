@@ -73,7 +73,11 @@ export interface Product {
   /** O19 (proposed): the last stock changes, newest last. */
   stockAdjustments?: StockAdjustment[];
   /** INV-05 (proposed): unit codes derived from a prefix and a range; no per-unit records. */
-  tracking?: { prefix: string; first: number; count: number } | null;
+  /**
+   * INV-05 unit codes. AIF-23 (optional, approved by the owner through Tariq): `location` is where untagged units are kept, and `units`
+   * holds the location and condition recorded for single units by code. Both may be absent on older records.
+   */
+  tracking?: { prefix: string; first: number; count: number; location?: string; units?: Record<string, { location?: string; condition?: string; updatedAt?: string }> } | null;
   /** PROD-12 (decision 29, proposed): an equipment package is a record in products with isPackage and its component list. */
   isPackage?: boolean;
   package?: { items: { productId: string; quantity: number }[] } | null;
