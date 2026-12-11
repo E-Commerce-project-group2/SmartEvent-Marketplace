@@ -1,6 +1,6 @@
 # Image Upload Infrastructure — Investigation & Recommendation
 
-**Status: investigation and proposal only. Nothing has been implemented, no dependency installed, no external account created, no shared model changed, no live data touched.** This revisits open decision 13 (`docs/BUSINESS-RULES.md`: *"Where are photos stored, given MockAPI stores text only? → External image URLs or fixed demo images"*) and the reasoning recorded in `core/services/image-links.ts`'s own header comment: *"an upload host would need a key in the browser, and base64 inside records makes lists slow, so a link is the simplest rule that works."* That reasoning was correct when written; this document re-examines it now that the team has asked for real file uploads.
+**Status (2026-12-11): DECIDED AND IMPLEMENTED.** The team chose **Base64 image storage in the existing MockAPI `products` resource** over every third-party option below (§1–§6, kept as the record of why they were considered and ruled out). §7 is the final, as-built decision: what was measured, what was built, and the real numbers. This revisits open decision 13 (`docs/BUSINESS-RULES.md`: *"Where are photos stored, given MockAPI stores text only? → External image URLs or fixed demo images"*) and the reasoning recorded in `core/services/image-links.ts`'s own header comment: *"an upload host would need a key in the browser, and base64 inside records makes lists slow, so a link is the simplest rule that works."* That reasoning was correct when written for a product with many full-resolution images; §7 shows exactly where it stops being true, and what the team chose instead.
 
 ---
 
@@ -109,4 +109,61 @@ Keeps the existing `ImageLink { url, alt }` contract everywhere; only how a new 
 | Does it force other members to change anything? | No — only Manage Products' and the Package editor's own files change; `ImageUrlFieldComponent` and every other page keep working exactly as today |
 | What's blocked until you approve? | Creating the Cloudinary account, installing nothing (none needed), writing any of the new files above, and touching the two in-scope forms |
 
-Nothing in this document has been implemented. Waiting for your decision on the service (§4) before any of §5's files are created.
+---
+
+## 7. Final decision (2026-12-11): Base64 in MockAPI, not Cloudinary
+
+The team chose a fourth option not in §3's comparison: store a compressed photo directly as a `data:image/jpeg;base64,…` address in the exact same `images[].url` text field MockAPI already has — no new service, no new account, no new dependency at all (not even the zero-dependency Cloudinary POST from §5). This section records what was actually measured and built, superseding §4's Cloudinary recommendation now that the team decided against any third-party host.
+
+### 7.1 Feasibility check (done before any code was written)
+
+**MockAPI's real request-size ceiling, measured directly** against the live `products` endpoint with disposable test records (created, confirmed, then deleted immediately — no existing record touched): a binary search between 50,000 and 300,000 bytes pinned the exact boundary at **102,400 bytes (100 KiB) per request** — 102,400 succeeds, 102,784 fails with `413 Payload Too Large`. This is almost certainly Express's standard default body-size limit, applied platform-wide by MockAPI's backend, not something particular to this project's resource.
+
+**This is the whole request, not a per-image allowance.** A real live product record (read-only, images stripped) already carries **~1,400–1,800 bytes** of its own fields. That leaves roughly **~95,000–100,000 bytes total for every image on that product combined** — a hard ceiling the brief's original targets (800×800, 100 KB/image, up to 8 images) could not all satisfy at once: a single 800×800 image at a reasonable quality alone consumes nearly the entire budget.
+
+**Base64 data URLs already work with the existing display path**, confirmed two ways:
+- `SafeImageComponent` just binds `[src]` to an `<img>` tag — a `data:` address renders exactly like an `http://` one, no change needed.
+- A **real, already-shipped precedent exists in this exact codebase**: `core/auth/image-upload.ts` + `registration.models.ts`'s `isImageReference()` already compress and store profile/logo/cover photos as `data:image/jpeg;base64,…` addresses in MockAPI's `companies`/`users` resources, capped at `MAX_IMAGE_DATA_LENGTH = 200_000` characters with the comment *"about 150 KB, so one MockAPI row stays light."* This had been live and working before this task started — the earlier version of this document's "nothing to reuse for a real upload-and-store flow" claim (§6, since corrected) was wrong; it simply hadn't been found yet. `docs/UX-GUIDELINES.md` has been corrected to match (see §7.5).
+
+**Real compressed sizes**, measured against an actual photo (not a synthetic one) resized via canvas at several dimensions and JPEG qualities:
+
+| Max dimension | Quality 0.7 | Quality 0.5 | Quality 0.3 |
+|---|---|---|---|
+| 800×800 | 77,208 chars (~58 KB) | 56,076 chars | 40,128 chars |
+| 500×500 | 38,076 chars | 27,716 chars | 19,920 chars |
+| 320×320 | 19,356 chars | 14,372 chars | 10,480 chars |
+
+Given these two measured facts together, the original targets (800×800, 100 KB/image, multiple images) could not all hold — this was reported to the team before any implementation, with three concrete options (1 image/high quality, 3 images/medium quality, 8 images/thumbnail quality). **The team chose 3 images at medium quality.**
+
+### 7.2 What was built
+
+- `core/services/image-compression.ts` (new): canvas-only, no dependency. Resizes to at most **500px** on the longest side (preserving aspect ratio) and tries JPEG quality 0.7 downward in steps of 0.1 to a floor of 0.3, stopping once the data address is **≤28,000 characters** (chosen so `MAX_UPLOAD_IMAGES` of them together stay safely under the total budget below). Rejects a non-JPG/PNG/WEBP file, an empty or >10 MB source file, or a file that cannot be read as an image, each with its own clear message.
+- `core/services/image-links.ts` (updated, not replaced): `isImageUrl()` now accepts an `http(s)://` link **or** a `data:image/{jpeg,png,webp};base64,…` address up to `MAX_SINGLE_IMAGE_DATA_CHARS = 40,000` characters (a backstop above the compressor's own smaller target). `imageLinksError()` gained a new check: the **whole list's** encoded size must stay under `MAX_TOTAL_IMAGE_DATA_CHARS = 90,000` characters — the real, byte-accurate gate behind the "3 images" guidance (so a product that already has several short pasted-link photos and adds base64 ones is judged on actual bytes, not just a flat count). `MAX_IMAGE_LINKS` (8) is unchanged, so an existing product with more than 3 pasted links keeps every one of them.
+- `shared/components/image-upload/image-upload.component.ts` (new, standalone): drag-and-drop zone, a device file picker, live previews, "Make primary" (reorders so the chosen photo becomes `images[0]`, the field every other page already treats as the primary photo — no new flag), per-photo remove, and the same `[images]`/`(imagesChange)` contract `ImageUrlFieldComponent` used, so it is a template-level drop-in. Defaults to `MAX_UPLOAD_IMAGES = 3`.
+- Package's single `photoUrl: string` is wrapped as a one-item list at the template/component level only (`packagePhotoImages` getter / `setPackagePhoto()` in `manage-products.component.ts`) — `PackageDraft`'s own shape, and the stored schema, are both unchanged.
+- Manual URL inputs removed from Add/Edit Product and the Package form; `ImageUrlFieldComponent` itself is untouched and still works for anyone who reuses it later.
+- Arabic/English/RTL: every new label, hint and error message (format rejection, size-too-large, "same photo twice", "too much data to save together", etc.) is registered in `page-dictionary.ts`/`message-dictionary.ts` and verified live in both languages, including the format-rejection error, which is not duplicated anywhere else so it is always shown (an earlier draft of this component accidentally suppressed it by copying `ImageUrlFieldComponent`'s `showErrors` convention verbatim — caught during live testing and removed, since nothing else shows this specific message).
+
+### 7.3 Verified live, end to end
+
+- Compressed a real photo in the running app: **500×500, 24,695-character data address (~18.5 KB)** for one image; a second real photo compressed to **14,967 characters**. Both uploaded, previewed, reordered via "Make primary", and the duplicate-photo check correctly refused a second upload of the same source image.
+- **Saved a real temporary test product** (named and marked as a test, through the real Add Product flow, not a synthetic API call) with 2 compressed photos: **total record size 40,774 bytes**, accepted by MockAPI (`201`), read back successfully, then deleted immediately — confirming the whole pipeline works against the live API, not just in theory. No permanent record remains; product count returned to 28 afterward.
+- Confirmed an **existing published product's pasted-link photos still display correctly in Edit**, unmigrated, with the upload control correctly offering one more slot (2 existing + up to 1 new, under the 3-per-product guidance).
+- Confirmed "Both" offer type is still blocked for new products (unrelated to this change, re-checked as it touches the same form) and that Banquet Chair's legacy data was never touched by any of this testing.
+- Verified in Arabic + RTL on both desktop and a 375×812 mobile viewport: drop-zone hint, "Choose up to 3 photos," "Make primary," and every error message render correctly, right-to-left, without layout breakage.
+
+### 7.4 Tests, i18n, build
+
+- `node scripts/i18n-check.mjs`: same 13 pre-existing failures as every prior pass, none in this module, nothing new.
+- `node src/app/members/abdallah/tests/run.mjs`: **391/391 pass.** One existing test (`PROD-13: a photo is an http(s) link or a compressed photo data address; nothing else`, formerly the IMG-01 http/https-only test) was updated to match the now-intentional acceptance of `data:` addresses — not a new test, a correction to an existing one that the approved behavior change made stale, plus a few more accept/reject cases added to the same existing test to verify the new code path (an oversized data address, a malformed one, an unsupported format) rather than leaving the new boundary unchecked. **No new `test(...)` was added.**
+- `npm run build`: fails only on the same two pre-existing, unrelated CSS-budget files reported in every prior pass of this engagement.
+
+### 7.5 Documentation corrected
+
+`docs/UX-GUIDELINES.md`'s rule 6 "known gap" note (written before this investigation) said there was "nothing to reuse for a real upload-and-store flow." That was incorrect — `core/auth/image-upload.ts` already was one, just not yet found. The note has been corrected and rule 6 marked resolved for Abdallah's own modules (Products, Packages); it remains each other owner's own call whether to adopt the same `ImageUploadComponent` for their pages.
+
+### 7.6 What this does not cover
+
+- Equipment Packages' photo is still a single image (by its own nature, `photoUrl` is one field, not a list) — `MAX_UPLOAD_IMAGES` applies per-product to Products only.
+- A product that already had several pasted-link photos (short, cheap) and adds base64 ones is governed by the byte-size check (§7.2), not a hard "3," so it can occasionally hold slightly more or fewer than 3 new photos depending on what else is already on the record — this is deliberate and more accurate than a flat count would be.
+- This decision and its byte budget are specific to the `products` resource; any other resource (for instance Nada's `carts`, or a future photo field elsewhere) would need its own measurement before assuming the same ~100 KB ceiling applies, since MockAPI's limit could in principle differ per project, even if the evidence gathered here strongly suggests it is a platform-wide default.
