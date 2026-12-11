@@ -81,3 +81,52 @@
 .marketplace-band.home-band-dark{
   background:linear-gradient(155deg,#172640 0%,#111d35 65%,#172640 100%);
 }
+
+.home-venue-chapter .venue-arrangements{
+  margin-block-start:0;
+  border:1px solid #c6a36655;
+  background:#111d35;
+}
+.venue-arrangements-copy h2{
+  margin:0 0 16px;
+  color:#f7f4ed;
+  font:600 clamp(1.65rem,3.4vw,2.7rem)/1.12 var(--font-heading);
+}
+.home-equipment-chapter{background:#fffdf8}
+.home-equipment-chapter .explore-equipment{
+  margin-block-start:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  padding-block:clamp(36px,5vw,68px);
+}
+#home-packages{background:linear-gradient(145deg,#f0e9dc,#f7f4ed)}
+.table-setup{background:linear-gradient(155deg,#f1e8d6,#fffdf8 70%)}
+.discovery-details{
+  margin-block:18px 0;
+  border-block-start:1px solid #dcd8cd;
+}
+.discovery-details > summary{
+  min-block-size:44px;
+  padding-block:12px;
+  color:#111d35;
+  font-weight:650;
+  cursor:pointer;
+}
+.discovery-details nav{padding-block-end:10px}
+.discovery-details .equipment-categories{margin-block:4px 0}
+.discovery-details .public-grid{gap:8px 14px}
+.discovery-details > summary:focus-visible{outline:2px solid #42638f;outline-offset:2px}
+.home-notes .planning-card{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  column-gap:24px;
+  background:#fffdf8;
+}
+.home-notes .planning-card p{grid-column:1;color:#5b6270;max-inline-size:62ch}
+.home-notes .planning-card .request-actions{grid-column:2;grid-row:1 / span 2;margin:0}
+@media(max-width:700px){
+  .home-notes .planning-card{grid-template-columns:1fr}
+  .home-notes .planning-card .request-actions{grid-column:1;grid-row:auto;margin-block-start:8px}
+}
