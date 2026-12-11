@@ -5,6 +5,7 @@ import { ServiceCatalogService } from '../../../../../core/services/service-cata
 import type { ServiceRecord } from '../../../../../core/models/service.model';
 import { LanguageService } from '../../../../../core/i18n/language.service';
 import { categoryServiceImage, serviceGalleryImages } from '../../../services/service-images';
+import { formatTimeForDisplay } from '../../../../../members/dana/utils/time-display';
 
 @Component({
   selector: 'app-venue-details',
@@ -93,6 +94,10 @@ export class VenueDetailsComponent implements OnInit {
     const unit = price.model === 'per_hour' ? 'per hour'
       : price.model === 'per_person' ? 'per person' : 'per booking';
     return `${price.amount} ${price.currency} ${unit}`;
+  }
+
+  formatOpeningTime(time: string): string {
+    return formatTimeForDisplay(time);
   }
 
   ratingCountLabel(count: number): string {

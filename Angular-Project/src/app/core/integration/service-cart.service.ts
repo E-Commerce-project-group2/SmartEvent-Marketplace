@@ -11,8 +11,16 @@ import { EventService } from '../../features/customer/events/services/event.serv
 import type { EventModel } from '../../features/customer/events/models/event.model';
 import { alreadyRequested, serviceLineProblem, toBookingRequest, toServiceLine } from './service-cart';
 import type { CartServiceLine, ServiceLineInput } from './service-cart';
+import { formatTimeForDisplay } from '../../members/dana/utils/time-display';
 
 const jordanToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date());
+
+function bookingAvailabilityMessage(line: Pick<CartServiceLine, 'eventId' | 'schedule'>, reason: string): string {
+  if (line.eventId && /opening hours/i.test(reason)) {
+    return `The linked event is scheduled for ${line.schedule.date}, ${formatTimeForDisplay(line.schedule.startTime)}–${formatTimeForDisplay(line.schedule.endTime)}, when this provider is unavailable. Edit the event in My Events → Edit, or choose a provider available at that time. The booking was not sent.`;
+  }
+  return reason;
+}
 
 export interface ServiceRequestResult {
   lineId: string;
@@ -45,7 +53,7 @@ export class ServiceCartService {
     const problem = serviceLineProblem(input, service, status, jordanToday());
     if (problem) throw new Error(problem);
     const free = await this.availability.check(service!, { date: input.schedule.date, startTime: input.schedule.startTime, endTime: input.schedule.endTime, guests: input.guests });
-    if (!free.available) throw new Error(free.reason);
+    if (!free.available) throw new Error(bookingAvailabilityMessage(input, free.reason));
     const line = toServiceLine(input, service!, `svc-${service!.id}-${Date.now().toString(36)}`, new Date().toISOString());
     const saved = await this.cart.addService(userId, line);
     if (!this.cart.serviceLines(saved).some((l) => l.lineId === line.lineId)) throw new Error('The cart did not keep the service. Try again.');
@@ -83,7 +91,7 @@ export class ServiceCartService {
       const reviewedEventProblem = await this.eventLineProblem(line, userId);
       if (reviewedEventProblem) return { ...base, serviceName: name, ok: false, message: reviewedEventProblem };
       const free = await this.availability.check(service!, { date: line.schedule.date, startTime: line.schedule.startTime, endTime: line.schedule.endTime, guests: line.guests });
-      if (!free.available) return { lineId: line.lineId, serviceName: name, ok: false, message: free.reason };
+      if (!free.available) return { lineId: line.lineId, serviceName: name, ok: false, message: bookingAvailabilityMessage(line, free.reason) };
       const eventProblem = await this.eventLineProblem(line, userId);
       if (eventProblem) return { ...base, serviceName: name, ok: false, message: eventProblem };
       const created = await this.bookings.create(toBookingRequest(line, service!, userId, checkoutId));

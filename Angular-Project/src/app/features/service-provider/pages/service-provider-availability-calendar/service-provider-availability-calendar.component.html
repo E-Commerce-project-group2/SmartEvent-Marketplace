@@ -42,7 +42,7 @@
           <li *ngFor="let booking of selectedDayBookings">
             <button type="button" class="day-booking-item" (click)="openBooking(booking)">
               <strong>{{ booking.serviceSnapshot.name }}</strong>
-              <span class="text-muted">{{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</span>
+              <span class="text-muted">{{ formatTime(booking.schedule.startTime) }}–{{ formatTime(booking.schedule.endTime) }}</span>
               <span [class]="booking.status === 'confirmed' || booking.status === 'completed' ? 'status-confirmed' : 'status-pending'">{{ booking.status | tr }}</span>
             </button>
           </li>
@@ -61,7 +61,7 @@
     <ng-container *ngIf="selectedBooking as booking">
       <dl class="details-grid">
         <div><dt>{{ 'ui.service-or-venue' | t }}</dt><dd>{{ booking.serviceSnapshot.name }}</dd></div>
-        <div><dt>{{ 'ui.date-2' | t }}</dt><dd>{{ booking.schedule.date | date:'mediumDate' }}, {{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</dd></div>
+        <div><dt>{{ 'ui.date-2' | t }}</dt><dd>{{ booking.schedule.date | date:'mediumDate' }}, {{ formatTime(booking.schedule.startTime) }}–{{ formatTime(booking.schedule.endTime) }}</dd></div>
         <div><dt>{{ 'Location' | tr }}</dt><dd>{{ booking.location.address }}, {{ booking.location.city }}</dd></div>
         <div><dt>{{ 'ui.guests-2' | t }}</dt><dd>{{ booking.guests }}</dd></div>
         <div><dt>{{ 'Total price' | tr }}</dt><dd>{{ booking.pricing.total }} {{ booking.pricing.currency }}</dd></div>

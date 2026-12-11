@@ -17,6 +17,7 @@ import type { ServicePortfolioDraft } from '../../../../core/services/service-po
 import { buildServiceImages } from '../../../../core/services/service-form-rules';
 import type { ServiceRecord, ServiceType } from '../../../../core/models/service.model';
 import { fitServiceImagePayload, MAX_SERVICE_IMAGES, optimizeServiceImage, serviceImageFileError } from './service-image-upload';
+import { formatTimeForDisplay } from '../../../../members/dana/utils/time-display';
 
 interface ServiceDraft {
   categoryId: string;
@@ -60,6 +61,8 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly authz = inject(AuthorizationService);
   private readonly catalog = inject(ServiceCatalogService);
+
+  formatTime(time: string | null | undefined): string { return formatTimeForDisplay(time); }
   private readonly serviceAi = inject(DanaServiceAiService);
   private readonly categoryService = inject(CategoryService);
   services: ServiceRecord[] = [];

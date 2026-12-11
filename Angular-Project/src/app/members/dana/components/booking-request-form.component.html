@@ -15,8 +15,8 @@
         <dl class="event-facts">
           <div><dt>{{ 'ui.event-type' | t }}</dt><dd>{{ selectedEvent.type }}</dd></div>
           <div><dt>{{ 'ui.event-date' | t }}</dt><dd>{{ selectedEvent.date }}</dd></div>
-          <div><dt>{{ 'ui.start-time' | t }}</dt><dd>{{ selectedEvent.startTime }}</dd></div>
-          <div><dt>{{ 'ui.end-time' | t }}</dt><dd>{{ selectedEvent.endTime }}</dd></div>
+          <div><dt>{{ 'ui.start-time' | t }}</dt><dd>{{ formatTime(selectedEvent.startTime) }}</dd></div>
+          <div><dt>{{ 'ui.end-time' | t }}</dt><dd>{{ formatTime(selectedEvent.endTime) }}</dd></div>
           <div><dt>{{ 'ui.guest-count' | t }}</dt><dd>{{ selectedEvent.attendees }}</dd></div>
           <div class="event-address"><dt>{{ 'ui.event-address' | t }}</dt><dd>{{ selectedEvent.venue.address || ('Venue undecided' | tr) }}</dd></div>
         </dl>
@@ -25,14 +25,45 @@
       <fieldset [disabled]="!!quoteRequestId" class="booking-fields">
       <ng-container *ngIf="!eventLinked || quoteRequestId">
       <label>{{ 'ui.event-type' | t }}<input type="text" name="eventType" [(ngModel)]="eventType" required maxlength="80" [placeholder]="'ui.e-g-conference' | t" /></label>
-      <label>{{ 'ui.event-date' | t }}<input type="date" name="eventDate" [(ngModel)]="eventDate" [min]="minDate" required /></label>
-      <div class="time-fields"><label>{{ 'ui.start-time' | t }}<input type="time" name="startTime" [(ngModel)]="startTime" [min]="eventDate === minDate ? currentTime : null" required /></label><label>{{ 'ui.end-time' | t }}<input type="time" name="endTime" [(ngModel)]="endTime" [min]="startTime || null" required /></label></div>
+      <div class="date-picker-field">
+        <span class="field-label">{{ 'ui.event-date' | t }}</span>
+        <button type="button" class="date-picker-trigger" aria-haspopup="dialog" [attr.aria-expanded]="calendarOpen" (click)="calendarOpen = !calendarOpen">
+          <span>{{ eventDate || ('Choose event date' | tr) }}</span><span aria-hidden="true">▦</span>
+        </button>
+        <section *ngIf="calendarOpen" class="calendar-panel" role="dialog" aria-label="Choose event date">
+          <header class="calendar-heading">
+            <button type="button" aria-label="Previous month" (click)="changeCalendarMonth(-1)">‹</button>
+            <h2 aria-live="polite">{{ calendarMonthLabel }}</h2>
+            <button type="button" aria-label="Next month" (click)="changeCalendarMonth(1)">›</button>
+          </header>
+          <div class="calendar-weekdays" aria-hidden="true"><span *ngFor="let day of calendarWeekdays">{{ day }}</span></div>
+          <div class="calendar-grid" role="grid" [attr.aria-label]="calendarMonthLabel">
+            <button *ngFor="let day of calendarDays" type="button" role="gridcell" [disabled]="!day.inCurrentMonth || day.disabled"
+              [class.outside-month]="!day.inCurrentMonth" [class.is-blocked]="day.blocked" [class.is-selected]="day.selected"
+              [attr.aria-label]="calendarDateLabel(day)" (click)="selectCalendarDate(day)">
+              {{ day.day }}<span *ngIf="day.blocked" aria-hidden="true">×</span>
+            </button>
+          </div>
+          <p *ngIf="service.availability.blockedDates.length" class="calendar-legend"><span class="blocked-marker" aria-hidden="true">×</span> {{ 'Unavailable — blocked by provider' | tr }}</p>
+          <p *ngIf="service.availability.leadTimeDays" class="calendar-note">{{ 'Dates before the provider’s booking lead time are disabled.' | tr }}</p>
+        </section>
+      </div>
+      <div class="time-fields"><label>{{ 'ui.start-time' | t }}<input type="time" name="startTime" [(ngModel)]="startTime" [min]="eventDate === minDate ? currentTime : null" required /><small *ngIf="startTime">{{ formatTime(startTime) }}</small></label><label>{{ 'ui.end-time' | t }}<input type="time" name="endTime" [(ngModel)]="endTime" [min]="startTime || null" required /><small *ngIf="endTime">{{ formatTime(endTime) }}</small></label></div>
       <label>{{ 'ui.guest-count' | t }}<input type="number" name="guests" [(ngModel)]="guests" [min]="minGuests" [max]="maxGuests || 10000" required /><small *ngIf="maxGuests">{{ 'ui.available-guest-count' | t }} {{ minGuests }} {{ 'ui.to' | t }} {{ maxGuests }} {{ 'ui.guests-3' | t }}</small></label>
       <label>{{ 'ui.event-address' | t }}<input type="text" name="address" [(ngModel)]="locationAddress" required maxlength="160" /></label>
       <label>{{ 'reg.city' | t }}<input type="text" name="city" [(ngModel)]="locationCity" required maxlength="80" /></label>
       </ng-container>
       <label *ngIf="service.packages.length">{{ 'ui.package-3' | t }}<select name="packageId" [(ngModel)]="selectedPackageId"><option value="">{{ 'ui.no-package' | t }}</option><option *ngFor="let item of service.packages" [value]="item.id">{{ item.name }} · {{ item.price }} {{ service.pricing.currency }}</option></select></label>
-      <label *ngIf="cateringMenu.length">{{ 'ui.menu-items' | t }}<select name="menuSelection" [(ngModel)]="selectedMenuIds" multiple><option *ngFor="let item of cateringMenu" [value]="item.id">{{ item.name }} · {{ item.section }}</option></select></label>
+      <section *ngIf="cateringMenu.length" class="menu-selection" aria-labelledby="menu-selection-title">
+        <div class="menu-selection-heading"><h2 id="menu-selection-title">{{ 'ui.menu-items' | t }}</h2><span>{{ selectedMenuIds.length }} {{ 'selected' | tr }}</span></div>
+        <div class="menu-options">
+          <label *ngFor="let item of cateringMenu" class="menu-option" [class.selected]="selectedMenuIds.includes(item.id)">
+            <input #menuCheckbox type="checkbox" [name]="'menu-' + item.id" [checked]="selectedMenuIds.includes(item.id)" (change)="toggleMenuItem(item.id, menuCheckbox.checked)" />
+            <span class="menu-option-copy"><strong>{{ item.name }}</strong><small>{{ item.section }}</small><small *ngIf="item.dietary.length" class="dietary-tags">{{ item.dietary.join(' · ') }}</small></span>
+            <span class="menu-option-price">{{ item.pricePerPerson }} {{ service.pricing.currency }}<small>/ {{ 'person' | tr }}</small></span>
+          </label>
+        </div>
+      </section>
       <p *ngIf="cateringMenu.length && !menuSelectionSatisfied" class="form-error" role="status">{{ 'Choose at least one menu item to continue.' | tr }}</p>
       <label>{{ 'ui.additional-requirements' | t }}<textarea name="notes" [(ngModel)]="notes" rows="4" maxlength="800"></textarea></label>
       </fieldset>
@@ -56,6 +87,6 @@
         <li *ngIf="total <= 0">{{ 'The estimated total must be greater than zero.' | tr }}</li>
       </ul>
     </form>
-    <aside class="booking-summary"><h2>{{ 'ui.booking-summary' | t }}</h2><p>{{ service.name }}</p><p>{{ 'ui.guests-4' | t }} {{ guests }}</p><p *ngIf="durationHours">{{ 'ui.duration' | t }} {{ durationHours }} {{ 'ui.hour' | t }}</p><div class="summary-total"><span>{{ acceptedQuote ? 'Agreed quote total' : ('ui.estimated-total' | t) }}</span><strong>{{ acceptedQuote ? acceptedQuoteTotal : total }} {{ acceptedQuote?.currency ?? service.pricing.currency }}</strong></div><small *ngIf="!acceptedQuote">{{ 'ui.this-request-does-not-include-payment-the' | t }}</small><small *ngIf="acceptedQuote">Payment follows the provider’s existing confirmation rules.</small></aside>
+    <aside class="booking-summary"><h2>{{ 'ui.booking-summary' | t }}</h2><p>{{ service.name }}</p><p *ngIf="guests !== null">{{ 'ui.guests-4' | t }} {{ guests }}</p><p *ngIf="durationHours">{{ 'ui.duration' | t }} {{ durationHours }} {{ 'ui.hour' | t }}</p><div class="summary-total"><span>{{ acceptedQuote ? 'Agreed quote total' : ('ui.estimated-total' | t) }}</span><strong>{{ acceptedQuote ? acceptedQuoteTotal : total }} {{ acceptedQuote?.currency ?? service.pricing.currency }}</strong></div><small *ngIf="!acceptedQuote">{{ 'ui.this-request-does-not-include-payment-the' | t }}</small><small *ngIf="acceptedQuote">Payment follows the provider’s existing confirmation rules.</small></aside>
   </section>
 </main>
