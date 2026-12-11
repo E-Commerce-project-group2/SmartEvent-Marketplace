@@ -1,28 +1,44 @@
 <aside class="sidebar">
-  <a class="sidebar-brand" routerLink="/">Ensemble</a>
-  <nav *ngIf="menu() as m" [class.admin-nav]="m.more" [attr.aria-label]="m.title">
+  <a class="sidebar-brand" [class.compact-brand]="user()?.role === 'company' || user()?.role === 'admin'" routerLink="/">
+    <img src="/ensemble-public/ensemble-emblem.webp" width="58" height="58" alt="">
+    <span>Ensemble</span>
+  </a>
+  <nav *ngIf="menu() as m" [class.admin-nav]="m.more" [attr.aria-label]="m.title | tr">
     <p class="sidebar-title">{{ m.title | tr }}</p>
     <a
       *ngFor="let link of m.links"
       [routerLink]="link.path"
+      [class.sidebar-section-start]="link.sectionStart"
       routerLinkActive="active"
       ariaCurrentWhenActive="page"
       [routerLinkActiveOptions]="{ exact: !!link.exact }"
     >
-      {{ m.more ? (link.label | t) : (link.label | tr) }}
+      <app-dashboard-icon [name]="link.path"></app-dashboard-icon>
+      <span>{{ m.more ? (link.label | t) : (link.label | tr) }}</span>
     </a>
     <div *ngIf="m.support as link" class="sidebar-section">
       <p class="sidebar-title">{{ 'ui.admin-support' | t }}</p>
-      <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label | t }}</a>
+      <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <app-dashboard-icon [name]="link.path"></app-dashboard-icon>{{ link.label | t }}
+      </a>
     </div>
     <div *ngIf="m.oversight as link" class="sidebar-section">
       <p class="sidebar-title">{{ 'ui.admin-oversight' | t }}</p>
-      <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label | t }}</a>
+      <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <app-dashboard-icon [name]="link.path"></app-dashboard-icon>{{ link.label | t }}
+      </a>
     </div>
     <details *ngIf="m.more as additional" class="sidebar-more" routerLinkActive #activeTools="routerLinkActive"
       [open]="activeTools.isActive">
-      <summary>{{ 'ui.admin-operational-tools' | t }}</summary>
-      <a *ngFor="let link of additional" [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label | t }}</a>
+      <summary>
+        <app-dashboard-icon name="sliders"></app-dashboard-icon>
+        <span>{{ 'ui.admin-operational-tools' | t }}</span>
+      </summary>
+      <div class="sidebar-tool-links">
+        <a *ngFor="let link of additional" [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <app-dashboard-icon [name]="link.path"></app-dashboard-icon>{{ link.label | t }}
+        </a>
+      </div>
     </details>
   </nav>
 </aside>

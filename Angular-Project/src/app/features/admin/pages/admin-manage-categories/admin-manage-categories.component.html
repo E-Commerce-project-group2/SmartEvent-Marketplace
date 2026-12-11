@@ -1,7 +1,30 @@
-<app-page-header [title]="'ui.manage-categories' | t">
-  <a page-actions class="btn btn-secondary" routerLink="../provider-categories">{{ 'dash.providerCategories' | t }}</a>
-  <button page-actions class="btn btn-primary" [disabled]="records.loading || records.saving" (click)="edit()">{{ 'ui.add-category' | t }}</button>
-</app-page-header>
+<app-page-header [title]="'ui.manage-categories' | t" [description]="'ui.manage-categories-intro' | t"></app-page-header>
+<div class="filters category-filters">
+  <label class="category-search">
+    {{ 'ui.search-categories' | t }}
+    <span class="category-field">
+      <app-dashboard-icon name="search"></app-dashboard-icon>
+      <input type="search" [(ngModel)]="query" [placeholder]="'ui.search-by-name' | t">
+    </span>
+  </label>
+  <label class="category-status">
+    {{ 'ui.status' | t }}
+    <span class="category-field">
+      <app-dashboard-icon name="sliders"></app-dashboard-icon>
+      <select [(ngModel)]="status">
+        <option value="all">{{ 'ui.all-statuses' | t }}</option>
+        <option value="active">{{ 'Active' | tr }}</option>
+        <option value="inactive">{{ 'Inactive' | tr }}</option>
+      </select>
+    </span>
+  </label>
+  <div class="category-toolbar-actions">
+    <a class="btn btn-secondary" routerLink="../provider-categories">{{ 'dash.providerCategories' | t }}</a>
+    <button type="button" class="btn btn-primary category-add" [disabled]="records.loading || records.saving" (click)="edit()">
+      <app-dashboard-icon name="plus"></app-dashboard-icon>{{ 'ui.add-category' | t }}
+    </button>
+  </div>
+</div>
 <p *ngIf="records.loading" role="status">{{ 'reg.loadingCategories' | t }}</p>
 <p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
 <p *ngIf="deletedName" class="notice" role="status">{{ 'ui.category-deleted' | t }} <bdi>{{ deletedName }}</bdi></p>
@@ -20,25 +43,29 @@
     <button class="btn btn-secondary" type="button" (click)="editing = false" [disabled]="records.saving">{{ 'common.cancel' | t }}</button>
   </div>
 </form>
-<div class="filters"><label>{{ 'ui.search-categories' | t }} <input type="search" [(ngModel)]="query"></label></div>
 <app-admin-ai-review *ngIf="!records.loading && !records.error && visible.length > 1" review="categories"
   [sources]="categorySources">
   <p class="record-meta">{{ 'ui.checks-up-to-24-categories-matching-your' | t }}</p>
 </app-admin-ai-review>
 <p *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-categories-match-this-search' | t }}</p>
-<div class="records">
-  <article class="record" *ngFor="let category of visible">
-    <header class="record-heading">
-      <h2>{{ category.name }}</h2>
+<div class="records category-grid">
+  <article class="record category-card" *ngFor="let category of visible">
+    <header class="category-heading">
       <span class="record-status" [attr.data-status]="category.isActive ? 'active' : 'inactive'">
         {{ (category.isActive ? 'Active' : 'Inactive') | tr }}
       </span>
+      <h2 dir="auto">{{ category.name }}</h2>
     </header>
-    <p class="record-meta">{{ category.kind | tr }}</p>
+    <p class="record-meta category-type">{{ category.kind | tr }}</p>
     <div class="actions">
-      <button class="btn btn-primary" [disabled]="records.saving" (click)="edit(category)">{{ 'reg.edit' | t }}</button>
-      <button class="btn btn-secondary" [disabled]="records.saving" (click)="toggle(category)">{{ (category.isActive ? 'Deactivate' : 'Reactivate') | tr }}</button>
-      <button type="button" class="btn btn-secondary" [disabled]="records.loading || records.saving || deleteBusy"
+      <button type="button" class="btn btn-primary" [disabled]="records.saving" (click)="edit(category)">
+        <app-dashboard-icon name="edit"></app-dashboard-icon>{{ 'reg.edit' | t }}
+      </button>
+      <button type="button" class="btn" [class.btn-danger]="category.isActive" [class.btn-success]="!category.isActive"
+        [disabled]="records.saving" (click)="toggle(category)">
+        <app-dashboard-icon name="power"></app-dashboard-icon>{{ (category.isActive ? 'Deactivate' : 'Reactivate') | tr }}
+      </button>
+      <button type="button" class="btn btn-link category-delete" [disabled]="records.loading || records.saving || deleteBusy"
         (click)="openDelete(category)">{{ 'ui.delete' | t }}</button>
     </div>
   </article>
@@ -69,7 +96,7 @@
       (click)="closeDelete()">{{ 'common.cancel' | t }}</button>
     <button type="button" class="btn btn-secondary" *ngIf="!deleteBusy && !deleteCheck?.ok"
       (click)="checkDelete()">{{ 'ui.retry' | t }}</button>
-    <button type="button" class="btn btn-secondary" *ngIf="deleteCheck?.dependencies?.length && deleteTarget?.isActive"
+    <button type="button" class="btn btn-danger" *ngIf="deleteCheck?.dependencies?.length && deleteTarget?.isActive"
       [disabled]="deleteBusy || records.saving" (click)="deactivateInstead()">{{ 'Deactivate' | tr }}</button>
     <button type="button" class="btn btn-danger" *ngIf="deleteCheck?.ok && !deleteCheck?.dependencies?.length"
       [disabled]="deleteBusy || records.saving" (click)="confirmDelete()">{{ 'ui.delete' | t }}</button>

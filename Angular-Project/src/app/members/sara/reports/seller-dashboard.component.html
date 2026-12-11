@@ -1,7 +1,28 @@
-<div class="seller-heading">
-  <h1>{{ title | t }}</h1>
+<div class="overview-heading">
+  <div>
+    <h1>{{ title | t }}</h1>
+    <p class="overview-intro">{{ (isCompany ? 'ui.dashboard-company-intro' : isDelivery && !loading ? 'ui.dashboard-delivery-intro' : 'ui.dashboard-provider-intro') | t }}</p>
+  </div>
   <button type="button" class="btn btn-secondary" (click)="load()" [disabled]="loading">{{ 'dash.refresh' | t }}</button>
 </div>
+<nav *ngIf="report && !loading && !error" class="overview-links" [attr.aria-label]="title | t">
+  <ng-container *ngIf="isCompany; else providerLinks">
+    <a routerLink="products">{{ 'ui.manage-products' | t }}</a>
+    <a routerLink="orders">{{ 'ui.orders' | t }}</a>
+    <a routerLink="inventory">{{ 'ui.inventory' | t }}</a>
+  </ng-container>
+  <ng-template #providerLinks>
+    <ng-container *ngIf="isDelivery; else serviceLinks">
+      <a routerLink="deliveries">{{ 'ui.ad-shipments' | t }}</a>
+      <a routerLink="delivery-contracts">{{ 'del.contracts' | t }}</a>
+    </ng-container>
+    <ng-template #serviceLinks>
+      <a routerLink="services">{{ 'ui.manage-services-and-venues' | t }}</a>
+      <a routerLink="bookings">{{ 'ui.manage-bookings' | t }}</a>
+    </ng-template>
+  </ng-template>
+  <a routerLink="reports">{{ 'dash.reports' | t }}</a>
+</nav>
 <p *ngIf="loading" role="status">{{ 'dash.loading' | t }}</p>
 <p *ngIf="error" role="alert">{{ error | tr }}</p>
 <app-report-summary *ngIf="report as data" [report]="data" [reportTitle]="title" [dashboardView]="true"

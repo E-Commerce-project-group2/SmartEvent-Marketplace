@@ -1,0 +1,75 @@
+:host:has(.admin-workspace) ::ng-deep :is(.admin-workspace, .dashboard-toolbar) {
+  & .btn:not(.btn-link) {
+    min-block-size: var(--control-height);
+    max-inline-size: 100%;
+    padding-inline: var(--space-4);
+    border-radius: var(--radius-pill);
+    overflow-wrap: anywhere;
+  }
+
+  & .btn:not(.btn-primary, .btn-gold, .btn-danger, .btn-success, .btn-link, :disabled, .disabled) {
+    border-color: color-mix(in srgb, var(--primary) 28%, var(--admin-cream));
+    background: var(--surface);
+    color: var(--primary);
+
+    &:is(:hover, :active) {
+      border-color: var(--gold);
+      background: var(--warning-bg);
+    }
+  }
+
+  & .btn-primary:not(:disabled, .disabled) {
+    box-shadow: 0 .15rem .35rem color-mix(in srgb, var(--primary) 16%, transparent);
+  }
+
+  & :is(.page-actions, .filters, .tool-filter, .report-controls, .category-toolbar-actions)
+    > .btn-primary:not(:disabled, .disabled) {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, var(--gold-hover), var(--gold));
+    color: var(--primary);
+
+    &:is(:hover, :active) {
+      border-color: var(--warning);
+      background: var(--gold-hover);
+    }
+  }
+
+  & .btn-danger:not(:disabled, .disabled) {
+    border-color: color-mix(in srgb, var(--danger) 38%, var(--danger-bg));
+    background: var(--danger-bg);
+    color: var(--danger);
+
+    &:is(:hover, :active) {
+      border-color: var(--danger);
+      background: var(--danger);
+      color: var(--on-primary);
+    }
+  }
+
+  & .btn-success:not(:disabled, .disabled) {
+    border-color: color-mix(in srgb, var(--success) 35%, var(--success-bg));
+    background: var(--success-bg);
+    color: var(--success);
+
+    &:is(:hover, :active) {
+      border-color: var(--success);
+      background: var(--success);
+      color: var(--on-primary);
+    }
+  }
+
+  & .btn-link {
+    text-underline-offset: .18em;
+    &:hover:not(:disabled, .disabled) { text-decoration-thickness: 2px; }
+  }
+
+  & .btn-icon {
+    border-radius: var(--radius-pill);
+    &:hover:not(:disabled) { background: var(--warning-bg); }
+  }
+
+  & :is(.btn, .btn-icon, .access-history-toggle, button.category-card):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}

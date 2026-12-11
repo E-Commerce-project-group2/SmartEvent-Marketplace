@@ -19,14 +19,14 @@ const COPY = {
     introduction: 'Choose a report, filter the results, and export the records you need.',
     type: 'Report', open: 'Open report',
     filters: 'Filters', from: 'From month', to: 'To month', search: 'Search records',
-    apply: 'Apply filters', results: 'Results', matchingRows: 'matching rows', allRecords: 'All records',
+    apply: 'Apply filters', matchingRows: 'matching rows', allRecords: 'All records',
     loadError: 'The platform report could not be loaded. Try refreshing.',
   },
   ar: {
     introduction: 'اختاري تقريرًا، صفّي النتائج، ونزّلي السجلات المطلوبة.',
     type: 'التقرير', open: 'فتح التقرير',
     filters: 'الفلاتر', from: 'من شهر', to: 'إلى شهر', search: 'البحث في السجلات',
-    apply: 'تطبيق الفلاتر', results: 'النتائج', matchingRows: 'سجلات مطابقة', allRecords: 'كل السجلات',
+    apply: 'تطبيق الفلاتر', matchingRows: 'سجلات مطابقة', allRecords: 'كل السجلات',
     loadError: 'تعذّر تحميل تقرير المنصّة. حاولي تحديث الصفحة.',
   },
 };

@@ -8,7 +8,7 @@ import { LINKS, sidebarLinkVisible } from './sidebar-links';
   selector: 'app-sidebar',
   standalone: false,
   templateUrl: './sidebar.component.html',
-  styleUrls: ['./sidebar.component.css'],
+  styleUrls: ['./sidebar.component.css', './admin-sidebar.css'],
 })
 export class SidebarComponent {
   readonly user = inject(AuthService).user;

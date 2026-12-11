@@ -1,0 +1,82 @@
+@if (canRead) {
+  @if (view | async; as page) {
+    <app-page-header [title]="(page.id ? 'ui.event-details' : 'ui.admin-events') | t">
+      <button page-actions type="button" class="btn btn-secondary" [disabled]="page.status === 'loading'" (click)="refresh.next()">
+        {{ 'dash.refresh' | t }}
+      </button>
+    </app-page-header>
+    @if (page.id) {
+      <a class="btn btn-link back-link" routerLink="/dashboard/admin/events">{{ 'ui.admin-back-to-events' | t }}</a>
+    }
+
+    @switch (page.status) {
+      @case ('loading') {
+        <p role="status">{{ 'ui.admin-events-loading' | t }}</p>
+      }
+      @case ('error') {
+        <p class="notice" role="alert">{{ 'ui.admin-events-error' | t }}</p>
+      }
+      @case ('not-found') {
+        <p class="notice" role="status">{{ 'ui.admin-event-not-found' | t }}</p>
+      }
+      @case ('ready') {
+        @if (page.id) {
+          @if (page.rows[0]; as row) {
+            @let event = row.event;
+            <article class="card event-detail">
+              <header class="event-heading">
+                <h2 dir="auto">{{ event.name }}</h2>
+                <span class="event-status">{{ event.status | tr }}</span>
+              </header>
+              <div class="event-body">
+                <dl class="event-facts">
+                  <div><dt>{{ 'ui.admin-event-owner' | t }}</dt><dd dir="auto">{{ row.owner }}</dd></div>
+                  <div><dt>{{ 'ui.event-type' | t }}</dt><dd>{{ event.type | tr }}</dd></div>
+                  <div><dt>{{ 'ui.date' | t }}</dt><dd><bdi>{{ event.date }}</bdi></dd></div>
+                  <div><dt>{{ 'ui.start-time' | t }}</dt><dd><bdi>{{ event.startTime }}</bdi></dd></div>
+                  <div><dt>{{ 'ui.end-time' | t }}</dt><dd><bdi>{{ event.endTime }}</bdi></dd></div>
+                  <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ event.attendees | number }}</dd></div>
+                  <div><dt>{{ 'ui.planned-budget' | t }}</dt><dd>{{ event.budget ? (event.budget.total | currency:event.budget.currency) : ('Unavailable' | tr) }}</dd></div>
+                  <div><dt>{{ 'ui.event-location' | t }}</dt><dd dir="auto">{{ event.venue && event.venue.address ? event.venue.address : ('Unavailable' | tr) }}</dd></div>
+                </dl>
+                <section class="event-description">
+                  <h3>{{ 'reg.description' | t }}</h3>
+                  <p dir="auto">{{ event.description || ('Unavailable' | tr) }}</p>
+                </section>
+                @if (photoOf(event); as photo) {
+                  <img class="venue-photo" [src]="photo" [alt]="('ui.venue-for' | t) + ' ' + event.name"
+                    referrerpolicy="no-referrer" loading="lazy">
+                }
+              </div>
+            </article>
+          }
+        } @else if (!page.rows.length) {
+          <p class="notice" role="status">{{ 'ui.admin-events-empty' | t }}</p>
+        } @else {
+          <div class="table-container">
+            <table class="data-table" [attr.aria-label]="'ui.admin-events' | t">
+              <thead><tr>
+                <th scope="col">{{ 'ui.event-name' | t }}</th>
+                <th scope="col">{{ 'ui.admin-event-owner' | t }}</th>
+                <th scope="col">{{ 'ui.event-type' | t }}</th>
+                <th scope="col">{{ 'ui.date' | t }}</th>
+                <th scope="col">{{ 'ui.status' | t }}</th>
+              </tr></thead>
+              <tbody>
+                @for (row of page.rows; track row.event.id) {
+                  <tr>
+                    <td><a [routerLink]="['/dashboard/admin/events', row.event.id]" dir="auto">{{ row.event.name }}</a></td>
+                    <td dir="auto">{{ row.owner }}</td>
+                    <td>{{ row.event.type | tr }}</td>
+                    <td><bdi>{{ row.event.date }}</bdi></td>
+                    <td><span class="event-status">{{ row.event.status | tr }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  }
+}
