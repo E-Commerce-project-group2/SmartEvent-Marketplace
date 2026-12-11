@@ -198,11 +198,26 @@ export class EventQuotesComponent implements OnInit {
 
   quoteTotal(quote: SupplierQuote): number {
     return (quote.items ?? []).reduce((total, item) =>
-      total + Math.round(item.unitPrice * item.offeredQuantity * 1000), 0) / 1000;
+      total + Math.round(item.unitPrice * item.offeredQuantity * 1000), Math.round((quote.deliveryFee ?? 0) * 1000)) / 1000;
   }
 
   canRespond(request: QuoteRequest, quote: SupplierQuote): boolean {
     return this.quoteService.canRespond(request, quote);
+  }
+
+  acceptProblem(quote: SupplierQuote): string {
+    return this.quoteService.acceptProblem(quote);
+  }
+
+  serviceBookingProblem(quote: SupplierQuote): string {
+    const problem = this.acceptProblem(quote);
+    if (problem) return problem;
+    if (quote.items.length !== 1 || quote.items[0].kind !== 'service') {
+      return 'This offer includes equipment. Continue will be available when quote checkout is connected.';
+    }
+    if (quote.deliveryFee) return 'This booking includes a separate delivery fee. Booking is unavailable until the fee can be carried into payment.';
+    if (this.quoteTotal(quote) <= 0) return 'Ask the supplier for an offer with a payable total.';
+    return '';
   }
 
   async respond(request: QuoteRequest, quote: SupplierQuote, note: string | null): Promise<void> {

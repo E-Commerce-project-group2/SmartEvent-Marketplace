@@ -123,6 +123,13 @@
             @if (request.acceptedQuoteId === quote.id) {
               <p class="notice success">{{ 'ui.accepted-offer' | t }}</p>
               <p>{{ 'This event’s budget ledger shows the accepted quotation. The supplier can see the selection in Quote requests.' | tr }}</p>
+              @let fulfillment = quote.fulfillment;
+              @if (serviceBookingProblem(quote); as problem) {
+                <p>{{ problem | tr }}</p>
+              } @else if (fulfillment && request.status === 'awarded') {
+                <a class="btn btn-primary" [routerLink]="['/services', fulfillment.serviceId, 'book']"
+                  [queryParams]="{ eventId: request.eventId, rfqId: request.id, acceptedQuoteId: quote.id }">{{ 'Continue to booking' | tr }}</a>
+              }
               <a class="btn btn-secondary" [routerLink]="['/events', eventId]" fragment="event-budget-ledger">{{ 'View event budget ledger' | tr }}</a>
             } @else if (quote.revisionRequest) {
               <p>{{ 'ui.revision-requested' | t }} {{ quote.revisionRequest.message | tr }}</p>
@@ -147,9 +154,10 @@
                 <div class="page-actions">
                   <button class="btn btn-secondary" type="button" [disabled]="saving"
                     (click)="acceptance = null; revision = { quoteId: quote.id, requestId: request.id, note: '' }">{{ 'ui.request-revision' | t }}</button>
-                  <button class="btn btn-primary" type="button" [disabled]="saving"
+                  <button class="btn btn-primary" type="button" [disabled]="saving || !!acceptProblem(quote)"
                     (click)="revision = null; acceptance = { quoteId: quote.id, requestId: request.id }">{{ 'ui.accept-offer' | t }}</button>
                 </div>
+                @if (acceptProblem(quote); as problem) { <p>{{ problem | tr }}</p> }
               }
             }
           </section>
