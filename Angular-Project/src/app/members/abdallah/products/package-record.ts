@@ -1,5 +1,6 @@
 import type { Product, ProductOfferType } from '../../../core/models/product.model';
 import { MAX_IMAGES } from '../../../core/services/product-record';
+import { isImageUrl } from '../../../core/services/image-links';
 import { packageProblems } from './package-rules';
 import type { PackageItem } from './package-rules';
 
@@ -31,15 +32,13 @@ export function packageToDraft(p: Product): PackageDraft {
   };
 }
 
-const isUrl = (value: string): boolean => /^https?:\/\/\S+\.\S+/.test(value.trim());
-
 /** One message per invalid field; an empty object means the package can be saved. `products` are the company's own products. */
 export function validatePackage(d: PackageDraft, products: readonly Product[], companyId: string): Record<string, string> {
   const errors: Record<string, string> = {};
   if (d.name.trim().length < 3 || d.name.trim().length > 80) errors['name'] = 'Enter a name of 3 to 80 characters.';
   if (d.description.trim().length < 10 || d.description.trim().length > 2000) errors['description'] = 'Describe the package in 10 to 2000 characters.';
   if (d.nameAr.trim().length > 80) errors['nameAr'] = 'The Arabic name can have at most 80 characters.';
-  if (d.photoUrl.trim() && !isUrl(d.photoUrl)) errors['photo'] = 'The photo needs a valid link that starts with http:// or https://.';
+  if (d.photoUrl.trim() && !isImageUrl(d.photoUrl)) errors['photo'] = 'The photo needs to be chosen from your device or a valid photo link.';
   const items = d.items.filter((item) => item.productId);
   if (d.items.some((item) => !item.productId)) errors['items'] = 'Choose a product on every line, or remove the empty line.';
   else {

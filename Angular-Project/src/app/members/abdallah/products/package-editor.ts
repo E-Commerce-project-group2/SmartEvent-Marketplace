@@ -3,6 +3,7 @@ import type { ProductService } from '../../../core/services/product.service';
 import type { ToastService } from '../../../shared/components/toast/toast.service';
 import { checkPackageBuy, packageCargo, packageProblems } from './package-rules';
 import { buildPackageRecord, emptyPackageDraft, packageOfferType, packageToDraft, validatePackage } from './package-record';
+import { newestFirst } from '../../../core/services/product-record';
 import type { PackageDraft } from './package-record';
 
 /** What the company sees while composing a package: every number comes from the engine, nothing is stored. */
@@ -43,7 +44,8 @@ export class PackageEditor {
   ) {}
 
   async load(): Promise<void> {
-    this.list = await this.api.listPackagesByCompany(this.companyId());
+    // global UX rule: a newly created package is easiest to find right after adding it
+    this.list = (await this.api.listPackagesByCompany(this.companyId())).sort(newestFirst);
   }
 
   /** The products a component can be: the company's published products. */

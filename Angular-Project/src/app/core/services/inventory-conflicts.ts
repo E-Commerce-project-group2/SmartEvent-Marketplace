@@ -76,13 +76,15 @@ export function inventoryConflicts(product: Product, orders: readonly OrderLike[
  */
 export function offerChangeError(current: Pick<Product, 'id' | 'sale' | 'rental'>, next: Offered, orders: readonly OrderLike[], rentals: readonly RentalLike[]): string | null {
   const problems: string[] = [];
+  // i18n (translateText, "Known message: detail"): a fixed, dictionary-registered head before the colon; the
+  // count-specific detail after it is kept exactly as written, since it is never itself a dictionary key.
   if (current.rental && !next.rent) {
     const active = activeRentals(rentals, current.id);
-    if (active.length) problems.push(`${plural(active.length, 'rental')} ${isAre(active.length)} still active (${plural(sumQuantity(active), 'unit')}). Finish or reject ${active.length === 1 ? 'it' : 'them'} before this product stops being for rent.`);
+    if (active.length) problems.push(`Cannot stop renting yet: ${plural(active.length, 'rental')} ${isAre(active.length)} still active (${plural(sumQuantity(active), 'unit')}). Finish or reject ${active.length === 1 ? 'it' : 'them'} before this product stops being for rent.`);
   }
   if (current.sale && !next.sale) {
     const orderCount = waitingOrders(orders, current.id).length;
-    if (orderCount) problems.push(`${plural(orderCount, 'order')} (${plural(unitsWaiting(orders, current.id), 'unit')}) ${isAre(orderCount)} waiting for you. Confirm or cancel ${orderCount === 1 ? 'it' : 'them'} before this product stops being for sale.`);
+    if (orderCount) problems.push(`Cannot stop selling yet: ${plural(orderCount, 'order')} (${plural(unitsWaiting(orders, current.id), 'unit')}) ${isAre(orderCount)} waiting for you. Confirm or cancel ${orderCount === 1 ? 'it' : 'them'} before this product stops being for sale.`);
   }
   return problems.length ? problems.join(' ') : null;
 }

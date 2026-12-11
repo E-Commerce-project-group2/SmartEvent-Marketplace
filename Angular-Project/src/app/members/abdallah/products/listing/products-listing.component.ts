@@ -5,8 +5,11 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { CategoryService } from '../../../../core/services/category.service';
 import { ProductService } from '../../../../core/services/product.service';
 import { CompanyService } from '../../../../core/data/company.service';
+import { CartService } from '../../../../core/services/cart.service';
+import { ToastService } from '../../../../shared/components/toast/toast.service';
 import type { Category } from '../../../../core/models/category.model';
 import type { Product, ProductCondition, ProductOfferType } from '../../../../core/models/product.model';
+import type { CartLine } from '../../../../core/models/cart.model';
 import { filterProducts, ofApprovedCompanies, priceRangeError } from '../../../../core/services/product-search';
 import { RentalService } from '../../../../features/customer/rentals/rental.service';
 import { AiService } from '../../../../core/ai/services/ai.service';
@@ -14,10 +17,15 @@ import { prepareImage } from '../../../../core/ai/utils/media';
 import { checkAvailability } from '../../ai/ai-availability';
 import { aiErrorMessage } from '../../ai/ai-suggestions';
 import { searchByMeaning, searchByPhoto } from '../../ai/semantic-search';
-import { rentableOnDate } from '../product-rules';
+import { buyLineId, checkBuy, rentableOnDate } from '../product-rules';
 import { todayInAmman } from '../../../../core/services/stock-rules';
 import type { RentalReservation } from '../product-rules';
 import type { ProductSort } from '../../../../core/services/product-search';
+import { CATEGORY_ICON_PATHS, DEFAULT_CATEGORY_ICON } from './category-icons';
+
+/** PROD-03 (UX redesign): a product listed within this many days of now gets the "New" badge. Not a business rule
+ * recorded elsewhere, just this page's own, honest reading of "new" from the product's own createdAt. */
+const NEW_WITHIN_DAYS = 14;
 
 /** PROD-03 Products listing: search, filters, sorting and cards for products to buy or rent. */
 @Component({
@@ -34,11 +42,15 @@ export class ProductsListingComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly rentalsApi = inject(RentalService);
   private readonly ai = inject(AiService);
+  private readonly cartApi = inject(CartService);
+  private readonly toast = inject(ToastService);
   /** Signed-in shoppers get Nada's wishlist toggle on every card. */
   readonly user = inject(AuthService).user;
+  /** Id of the product whose "Add to cart" is in flight, so only that one card shows busy. */
+  cartBusyId: string | null = null;
 
-  readonly pageSizeOptions = [9, 18, 27];
-  pageSize = 9;
+  readonly pageSizeOptions = [12, 24, 36];
+  pageSize = 12;
   page = 1;
   readonly conditions: { value: ProductCondition; label: string }[] = [
     { value: 'new', label: 'New' },
@@ -92,13 +104,29 @@ export class ProductsListingComponent implements OnInit {
   aiScores: Map<string, number> | null = null;
   private aiAbort: AbortController | null = null;
 
-  /** PROD-12: published equipment packages. Shown under the products when no product filter is active. */
+  /** PROD-12: published equipment packages. Shown under the products when no product filter is active, or on their own
+   * when the "Packages" category shortcut/sidebar entry is chosen (PROD-03 redesign: categories give access to packages too). */
   packages: Product[] = [];
+  showPackagesOnly = false;
 
   get visiblePackages(): Product[] {
     const text = this.query.trim().toLowerCase();
-    if (this.categoryId || this.companyId || this.selectedDate || this.minRating || this.minPrice != null || this.maxPrice != null || this.aiScores || this.offerType || this.condition) return [];
+    if (!this.showPackagesOnly && (this.categoryId || this.companyId || this.selectedDate || this.minRating || this.minPrice != null || this.maxPrice != null || this.aiScores || this.offerType || this.condition)) return [];
     return this.packages.filter((p) => !text || `${p.name} ${p.nameAr}`.toLowerCase().includes(text));
+  }
+
+  /** The "Packages" shortcut/sidebar entry: shows every published package, hides the product grid. */
+  selectPackagesOnly(): void {
+    this.showPackagesOnly = true;
+    this.categoryId = '';
+    this.apply();
+  }
+
+  /** Any category (including "All categories") leaves the packages-only view. */
+  selectCategory(id: string): void {
+    this.showPackagesOnly = false;
+    this.categoryId = id;
+    this.apply();
   }
 
   toggleCompare(id: string): void {
@@ -385,5 +413,104 @@ export class ProductsListingComponent implements OnInit {
 
   offerLabel(p: Product): string {
     return p.offerType === 'both' ? 'Sale + rental' : p.offerType === 'sale' ? 'For sale' : 'For rent';
+  }
+
+  /** The inline SVG path for a category's existing `icon` keyword (core/models/category.model.ts) -- the fallback
+   * shown only when no product photo is available yet for that category's thumbnail (below). */
+  iconPathFor(icon: string): string {
+    return CATEGORY_ICON_PATHS[icon] ?? CATEGORY_ICON_PATHS[DEFAULT_CATEGORY_ICON];
+  }
+
+  /** A real product's own first photo as the category shortcut's thumbnail -- never a fabricated image. '' (no
+   * product yet in that category) falls back to the category's icon in the template. */
+  categoryThumbnail(categoryId: string): string {
+    return this.products.find((p) => p.categoryId === categoryId)?.images?.[0]?.url ?? '';
+  }
+
+  get allProductsThumbnail(): string {
+    return this.products[0]?.images?.[0]?.url ?? '';
+  }
+
+  get packagesThumbnail(): string {
+    return this.packages[0]?.images?.[0]?.url ?? '';
+  }
+
+  /** A compact label for the shortcut/sidebar tiles, derived from the category's own name -- filtering and the API
+   * always use category.id/category.name; this only shortens what is displayed. */
+  shortCategoryLabel(category: Category): string {
+    const name = this.arabic && category.nameAr ? category.nameAr : category.name;
+    if (!this.arabic) {
+      const head = name.split(/[,&]/)[0].replace(/\s+(Equipment|Devices|Supplies)$/i, '').trim();
+      if (head) return head;
+    }
+    return name.length > 16 ? `${name.slice(0, 15)}…` : name;
+  }
+
+  /** "New" only when the product's own createdAt says so (PROD-03 redesign rule 5: never a badge the data doesn't justify). */
+  isNewProduct(p: Product): boolean {
+    const created = Date.parse(p.createdAt);
+    return Number.isFinite(created) && Date.now() - created <= NEW_WITHIN_DAYS * 24 * 60 * 60 * 1000;
+  }
+
+  /** Distinct cities already on today's products, for the location dropdown (selection, not manual typing). */
+  get cityOptions(): string[] {
+    const cities = new Set(this.products.map((p) => p.location?.city?.trim()).filter((c): c is string => !!c));
+    return [...cities].sort((a, b) => a.localeCompare(b));
+  }
+
+  /** The price slider's top end: the highest sale or daily-rental price among today's products, rounded up for a clean handle. */
+  get priceCeiling(): number {
+    const prices = this.products.flatMap((p) => [p.sale?.price, p.rental?.dailyPrice]).filter((n): n is number => typeof n === 'number' && n > 0);
+    const max = prices.length ? Math.max(...prices) : 1000;
+    return Math.ceil(max / 50) * 50;
+  }
+
+  onMinPriceSlider(value: number): void {
+    this.minPrice = Math.min(value, (this.maxPrice ?? this.priceCeiling) - 1);
+    this.apply();
+  }
+
+  onMaxPriceSlider(value: number): void {
+    this.maxPrice = Math.max(value, (this.minPrice ?? 0) + 1);
+    this.apply();
+  }
+
+  /** Whether this product can be added to the cart directly from the card: an in-stock sale item, quantity 1. A
+   * rent-only product still needs a rental date, so its card routes to Product Details instead (addToCart() below) --
+   * nothing about quantity, rental dates, event selection or stock is bypassed, it is just chosen on the page that
+   * already asks for it. */
+  canAddDirectly(p: Product): boolean {
+    return !!p.sale && hasUnits(p, 'sale');
+  }
+
+  /** Adds one unit to the cart (guest or signed-in customer, same as Product Details); a rent-only product is routed
+   * to Product Details instead, where its date/quantity/event selection already lives. */
+  async addToCart(p: Product): Promise<void> {
+    if (!this.canAddDirectly(p)) {
+      void this.router.navigate(['/products', p.id], { queryParams: this.productLinkParams });
+      return;
+    }
+    const user = this.user();
+    if (user && user.role !== 'customer') {
+      this.toast.error('Only customer accounts can add items to a cart. Sign in with a customer account.');
+      return;
+    }
+    this.cartBusyId = p.id;
+    try {
+      const cartLines = user ? ((await this.cartApi.get(user.id))?.items ?? []) : this.cartApi.guestItems();
+      const check = checkBuy(p, 1, cartLines);
+      if (check.error) { this.toast.error(check.error); return; }
+      const line: CartLine = {
+        lineId: buyLineId(p.id), productId: p.id, mode: 'buy', quantity: 1, rental: null,
+        unitPriceAtAdd: p.sale!.price, eventId: this.eventId || null, addedAt: new Date().toISOString(),
+      };
+      if (user) await this.cartApi.add(user.id, line);
+      else this.cartApi.addAsGuest(line);
+      this.toast.success('Added to your cart');
+    } catch (error) {
+      this.toast.error(error instanceof Error ? error.message : 'The item could not be added. Please try again.');
+    } finally {
+      this.cartBusyId = null;
+    }
   }
 }

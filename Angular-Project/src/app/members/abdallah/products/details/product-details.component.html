@@ -3,6 +3,16 @@
     <a routerLink="/products">{{ 'nav.products' | t }}</a><span aria-hidden="true">/</span><ng-container *ngIf="product"><a [routerLink]="['/products']" [queryParams]="{ category: product.categoryId }">{{ categoryLabel }}</a><span aria-hidden="true">/</span><span>{{ title }}</span></ng-container><span *ngIf="packageProduct">{{ packageProduct.name }}</span><span *ngIf="!product && !packageProduct">{{ 'ui.product-details-2' | t }}</span>
   </nav>
 
+  <div class="skeleton-grid" *ngIf="loading" aria-hidden="true">
+    <div class="skeleton skeleton-photo"></div>
+    <div class="skeleton-lines">
+      <div class="skeleton skeleton-line short"></div>
+      <div class="skeleton skeleton-line tall"></div>
+      <div class="skeleton skeleton-line"></div>
+      <div class="skeleton skeleton-line"></div>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+  </div>
   <app-loading *ngIf="loading" [label]="'Loading product details\u2026' | tr"></app-loading>
   <app-empty-state *ngIf="!loading && notFound" [title]="'ui.product-not-found' | t" [message]="'This product is unavailable or no longer published.' | tr">
     <a routerLink="/products" class="btn btn-secondary">{{ 'ui.back-to-products' | t }}</a>
@@ -17,13 +27,16 @@
   <ng-container *ngIf="!loading && !error && product && company">
     <div class="detail-grid">
       <section class="gallery" [attr.aria-label]="'ui.product-photos' | t">
-        <div class="main-photo">
+        <div class="main-photo" [class.fading]="photoFading">
           <button type="button" class="gallery-nav prev" *ngIf="product.images.length > 1" [attr.aria-label]="'ui.previous-photo' | t" (click)="previousImage()">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <app-safe-image [src]="imageUrl" [alt]="imageAlt" [eager]="true"></app-safe-image>
           <button type="button" class="gallery-nav next" *ngIf="product.images.length > 1" [attr.aria-label]="'ui.next-photo' | t" (click)="nextImage()">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="gallery-expand" [attr.aria-label]="'ui.view-fullscreen' | t" (click)="lightboxOpen = true">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 3H4v4M16 3h4v4M8 21H4v-4M16 21h4v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </div>
         <div class="thumbnails" *ngIf="product.images.length > 1">
@@ -41,7 +54,7 @@
           <a [routerLink]="['/companies', company.id]">{{ company.name }}</a>
           <span class="text-muted" *ngIf="product.location.city">{{ product.location.city }}</span>
         </div>
-        <p class="rating text-muted" *ngIf="product.rating.count; else noRating">★ {{ product.rating.avg | number:'1.1-1' }} ({{ product.rating.count }} {{ 'ui.reviews' | t }}</p>
+        <p class="rating text-muted" *ngIf="product.rating.count; else noRating">★ {{ product.rating.avg | number:'1.1-1' }} ({{ product.rating.count }} {{ 'ui.reviews' | t }})</p>
         <ng-template #noRating><p class="rating text-muted">{{ 'ui.no-verified-ratings-yet' | t }}</p></ng-template>
 
         <div class="purchase-card" *ngIf="product.sale">
@@ -58,12 +71,12 @@
           </div>
           <ng-container *ngIf="canBuy">
             <div class="qty-event-row">
-              <div class="price-block total-block"><span class="field-label">{{ 'ui.total-price' | t }}</span><strong class="total-value">{{ buyTotal | money }}</strong></div>
+              <div class="price-block total-block"><span class="field-label">{{ 'ui.total-price' | t }}</span><strong class="total-value" [class.pulse]="totalPulsing">{{ buyTotal | money }}</strong></div>
               <div class="qty-field">
                 <span class="field-label">{{ 'ui.quantity' | t }}</span>
                 <div class="stepper">
                   <button type="button" (click)="stepBuyQty(-1)" [disabled]="buyQty <= 1" [attr.aria-label]="'ui.decrease-quantity' | t">−</button>
-                  <input id="buy-qty" type="number" min="1" [max]="buyCheck?.remaining ?? product.stock.forSale" [(ngModel)]="buyQty" [attr.aria-label]="'ui.quantity' | t" />
+                  <input id="buy-qty" type="number" min="1" [max]="buyCheck?.remaining ?? product.stock.forSale" [(ngModel)]="buyQty" (ngModelChange)="pulseTotal()" [attr.aria-label]="'ui.quantity' | t" />
                   <button type="button" (click)="stepBuyQty(1)" [disabled]="buyQty >= (buyCheck?.remaining ?? product.stock.forSale)" [attr.aria-label]="'ui.increase-quantity' | t">+</button>
                 </div>
               </div>
@@ -72,10 +85,14 @@
             <p class="text-caption text-muted" *ngIf="buyCheck?.inCart" role="status">{{ buyCheck?.inCart }} {{ 'ui.already-in-your-cart' | t }} {{ buyCheck?.remaining }} {{ 'ui.more-can-be-added' | t }}</p>
           </ng-container>
           <div class="action-row">
-            <button type="button" class="btn btn-primary" (click)="addBuy()" [disabled]="busy || !canBuy">
+            <button type="button" class="btn btn-primary" (click)="addBuy()" [disabled]="busy || !canBuy" [class.success-flash]="cartMessage && product.sale">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6"/></svg>
               {{ (canBuy ? 'ui.add-to-cart' : 'ui.out-of-stock') | t }}
             </button>
+            <ensemble-wishlist-toggle class="wishlist-btn" *ngIf="!isGuest" type="product" [refId]="product.id" [iconOnly]="true"></ensemble-wishlist-toggle>
+            <a class="btn btn-secondary compare-btn" [routerLink]="['/products/compare']" [queryParams]="{ ids: product.id }" [attr.aria-label]="'ui.compare-this-product' | t">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="13" rx="1"/><rect x="14" y="5" width="7" height="13" rx="1"/><path d="M11 9h2m-2 5h2"/></svg>
+            </a>
           </div>
         </div>
 
@@ -99,24 +116,24 @@
           <ng-container *ngIf="canRent">
             <div class="rent-dates">
               <label class="field-label" for="rent-start">{{ 'ui.from-2' | t }}
-                <input id="rent-start" class="form-control" type="date" [min]="today" [(ngModel)]="startDate" />
+                <input id="rent-start" class="form-control" type="date" [min]="today" [(ngModel)]="startDate" (ngModelChange)="pulseTotal()" />
               </label>
               <label class="field-label" for="rent-end">{{ 'ui.until' | t }}
-                <input id="rent-end" class="form-control" type="date" [min]="startDate || today" [(ngModel)]="endDate" />
+                <input id="rent-end" class="form-control" type="date" [min]="startDate || today" [(ngModel)]="endDate" (ngModelChange)="pulseTotal()" />
               </label>
             </div>
             <p class="text-caption text-muted" *ngIf="rentDays">{{ rentDays }} {{ rentDays === 1 ? 'day' : 'days' }}</p>
             <div class="qty-event-row">
               <div class="price-block total-block">
                 <span class="field-label">{{ 'ui.total-price' | t }}</span>
-                <strong class="total-value" *ngIf="rentCheck?.cost as cost; else noRentTotal">{{ cost.total | money }}</strong>
+                <strong class="total-value" [class.pulse]="totalPulsing" *ngIf="rentCheck?.cost as cost; else noRentTotal">{{ cost.total | money }}</strong>
                 <ng-template #noRentTotal><strong class="total-value text-muted">{{ 'ui.select-dates' | t }}</strong></ng-template>
               </div>
               <div class="qty-field">
                 <span class="field-label">{{ 'ui.quantity' | t }}</span>
                 <div class="stepper">
                   <button type="button" (click)="stepRentQty(-1)" [disabled]="rentQty <= 1" [attr.aria-label]="'ui.decrease-quantity' | t">−</button>
-                  <input id="rent-qty" type="number" min="1" [max]="product.stock.forRent" [(ngModel)]="rentQty" [attr.aria-label]="'ui.quantity' | t" />
+                  <input id="rent-qty" type="number" min="1" [max]="product.stock.forRent" [(ngModel)]="rentQty" (ngModelChange)="pulseTotal()" [attr.aria-label]="'ui.quantity' | t" />
                   <button type="button" (click)="stepRentQty(1)" [disabled]="rentQty >= product.stock.forRent" [attr.aria-label]="'ui.increase-quantity' | t">+</button>
                 </div>
               </div>
@@ -132,31 +149,36 @@
             <p class="text-caption text-muted">{{ 'ui.rental-from' | t }} {{ product.rental.minDays }} {{ 'ui.to' | t }} {{ product.rental.maxDays }} {{ 'ui.days-3' | t }}</p>
           </ng-container>
           <div class="action-row">
-            <button type="button" class="btn btn-primary" (click)="addRent()" [disabled]="busy || !canRent">
+            <button type="button" class="btn btn-primary" (click)="addRent()" [disabled]="busy || !canRent" [class.success-flash]="cartMessage && !product.sale">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6"/></svg>
               {{ (canRent ? 'ui.add-rental-to-cart' : 'ui.out-of-stock') | t }}
             </button>
+            <ng-container *ngIf="!product.sale">
+              <ensemble-wishlist-toggle class="wishlist-btn" *ngIf="!isGuest" type="product" [refId]="product.id" [iconOnly]="true"></ensemble-wishlist-toggle>
+              <a class="btn btn-secondary compare-btn" [routerLink]="['/products/compare']" [queryParams]="{ ids: product.id }" [attr.aria-label]="'ui.compare-this-product' | t">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="13" rx="1"/><rect x="14" y="5" width="7" height="13" rx="1"/><path d="M11 9h2m-2 5h2"/></svg>
+              </a>
+            </ng-container>
           </div>
         </div>
 
         <p class="status-confirmed status-block" *ngIf="cartMessage" role="status">{{ cartMessage | tr }} <a class="btn btn-secondary" routerLink="/cart">{{ 'ui.view-cart' | t }}</a></p>
         <p class="form-error" *ngIf="cartError" role="alert">{{ cartError | tr }}</p>
-        <p class="stock-note" role="status">{{ stockMessage | tr }}</p>
-
-        <div class="secondary-actions">
-          <ensemble-wishlist-toggle class="wishlist-btn" *ngIf="!isGuest" type="product" [refId]="product.id"></ensemble-wishlist-toggle>
-          <a class="btn btn-secondary compare-btn" [routerLink]="['/products/compare']" [queryParams]="{ ids: product.id }">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="13" rx="1"/><rect x="14" y="5" width="7" height="13" rx="1"/><path d="M11 9h2m-2 5h2"/></svg>
-            {{ 'ui.compare-this-product' | t }}
-          </a>
-        </div>
+        <p class="stock-note" *ngIf="stockWarning" role="status">{{ stockWarning | tr }}</p>
       </section>
     </div>
 
     <div class="tabs" role="tablist" [attr.aria-label]="'ui.specifications' | t">
-      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'specs'" [class.active]="activeTab === 'specs'" (click)="activeTab = 'specs'">{{ 'ui.specifications' | t }}</button>
-      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'reviews'" [class.active]="activeTab === 'reviews'" (click)="activeTab = 'reviews'">{{ 'ui.reviews-2' | t }} ({{ product.rating.count }})</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'specs'" [class.active]="activeTab === 'specs'" (click)="activeTab = 'specs'">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+        {{ 'ui.specifications' | t }}
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab === 'reviews'" [class.active]="activeTab === 'reviews'" (click)="activeTab = 'reviews'">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.3l6-.7z"/></svg>
+        {{ 'ui.reviews-2' | t }} ({{ product.rating.count }})
+      </button>
       <button type="button" role="tab" [attr.aria-selected]="activeTab === 'comments'" [class.active]="activeTab === 'comments'" (click)="activeTab = 'comments'">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 1 1-3.5-6.6"/><path d="M21 4v5h-5"/></svg>
         {{ 'ui.comments' | t }} @if (commentCount !== null) { ({{ commentCount }}) }
       </button>
     </div>
@@ -184,7 +206,26 @@
     </div>
 
     <section class="similar-section" *ngIf="similar.length"><h2>{{ 'ui.similar-products' | t }}</h2><div class="similar-grid">
-      <app-product-card *ngFor="let item of similar" [name]="item.name" [category]="categoryName" [imageUrl]="similarImage(item)" [link]="['/products', item.id]" [price]="item.sale?.price ?? item.rental?.dailyPrice ?? null" [priceSuffix]="item.sale ? '' : '/ day'"></app-product-card>
+      <app-product-card *ngFor="let item of similar" [name]="item.name" [category]="categoryName" [imageUrl]="similarImage(item)" [link]="['/products', item.id]" [price]="item.sale?.price ?? item.rental?.dailyPrice ?? null" [priceSuffix]="item.sale ? '' : '/ day'">
+        <div card-status class="similar-out-of-stock" *ngIf="!similarInStock(item)">{{ 'ui.out-of-stock' | t }}</div>
+        <ensemble-wishlist-toggle *ngIf="!isGuest" class="similar-wishlist" type="product" [refId]="item.id" [iconOnly]="true"></ensemble-wishlist-toggle>
+        <div class="similar-actions">
+          <button type="button" class="btn btn-primary" (click)="addSimilarToCart(item)" [disabled]="!similarInStock(item)">{{ 'ui.add-to-cart' | t }}</button>
+          <a class="btn btn-secondary" [routerLink]="['/products/compare']" [queryParams]="{ ids: item.id }">{{ 'ui.compare' | t }}</a>
+        </div>
+      </app-product-card>
     </div></section>
   </ng-container>
+
+  <app-modal *ngIf="product" [open]="lightboxOpen" [title]="title" size="lg" (closed)="lightboxOpen = false">
+    <div class="lightbox">
+      <button type="button" class="gallery-nav prev" *ngIf="product.images.length > 1" [attr.aria-label]="'ui.previous-photo' | t" (click)="previousImage()">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <app-safe-image [src]="imageUrl" [alt]="imageAlt" [eager]="true"></app-safe-image>
+      <button type="button" class="gallery-nav next" *ngIf="product.images.length > 1" [attr.aria-label]="'ui.next-photo' | t" (click)="nextImage()">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </app-modal>
 </div>

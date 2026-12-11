@@ -14,6 +14,15 @@
   min-width: 0;
 }
 
+/* Shown instead of the sidebar+content grid while a service provider's category is still resolving (never the
+   regular interface as a stand-in) - spans both grid columns so it isn't squeezed into the sidebar's width. */
+.dashboard-resolving {
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+
 :host ::ng-deep .dashboard-content:has(> main > :is(app-company-home, app-service-provider-home)) {
   background: radial-gradient(ellipse at top, var(--selected-bg), transparent 40rem), var(--background);
 }

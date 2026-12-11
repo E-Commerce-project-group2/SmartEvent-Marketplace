@@ -1,8 +1,10 @@
 /**
- * IMG-01 decision: photos are external links (`http(s)://…`), never uploaded files. MockAPI stores text only, an upload host would
- * need a key in the browser, and base64 inside records makes lists slow, so a link is the simplest rule that works. A link that
- * is empty or does not load shows a placeholder (see SafeImageComponent). These pure functions are the one place where a typed
- * link is checked and tidied; product-record.ts uses the same rule for products.
+ * PROD-13 (2026-12-11): photos are either an external `http(s)://` link (the original IMG-01 rule, kept so every existing
+ * product keeps working with no migration) or a compressed photo chosen from the device and stored as a JPEG data address
+ * (`image-compression.ts` makes these; MockAPI's own request-size ceiling, confirmed at 102,400 bytes, is why that
+ * compression step exists and why a whole saved record's photos must stay well under it — see MAX_TOTAL_IMAGE_DATA_CHARS).
+ * A link or address that is empty or does not load shows a placeholder (see SafeImageComponent). These pure functions are
+ * the one place where a typed or uploaded photo is checked and tidied; product-record.ts uses the same rule for products.
  */
 export const MAX_IMAGE_LINKS = 8;
 /**
@@ -14,15 +16,25 @@ export const MAX_UPLOADED_PHOTOS = 4;
 /** Same size cap as the sign-up pictures (about 150 KB). */
 const MAX_UPLOAD_LENGTH = 200_000;
 const UPLOADED = /^data:image[/](?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+/** A single photo's data address, after compression, must stay under this many characters (a generous backstop above
+ * image-compression.ts's own, smaller target) or it is refused outright rather than silently making the save fail later. */
+export const MAX_SINGLE_IMAGE_DATA_CHARS = 40_000;
+/** The whole `images` array's encoded size, summed, must stay under this — safe headroom under MockAPI's measured
+ * 102,400-byte request ceiling once the record's other fields (name, description, specs, tags…) are accounted for. */
+export const MAX_TOTAL_IMAGE_DATA_CHARS = 90_000;
 
 export interface ImageLink {
   url: string;
   alt: string;
 }
 
-/** True for an http or https link with a host. Other schemes (javascript:, data:, file:) are never accepted. */
+const DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/** True for an http(s) link with a host, or a compressed photo data address within its own size backstop. Any other
+ * scheme (javascript:, file:, an oversized or malformed data address) is never accepted. */
 export function isImageUrl(value: string): boolean {
   const text = value.trim();
+  if (DATA_URL.test(text)) return text.length <= MAX_SINGLE_IMAGE_DATA_CHARS;
   if (!/^https?:\/\/\S+\.\S+$/i.test(text)) return false;
   try {
     const url = new URL(text);
@@ -46,7 +58,9 @@ export function imageLinksError(links: readonly ImageLink[], max = MAX_IMAGE_LIN
     return allowUploads ? 'Every photo needs a picture from your computer or a link that starts with http:// or https://.' : 'Every photo needs a valid link that starts with http:// or https://.';
   }
   const urls = links.map((link) => link.url.trim().toLowerCase());
-  if (new Set(urls).size !== urls.length) return 'The same photo link is listed twice.';
+  if (new Set(urls).size !== urls.length) return 'The same photo is listed twice.';
+  const totalChars = links.reduce((sum, link) => sum + link.url.length, 0);
+  if (totalChars > MAX_TOTAL_IMAGE_DATA_CHARS) return 'Your photos add up to too much data to save together: remove one or replace it with a smaller picture.';
   return '';
 }
 

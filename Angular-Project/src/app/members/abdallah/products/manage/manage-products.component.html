@@ -73,8 +73,10 @@
         </thead>
         <tbody>
           <tr *ngFor="let p of visible">
-            <td><a [routerLink]="['/products', p.id]">{{ p.name }}</a>
-              <span class="badge badge-warning cargo-flag" *ngIf="p.status !== 'archived' && cargoIncomplete(p)" [title]="'ui.the-weight-or-a-size-of-one' | t">{{ 'ui.no-cargo-info' | t }}</span></td>
+            <td class="product-cell">
+              <span class="thumb"><app-safe-image [src]="thumbnailOf(p)" [alt]="p.name" fallbackText="No image"></app-safe-image></span>
+              <a [routerLink]="['/products', p.id]">{{ p.name }}</a>
+            </td>
             <td class="wrap" data-label="Category">{{ categoryName(p.categoryId) }}</td>
             <td data-label="Offer"><span class="badge">{{ offerLabel(p) | tr }}</span></td>
             <td class="wrap" data-label="Price">
@@ -83,17 +85,20 @@
               <span *ngIf="p.rental">{{ p.rental.dailyPrice | money }} {{ 'ui.day' | t }}</span>
             </td>
             <td class="wrap" data-label="Stock">
-              <span *ngIf="p.sale">{{ 'ui.sale' | t }} {{ p.stock.forSale }}</span>
-              <span *ngIf="p.sale && p.rental"> · </span>
-              <span *ngIf="p.rental">{{ 'ui.rent' | t }} {{ p.stock.forRent }}</span>
-              <span class="badge badge-warning low" *ngIf="isLow(p)">{{ p.stock.forSale + p.stock.forRent === 0 ? "Out" : "Low" }}</span>
+              <span class="badge badge-danger" *ngIf="totalStock(p) === 0">{{ 'ui.out-of-stock' | t }}</span>
+              <span *ngIf="totalStock(p) > 0">{{ totalStock(p) }} {{ 'ui.units-2' | t }}</span>
             </td>
             <td data-label="Status"><span [ngClass]="statusClass(p)">{{ p.status | titlecase }}</span></td>
-            <td data-label="Actions">
-              <button type="button" class="btn btn-link" *ngIf="p.status !== 'archived'" (click)="openEdit(p)" [attr.aria-label]="('Edit ' | tr) + p.name">{{ 'reg.edit' | t }}</button>
-              <button type="button" class="btn btn-link" *ngIf="p.status === 'archived'" [disabled]="checking" (click)="askRestore(p)" [attr.aria-label]="('Restore ' | tr) + p.name">{{ 'ui.restore' | t }}</button>
-              <button type="button" class="btn btn-link" *ngIf="p.status === 'published' || p.status === 'draft' || p.status === 'pending'" [disabled]="checking" (click)="askArchive(p)" [attr.aria-label]="('Archive ' | tr) + p.name">{{ 'ui.archive' | t }}</button>
-              <button type="button" class="btn btn-link danger" *ngIf="p.status === 'draft'" [disabled]="checking" (click)="askDelete(p)" [attr.aria-label]="('Delete draft ' | tr) + p.name">{{ 'ui.delete' | t }}</button>
+            <td data-label="Actions" class="actions-cell">
+              <div class="actions-menu">
+                <button type="button" class="btn-icon" aria-haspopup="menu" [attr.aria-expanded]="openActionsFor === p.id" [attr.aria-label]="('Actions for ' | tr) + p.name" (click)="toggleActions(p)">⋮</button>
+                <ul class="dropdown" role="menu" *ngIf="openActionsFor === p.id">
+                  <li role="none" *ngIf="p.status !== 'archived'"><button type="button" role="menuitem" [attr.aria-label]="('Edit ' | tr) + p.name" (click)="openEdit(p); closeActions()">{{ 'reg.edit' | t }}</button></li>
+                  <li role="none" *ngIf="p.status === 'archived'"><button type="button" role="menuitem" [disabled]="checking" [attr.aria-label]="('Restore ' | tr) + p.name" (click)="askRestore(p); closeActions()">{{ 'ui.restore' | t }}</button></li>
+                  <li role="none" *ngIf="p.status === 'published' || p.status === 'draft' || p.status === 'pending'"><button type="button" role="menuitem" [disabled]="checking" [attr.aria-label]="('Archive ' | tr) + p.name" (click)="askArchive(p); closeActions()">{{ 'ui.archive' | t }}</button></li>
+                  <li role="none"><button type="button" role="menuitem" class="danger" [disabled]="checking" [attr.aria-label]="('Delete ' | tr) + p.name" (click)="askDelete(p)">{{ 'ui.delete' | t }}</button></li>
+                </ul>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -170,39 +175,6 @@
       <label class="form-group form-label" for="pf-tags">{{ 'ui.tags-separated-by-commas-optional' | t }}
         <input id="pf-tags" name="tags" class="form-control" [(ngModel)]="draft.tags" />
       </label>
-    </fieldset>
-
-    <fieldset class="form-section">
-      <legend>{{ 'ui.photos' | t }}</legend>
-      <p class="form-hint">{{ 'ui.paste-the-link-of-each-photo-https' | t }} {{ maxImages }} {{ 'ui.photos-2' | t }}</p>
-      <app-image-url-field idPrefix="pf-img" [links]="draft.images" [max]="maxImages" [showErrors]="false" [allowUpload]="true" (linksChange)="setImages($event)"></app-image-url-field>
-      <p id="pf-images-error" class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] }}</p>
-          <div class="ai-block">
-        <h3 class="ai-title">{{ 'ui.enhance-a-photo-with-ai' | t }}</h3>
-        <p class="text-caption text-muted">{{ 'ui.makes-a-photo-brighter-larger-and-sharper' | t }}</p>
-        <label class="form-group form-label" for="ai-enhance-file">{{ 'ui.photo-from-your-computer' | t }}
-          <input id="ai-enhance-file" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onEnhanceFile($event)" />
-        </label>
-        <label class="form-group form-label" for="ai-enhance-light">{{ 'ui.lighting' | t }}
-          <select id="ai-enhance-light" name="aiLight" class="form-select" [(ngModel)]="enhancer.light">
-            <option *ngFor="let choice of lightingChoices" [value]="choice">{{ choice | titlecase }}</option>
-          </select>
-        </label>
-        <div class="ai-row">
-          <button type="button" class="btn btn-secondary" (click)="enhancePhoto()" [disabled]="enhancer.busy">{{ 'ui.enhance-photo' | t }}</button>
-        </div>
-        <p class="text-caption" *ngIf="enhancer.busy" role="status">{{ (enhancer.status || 'Working…') | tr }}</p>
-        <p class="form-error" *ngIf="enhancer.error" role="alert">{{ enhancer.error | tr }}</p>
-        <div class="ai-panel" *ngIf="enhancer.result as result" role="group" [attr.aria-label]="'ui.enhanced-photo' | t">
-          <p class="text-caption text-muted">{{ 'ui.ai-suggestion-compare-the-two-photos-before' | t }}</p>
-          <div class="ai-compare">
-            <figure><img [src]="result.originalUrl" [alt]="'ui.your-photo-before-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.before' | t }}</figcaption></figure>
-            <figure><img [src]="result.enhancedUrl" [alt]="'ui.your-photo-after-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.after' | t }}</figcaption></figure>
-          </div>
-          <p class="text-caption" role="status">{{ result.note }}</p>
-          <a class="btn btn-secondary" [href]="result.enhancedUrl" [attr.download]="result.filename">{{ 'ui.download-enhanced-photo' | t }}</a>
-        </div>
-      </div>
     </fieldset>
 
     <fieldset class="form-section">
@@ -334,7 +306,40 @@
           <input id="pf-track-count" name="trackingCount" class="form-control" type="number" min="1" [(ngModel)]="draft.trackingCount" />
         </label>
       </div>
+      <button type="button" class="btn btn-secondary" (click)="suggestTracking()" [disabled]="!canSuggestTracking">{{ 'ui.suggest-codes' | t }}</button>
       <p class="form-error" *ngIf="errors['tracking']" role="alert">{{ errors['tracking'] }}</p>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend>{{ 'ui.photos' | t }}</legend>
+      <app-image-upload idPrefix="pf-img" [images]="draft.images" [max]="maxUploadImages" [fallbackAlt]="draft.name" (imagesChange)="setImages($event)"></app-image-upload>
+      <p id="pf-images-error" class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] | tr }}</p>
+          <div class="ai-block">
+        <h3 class="ai-title">{{ 'ui.enhance-a-photo-with-ai' | t }}</h3>
+        <p class="text-caption text-muted">{{ 'ui.makes-a-photo-brighter-larger-and-sharper' | t }}</p>
+        <label class="form-group form-label" for="ai-enhance-file">{{ 'ui.photo-from-your-computer' | t }}
+          <input id="ai-enhance-file" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onEnhanceFile($event)" />
+        </label>
+        <label class="form-group form-label" for="ai-enhance-light">{{ 'ui.lighting' | t }}
+          <select id="ai-enhance-light" name="aiLight" class="form-select" [(ngModel)]="enhancer.light">
+            <option *ngFor="let choice of lightingChoices" [value]="choice">{{ choice | titlecase }}</option>
+          </select>
+        </label>
+        <div class="ai-row">
+          <button type="button" class="btn btn-secondary" (click)="enhancePhoto()" [disabled]="enhancer.busy">{{ 'ui.enhance-photo' | t }}</button>
+        </div>
+        <p class="text-caption" *ngIf="enhancer.busy" role="status">{{ (enhancer.status || 'Working…') | tr }}</p>
+        <p class="form-error" *ngIf="enhancer.error" role="alert">{{ enhancer.error | tr }}</p>
+        <div class="ai-panel" *ngIf="enhancer.result as result" role="group" [attr.aria-label]="'ui.enhanced-photo' | t">
+          <p class="text-caption text-muted">{{ 'ui.ai-suggestion-compare-the-two-photos-before' | t }}</p>
+          <div class="ai-compare">
+            <figure><img [src]="result.originalUrl" [alt]="'ui.your-photo-before-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.before' | t }}</figcaption></figure>
+            <figure><img [src]="result.enhancedUrl" [alt]="'ui.your-photo-after-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.after' | t }}</figcaption></figure>
+          </div>
+          <p class="text-caption" role="status">{{ result.note }}</p>
+          <a class="btn btn-secondary" [href]="result.enhancedUrl" [attr.download]="result.filename">{{ 'ui.download-enhanced-photo' | t }}</a>
+        </div>
+      </div>
     </fieldset>
 
     <fieldset class="form-section">
@@ -411,14 +416,36 @@
   </ng-container>
 </app-modal>
 
-<app-confirm-dialog [open]="!!archiving" [title]="'ui.archive-product' | t" [message]="archiving?.message || ''"
-  [confirmText]="'Archive' | tr" [danger]="true" (confirmed)="confirmArchive()" (cancelled)="archiving = null"></app-confirm-dialog>
+<app-confirm-dialog [open]="!!archiving" [title]="'ui.archive-product' | t" [message]="'This product will be hidden from the marketplace. Its existing records will be preserved, and you can restore it later.' | tr"
+  [confirmText]="'ui.archive-product' | t" [cancelText]="'common.cancel' | t" [danger]="false" (confirmed)="confirmArchive()" (cancelled)="archiving = null">
+  <ng-container *ngIf="archiving as a">
+    <div class="dialog-product">
+      <span class="thumb"><app-safe-image [src]="thumbnailOf(a.product)" [alt]="a.product.name" fallbackText="No image"></app-safe-image></span>
+      <strong>{{ a.product.name }}</strong>
+    </div>
+    <p class="text-muted">{{ a.message | tr }}</p>
+  </ng-container>
+</app-confirm-dialog>
 
-<app-confirm-dialog [open]="!!restoring" [title]="'ui.restore-product' | t" [message]="'“' + (restoring?.name || '') + '” comes back as a draft. It stays hidden from customers until you publish it. Your stock and history are unchanged.'"
-  [confirmText]="'Restore as draft' | tr" (confirmed)="confirmRestore()" (cancelled)="restoring = null"></app-confirm-dialog>
+<app-confirm-dialog [open]="!!restoring" [title]="'ui.restore-product' | t" [message]="'Restore this product so it can return to the marketplace, subject to existing publication requirements.' | tr"
+  [confirmText]="'ui.restore-product' | t" [cancelText]="'common.cancel' | t" (confirmed)="confirmRestore()" (cancelled)="restoring = null">
+  <div class="dialog-product" *ngIf="restoring as r">
+    <span class="thumb"><app-safe-image [src]="thumbnailOf(r)" [alt]="r.name" fallbackText="No image"></app-safe-image></span>
+    <strong>{{ r.name }}</strong>
+  </div>
+  <p class="text-muted">{{ 'It comes back as a draft, hidden from customers until you publish it again. Your stock and history are unchanged.' | tr }}</p>
+</app-confirm-dialog>
 
-<app-confirm-dialog [open]="!!deleting" [title]="'ui.delete-draft' | t" [message]="'“' + (deleting?.name || '') + '” has no orders, rentals, reviews or comments, so it will be deleted for good. This cannot be undone.'"
-  [confirmText]="'Delete' | tr" [danger]="true" (confirmed)="confirmDelete()" (cancelled)="deleting = null"></app-confirm-dialog>
+<app-confirm-dialog [open]="!!deleteCheck" [title]="(deleteCheck?.blocked ? 'ui.cannot-delete' : 'ui.delete-product') | t"
+  [message]="(deleteCheck?.blocked || 'Are you sure you want to permanently delete this product?') | tr"
+  [confirmText]="(deleteCheck?.blocked ? (deleteCheck?.canArchiveInstead ? 'ui.archive-instead' : 'ui.ok') : 'ui.delete-permanently') | t"
+  [cancelText]="'common.cancel' | t" [danger]="!deleteCheck?.blocked" (confirmed)="onDeleteDialogConfirm()" (cancelled)="deleteCheck = null">
+  <div class="dialog-product" *ngIf="deleteCheck as d">
+    <span class="thumb"><app-safe-image [src]="thumbnailOf(d.product)" [alt]="d.product.name" fallbackText="No image"></app-safe-image></span>
+    <strong>{{ d.product.name }}</strong>
+  </div>
+  <p class="form-error" *ngIf="!deleteCheck?.blocked" role="alert">{{ 'ui.this-action-is-permanent' | t }}</p>
+</app-confirm-dialog>
 
 <!-- One review list for every AI panel: suggestions are shown, and only the Use button changes the form (nothing is saved until Save product). -->
 <ng-template #aiReview let-panel="panel">
@@ -477,6 +504,39 @@
     </fieldset>
     <fieldset class="form-section">
       <legend>{{ 'ui.package-3' | t }}</legend>
+      <details class="ai-block optional-tool">
+        <summary>{{ 'ui.ai-package-builder' | t }}</summary>
+        <p class="text-caption text-muted">{{ 'ui.suggests-a-package-from-your-real-catalog' | t }}</p>
+        <div class="two-cols">
+          <label class="form-group form-label" for="pkai-event">{{ 'ui.event-type' | t }}
+            <select id="pkai-event" name="pkaiEvent" class="form-select" [(ngModel)]="packageBuilderEventType">
+              <option *ngFor="let t of eventTypes" [value]="t">{{ ('ui.event-' + t) | t }}</option>
+            </select>
+          </label>
+          <label class="form-group form-label" for="pkai-guests">{{ 'ui.number-of-guests' | t }}
+            <input id="pkai-guests" name="pkaiGuests" class="form-control" type="number" min="1" [(ngModel)]="packageBuilderGuests" />
+          </label>
+        </div>
+        <label class="form-group form-label" for="pkai-requirements">{{ 'ui.requirements-optional' | t }}
+          <textarea id="pkai-requirements" name="pkaiRequirements" class="form-control" rows="2" maxlength="500" [(ngModel)]="packageBuilderRequirements"></textarea>
+        </label>
+        <div class="ai-row">
+          <button type="button" class="btn btn-secondary" (click)="buildPackageWithAi()" [disabled]="packageBuilderPanel.busy">{{ 'ui.build-package' | t }}</button>
+        </div>
+        <p class="text-caption" *ngIf="packageBuilderPanel.unavailable" role="status">{{ packageBuilderPanel.unavailable | tr }} {{ 'ui.you-can-still-fill-in-the-form' | t }}</p>
+        <p class="text-caption" *ngIf="packageBuilderPanel.busy" role="status">{{ packageBuilderPanel.status | tr }}</p>
+        <p class="form-error" *ngIf="packageBuilderPanel.error" role="alert">{{ packageBuilderPanel.error | tr }}</p>
+        <div *ngIf="packageBuilderPanel.draft as pkg">
+          <p><strong dir="auto">{{ pkg.name }}</strong></p>
+          <p class="text-caption" dir="auto">{{ pkg.description }}</p>
+          <ul class="ai-facts text-caption text-muted">
+            <li *ngFor="let it of pkg.items">{{ it.product.name }} × {{ it.quantity }} — {{ it.lineTotal | money }}</li>
+          </ul>
+          <p class="text-caption"><strong>{{ 'ui.total' | t }}</strong> {{ pkg.total | money }}</p>
+          <p class="text-caption text-muted" *ngIf="pkg.dropped.length">{{ 'ui.some-items-were-not-usable' | t }} {{ pkg.dropped.join(', ') }}</p>
+          <button type="button" class="btn btn-secondary" (click)="useAiPackage()">{{ 'ui.use-this-package' | t }}</button>
+        </div>
+      </details>
       <label class="form-group form-label" for="pk-name">{{ 'reg.name' | t }}
         <input id="pk-name" name="pkName" class="form-control" maxlength="80" [(ngModel)]="packages.draft.name" />
       </label>
@@ -488,10 +548,9 @@
         <textarea id="pk-desc" name="pkDesc" class="form-control" rows="3" [(ngModel)]="packages.draft.description"></textarea>
       </label>
       <p class="form-error" *ngIf="packages.errors['description']" role="alert">{{ packages.errors['description'] }}</p>
-      <label class="form-group form-label" for="pk-photo">{{ 'ui.photo-link-optional' | t }}
-        <input id="pk-photo" name="pkPhoto" class="form-control" type="url" [placeholder]="'ui.https-3' | t" [(ngModel)]="packages.draft.photoUrl" />
-      </label>
-      <p class="form-error" *ngIf="packages.errors['photo']" role="alert">{{ packages.errors['photo'] }}</p>
+      <label class="form-label">{{ 'ui.photo-optional' | t }}</label>
+      <app-image-upload idPrefix="pk-img" [images]="packagePhotoImages" [max]="1" [fallbackAlt]="packages.draft.name" (imagesChange)="setPackagePhoto($event)"></app-image-upload>
+      <p class="form-error" *ngIf="packages.errors['photo']" role="alert">{{ packages.errors['photo'] | tr }}</p>
       <label class="form-group form-label" for="pk-status">{{ 'ui.visibility' | t }}
         <select id="pk-status" name="pkStatus" class="form-select" [(ngModel)]="packages.draft.status" [disabled]="!!packages.editing && packages.editing.status !== 'published' && packages.editing.status !== 'draft'">
           <option value="published">{{ 'ui.published-customers-can-see-it' | t }}</option>
