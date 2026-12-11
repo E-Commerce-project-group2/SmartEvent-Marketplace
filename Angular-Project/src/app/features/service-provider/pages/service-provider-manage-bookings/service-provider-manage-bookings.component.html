@@ -1,69 +1,132 @@
-<main class="manage-page" lang="en">
-  <header class="page-heading"><p class="eyebrow">{{ 'ui.service-provider' | t }}</p><h1>{{ 'ui.booking-requests' | t }}</h1><p>{{ 'ui.review-venue-service-and-catering-requests-and' | t }}</p><a class="delivery-link" routerLink="/dashboard/service-provider/deliveries">{{ 'ui.delivery-management' | t }}</a></header>
-  <p *ngIf="notice" class="notice" role="status">{{ notice | tr }}</p>
-  <label class="filter-field">{{ 'ui.status' | t }}<select [(ngModel)]="filter"><option value="all">{{ 'ui.all-statuses' | t }}</option><option value="pending">{{ 'ui.pending' | t }}</option><option value="confirmed">{{ 'ui.confirmed' | t }}</option><option value="rejected">{{ 'ui.rejected' | t }}</option><option value="cancelled">{{ 'ui.cancelled' | t }}</option></select></label>
-  <section *ngIf="filtered.length; else empty" class="booking-list" [attr.aria-label]="'ui.booking-requests-2' | t">
-    <article class="booking-card" *ngFor="let booking of filtered">
-      <div class="card-heading"><div><p class="eyebrow">{{ booking.bookingNumber }} · {{ booking.eventType }}</p><h2>{{ booking.serviceSnapshot.name }}</h2></div><span class="status" [attr.data-status]="booking.status">{{ (booking.status === 'pending' ? 'Pending' : booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'rejected' ? 'Rejected' : booking.status) | tr }}</span></div>
-      <div class="booking-meta"><span>{{ 'ui.date-2' | t }} {{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</span><span>{{ booking.guests }} {{ 'ui.guests-2' | t }}</span><span>{{ booking.pricing.total }} {{ booking.pricing.currency }}</span></div>
-      <p class="location">{{ booking.location.address }},  {{ booking.location.city }}</p><p *ngIf="booking.notes" class="notes">{{ booking.notes }}</p>
-      <p *ngIf="stage(booking) === 'awaiting_payment'" class="notes">{{ 'ui.booking-awaiting-payment' | t }}</p>
-      <p *ngIf="stage(booking) === 'paid'" class="notes">{{ 'ui.booking-paid' | t }} {{ booking.payment?.amount ?? booking.pricing.total | money }}</p>
-      <section *ngIf="booking.status === 'confirmed'" class="logistics-panel">
-        <h3>{{ 'ui.concept-title' | t }}</h3>
-        <ol><li *ngFor="let c of booking.concepts">v{{ c.version }} · {{ ('ui.concept-status-' + c.status) | t }} · {{ c.description }}<a *ngIf="c.imageUrl" [href]="c.imageUrl" target="_blank" rel="noopener noreferrer"> · {{ 'ui.concept-image' | t }}</a><span *ngIf="c.customerNote"> · {{ c.customerNote }}</span></li></ol>
-        <ng-container *ngIf="lastConcept(booking.concepts)?.status !== 'shared' && lastConcept(booking.concepts)?.status !== 'approved'">
-          <label>{{ 'ui.concept-description' | t }} <textarea class="form-control" rows="3" maxlength="1500" [(ngModel)]="conceptText[booking.id]" name="concept-{{ booking.id }}"></textarea></label>
-          <label>{{ 'ui.concept-image-url' | t }} <input class="form-control" type="url" [(ngModel)]="conceptImage[booking.id]" name="concept-img-{{ booking.id }}" /></label>
-          <button type="button" class="accept" (click)="shareConcept(booking)">{{ 'ui.concept-share' | t }}</button>
-        </ng-container>
-        <p *ngIf="conceptError[booking.id]" role="alert">{{ conceptError[booking.id] | tr }}</p>
-      </section>
-      <section *ngIf="booking.status === 'pending'" class="logistics-panel">
-        <button type="button" class="accept" [disabled]="feasibility[booking.id] === 'loading'" (click)="checkFeasibility(booking)">{{ 'ui.feasibility-check' | t }}</button>
-        <p *ngIf="feasibility[booking.id] === 'error'" role="alert">{{ 'ui.feasibility-error' | t }}</p>
-        <ng-container *ngIf="feasibilityOf(booking.id) as f">
-          <p><strong>{{ ('ui.feasibility-' + f.verdict) | t }}</strong></p>
-          <ul><li *ngFor="let c of f.checks">{{ ('ui.feasibility-result-' + c.result) | t }} · {{ c.detail | tr }}</li></ul>
-        </ng-container>
-      </section>
-      <section *ngIf="booking.status === 'confirmed'" class="logistics-panel" [attr.aria-label]="'ui.ai-logistics-checklist' | t">
-        <h3>{{ 'ui.operational-checklist-assistance' | t }}</h3>
-        <p>{{ 'ui.uses-service-facts-event-timing-guest-count' | t }}</p>
-        <button type="button" class="accept" [disabled]="logisticsBusyId === booking.id" (click)="prepareLogisticsChecklist(booking)">{{ (logisticsBusyId === booking.id ? 'Preparing…' : 'Prepare checklist') | tr }}</button>
-        <p *ngIf="logisticsError[booking.id]" role="status">{{ logisticsError[booking.id] }}</p>
-        <div *ngIf="logisticsAdvice[booking.id] as advice" class="logistics-result" aria-live="polite">
-          <h4>{{ 'ui.suggested-checks-provider-review-required' | t }}</h4>
-          <ul><li *ngFor="let item of advice.checklist">{{ item }}</li></ul>
-          <h4 *ngIf="advice.unknowns.length">{{ 'ui.not-verified-still-unknown' | t }}</h4>
-          <ul *ngIf="advice.unknowns.length"><li *ngFor="let item of advice.unknowns">{{ item }}</li></ul>
-          <p>{{ 'ui.confirm-all-operational-details-yourself-this-checklist' | t }}</p>
+<main class="page-container" lang="en">
+  <app-page-header [title]="'ui.booking-requests' | t" [description]="'ui.review-venue-service-and-catering-requests-and' | t">
+    <a page-actions class="btn btn-secondary" [routerLink]="isDeliveryProvider ? '/dashboard/service-provider/deliveries' : '/dashboard/service-provider/delivery'">{{ (isDeliveryProvider ? 'Delivery management' : 'Hire delivery') | tr }}</a>
+  </app-page-header>
+  <p *ngIf="notice" class="status-block status-info" role="status">{{ notice | tr }}</p>
+
+  <div class="grid stats-row">
+    <button type="button" class="col-3 card card-body stat-tile" [class.active]="filter === 'all'" (click)="filter = 'all'"><p class="text-muted">{{ 'ui.all-statuses' | t }}</p><p class="stat-value">{{ countOf('all') }}</p></button>
+    <button type="button" class="col-3 card card-body stat-tile" [class.active]="filter === 'pending'" (click)="filter = 'pending'"><p class="text-muted">{{ 'ui.pending' | t }}</p><p class="stat-value">{{ countOf('pending') }}</p></button>
+    <button type="button" class="col-3 card card-body stat-tile" [class.active]="filter === 'confirmed'" (click)="filter = 'confirmed'"><p class="text-muted">{{ 'ui.confirmed' | t }}</p><p class="stat-value">{{ countOf('confirmed') }}</p></button>
+    <button type="button" class="col-3 card card-body stat-tile" [class.active]="filter === 'completed'" (click)="filter = 'completed'"><p class="text-muted">{{ 'ui.completed' | t }}</p><p class="stat-value">{{ countOf('completed') }}</p></button>
+  </div>
+
+  <form class="filter-bar" role="search">
+    <input type="search" class="form-control" [(ngModel)]="searchQuery" name="q" [placeholder]="'Search by customer, service, or booking #' | tr" [attr.aria-label]="'Search bookings' | tr" />
+    <select class="form-select" [(ngModel)]="filter" name="statusFilterField" [attr.aria-label]="'ui.status' | t">
+      <option value="all">{{ 'ui.all-statuses' | t }}</option>
+      <option value="pending">{{ 'ui.pending' | t }}</option>
+      <option value="confirmed">{{ 'ui.confirmed' | t }}</option>
+      <option value="completed">{{ 'ui.completed' | t }}</option>
+      <option value="rejected">{{ 'ui.rejected' | t }}</option>
+      <option value="cancelled">{{ 'ui.cancelled' | t }}</option>
+    </select>
+  </form>
+
+  <section *ngIf="filtered.length; else empty" class="card-grid" [attr.aria-label]="'ui.booking-requests-2' | t">
+    <article class="card booking-card" *ngFor="let booking of filtered">
+      <div class="card-body">
+        <div class="card-heading"><div><p class="eyebrow">{{ booking.bookingNumber }} · {{ booking.eventType }}</p><h3>{{ booking.serviceSnapshot.name }}</h3></div>
+          <span [class]="booking.status === 'confirmed' || booking.status === 'completed' ? 'status-confirmed' : booking.status === 'pending' ? 'status-pending' : 'status-error'">{{ (booking.status === 'pending' ? 'Pending' : booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'completed' ? 'Completed' : booking.status === 'rejected' ? 'Rejected' : booking.status) | tr }}</span>
         </div>
-      </section>
-      <section *ngIf="booking.status === 'confirmed' || booking.execution" class="execution-panel" [attr.aria-label]="'ui.execution-tracking' | t">
-        <h3>{{ 'ui.execution' | t }} {{ executionLabel(booking.execution?.status) | tr }}</h3>
-        <ol *ngIf="booking.execution?.history?.length" class="execution-history">
-          <li *ngFor="let entry of booking.execution?.history">{{ executionLabel(entry.status) | tr }} · {{ entry.at | date:'short' }}<span *ngIf="entry.note"> · {{ entry.note }}</span></li>
-        </ol>
-        <p *ngIf="booking.execution?.status === 'disputed'" class="open-dispute">{{ 'ui.customer-reported-an-issue-this-booking-remains' | t }}</p>
-        <div *ngIf="booking.status === 'confirmed' && (!booking.execution || booking.execution.status === 'setup')" class="actions">
-          <button *ngIf="!booking.execution" type="button" class="accept" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'setup')">{{ 'ui.mark-setup-started' | t }}</button>
-          <button type="button" class="accept" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'in_progress')">{{ (booking.execution ? 'Start service' : 'Start service now') | tr }}</button>
+        <div class="booking-meta text-muted">
+          <span>{{ 'ui.date-2' | t }} {{ booking.schedule.date | date:'mediumDate' }}</span>
+          <span>{{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</span>
+          <span>{{ booking.guests }} {{ 'ui.guests-2' | t }}</span>
         </div>
-        <div *ngIf="booking.status === 'confirmed' && booking.execution?.status === 'in_progress'" class="execution-form">
-          <label>{{ 'ui.evidence-links-https-one-per-line' | t }}<textarea [name]="'evidence-' + booking.id" [(ngModel)]="executionEvidence[booking.id]" rows="3" placeholder="https://…"></textarea></label>
-          <label>{{ 'ui.completion-note' | t }}<textarea [name]="'execution-note-' + booking.id" [(ngModel)]="executionNotes[booking.id]" rows="2" maxlength="500"></textarea></label>
-          <button type="button" class="accept" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'awaiting_customer')">{{ 'ui.submit-for-customer-confirmation' | t }}</button>
+        <p class="location text-muted">{{ booking.location.address }}, {{ booking.location.city }}</p>
+        <div class="card-footer">
+          <ng-container *ngIf="booking.status === 'pending'">
+            <button type="button" class="btn btn-gold" [disabled]="busyId === booking.id" (click)="update(booking, 'confirmed')">{{ 'ui.accept-request' | t }}</button>
+            <button type="button" class="btn btn-danger" [disabled]="busyId === booking.id" (click)="update(booking, 'rejected')">{{ 'ui.reject-request' | t }}</button>
+          </ng-container>
+          <button type="button" class="btn btn-secondary" (click)="openDetails(booking)">{{ 'View' | tr }}</button>
         </div>
-      </section>
-      <section *ngIf="booking.rescheduleRequest?.status === 'pending'" class="reschedule-request" [attr.aria-label]="'ui.requested-schedule-change' | t">
-        <h3>{{ 'ui.schedule-change-requested' | t }}</h3>
-        <p>{{ booking.rescheduleRequest?.proposedSchedule?.date | date:'mediumDate' }}, {{ booking.rescheduleRequest?.proposedSchedule?.startTime }}–{{ booking.rescheduleRequest?.proposedSchedule?.endTime }}</p>
-        <div class="actions"><button type="button" class="accept" [disabled]="busyId === booking.id" (click)="respondToReschedule(booking, true)">{{ 'ui.accept-change' | t }}</button><button type="button" class="reject" [disabled]="busyId === booking.id" (click)="respondToReschedule(booking, false)">{{ 'ui.decline-change' | t }}</button></div>
-      </section>
-      <div *ngIf="booking.status === 'pending'" class="actions"><button type="button" class="accept" [disabled]="busyId === booking.id" (click)="update(booking, 'confirmed')">{{ 'ui.accept-request' | t }}</button><button type="button" class="reject" [disabled]="busyId === booking.id" (click)="update(booking, 'rejected')">{{ 'ui.reject-request' | t }}</button></div>
-      <app-booking-milestones [booking]="booking" actor="provider" (changed)="replaceBooking($event)"></app-booking-milestones>
+      </div>
     </article>
   </section>
   <ng-template #empty><section class="empty-state" role="status"><h2>{{ 'ui.no-requests-in-this-status' | t }}</h2><p>{{ 'ui.new-booking-requests-will-appear-here' | t }}</p></section></ng-template>
+
+  <app-modal [open]="!!selected" [title]="'Booking Details' | tr" size="lg" (closed)="closeDetails()">
+    <ng-container *ngIf="selected as booking">
+      <div class="card-heading">
+        <div><p class="eyebrow">{{ booking.bookingNumber }}</p><h3>{{ booking.serviceSnapshot.name }}</h3></div>
+        <span [class]="booking.status === 'confirmed' || booking.status === 'completed' ? 'status-confirmed' : booking.status === 'pending' ? 'status-pending' : 'status-error'">{{ (booking.status === 'pending' ? 'Pending' : booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'completed' ? 'Completed' : booking.status === 'rejected' ? 'Rejected' : booking.status) | tr }}</span>
+      </div>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [attr.aria-selected]="detailsTab === 'tracking'" (click)="detailsTab = 'tracking'">{{ 'Tracking' | tr }}</button>
+        <button type="button" role="tab" [attr.aria-selected]="detailsTab === 'details'" (click)="detailsTab = 'details'">{{ 'Details' | tr }}</button>
+        <button type="button" role="tab" [attr.aria-selected]="detailsTab === 'notes'" (click)="detailsTab = 'notes'">{{ 'Notes &amp; tools' | tr }}</button>
+      </div>
+
+      <app-tracking-timeline *ngIf="detailsTab === 'tracking'" [steps]="trackingStages(booking)"></app-tracking-timeline>
+
+      <div *ngIf="detailsTab === 'details'" class="booking-details-tab">
+        <dl class="details-grid">
+          <div><dt>{{ 'ui.date-2' | t }}</dt><dd>{{ booking.schedule.date | date:'mediumDate' }}, {{ booking.schedule.startTime }}–{{ booking.schedule.endTime }}</dd></div>
+          <div><dt>{{ 'ui.guests-2' | t }}</dt><dd>{{ booking.guests }}</dd></div>
+          <div><dt>{{ 'Location' | tr }}</dt><dd>{{ booking.location.address }}, {{ booking.location.city }}</dd></div>
+          <div><dt>{{ 'ui.package' | t }}</dt><dd>{{ booking.package.name }}</dd></div>
+          <div><dt>{{ 'Total price' | tr }}</dt><dd>{{ booking.pricing.total }} {{ booking.pricing.currency }}</dd></div>
+        </dl>
+        <p *ngIf="booking.notes" class="notes">{{ booking.notes }}</p>
+        <p *ngIf="stage(booking) === 'awaiting_payment'" class="notes">{{ 'ui.booking-awaiting-payment' | t }}</p>
+        <p *ngIf="stage(booking) === 'paid'" class="notes">{{ 'ui.booking-paid' | t }} {{ booking.payment?.amount ?? booking.pricing.total | money }}</p>
+        <section *ngIf="booking.rescheduleRequest?.status === 'pending'" class="logistics-panel" [attr.aria-label]="'ui.requested-schedule-change' | t">
+          <h4>{{ 'ui.schedule-change-requested' | t }}</h4>
+          <p>{{ booking.rescheduleRequest?.proposedSchedule?.date | date:'mediumDate' }}, {{ booking.rescheduleRequest?.proposedSchedule?.startTime }}–{{ booking.rescheduleRequest?.proposedSchedule?.endTime }}</p>
+          <div class="row-actions"><button type="button" class="btn btn-gold" [disabled]="busyId === booking.id" (click)="respondToReschedule(booking, true)">{{ 'ui.accept-change' | t }}</button><button type="button" class="btn btn-danger" [disabled]="busyId === booking.id" (click)="respondToReschedule(booking, false)">{{ 'ui.decline-change' | t }}</button></div>
+        </section>
+      </div>
+
+      <div *ngIf="detailsTab === 'notes'" class="booking-notes-tab">
+        <section *ngIf="booking.status === 'confirmed'" class="logistics-panel">
+          <h4>{{ 'ui.concept-title' | t }}</h4>
+          <ol><li *ngFor="let c of booking.concepts">v{{ c.version }} · {{ ('ui.concept-status-' + c.status) | t }} · {{ c.description }}<a *ngIf="c.imageUrl" [href]="c.imageUrl" target="_blank" rel="noopener noreferrer"> · {{ 'ui.concept-image' | t }}</a><span *ngIf="c.customerNote"> · {{ c.customerNote }}</span></li></ol>
+          <ng-container *ngIf="lastConcept(booking.concepts)?.status !== 'shared' && lastConcept(booking.concepts)?.status !== 'approved'">
+            <label>{{ 'ui.concept-description' | t }}<textarea class="form-control" rows="3" maxlength="1500" [(ngModel)]="conceptText[booking.id]" name="concept-{{ booking.id }}"></textarea></label>
+            <label>{{ 'ui.concept-image-url' | t }}<input class="form-control" type="url" [(ngModel)]="conceptImage[booking.id]" name="concept-img-{{ booking.id }}" /></label>
+            <button type="button" class="btn btn-gold" (click)="shareConcept(booking)">{{ 'ui.concept-share' | t }}</button>
+          </ng-container>
+          <p *ngIf="conceptError[booking.id]" role="alert">{{ conceptError[booking.id] | tr }}</p>
+        </section>
+        <section *ngIf="booking.status === 'pending'" class="logistics-panel">
+          <button type="button" class="btn btn-secondary" [disabled]="feasibility[booking.id] === 'loading'" (click)="checkFeasibility(booking)">{{ 'ui.feasibility-check' | t }}</button>
+          <p *ngIf="feasibility[booking.id] === 'error'" role="alert">{{ 'ui.feasibility-error' | t }}</p>
+          <ng-container *ngIf="feasibilityOf(booking.id) as f">
+            <p><strong>{{ ('ui.feasibility-' + f.verdict) | t }}</strong></p>
+            <ul><li *ngFor="let c of f.checks">{{ ('ui.feasibility-result-' + c.result) | t }} · {{ c.detail | tr }}</li></ul>
+          </ng-container>
+        </section>
+        <section *ngIf="booking.status === 'confirmed'" class="logistics-panel" [attr.aria-label]="'ui.ai-logistics-checklist' | t">
+          <h4>{{ 'ui.operational-checklist-assistance' | t }}</h4>
+          <button type="button" class="btn btn-secondary" [disabled]="logisticsBusyId === booking.id" (click)="prepareLogisticsChecklist(booking)">{{ (logisticsBusyId === booking.id ? 'Preparing…' : 'Prepare checklist') | tr }}</button>
+          <p *ngIf="logisticsError[booking.id]" role="status">{{ logisticsError[booking.id] }}</p>
+          <div *ngIf="logisticsAdvice[booking.id] as advice" class="logistics-result" aria-live="polite">
+            <h5>{{ 'ui.suggested-checks-provider-review-required' | t }}</h5>
+            <ul><li *ngFor="let item of advice.checklist">{{ item }}</li></ul>
+            <h5 *ngIf="advice.unknowns.length">{{ 'ui.not-verified-still-unknown' | t }}</h5>
+            <ul *ngIf="advice.unknowns.length"><li *ngFor="let item of advice.unknowns">{{ item }}</li></ul>
+          </div>
+        </section>
+        <section *ngIf="booking.status === 'confirmed' || booking.execution" class="logistics-panel" [attr.aria-label]="'ui.execution-tracking' | t">
+          <h4>{{ 'ui.execution' | t }} {{ executionLabel(booking.execution?.status) | tr }}</h4>
+          <ol *ngIf="booking.execution?.history?.length" class="execution-history">
+            <li *ngFor="let entry of booking.execution?.history">{{ executionLabel(entry.status) | tr }} · {{ entry.at | date:'short' }}<span *ngIf="entry.note"> · {{ entry.note }}</span></li>
+          </ol>
+          <div *ngIf="booking.status === 'confirmed' && (!booking.execution || booking.execution.status === 'setup')" class="row-actions">
+            <button *ngIf="!booking.execution" type="button" class="btn btn-gold" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'setup')">{{ 'ui.mark-setup-started' | t }}</button>
+            <button type="button" class="btn btn-gold" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'in_progress')">{{ (booking.execution ? 'Start service' : 'Start service now') | tr }}</button>
+          </div>
+          <div *ngIf="booking.status === 'confirmed' && booking.execution?.status === 'in_progress'" class="execution-form">
+            <label>{{ 'ui.evidence-links-https-one-per-line' | t }}<textarea class="form-control" [name]="'evidence-' + booking.id" [(ngModel)]="executionEvidence[booking.id]" rows="3" placeholder="https://…"></textarea></label>
+            <label>{{ 'ui.completion-note' | t }}<textarea class="form-control" [name]="'execution-note-' + booking.id" [(ngModel)]="executionNotes[booking.id]" rows="2" maxlength="500"></textarea></label>
+            <button type="button" class="btn btn-gold" [disabled]="busyId === booking.id" (click)="updateExecution(booking, 'awaiting_customer')">{{ 'ui.submit-for-customer-confirmation' | t }}</button>
+          </div>
+        </section>
+        <app-booking-milestones [booking]="booking" actor="provider" (changed)="replaceBooking($event)"></app-booking-milestones>
+      </div>
+    </ng-container>
+    <ng-container modal-footer><button type="button" class="btn btn-secondary" (click)="closeDetails()">{{ 'ui.close' | t }}</button></ng-container>
+  </app-modal>
 </main>

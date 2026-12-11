@@ -6,7 +6,7 @@ import { GENERATED_IMAGE_LABEL } from '../models/ai.models';
 import { NEGATIVE_PROMPT } from '../prompts/prompts';
 import { checkImageBlob } from '../utils/media';
 
-export type Workflow = 'text-to-image' | 'image-to-image' | 'venue-redesign' | 'product-enhance';
+export type Workflow = 'text-to-image' | 'image-to-image' | 'venue-redesign' | 'product-enhance' | 'product-cutout';
 
 export interface ImageRequest {
   workflow: Workflow;
@@ -33,7 +33,7 @@ export interface ImageResult {
   elapsedMs: number;
 }
 
-const NEEDS_IMAGE: Record<Workflow, boolean> = { 'text-to-image': false, 'image-to-image': true, 'venue-redesign': true, 'product-enhance': true };
+const NEEDS_IMAGE: Record<Workflow, boolean> = { 'text-to-image': false, 'image-to-image': true, 'venue-redesign': true, 'product-enhance': true, 'product-cutout': true };
 
 /** Replace "%NAME%" strings anywhere in the workflow with typed values. */
 export function fillWorkflow(node: unknown, values: Record<string, string | number>): unknown {
@@ -72,7 +72,7 @@ export class AiImageGenerationService {
     if (!(request.workflow in NEEDS_IMAGE)) throw new AiError('input', 'Unknown image workflow.');
     if (NEEDS_IMAGE[request.workflow] && !request.image) throw new AiError('input', 'This image tool needs a photo.');
     if (request.image) checkImageBlob(request.image);
-    if (request.workflow !== 'product-enhance' && !request.prompt?.trim()) throw new AiError('input', 'Describe the image first.');
+    if (request.workflow !== 'product-enhance' && request.workflow !== 'product-cutout' && !request.prompt?.trim()) throw new AiError('input', 'Describe the image first.');
     if ((request.prompt ?? '').length > 1500) throw new AiError('input', 'The image description is too long.');
   }
 
@@ -92,6 +92,7 @@ export class AiImageGenerationService {
       const image = request.image ? await this.gateway.upload(request.image, `eventai_${requestId}.jpg`, signal) : '';
       const prompt = fillWorkflow(template, {
         CHECKPOINT: AI_CONFIG.checkpoint,
+        BGMODEL: AI_CONFIG.backgroundRemoval,
         PROMPT: request.prompt ?? '',
         NEGATIVE: NEGATIVE_PROMPT,
         SEED: seed,

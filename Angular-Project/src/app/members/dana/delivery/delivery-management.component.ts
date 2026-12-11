@@ -3,6 +3,8 @@ import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import type { DeliveryProgressInput, DeliveryShipment, DeliveryStatus, DeliveryDriver, DeliveryVehicle } from './delivery-rules';
 import { DeliveryApiService } from './delivery-api.service';
+import { shipmentTrackingSteps } from '../../../core/services/tracking-steps';
+import type { TrackingStep } from '../../../core/services/tracking-steps';
 
 interface AssignmentDraft { type: string; plateNumber: string; model: string; color: string; driverName: string; driverPhone: string; }
 
@@ -76,6 +78,7 @@ export class DanaDeliveryManagementComponent implements OnInit {
   }
 
   legLabel(shipment: DeliveryShipment): string { return shipment.legType === 'return' ? 'Rental return collection' : 'Order delivery'; }
+  trackingStepsOf(shipment: DeliveryShipment): TrackingStep[] { return shipmentTrackingSteps(shipment); }
   hasAmbiguousSource(shipment: DeliveryShipment): boolean { return !!shipment.orderId && !!shipment.rentalId && !shipment.sourceType; }
   statusLabel(status: string): string { return status.replaceAll('_', ' '); }
 
@@ -83,6 +86,7 @@ export class DanaDeliveryManagementComponent implements OnInit {
     const companyId = this.auth.user()?.companyId;
     if (!companyId || this.busyId) return;
     const note = (this.note[shipment.id] ?? '').trim();
+    if (!note) { this.error = 'Add an update note before confirming this step.'; return; }
     const input: DeliveryProgressInput = { status, note, location: (this.location[shipment.id] ?? '').trim() };
     if (status === 'assigned') {
       const draft = this.assignmentFor(shipment);

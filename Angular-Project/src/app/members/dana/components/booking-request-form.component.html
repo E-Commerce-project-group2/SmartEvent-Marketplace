@@ -1,27 +1,45 @@
 <main class="booking-page" lang="en">
   <p *ngIf="loading" class="state" role="status">{{ 'ui.preparing-the-booking-form' | t }}</p>
-  <section *ngIf="!loading && !service" class="state"><p role="alert">{{ error | tr }}</p><a routerLink="/services">{{ 'ui.back-to-services' | t }}</a></section>
+  <section *ngIf="!loading && !service" class="state"><p role="alert">{{ (quoteError || error) | tr }}</p><a routerLink="/services">{{ 'ui.back-to-services' | t }}</a></section>
   <section *ngIf="service" class="booking-layout">
     <form class="booking-form" (ngSubmit)="submit()">
       <a class="back-link" [routerLink]="[detailsRoute, service.id]">{{ 'ui.details-3' | t }}</a>
       <p class="eyebrow">{{ 'ui.booking-request' | t }}</p><h1>{{ service.name }}</h1><p class="intro">{{ 'ui.send-your-request-to-the-provider-for' | t }}</p>
-      <app-add-to-event [(eventId)]="eventId"></app-add-to-event>
+      <p *ngIf="quoteError" class="form-error" role="alert">{{ quoteError | tr }}</p>
+      <p *ngIf="acceptedQuote" role="status">Accepted quote · Version {{ acceptedQuote.version }} · {{ acceptedQuoteTotal }} {{ acceptedQuote.currency }}</p>
+      <app-add-to-event [(eventId)]="eventId" [disabled]="!!quoteRequestId"></app-add-to-event>
+      <fieldset [disabled]="!!quoteRequestId" class="booking-fields">
       <label>{{ 'ui.event-type' | t }}<input type="text" name="eventType" [(ngModel)]="eventType" required maxlength="80" [placeholder]="'ui.e-g-conference' | t" /></label>
       <label>{{ 'ui.event-date' | t }}<input type="date" name="eventDate" [(ngModel)]="eventDate" [min]="minDate" required /></label>
-      <div class="time-fields"><label>{{ 'ui.start-time' | t }}<input type="time" name="startTime" [(ngModel)]="startTime" required /></label><label>{{ 'ui.end-time' | t }}<input type="time" name="endTime" [(ngModel)]="endTime" required /></label></div>
+      <div class="time-fields"><label>{{ 'ui.start-time' | t }}<input type="time" name="startTime" [(ngModel)]="startTime" [min]="eventDate === minDate ? currentTime : null" required /></label><label>{{ 'ui.end-time' | t }}<input type="time" name="endTime" [(ngModel)]="endTime" [min]="startTime || null" required /></label></div>
       <label>{{ 'ui.guest-count' | t }}<input type="number" name="guests" [(ngModel)]="guests" [min]="minGuests" [max]="maxGuests || 10000" required /><small *ngIf="maxGuests">{{ 'ui.available-guest-count' | t }} {{ minGuests }} {{ 'ui.to' | t }} {{ maxGuests }} {{ 'ui.guests-3' | t }}</small></label>
       <label *ngIf="service.packages.length">{{ 'ui.package-3' | t }}<select name="packageId" [(ngModel)]="selectedPackageId"><option value="">{{ 'ui.no-package' | t }}</option><option *ngFor="let item of service.packages" [value]="item.id">{{ item.name }} · {{ item.price }} {{ service.pricing.currency }}</option></select></label>
       <label *ngIf="cateringMenu.length">{{ 'ui.menu-items' | t }}<select name="menuSelection" [(ngModel)]="selectedMenuIds" multiple><option *ngFor="let item of cateringMenu" [value]="item.id">{{ item.name }} · {{ item.section }}</option></select></label>
+      <p *ngIf="cateringMenu.length && !menuSelectionSatisfied" class="form-error" role="status">{{ 'Choose at least one menu item to continue.' | tr }}</p>
       <label>{{ 'ui.event-address' | t }}<input type="text" name="address" [(ngModel)]="locationAddress" required maxlength="160" /></label>
       <label>{{ 'reg.city' | t }}<input type="text" name="city" [(ngModel)]="locationCity" required maxlength="80" /></label>
       <label>{{ 'ui.additional-requirements' | t }}<textarea name="notes" [(ngModel)]="notes" rows="4" maxlength="800"></textarea></label>
+      </fieldset>
       <p *ngIf="error" class="form-error" role="alert">{{ error | tr }}</p>
       <p *ngIf="cartMessage" role="status">{{ cartMessage | tr }} <a routerLink="/cart">{{ 'ui.open-cart' | t }}</a></p>
       <div class="form-actions">
         <button type="submit" [disabled]="!canSubmit">{{ (submitting ? 'Sending request…' : 'Send booking request') | tr }}</button>
-        <button type="button" class="secondary" [disabled]="!canSubmit" (click)="addToCart()">{{ 'ui.add-to-cart' | t }}</button>
+        <button *ngIf="!quoteRequestId" type="button" class="secondary" [disabled]="!canSubmit" (click)="addToCart()">{{ 'ui.add-to-cart' | t }}</button>
       </div>
+      <ul *ngIf="!canSubmit && !submitting" class="submit-hints" role="status" aria-live="polite">
+        <li *ngIf="!eventType.trim()">{{ 'ui.event-type' | t }} {{ 'ui.is-required' | t }}</li>
+        <li *ngIf="!eventDate">{{ 'ui.event-date' | t }} {{ 'ui.is-required' | t }}</li>
+        <li *ngIf="eventDate && eventDate < minDate">{{ 'Choose an event date from today on.' | tr }}</li>
+        <li *ngIf="!startTime">{{ 'ui.start-time' | t }} {{ 'ui.is-required' | t }}</li>
+        <li *ngIf="!endTime">{{ 'ui.end-time' | t }} {{ 'ui.is-required' | t }}</li>
+        <li *ngIf="startTime && endTime && durationHours <= 0">{{ 'The end time must be after the start time.' | tr }}</li>
+        <li *ngIf="eventDate === minDate && startTime && !sameDayTimeIsFuture">{{ 'For an event today, choose a start time that has not passed.' | tr }}</li>
+        <li *ngIf="!guestCountWithinCapacity">{{ 'The guest count is outside this service’s capacity.' | tr }}</li>
+        <li *ngIf="!menuSelectionSatisfied">{{ 'Select at least one menu item.' | tr }}</li>
+        <li *ngIf="!locationAddress.trim() || !locationCity.trim()">{{ 'Enter the event address and city.' | tr }}</li>
+        <li *ngIf="total <= 0">{{ 'The estimated total must be greater than zero.' | tr }}</li>
+      </ul>
     </form>
-    <aside class="booking-summary"><h2>{{ 'ui.booking-summary' | t }}</h2><p>{{ service.name }}</p><p>{{ 'ui.guests-4' | t }} {{ guests }}</p><p *ngIf="durationHours">{{ 'ui.duration' | t }} {{ durationHours }} {{ 'ui.hour' | t }}</p><div class="summary-total"><span>{{ 'ui.estimated-total' | t }}</span><strong>{{ total }} {{ service.pricing.currency }}</strong></div><small>{{ 'ui.this-request-does-not-include-payment-the' | t }}</small></aside>
+    <aside class="booking-summary"><h2>{{ 'ui.booking-summary' | t }}</h2><p>{{ service.name }}</p><p>{{ 'ui.guests-4' | t }} {{ guests }}</p><p *ngIf="durationHours">{{ 'ui.duration' | t }} {{ durationHours }} {{ 'ui.hour' | t }}</p><div class="summary-total"><span>{{ acceptedQuote ? 'Agreed quote total' : ('ui.estimated-total' | t) }}</span><strong>{{ acceptedQuote ? acceptedQuoteTotal : total }} {{ acceptedQuote?.currency ?? service.pricing.currency }}</strong></div><small *ngIf="!acceptedQuote">{{ 'ui.this-request-does-not-include-payment-the' | t }}</small><small *ngIf="acceptedQuote">Payment follows the provider’s existing confirmation rules.</small></aside>
   </section>
 </main>

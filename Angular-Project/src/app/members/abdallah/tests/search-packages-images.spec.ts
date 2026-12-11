@@ -7,11 +7,22 @@ import type { SearchHit } from '../../../core/services/search-hits';
 import { SEARCH_PROVIDERS, SearchService } from '../../../core/services/search.service';
 import type { SearchProvider } from '../../../core/services/search.service';
 import { ProductService } from '../../../core/services/product.service';
+import { CompanyService } from '../../../core/data/company.service';
+import { ServiceCatalogService } from '../../../core/services/service-catalog.service';
 import { imageLinksError, isImageUrl, tidyImageLinks } from '../../../core/services/image-links';
+import { priceRangeError } from '../../../core/services/product-search';
+
 import { buildPackageRecord, emptyPackageDraft, packageOfferType, packageToDraft, validatePackage } from '../products/package-record';
 import { PackageEditor } from '../products/package-editor';
 import type { Product } from '../../../core/models/product.model';
 import { chair } from './fixtures';
+
+test('listing: price bounds reject negatives and reversed ranges', () => {
+  assert.equal(priceRangeError(null, null), '');
+  assert.equal(priceRangeError(10, 20), '');
+  assert.match(priceRangeError(-1, null), /0 or more/);
+  assert.match(priceRangeError(20, 10), /Minimum price/);
+});
 
 const hit = (over: Partial<SearchHit>): SearchHit => ({ kind: 'service', id: '1', title: 'A', subtitle: '', city: 'Amman', price: 10, rating: 4, popularity: 3, link: ['/x'], image: '', ...over });
 
@@ -31,17 +42,64 @@ test('SRCH-01: price range and city apply to hits that have a price; a company i
   assert.deepEqual(filterHits(hits, { city: 'irbid' }).map((h) => h.id), ['d']);
 });
 
+const noCompanies = { searchProvider: { search: async () => [] }, listPublic: async () => [{ id: '1' }] };
+const noServices = { listPublished: async () => [] };
+function searchService(parts: { products?: unknown; providers?: SearchProvider[]; companies?: unknown; services?: unknown }): SearchService {
+  const injector = Injector.create({ providers: [
+    { provide: ProductService, useValue: parts.products ?? { list: async () => [] } }, { provide: CompanyService, useValue: parts.companies ?? noCompanies },
+    { provide: ServiceCatalogService, useValue: parts.services ?? noServices }, { provide: SEARCH_PROVIDERS, useValue: parts.providers ?? [] },
+    { provide: SearchService, useClass: SearchService, deps: [] },
+  ] });
+  return injector.get(SearchService);
+}
+
 test('SRCH-01: searchAll merges products with providers, and a failing provider does not hide the rest', async () => {
-  const products = { list: async () => [chair({ name: 'Banquet Chair' })] };
   const good: SearchProvider = { kind: 'service', search: async () => [hit({ id: 's1', title: 'DJ', price: 1 })] };
   const bad: SearchProvider = { kind: 'company', search: async () => { throw new Error('down'); } };
-  const injector = Injector.create({ providers: [
-    { provide: ProductService, useValue: products }, { provide: SEARCH_PROVIDERS, useValue: [good, bad] }, { provide: SearchService, useClass: SearchService, deps: [] },
-  ] });
-  const result = await injector.get(SearchService).searchAll({ sort: 'price-low' });
+  const result = await searchService({ products: { list: async () => [chair({ name: 'Banquet Chair' })] }, providers: [good, bad] }).searchAll({ sort: 'price-low' });
   assert.deepEqual(result.hits.map((h) => h.id), ['s1', '1']);
   assert.deepEqual(result.failed, ['company']);
   assert.equal(productHit(chair()).price, 2.5);
+});
+
+test('SRCH-01: with no providers, Advanced Search reads published services of approved companies and the approved companies itself', async () => {
+  const service = (id: string, companyId: string, serviceType: string, name: string, over: Record<string, unknown> = {}) => ({
+    id, companyId, serviceType, name, description: 'Great for weddings', images: [{ url: 'https://a.com/x.jpg' }], pricing: { model: 'fixed', amount: 200, currency: 'JOD' },
+    coverage: { cities: ['Amman'] }, rating: { avg: 4.5, count: 8 }, status: 'published', ...over,
+  });
+  const companyHitRow = { kind: 'company', id: '1', slug: 'royal', name: 'Royal Events', companyType: 'equipment_company', businessTypes: [], serviceCategoryId: null, equipmentActivity: null, city: 'Amman', governorate: 'Amman', serviceAreas: [], logo: '', tagline: 'Chairs and more', rating: 4.8, reviewCount: 20, link: '/companies/royal' };
+  const searchSeen: unknown[] = [];
+  const api = searchService({
+    products: { list: async () => [] },
+    companies: { searchProvider: { search: async (q: unknown) => { searchSeen.push(q); return [companyHitRow]; } }, listPublic: async () => [{ id: '1' }] },
+    services: { listPublished: async () => [
+      service('s1', '1', 'service', 'Wedding Planner'),
+      service('s2', '1', 'catering', 'Taste Catering', { catering: { pricePerPerson: 12, minGuests: 10, maxGuests: 200, menu: [] } }),
+      service('s3', '1', 'venue', 'Grand Hall', { venue: { capacity: { min: 50, max: 400 }, amenities: [], address: 'x', city: 'Irbid' } }),
+      service('s4', '9', 'service', 'Suspended company service'),
+    ] },
+  });
+  const all = await api.searchAll({ sort: 'rating' });
+  assert.deepEqual(all.failed, []);
+  assert.deepEqual(all.hits.map((h) => h.kind).sort(), ['catering', 'company', 'service', 'venue']);
+  assert.ok(!all.hits.some((h) => h.id === 's4'), 'a service of a company that is not approved is not listed');
+  const byId = Object.fromEntries(all.hits.map((h) => [h.id, h]));
+  assert.equal(byId['s2'].price, 12, 'catering is compared by its price per person');
+  assert.equal(byId['s3'].city, 'Irbid');
+  assert.deepEqual(byId['s1'].link, ['/services', 's1']);
+  assert.deepEqual(byId['1'].link, ['companies', 'royal']);
+  assert.equal(byId['1'].price, null, 'a company has no price');
+  assert.deepEqual((await api.searchAll({ text: 'hall' })).hits.filter((h) => h.kind !== 'company').map((h) => h.id), ['s3']);
+  assert.deepEqual((await api.searchAll({ minPrice: 100, maxPrice: 300 })).hits.filter((h) => h.kind === 'service').map((h) => h.id), ['s1']);
+  assert.ok(searchSeen.length >= 3);
+});
+
+test('SRCH-01: a registered provider replaces the built-in source of its kind (no double results)', async () => {
+  const dana: SearchProvider = { kind: 'service', search: async () => [hit({ id: 'dana-1', title: 'Dana service' })] };
+  const api = searchService({ providers: [dana], services: { listPublished: async () => { throw new Error('must not be read'); } } });
+  const result = await api.searchAll();
+  assert.deepEqual(result.hits.map((h) => h.id), ['dana-1']);
+  assert.deepEqual(result.failed, []);
 });
 
 test('IMG-01: only http and https links are photos', () => {
@@ -50,6 +108,12 @@ test('IMG-01: only http and https links are photos', () => {
   assert.equal(imageLinksError([{ url: 'https://a.com/1.jpg', alt: '' }]), '');
   assert.match(imageLinksError([{ url: 'https://a.com/1.jpg', alt: '' }, { url: 'HTTPS://a.com/1.jpg', alt: '' }]), /twice/);
   assert.match(imageLinksError(Array.from({ length: 9 }, (_, i) => ({ url: `https://a.com/${i}.jpg`, alt: '' }))), /at most 8/);
+  // Products also take photos chosen from the computer (small JPEG data addresses), at most 4; other pages still take links only.
+  const up = (n: number) => ({ url: 'data:image/jpeg;base64,' + 'A'.repeat(n * 4), alt: '' });
+  assert.match(imageLinksError([up(1)]), /http/, 'links only by default');
+  assert.equal(imageLinksError([up(1), { url: 'https://a.com/1.jpg', alt: '' }], 8, true), '');
+  assert.match(imageLinksError([up(1), up(2), up(3), up(4), up(5)], 8, true), /at most 4/);
+  assert.match(imageLinksError([{ url: 'data:image/svg+xml;base64,AAAA', alt: '' }], 8, true), /computer or a link/);
   assert.deepEqual(tidyImageLinks([{ url: ' https://a.com/1.jpg ', alt: ' ' }], ' Chair '), [{ url: 'https://a.com/1.jpg', alt: 'Chair' }]);
 });
 

@@ -1,3 +1,4 @@
+import { imageFileToDataUrl } from '../../../../../core/auth/image-upload';
 import { Component, inject } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import type { NgForm } from '@angular/forms';
@@ -11,7 +12,7 @@ import { EventService } from '../../services/event.service';
   selector: 'app-create-event',
   standalone: false,
   templateUrl: './create-event.component.html',
-  styleUrls: ['./create-event.component.css'],
+  styleUrls: ['./create-event.component.css', '../event-page-theme.css'],
 })
 export class CreateEventComponent implements OnInit {
   private readonly eventService = inject(EventService);
@@ -44,6 +45,24 @@ export class CreateEventComponent implements OnInit {
   errorMessage = '';
   successMessage = '';
 
+  photoLoading = false;
+  photoError = '';
+
+  async chooseVenuePhoto(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    if (!file || this.photoLoading) return;
+    this.photoLoading = true;
+    this.photoError = '';
+    try {
+      this.eventForm.photoUrl = await imageFileToDataUrl(file, 'cover');
+    } catch (error) {
+      this.photoError = error instanceof Error ? error.message : 'Could not read the venue photo.';
+    } finally {
+      this.photoLoading = false;
+      input.value = '';
+    }
+  }
+
   ngOnInit(): void {
     if (this.sourceId) this.loadSource();
   }
@@ -70,11 +89,11 @@ export class CreateEventComponent implements OnInit {
           date: '',
           startTime: event.startTime,
           endTime: event.endTime,
-          address: event.venue.mode === 'own' ? event.venue.address : '',
+          address: event.venue.address ?? '',
           attendees: event.attendees,
           budget: event.budget.total,
           description: event.description,
-          photoUrl: event.venue.mode === 'own' ? event.venue.photoUrl ?? '' : '',
+          photoUrl: event.venue.photoUrl ?? '',
         };
       },
       error: () => {
@@ -85,8 +104,12 @@ export class CreateEventComponent implements OnInit {
     });
   }
 
+  get duplicatesOriginalDate(): boolean {
+    return !!this.sourceEvent && this.eventForm.date === this.sourceEvent.date;
+  }
+
   saveEvent(form: NgForm): void {
-    if (this.saving || this.sourceLoading || (this.sourceId && !this.sourceEvent)) return;
+    if (this.saving || this.photoLoading || this.sourceLoading || (this.sourceId && !this.sourceEvent)) return;
 
     this.errorMessage = '';
     this.successMessage = '';
@@ -99,9 +122,14 @@ export class CreateEventComponent implements OnInit {
       return;
     }
 
+    if (this.duplicatesOriginalDate) {
+      this.errorMessage = 'Choose a different date from the original event.';
+      return;
+    }
+
     if (form.invalid || !type || !EVENT_TYPES.includes(type) || !name.trim() || !address.trim() ||
         !description.trim() || !isValidVenuePhotoUrl(photoUrl)) {
-      this.errorMessage = 'Complete the required fields and check the venue photo URL.';
+      this.errorMessage = 'Complete the required event fields.';
       return;
     }
 

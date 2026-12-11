@@ -1,3 +1,4 @@
+import { bufferOfProduct } from '../../../../core/integration/equipment-calendar';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../core/data/company.service';
@@ -6,7 +7,7 @@ import type { Category } from '../../../../core/models/category.model';
 import type { Product } from '../../../../core/models/product.model';
 import { CategoryService } from '../../../../core/services/category.service';
 import { buildRecord, emptyDraft, MAX_IMAGES, toDraft, validateDraft } from '../../../../core/services/product-record';
-import type { ProductDraft } from '../../../../core/services/product-record';
+import type { CompanyOfferMode, ProductDraft } from '../../../../core/services/product-record';
 import { ProductService } from '../../../../core/services/product.service';
 import { StockService } from '../../../../core/services/stock.service';
 import { cargoGapText, unitCargo } from '../../../../core/services/cargo';
@@ -17,6 +18,10 @@ import { applySuggestion, SuggestionPanel } from '../../ai/ai-suggestions';
 import { suggestListing } from '../../ai/seller-assistant';
 import { checkStale, staleMessage } from '../stale-update';
 import { PackageEditor } from '../package-editor';
+import { ActivatedRoute } from '@angular/router';
+import { EVENT_TYPES } from '../../../../core/ai/models/domain.models';
+import { PACKAGE_HANDOFF_KEY, suggestPackage } from '../../../../features/ai/package-suggest';
+import type { PackageSuggestion, ServiceCandidate } from '../../../../features/ai/package-suggest';
 import { browserEnhanceIo } from '../../ai/image-canvas';
 import { enhanceImage, LIGHTING_CHOICES } from '../../ai/image-enhancer';
 import type { Enhanced, Lighting } from '../../ai/image-enhancer';
@@ -91,6 +96,10 @@ export class ManageProductsComponent implements OnInit {
   /** PROD-12: the Packages tab. */
   view: 'products' | 'packages' = 'products';
   readonly packages = new PackageEditor(this.productsApi, this.toast, () => this.companyId, () => this.products);
+  /** AIF-12: "Suggest with AI" inside the package form. */
+  readonly eventTypes = EVENT_TYPES;
+  pkAi = { type: 'wedding', guests: 100, requirements: '', busy: false, error: '', note: '', services: [] as ServiceCandidate[] };
+  private readonly route = inject(ActivatedRoute);
   /** AI-PROD-04: price advice for the form. It only suggests; the seller clicks Use to put a price in the form. */
   readonly pricePanel = new SuggestionPanel();
   /** AI-PROD-01: listing suggestions from a photo or facts. The photo stays in the browser. */
@@ -128,7 +137,9 @@ export class ManageProductsComponent implements OnInit {
       this.products = products;
       this.categories = categories;
       this.company = company;
-      await this.packages.load().catch(() => { this.packages.list = []; });
+      this.packages.error = '';
+      await this.packages.load().catch(() => { this.packages.list = []; this.packages.error = 'Your packages could not be loaded. Reload the page to try again.'; });
+      this.openAiHandoff();
     } catch {
       this.error = 'Your products could not be loaded. Please try again.';
     } finally {
@@ -139,6 +150,16 @@ export class ManageProductsComponent implements OnInit {
   /** Only an approved company may sell. (Client-side check; MockAPI cannot enforce it.) */
   get approved(): boolean {
     return this.company?.status === 'approved';
+  }
+
+  /**
+   * The company's fixed offer type (sale only or rental only), read from `companies.equipmentActivity`.
+   * `undefined` when the company has no fixed mode yet (an older row, or still the legacy `'both'`): the offer-type
+   * choice stays open for that company until the team's `companies` contract drops `'both'` (docs/OFFER-TYPE-MIGRATION.md).
+   */
+  get companyMode(): CompanyOfferMode | undefined {
+    const activity = this.company?.equipmentActivity;
+    return activity === 'sale' || activity === 'rent' ? activity : undefined;
   }
 
   get visible(): Product[] {
@@ -177,6 +198,44 @@ export class ManageProductsComponent implements OnInit {
     return this.categories.find((c) => c.id === id)?.name ?? 'Unknown category';
   }
 
+  /** AIF-12: a suggestion made on the /ai page opens here, in the package form, for the same company only. */
+  private openAiHandoff(): void {
+    if (this.route.snapshot.queryParamMap.get('aiPackage') !== '1') return;
+    let saved: { companyId: string; suggestion: PackageSuggestion } | null = null;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(PACKAGE_HANDOFF_KEY) ?? 'null');
+      sessionStorage.removeItem(PACKAGE_HANDOFF_KEY);
+    } catch {
+      saved = null;
+    }
+    if (!saved || saved.companyId !== this.companyId) return;
+    this.view = 'packages';
+    this.showSuggestion(saved.suggestion);
+  }
+
+  async suggestPackageWithAi(): Promise<void> {
+    if (this.pkAi.busy) return;
+    this.pkAi.busy = true;
+    this.pkAi.error = '';
+    try {
+      const own = this.packages.choices.map((p) => ({ id: p.id, name: p.name, category: this.categories.find((c) => c.id === p.categoryId)?.name ?? 'Other' }));
+      const services = (await this.ai.catalog.listings().catch(() => []))
+        .filter((l) => l.companyId === this.companyId && l.kind !== 'package')
+        .map((l) => ({ id: l.id, name: l.name, kind: l.kind, price: l.price, unit: l.unit }));
+      this.showSuggestion(await suggestPackage(this.ai, { type: this.pkAi.type, guests: Number(this.pkAi.guests), requirements: this.pkAi.requirements }, own, services));
+    } catch (e) {
+      this.pkAi.error = aiErrorMessage(e);
+    } finally {
+      this.pkAi.busy = false;
+    }
+  }
+
+  private showSuggestion(s: PackageSuggestion): void {
+    const kept = this.packages.applySuggestion(s);
+    this.pkAi.services = s.services;
+    this.pkAi.note = kept < s.items.length ? 'Some suggested products are not published any more and were left out.' : '';
+  }
+
   offerLabel(p: Product): string {
     return p.offerType === 'both' ? 'Sale + rental' : p.offerType === 'sale' ? 'For sale' : 'For rent';
   }
@@ -194,6 +253,8 @@ export class ManageProductsComponent implements OnInit {
     this.resetAi();
     this.editing = null;
     this.draft = emptyDraft();
+    // the company's fixed mode (sale only or rental only) decides the offer type; there is no free choice once it has one
+    if (this.companyMode) this.draft.offerType = this.companyMode;
     this.errors = {};
     this.saveError = '';
     this.staleLatest = null;
@@ -389,26 +450,29 @@ export class ManageProductsComponent implements OnInit {
     this.revalidate();
   }
 
-  addImage(): void {
-    if (this.draft.images.length < MAX_IMAGES) this.draft.images.push({ url: '', alt: '' });
-  }
-
-  removeImage(index: number): void {
-    this.draft.images.splice(index, 1);
+  /** The photo links, edited by the shared image field (app-image-url-field). */
+  setImages(links: { url: string; alt: string }[]): void {
+    this.draft.images = links.slice(0, MAX_IMAGES);
+    this.revalidate();
   }
 
   /** After a failed save, keep the messages in step with what the user types. */
   revalidate(): void {
-    if (Object.keys(this.errors).length) this.errors = validateDraft(this.draft);
+    if (Object.keys(this.errors).length) this.errors = validateDraft(this.draft, this.companyMode, this.categories.map((category) => category.id));
   }
+  get errorCount(): number { return Object.keys(this.errors).length; }
 
   async save(): Promise<void> {
-    this.errors = validateDraft(this.draft);
+    this.errors = validateDraft(this.draft, this.companyMode, this.categories.map((category) => category.id));
     if (Object.keys(this.errors).length) return;
     this.saving = true;
     this.saveError = '';
     this.staleLatest = null;
     try {
+      const activeCategories = await this.categoriesApi.listProducts();
+      this.categories = activeCategories;
+      this.errors = validateDraft(this.draft, this.companyMode, activeCategories.map((category) => category.id));
+      if (Object.keys(this.errors).length) return;
       // O13: read the product again; never overwrite a newer version silently. The newest copy is the base of the saved record, so
       // what the form does not edit (ratings, units already taken) is kept as it is now, not as it was when the form opened.
       let base: Product | undefined;
@@ -437,7 +501,7 @@ export class ManageProductsComponent implements OnInit {
       const forRent = (record['stock'] as { forRent: number }).forRent;
       if (base && forRent < base.stock.forRent) {
         try {
-          await this.stock.assertRentStock(base.id, forRent); // active rentals still need these units
+          await this.stock.assertRentStock(base.id, forRent, bufferOfProduct(base)); // active rentals still need these units
         } catch (error) {
           this.saveError = error instanceof Error ? error.message : 'The rental stock could not be checked. Please try again.';
           return;
@@ -448,8 +512,9 @@ export class ManageProductsComponent implements OnInit {
       this.toast.success(this.editing ? 'Product saved' : 'Product added');
       this.formOpen = false;
       this.products = await this.productsApi.listByCompany(this.companyId);
-    } catch {
-      this.saveError = 'The product could not be saved. Please try again.';
+    } catch (error) {
+      // a specific message (a business rule, or a network failure) is more useful than a blanket one, same as archive()/restore() below
+      this.saveError = error instanceof Error ? error.message : 'The product could not be saved. Please try again.';
     } finally {
       this.saving = false;
     }

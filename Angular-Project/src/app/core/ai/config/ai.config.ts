@@ -11,6 +11,8 @@ export const AI_CONFIG = {
     embedding: ['bge-m3:latest', 'bge-m3'],
   },
   checkpoint: 'sd_xl_base_1.0.safetensors',
+  /** AIF-10: BiRefNet in ComfyUI/models/background_removal (ComfyUI's own Load Background Removal Model node). */
+  backgroundRemoval: 'birefnet.safetensors',
   image: { width: 1024, height: 768, steps: 18, denoise: 0.55 },
   limits: {
     chatTimeoutMs: 240_000,

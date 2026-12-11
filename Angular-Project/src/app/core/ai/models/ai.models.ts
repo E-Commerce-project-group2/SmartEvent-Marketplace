@@ -47,6 +47,10 @@ export interface AiCard {
   subtitle: string;
   image: string;
   link: string;
+  /** Product cards only: lets a page offer "add to cart" and "add to my event". The platform checks every figure again before saving. */
+  productId?: string;
+  offer?: 'sale' | 'rent' | 'both';
+  category?: string;
 }
 
 export interface ToolResult {

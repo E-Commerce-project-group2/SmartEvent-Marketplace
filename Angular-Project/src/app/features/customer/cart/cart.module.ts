@@ -3,7 +3,7 @@ import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
 import { SharedModule } from '../../../shared/shared.module';
-import { authGuard } from '../../../core/auth/auth.guards';
+import { authGuard, roleGuard } from '../../../core/auth/auth.guards';
 import { CartComponent } from './pages/cart/cart.component';
 import { CheckoutComponent } from './pages/checkout/checkout.component';
 import { PaymentComponent } from './pages/payment/payment.component';
@@ -12,9 +12,11 @@ import { MyOrdersComponent } from './pages/my-orders/my-orders.component';
 import { OrderDetailsComponent } from './pages/order-details/order-details.component';
 
 const routes: Routes = [
-  { path: '', component: CartComponent, canActivate: [authGuard] },
-  { path: 'checkout', component: CheckoutComponent, canActivate: [authGuard] },
-  { path: 'payment', component: PaymentComponent, canActivate: [authGuard] },
+  // Guest shopping: anyone may view and change the cart. Checkout and payment need a signed-in customer; a guest is sent to
+  // sign in and returns to the page asked for (the guest cart is merged into the customer's cart at sign in).
+  { path: '', component: CartComponent },
+  { path: 'checkout', component: CheckoutComponent, canActivate: [roleGuard(['customer'])] },
+  { path: 'payment', component: PaymentComponent, canActivate: [roleGuard(['customer'])] },
   { path: 'confirmation/:id', component: OrderConfirmationComponent, canActivate: [authGuard] },
   { path: 'orders', component: MyOrdersComponent, canActivate: [authGuard] },
   { path: 'orders/:id', component: OrderDetailsComponent, canActivate: [authGuard] },

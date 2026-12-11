@@ -66,7 +66,14 @@ export const productCard = (p: Product, note = ''): AiCard => ({
   subtitle: [p.offerType !== 'sale' && p.rentPricePerDay ? `Rent ${p.rentPricePerDay} JOD/day` : '', p.offerType !== 'rent' && p.salePrice ? `Buy ${p.salePrice} JOD` : '', note].filter(Boolean).join(' · '),
   image: p.image,
   link: `/products/${encodeURIComponent(p.id)}`,
+  productId: p.id,
+  offer: p.offerType,
+  category: p.category,
 });
+
+/** Page of a venue, catering or service listing, so a card can lead to the booking request. Packages have no page of their own. */
+export const listingLink = (l: { id: string; kind: string }): string =>
+  l.kind === 'venue' ? `/venues/${encodeURIComponent(l.id)}` : l.kind === 'catering' ? `/catering/${encodeURIComponent(l.id)}` : l.kind === 'service' ? `/services/${encodeURIComponent(l.id)}` : '';
 
 const brief = (p: Product) => ({ id: p.id, name: p.name, category: p.category, offer: p.offerType, rentPerDayJOD: p.rentPricePerDay, salePriceJOD: p.salePrice, saleStock: p.quantity, rentUnits: p.rentQuantity, rating: p.reviewCount ? p.rating : 'no reviews' });
 const matches = (text: string, query: string) => !query || query.toLowerCase().split(/\s+/).some((w) => w.length > 1 && text.toLowerCase().includes(w));
@@ -249,7 +256,7 @@ export function buildTools(deps: ToolDeps): ToolDefinition[] {
         .slice(0, 8);
       return {
         data: found.length ? found.map((l) => ({ id: l.id, name: l.name, kind: l.kind, priceJOD: l.price, unit: l.unit, capacity: l.capacity || 'not stated', location: l.location })) : none,
-        cards: found.map((l) => ({ title: l.name, subtitle: `${l.price} JOD / ${l.unit} · ${l.location}`, image: '', link: '' })),
+        cards: found.map((l) => ({ title: l.name, subtitle: `${l.price} JOD / ${l.unit} · ${l.location}`, image: '', link: listingLink(l) })),
       };
     }),
     read('get_product_details', 'Full details of one product.', obj({ product_id: str() }), async (a) => {

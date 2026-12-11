@@ -1,4 +1,5 @@
 <article class="card product-card">
+  <div class="product-card-status"><ng-content select="[card-status]"></ng-content></div>
   <div class="product-card-image">
     <img *ngIf="imageUrl && !imageFailed; else noImage" [src]="imageUrl" [alt]="name" loading="lazy" (error)="imageFailed = true" />
     <ng-template #noImage><span class="product-card-placeholder text-muted text-caption">{{ 'ui.image-coming-soon' | t }}</span></ng-template>
@@ -7,7 +8,7 @@
   <div class="card-body product-card-body">
     <p class="product-card-category text-caption" *ngIf="category">{{ category }}</p>
     <h3 class="product-card-name">
-      <a *ngIf="link; else plainName" [routerLink]="link">{{ name }}</a>
+      <a *ngIf="link; else plainName" [routerLink]="link" [queryParams]="linkQueryParams">{{ name }}</a>
       <ng-template #plainName>{{ name }}</ng-template>
     </h3>
     <p class="product-card-price" *ngIf="price !== null">

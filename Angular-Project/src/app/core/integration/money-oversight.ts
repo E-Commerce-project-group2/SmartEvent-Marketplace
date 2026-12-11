@@ -2,7 +2,7 @@
  * Admin oversight of rental deposits (DFD AD28) and mock refunds (DFD AD39). Pure rules, read-only.
  *
  * AD28 rule: the owner's inspection is required before a deposit is deducted, and no AI sets a damage charge.
- *            Disputed damage is resolved by a person (the disputes collection is not created yet, see EXTERNAL-ACTIVATION §1).
+ *            A damage charge is decided by a person, never by the application.
  * AD39 rule: refunds need a human decision, are idempotent and never pay out real money. An excess or duplicate refund is flagged
  *            for rejection; the admin never changes another member's payment record from here.
  */

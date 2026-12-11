@@ -36,6 +36,10 @@ import type { PostEventReport } from './post-event-analytics';
           <dt><strong>{{ 'ui.remaining' | t }}</strong></dt><dd><strong [class.over]="l.remaining < 0">{{ l.remaining | money }}</strong></dd>
           <dt>{{ 'ui.remaining-if-all-pending-requests-are-accepted' | t }}</dt><dd [class.over]="l.remainingIfAllAccepted < 0">{{ l.remainingIfAllAccepted | money }}</dd>
         </dl>
+        <details *ngIf="l.quoteHistory.length">
+          <summary>{{ 'Accepted quotations already counted as bookings' | tr }} ({{ l.quoteHistory.length }})</summary>
+          <p *ngFor="let h of l.quoteHistory">{{ h.label }} · {{ h.amount | money }} · {{ (h.reason === 'booking-closed' ? 'its booking was cancelled, so it is not counted' : 'counted once through its booking') | tr }}</p>
+        </details>
         <p *ngIf="l.unknown.length" class="message">{{ 'ui.not-counted-because-the-amount-is-unknown' | t }} {{ l.unknown.join(', ') }}.</p>
       </ng-container>
       <ng-container *ngIf="report as r">
@@ -88,10 +92,10 @@ export class EventMoneyComponent implements OnChanges {
         budgetJod: this.event.budget.total,
         orders: orders.map((o) => ({ label: `Order ${o.orderNumber}`, status: o.status, payment: o.payment as never })),
         rentals: rentals.map((r) => ({ label: `Rental ${r.rentalNumber}`, status: r.status, payment: r.payment as never })),
-        bookings: bookings.map((b) => ({ label: b.serviceSnapshot?.name || `Booking ${b.bookingNumber}`, status: b.status, pricing: b.pricing })),
+        bookings: bookings.map((b) => ({ label: b.serviceSnapshot?.name || `Booking ${b.bookingNumber}`, status: b.status, pricing: b.pricing, payment: b.payment ?? null, rfqId: b.rfqId ?? null, acceptedQuoteId: b.acceptedQuoteId ?? null })),
         acceptedQuotes: requests.filter((q) => q.status === 'awarded' && q.acceptedQuoteId).flatMap((q) => {
           const accepted = q.quotes.find((x) => x.id === q.acceptedQuoteId);
-          return accepted ? [{ label: `Quotation ${accepted.id}`, currency: accepted.currency, items: accepted.items }] : [];
+          return accepted ? [{ label: `Quotation ${accepted.id}`, currency: accepted.currency, items: accepted.items, deliveryFee: accepted.deliveryFee, rfqId: String(q.id), quoteId: accepted.id }] : [];
         }),
       });
     } catch {

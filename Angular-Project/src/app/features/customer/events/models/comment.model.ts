@@ -1,4 +1,5 @@
-export type CommentTarget = 'product' | 'service';
+/** 'event' (AIF-26): messages of an event's team, shown only inside Event Details to the event's team members. */
+export type CommentTarget = 'product' | 'service' | 'event';
 export type CommentReaction = 'like' | 'love';
 export type CommentStatus = 'published' | 'hidden';
 

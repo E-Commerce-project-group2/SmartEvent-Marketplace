@@ -1,9 +1,9 @@
 <section class="my-events">
   <div class="events-content">
-    <header class="events-header">
+    <header class="events-header event-masthead">
       <h1>{{ 'nav.events' | t }}</h1>
       @if (auth.user()?.role === 'customer') {
-        <a class="button primary" routerLink="/events/create">{{ 'ui.create-event' | t }}</a>
+        <a class="btn btn-gold" routerLink="/events/create">{{ 'ui.create-event' | t }}</a>
       }
     </header>
 
@@ -35,17 +35,25 @@
               </select>
             </label>
           </div>
+          <div class="overview-event">
+            <div>
+              <h3>{{ overview.name }}</h3>
+              <p>{{ overview.type }}@if (overview.date) { · {{ overview.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }} }</p>
+            </div>
+            <span class="status" [class.confirmed]="overview.status === 'confirmed' || overview.status === 'completed'"
+              [class.cancelled]="overview.status === 'cancelled'">{{ overview.status | titlecase }}</span>
+          </div>
           <dl class="overview-totals">
+            <div><dt>{{ 'ui.time' | t }}</dt><dd>{{ overview.startTime }} – {{ overview.endTime }}</dd></div>
+            <div><dt>{{ 'reg.location' | t }}</dt><dd>{{ (overview.venue.address || 'Venue undecided') | tr }}</dd></div>
             <div><dt>{{ 'ui.planned-budget' | t }}</dt><dd>{{ overview.budget.total | number }} {{ overview.budget.currency }}</dd></div>
             <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ overview.attendees }}</dd></div>
-            <div><dt>{{ 'ui.requirements' | t }}</dt><dd>{{ overview.requirements.length }}</dd></div>
-            <div><dt>{{ 'ui.tasks' | t }}</dt><dd>{{ overview.tasks.length }}</dd></div>
           </dl>
         </section>
       }
 
       @if (editingEvent; as event) {
-        <form class="panel edit-form" #editForm="ngForm" (ngSubmit)="saveEvent(editForm, event)" novalidate>
+        <form class="panel edit-form" #editPanel tabindex="-1" #editForm="ngForm" (ngSubmit)="saveEvent(editForm, event)" novalidate>
           <fieldset [disabled]="busy || !!replanReview">
             <legend>{{ 'ui.edit-event' | t }}</legend>
             <div class="form-grid">
@@ -64,7 +72,12 @@
               <label>{{ 'ui.event-location' | t }} <input name="address" [(ngModel)]="event.venue.address" required /></label>
               <label>{{ 'ui.budget-jod' | t }} <input name="budget" type="number" [(ngModel)]="event.budget.total" min="0" step="0.01" required /></label>
               <label class="full-width">{{ 'reg.description' | t }} <textarea name="description" [(ngModel)]="event.description" rows="3" required></textarea></label>
-              <label class="full-width">{{ 'ui.venue-photo-url-optional' | t }} <input name="photoUrl" type="url" [(ngModel)]="event.venue.photoUrl" pattern="https?://[^\s]+" /></label>
+              <label class="full-width">{{ 'Venue photo (optional)' | tr }} <input #venuePhoto type="file" accept="image/jpeg,image/png,image/webp" (change)="chooseVenuePhoto(venuePhoto, event)" />
+              @if (event.venue.photoUrl) {
+                <img [src]="event.venue.photoUrl" [alt]="'Venue photo' | tr" width="160" />
+                <button type="button" class="btn btn-secondary" [disabled]="photoLoading" (click)="event.venue.photoUrl = ''; photoError = ''">{{ 'Remove photo' | tr }}</button>
+              }
+              @if (photoError) { <p class="message" role="alert">{{ photoError | tr }}</p> }</label>
             </div>
           </fieldset>
           @if (replanReview; as review) {
@@ -72,7 +85,7 @@
               <h2 id="review-plan-heading">{{ 'ui.review-plan-changes' | t }}</h2>
               <dl class="overview-totals">
                 @if (review.original.date !== event.date) {
-                  <div><dt>{{ 'ui.event-date' | t }}</dt><dd>{{ review.original.date | date:'mediumDate' }} → {{ event.date | date:'mediumDate' }}</dd></div>
+                  <div><dt>{{ 'ui.event-date' | t }}</dt><dd>{{ review.original.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }} → {{ event.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }}</dd></div>
                 }
                 @if (review.original.startTime !== event.startTime || review.original.endTime !== event.endTime) {
                   <div><dt>{{ 'ui.event-time' | t }}</dt><dd>{{ review.original.startTime }}–{{ review.original.endTime }} → {{ event.startTime }}–{{ event.endTime }}</dd></div>
@@ -84,9 +97,6 @@
                   <div><dt>{{ 'ui.planned-budget-jod' | t }}</dt><dd>{{ review.original.budget.total | number }} → {{ event.budget.total | number }}</dd></div>
                 }
               </dl>
-              @if (review.original.attendees !== event.attendees && event.requirements.length) {
-                <p>{{ 'ui.review-quantities-for-the' | t }} {{ event.requirements.length }} {{ 'ui.existing-requirements-for-the-new-headcount' | t }}</p>
-              }
               @if (review.bookings.length) {
                 <h3>{{ 'ui.confirmed-bookings' | t }}</h3>
                 <ul>
@@ -115,7 +125,7 @@
               </button>
               <button class="button" type="button" [disabled]="busy" (click)="backToEdit()">{{ 'ui.back-to-editing' | t }}</button>
             } @else {
-              <button class="button primary" type="submit" [disabled]="busy">
+              <button class="button primary" type="submit" [disabled]="busy || photoLoading">
                 {{ (busy ? 'Working…' : 'Save changes') | tr }}
               </button>
             }
@@ -128,18 +138,17 @@
         @for (event of events(); track event.id) {
           <article class="panel event-card">
             <div class="card-heading">
-              <h2>{{ event.name }}</h2>
+              <div class="card-title"><p class="event-meta">{{ event.type }} · {{ event.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }}</p><h2>{{ event.name }}</h2></div>
               <span class="status" [class.confirmed]="event.status === 'confirmed' || event.status === 'completed'"
                 [class.cancelled]="event.status === 'cancelled'">{{ event.status | titlecase }}</span>
             </div>
-            <p class="event-meta">{{ event.type }} · {{ event.date | date:'mediumDate' }}</p>
             <dl>
               <div><dt>{{ 'reg.location' | t }}</dt><dd>{{ (event.venue.address || 'Venue undecided') | tr }}</dd></div>
               <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ event.attendees }}</dd></div>
               <div><dt>{{ 'ui.budget' | t }}</dt><dd>{{ event.budget.total | number }} {{ event.budget.currency }}</dd></div>
             </dl>
             <div class="actions">
-              <a class="button" [routerLink]="['/events', event.id]">{{ 'ui.view-details' | t }}</a>
+              <a class="button primary" [routerLink]="['/events', event.id]">{{ 'ui.view-details' | t }}</a>
               @if (canEditEvent(event)) {
                 <button type="button" class="button" [disabled]="busy || !!editingEvent" (click)="editEvent(event)">{{ 'reg.edit' | t }}</button>
               }

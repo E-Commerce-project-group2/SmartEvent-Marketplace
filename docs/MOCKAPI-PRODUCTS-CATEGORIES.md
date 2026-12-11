@@ -63,41 +63,14 @@ Open decision 28 (where availability periods such as "available from and to" and
 
 Sara's Manage Categories page uses `CategoryService` (`create`, `update`, `activate`, `deactivate`).
 
-## Proposed extension: Delivery category (`CAT-03`)
+## Delivery category (`CAT-03`)
 
-**Status: proposal, awaiting team approval of the shared category contract. Nothing has been written to the live `categories` resource.**
+**Status: exists in the live data.** The row was created on 9 Dec 2026 by Tariq's `scripts/migrate-delivery-setup.mjs --apply` (with his approval, recorded in [INTEGRATION-CHECKPOINT](INTEGRATION-CHECKPOINT.md) §6): `categories` id 15, **`kind: 'service'`, slug `delivery`**. Seven service categories (ids 1 to 7) plus Delivery are the eight service-provider categories. Category 7, "Transport, Delivery & Setup Services" (`transport-delivery-setup`), stays separate: it is event transport and installation, not delivery of contracted orders.
 
-The Updated Team Work Packages (revision 02) give a service provider one of **eight** categories. Seven already exist as `kind: 'service'` (ids 1 to 7). The eighth is **Delivery**: contracted delivery and return of equipment orders for suppliers. Delivery is a category, not a fifth role. Roles stay `customer`, `company`, `service_provider` and `admin`.
-
-Category 7, "Transport, Delivery & Setup Services" (`transport-delivery-setup`), stays as it is. It covers transport and installation for events, which the revision keeps separate from delivering contracted orders (its decision 2). Nothing else about the 14 existing rows changes, and their ids stay 1 to 14.
-
-**Contract change that needs approval** (Abdallah owns `categories`; the value set is shared with Tariq, Dana and Sara):
-
-| Where | Change |
-|---|---|
-| `categories.kind` | A new value `delivery`, next to `product`, `service`, `venue` and `catering`. |
-| `core/models/category.model.ts` | `kind: 'product' | 'service' | 'venue' | 'catering' | 'delivery'`. **Not applied** (kept as it was): until Tariq explicitly approves a separate kind, Delivery stays a service category (`kind: 'service'`, slug `delivery-logistics`, Option B). `CategoryService.listProviderCategories()` and `provider-categories.ts` recognise both forms. The row is **not** posted. |
-| Sara's Manage Categories page | Its `kinds` list has the four current values. It only needs the new value if the admin should be able to create more delivery categories. Her file is not touched. |
-
-**Exact record to add** (MockAPI assigns `id` and `createdAt`; it is the 15th row in the sample file):
-
-```json
-{
-  "name": "Delivery & Logistics Services",
-  "nameAr": "خدمات التوصيل واللوجستيات",
-  "kind": "service",
-  "slug": "delivery-logistics",
-  "icon": "route",
-  "parentId": null,
-  "description": "Contracted delivery and return of equipment orders for suppliers. | توصيل وإرجاع طلبات المعدات المتعاقد عليها للموردين.",
-  "sortOrder": 8,
-  "isActive": true
-}
-```
-
-**What is ready now** (`core/services/provider-categories.ts`, pure functions, tested, no MockAPI call): `providerCategories(rows)` returns the active service, venue, catering and delivery categories in order (the eight once the row exists), `serviceCategories(rows)` returns the ones a bookable service can use (never Delivery), `deliveryCategory(rows)`, `isDeliveryCategory(row)` and `hasAllProviderCategories(rows)`. They compare `kind` as text, so they work before and after the type change. Once the contract is approved, `CategoryService` gets a one-line `listProviderCategories()` that calls `providerCategories(await this.list())`.
-
-**What other owners do** (their files, not changed here): Tariq stores the chosen category on the company and guards the routes (`AUTH-09` to `AUTH-11`, `COMP-09`, `COMP-10`); Dana keeps services on `serviceCategories` and builds the delivery pages (`DEL-03` to `DEL-10`); Nada shows the eight (`HOME-04`).
+- **No contract change.** `Category.kind` is unchanged (`'product' | 'service' | 'venue' | 'catering'`). A separate kind `delivery` would need Tariq's explicit approval and is not used.
+- **One slug everywhere.** `DELIVERY_CATEGORY_SLUG = 'delivery'` (`core/services/provider-categories.ts`). An earlier proposal of mine used `delivery-logistics`; it never reached the live data and was removed. `core/auth/authorization.models.ts`, `CompanyService.deliveryCategoryId()`, `delivery-cycle.service.ts` and the home page all match `delivery`.
+- **Sample file.** `docs/sample-data/categories.json` row 15 is the same record (name "Delivery", Arabic name "التوصيل").
+- **Helpers** (`provider-categories.ts`, pure, tested): `providerCategories(rows)` returns the active service, venue and catering categories (Delivery is one of them) and, if it ever exists, a row of kind `delivery`. `CategoryService.listProviderCategories()` reads them.
 
 ## Proposed optional fields on `products` (full-scope pass, 9 Dec 2026)
 

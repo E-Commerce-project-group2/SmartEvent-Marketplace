@@ -1,6 +1,6 @@
 <section class="rfq-page">
-  <a [routerLink]="['/events', eventId, 'requirements']">{{ 'ui.back-to-event-requirements' | t }}</a>
-  <header class="rfq-heading">
+  <a [routerLink]="['/events', eventId]">{{ 'ui.back-to-event-details' | t }}</a>
+  <header class="rfq-heading event-masthead">
     <div>
       <h1>{{ 'ui.quote-requests' | t }}</h1>
       @if (event) { <p>{{ event.name }}</p> }
@@ -17,56 +17,84 @@
     <p class="notice success" role="status">{{ message | tr }}</p>
   }
 
-  @if (event; as current) {
-    @if (current.requirements.length) {
-      <form class="rfq-panel request-form" (ngSubmit)="sendRequest()" novalidate>
-        <h2>{{ 'ui.request-a-quote' | t }}</h2>
-        <div class="request-grid">
-          <fieldset [disabled]="loading || saving">
-            <legend>{{ 'ui.requirements-to-price' | t }}</legend>
-            @for (item of current.requirements; track item.id) {
-              <label class="rfq-option">
-                <input type="checkbox" [name]="'item-' + item.id" [(ngModel)]="selectedItems[item.id]" />
-                <span>{{ item.label | tr }}</span><span class="quantity">{{ 'ui.qty' | t }} {{ item.quantity }}</span>
+  @if (event && !loading) {
+    <form class="rfq-panel request-form" (ngSubmit)="sendRequest()" novalidate>
+      <h2>{{ 'ui.request-a-quote' | t }}</h2>
+      <div class="request-grid">
+        <fieldset [disabled]="loading || saving">
+          <legend>{{ 'ui.requirements-to-price' | t }}</legend>
+          @for (item of draftItems; track item; let index = $index) {
+            <div class="item-row">
+              <label>{{ 'ui.item-name' | t }}
+                <input [name]="'name-' + index" [(ngModel)]="item.name" maxlength="120" required />
               </label>
-            }
-          </fieldset>
+              <label>{{ 'ui.quantity' | t }}
+                <input type="number" [name]="'quantity-' + index" [(ngModel)]="item.quantity" min="1" step="1" required />
+              </label>
+              @if (draftItems.length > 1) {
+                <button class="btn btn-secondary" type="button" (click)="removeItem(index)">{{ 'ui.remove-item' | t }}</button>
+              }
+            </div>
+          }
+          <button class="btn btn-secondary" type="button" (click)="addItem()">{{ 'ui.add-item' | t }}</button>
+        </fieldset>
 
-          <fieldset [disabled]="loading || saving">
-            <legend>{{ 'ui.suppliers' | t }}</legend>
-            @if (catalogError) {
-              <p role="status">{{ catalogError | tr }}</p>
-            }
-            @let matches = matchedSuppliers;
-            @if (matches.length) {
-              <p>{{ 'ui.matches-from-the-published-catalog-suppliers-confirm' | t }}</p>
-            }
-            @for (supplier of suppliers; track supplier.id) {
+        <fieldset [disabled]="loading || saving">
+          <legend>{{ 'ui.suppliers' | t }}</legend>
+          @if (suppliers.length) {
+            <label class="supplier-search">
+              {{ 'Search suppliers' | tr }}
+              <input type="search" name="supplierSearch" [(ngModel)]="supplierSearch" />
+            </label>
+          }
+          @if (catalogError) {
+            <p role="status">{{ catalogError | tr }}</p>
+          }
+          @let matches = matchedSuppliers;
+          @if (matches.length) {
+            <p>{{ 'ui.matches-from-the-published-catalog-suppliers-confirm' | t }}</p>
+          }
+          <label class="rfq-option">
+            <input #allSuppliers type="checkbox" [disabled]="!suppliers.length" [checked]="allSuppliersSelected"
+              [indeterminate]="selectedSupplierCount > 0 && !allSuppliersSelected" (change)="selectAllSuppliers(allSuppliers.checked)" />
+            <span>{{ 'Select all suppliers' | tr }}</span>
+          </label>
+          <div class="supplier-list">
+            @for (group of supplierGroups; track group.label) {
+              <h3>{{ group.label | tr }}</h3>
+              @for (supplier of group.suppliers; track supplier.id) {
               <label class="rfq-option">
                 <input type="checkbox" [name]="'supplier-' + supplier.id" [(ngModel)]="selectedSuppliers[supplier.id]" />
-                <span>{{ supplier.name }}</span>
+                <span>{{ supplier.name }}
+                  @if (supplierCategories(supplier); as categories) { <small class="supplier-categories">{{ categories }}</small> }
+                </span>
                 @if (matches.includes(supplier)) {
                   <span class="match">{{ 'ui.catalog-match' | t }}</span>
                 }
               </label>
+              }
             } @empty {
-              <p>{{ 'ui.no-approved-suppliers-available' | t }}</p>
+              <p>{{ (suppliers.length ? 'No suppliers match your search.' : 'No approved suppliers available.') | tr }}</p>
             }
-          </fieldset>
-
-        </div>
-        <div class="request-footer">
-          <div>
-            <label for="quote-expiry">{{ 'ui.request-expiry' | t }}</label>
-            <input id="quote-expiry" type="datetime-local" name="expiry" [(ngModel)]="expiresAt"
-              [disabled]="loading || saving" required />
           </div>
+        </fieldset>
+
+      </div>
+      @if (requestError) {
+        <p class="notice error" role="alert">{{ requestError | tr }}</p>
+      }
+      <div class="request-footer">
+        <div>
+          <label for="quote-expiry">{{ 'ui.request-expiry' | t }}</label>
+          <input id="quote-expiry" type="datetime-local" name="expiry" [(ngModel)]="expiresAt"
+            [disabled]="loading || saving" required />
+        </div>
+        <div class="request-submit">
+          <p>{{ 'ui.suppliers' | t }} · {{ selectedSupplierCount }}</p>
           <button class="btn btn-primary" type="submit" [disabled]="loading || saving">{{ 'ui.send-quote-request' | t }}</button>
         </div>
-      </form>
-    } @else {
-      <p class="rfq-panel">{{ 'ui.add-and-save-event-requirements-before-requesting' | t }}</p>
-    }
+      </div>
+    </form>
 
     <h2 class="section-title">{{ 'ui.requests-and-offers' | t }}</h2>
     @for (request of requests; track request.id) {
@@ -89,8 +117,13 @@
             </ul>
             <p><strong>{{ 'ui.total' | t }} {{ quoteTotal(quote) | number }} {{ quote.currency }}</strong></p>
             <p>{{ quote.terms }}</p>
+            @if (responseError?.quoteId === quote.id) {
+              <p class="notice error" role="alert">{{ (responseError?.message ?? '') | tr }}</p>
+            }
             @if (request.acceptedQuoteId === quote.id) {
               <p class="notice success">{{ 'ui.accepted-offer' | t }}</p>
+              <p>{{ 'This event’s budget ledger shows the accepted quotation. The supplier can see the selection in Quote requests.' | tr }}</p>
+              <a class="btn btn-secondary" [routerLink]="['/events', eventId]" fragment="event-budget-ledger">{{ 'View event budget ledger' | tr }}</a>
             } @else if (quote.revisionRequest) {
               <p>{{ 'ui.revision-requested' | t }} {{ quote.revisionRequest.message | tr }}</p>
             } @else if (canRespond(request, quote)) {

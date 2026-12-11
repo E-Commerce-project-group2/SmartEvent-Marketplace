@@ -4,6 +4,8 @@ import type { FeasibilityCheck } from '../../../../core/integration/provider-fea
 import { paymentStage } from '../../../../core/integration/service-payment';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { AuthorizationService } from '../../../../core/auth/authorization.service';
+import { DELIVERY_CATEGORY_SLUG } from '../../../../core/auth/authorization.models';
 import { BookingService } from '../../../../core/services/booking.service';
 import { BookingAvailabilityService } from '../../../../core/services/booking-availability.service';
 import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
@@ -12,6 +14,8 @@ import { DanaServiceAiService } from '../../../../members/dana/services/dana-ser
 import type { LogisticsAdvice } from '../../../../members/dana/services/dana-service-ai.service';
 import type { BookingRecord, BookingStatus } from '../../../../core/models/booking.model';
 import type { BookingExecutionStatus } from '../../../../core/models/booking.model';
+import { bookingTrackingSteps } from '../../../../core/services/tracking-steps';
+import type { TrackingStep } from '../../../../core/services/tracking-steps';
 
 @Component({
   selector: 'app-service-provider-manage-bookings',
@@ -21,6 +25,7 @@ import type { BookingExecutionStatus } from '../../../../core/models/booking.mod
 })
 export class ServiceProviderManageBookingsComponent implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly authz = inject(AuthorizationService);
   private readonly bookingService = inject(BookingService);
   private readonly bookingAvailability = inject(BookingAvailabilityService);
   private readonly catalog = inject(ServiceCatalogService);
@@ -30,21 +35,45 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   filter: BookingStatus | 'all' = 'all';
   busyId = '';
   notice = '';
+  searchQuery = '';
+  selectedId = '';
+  detailsTab: 'tracking' | 'details' | 'notes' = 'tracking';
   executionNotes: Record<string, string> = {};
   executionEvidence: Record<string, string> = {};
   logisticsBusyId = '';
   logisticsAdvice: Record<string, LogisticsAdvice> = {};
   logisticsError: Record<string, string> = {};
 
+  isDeliveryProvider = false;
+
   async ngOnInit(): Promise<void> {
     const companyId = this.auth.user()?.companyId;
     if (!companyId) { this.bookings = []; this.notice = 'Your provider account is not linked to a company profile yet.'; return; }
-    this.bookings = await this.bookingService.listByCompany(companyId);
+    try {
+      this.bookings = await this.bookingService.listByCompany(companyId);
+    } catch {
+      this.bookings = [];
+      this.notice = 'Your bookings could not be loaded. Please try again.';
+      return;
+    }
+    // Best-effort only: a failure here must not undo the bookings load above, so it stays separate.
+    try {
+      this.isDeliveryProvider = (await this.authz.context()).serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
+    } catch {
+      this.isDeliveryProvider = false;
+    }
   }
 
   get filtered(): BookingRecord[] {
-    return this.bookings.filter((item) => this.filter === 'all' || item.status === this.filter);
+    const q = this.searchQuery.trim().toLowerCase();
+    return this.bookings.filter((item) => (this.filter === 'all' || item.status === this.filter) &&
+      (!q || item.serviceSnapshot.name.toLowerCase().includes(q) || item.bookingNumber.toLowerCase().includes(q)));
   }
+
+  get selected(): BookingRecord | undefined { return this.bookings.find((item) => item.id === this.selectedId); }
+  countOf(status: BookingStatus | 'all'): number { return status === 'all' ? this.bookings.length : this.bookings.filter((item) => item.status === status).length; }
+  openDetails(booking: BookingRecord): void { this.selectedId = booking.id; this.detailsTab = 'tracking'; }
+  closeDetails(): void { this.selectedId = ''; }
 
   // ---- SP33: feasibility from the request's needed fields only; Decision 10: payment state ----
   readonly stage = paymentStage;
@@ -162,6 +191,11 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   }
 
   executionLabel(status: string | undefined): string { return status?.replaceAll('_', ' ') ?? 'scheduled'; }
+
+  // ---- Tracking Timeline: shared with Hire Delivery and Delivery Management, see tracking-steps.ts ----
+  trackingStages(booking: BookingRecord): TrackingStep[] {
+    return bookingTrackingSteps(booking);
+  }
 
   async prepareLogisticsChecklist(booking: BookingRecord): Promise<void> {
     this.logisticsBusyId = booking.id;

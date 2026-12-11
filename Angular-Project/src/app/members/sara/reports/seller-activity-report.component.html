@@ -1,0 +1,73 @@
+<ng-container *ngIf="currentSession">
+  <form *ngIf="types.length" class="report-filters" (ngSubmit)="apply()">
+    <label class="report-type">
+      <span>{{ copy.report }}</span>
+      <select class="form-select" name="report" [ngModel]="type" (ngModelChange)="choose($event)" [disabled]="loading">
+        <option *ngFor="let option of types" [value]="option">{{ name(option) }}</option>
+      </select>
+    </label>
+    <div class="filter-fields">
+      <ng-container *ngIf="hasDates">
+        <label>
+          <span class="form-label">{{ byMonth ? copy.fromMonth : ('ui.from-date' | t) }}</span>
+          <input class="form-control" [type]="byMonth ? 'month' : 'date'" name="from" [(ngModel)]="from" [disabled]="loading || !!error">
+        </label>
+        <label>
+          <span class="form-label">{{ byMonth ? copy.toMonth : ('ui.to-date' | t) }}</span>
+          <input class="form-control" [type]="byMonth ? 'month' : 'date'" name="to" [(ngModel)]="to" [disabled]="loading || !!error">
+        </label>
+      </ng-container>
+      <label *ngIf="statuses.length">
+        <span class="form-label">{{ 'ui.status' | t }}</span>
+        <select class="form-select" name="status" [(ngModel)]="status">
+          <option value="">{{ 'ui.all-statuses' | t }}</option>
+          <option *ngFor="let item of statuses" [value]="item">{{ item | tr }}</option>
+        </select>
+      </label>
+      <label class="filter-search">
+        <span class="form-label">{{ 'home.search' | t }}</span>
+        <input class="form-control" type="search" name="query" [(ngModel)]="query" [disabled]="loading || !!error">
+      </label>
+    </div>
+    <p *ngIf="invalidDates" class="form-error filter-error" role="alert">{{ 'ui.the-start-date-must-be-on-or' | t }}</p>
+    <div class="filter-actions">
+      <button type="button" class="btn btn-link" (click)="clear()" [disabled]="loading || !!error">{{ 'ui.clear-filters' | t }}</button>
+      <button type="submit" class="btn btn-primary" [disabled]="loading || !!error">{{ copy.apply }}</button>
+    </div>
+  </form>
+
+  <p *ngIf="loading" role="status">{{ 'ui.loading-report' | t }}</p>
+  <p *ngIf="categoryUnconfirmed" class="report-note">{{ copy.categoryUnavailable }}</p>
+  <div *ngIf="error" class="report-error">
+    <p class="form-error" role="alert">{{ copy[error] }}</p>
+    <button type="button" class="btn btn-secondary" (click)="retry()">{{ 'common.retry' | t }}</button>
+  </div>
+
+  <app-report-tools *ngIf="data as current" #reportTools [data]="current" [title]="name(type)" [scope]="scope"
+    [filePrefix]="'smartevent-' + (provider ? 'provider-' : 'company-') + type" [inlineDownloads]="true">
+    <section class="table-container seller-report">
+      <header class="report-heading">
+        <h2>{{ name(type) }}</h2>
+        <ng-container *ngTemplateOutlet="reportTools.downloads"></ng-container>
+      </header>
+      <p *ngIf="revenue && unavailableRevenue.length" class="report-note" role="status">
+        {{ 'Unavailable' | tr }}<span *ngFor="let label of unavailableRevenue"> · {{ label | tr }}</span>
+      </p>
+      <p *ngIf="type === 'bookingValues'" class="report-note">{{ copy.bookingValues }}</p>
+      <div class="report-scroll" *ngIf="current.rows.length; else empty">
+        <table class="data-table" [attr.aria-label]="name(type)">
+          <thead><tr>
+            <th *ngFor="let header of current.headers" scope="col">{{ headerLabel(header) }}</th>
+          </tr></thead>
+          <tbody><tr *ngFor="let record of current.rows">
+            <td *ngFor="let cell of record; index as i">
+              {{ cell === null ? ('Unavailable' | tr) : numeric(cell) === null ? (cell | tr)
+                : current.currencyColumns[i] ? (numeric(cell) | money) : (numeric(cell) | number) }}
+            </td>
+          </tr></tbody>
+        </table>
+      </div>
+      <ng-template #empty><p class="report-note">{{ 'ui.no-records-match-these-filters' | t }}</p></ng-template>
+    </section>
+  </app-report-tools>
+</ng-container>

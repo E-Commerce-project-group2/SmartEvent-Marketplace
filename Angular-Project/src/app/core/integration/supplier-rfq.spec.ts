@@ -14,7 +14,8 @@ const base = (over: Partial<QuoteRequest> = {}): QuoteRequest => ({
   ],
   ...over,
 });
-const draft = { lines: [{ itemId: 'r1', offeredQuantity: 100, unitPrice: 2 }, { itemId: 'r2', offeredQuantity: 12, unitPrice: 6 }], terms: '50% deposit', validUntil: '2027-03-03T12:00:00Z' };
+const buy = (itemId: string, offeredQuantity: number, unitPrice: number) => ({ itemId, offeredQuantity, unitPrice, kind: 'purchase' as const, productId: `p-${itemId}` });
+const draft = { lines: [buy('r1', 100, 2), buy('r2', 12, 6)], terms: '50% deposit', validUntil: '2027-03-03T12:00:00Z' };
 
 test('RFQ-S1: a supplier sees only requests sent to it', () => {
   const list = rfqsForSupplier([base(), base({ id: '4', supplierIds: ['9'] })], '1');
@@ -34,7 +35,7 @@ test('RFQ-S3: a revision becomes a new version, the old one stays unchanged', ()
   const v1 = buildSupplierQuote(base(), '1', draft, new Date(NOW));
   const asked = base({ quotes: [{ ...v1, revisionRequest: { requestedBy: '2', message: 'Lower please', requestedAt: '2027-03-01T13:00:00Z' } }] });
   assert.equal(supplierStatus(asked, '1', NOW), 'revision-requested');
-  const v2 = buildSupplierQuote(asked, '1', { ...draft, lines: [{ itemId: 'r1', offeredQuantity: 100, unitPrice: 1.8 }] }, new Date(NOW));
+  const v2 = buildSupplierQuote(asked, '1', { ...draft, lines: [buy('r1', 100, 1.8)] }, new Date(NOW));
   assert.equal(v2.version, 2);
   assert.notEqual(v2.id, v1.id);
   assert.equal(supplierStatus({ ...asked, quotes: [...asked.quotes, v2] }, '1', NOW), 'quoted');

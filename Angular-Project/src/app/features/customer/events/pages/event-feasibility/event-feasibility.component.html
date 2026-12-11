@@ -1,6 +1,6 @@
 <section class="feasibility">
   <a [routerLink]="['/events', eventId]">{{ 'ui.back-to-event-details' | t }}</a>
-  <header>
+  <header class="event-masthead">
     <h1>{{ 'ui.feasibility-analyzer' | t }}</h1>
     @if (event) { <p>{{ event.name }}</p> }
   </header>

@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import type { Subscription } from 'rxjs';
 import { AuthFailure, AuthService } from '../../../../../core/auth/auth.service';
 import { SERVICE_CATEGORY_SLUGS } from '../../../../../core/auth/authorization.models';
@@ -8,11 +8,13 @@ import type { ServiceCategorySlug } from '../../../../../core/auth/authorization
 import {
   CATEGORY_FIELDS,
   CATEGORY_LABELS,
-  EQUIPMENT_ACTIVITIES,
-  EQUIPMENT_ACTIVITY_LABELS,
   isBusinessPhone,
   isImageReference,
   normalizeJordanNumber,
+  COMMERCIAL_REG_RULE,
+  MAX_GALLERY_PHOTOS,
+  MIN_GALLERY_PHOTOS,
+  TAX_NUMBER_RULE,
   sanitizeDraft,
   serviceRowFor,
   validateRegistration,
@@ -29,7 +31,7 @@ import { imageFileToDataUrl } from '../../../../../core/auth/image-upload';
 import type { UploadKind } from '../../../../../core/auth/image-upload';
 import { CategoryService } from '../../../../../core/services/category.service';
 import { GOVERNORATES } from '../../../../../core/data/user-company.models';
-import type { EquipmentActivity, Governorate } from '../../../../../core/data/user-company.models';
+import type { Governorate } from '../../../../../core/data/user-company.models';
 import {
   emailValidator,
   jordanPhoneValidator,
@@ -38,7 +40,7 @@ import {
   strongPasswordValidator,
 } from '../../../../../shared/validators';
 
-export type StepId = 'type' | 'account' | 'extras' | 'business' | 'equipment' | 'category' | 'details' | 'review';
+export type StepId = 'type' | 'account' | 'extras' | 'business' | 'category' | 'details' | 'review';
 
 interface StepInfo {
   id: StepId;
@@ -56,7 +58,6 @@ const STEPS: Record<PublicAccountType, StepInfo[]> = {
     { id: 'type', label: 'Account type' },
     { id: 'account', label: 'Your details' },
     { id: 'business', label: 'Business' },
-    { id: 'equipment', label: 'Equipment' },
     { id: 'review', label: 'Review' },
   ],
   service_provider: [
@@ -74,6 +75,11 @@ const DRAFT_KEY = 'se.register.draft.v1';
 const bizPhoneValidator: ValidatorFn = (c: AbstractControl): ValidationErrors | null => {
   const v = String(c.value ?? '').trim();
   return !v || isBusinessPhone(v) ? null : { bizPhone: true };
+};
+/** Between MIN_GALLERY_PHOTOS and MAX_GALLERY_PHOTOS photos. */
+const galleryValidator: ValidatorFn = (c: AbstractControl): ValidationErrors | null => {
+  const n = Array.isArray(c.value) ? c.value.length : 0;
+  return n < MIN_GALLERY_PHOTOS ? { galleryMin: true } : n > MAX_GALLERY_PHOTOS ? { galleryMax: true } : null;
 };
 const imageValidator: ValidatorFn = (c: AbstractControl): ValidationErrors | null =>
   isImageReference(String(c.value ?? '').trim()) ? null : { image: true };
@@ -110,11 +116,11 @@ type AnswerControl = FormControl<string | number | string[] | null>;
 export class RegisterComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly categoryApi = inject(CategoryService);
   private sub: Subscription | null = null;
 
   readonly governorates: Governorate[] = GOVERNORATES;
-  readonly activities = EQUIPMENT_ACTIVITIES.map((value) => ({ value, label: EQUIPMENT_ACTIVITY_LABELS[value] }));
   readonly accountTypes: { value: PublicAccountType; label: string; hint: string; points: string[] }[] = [
     { value: 'customer', label: 'Customer', hint: 'Plan events, book venues and rent equipment.', points: ['Quick sign-up', 'No approval needed'] },
     { value: 'company', label: 'Equipment company', hint: 'List equipment for sale or rental.', points: ['Sale, rental or both', 'Admin approval'] },
@@ -153,10 +159,15 @@ export class RegisterComponent implements OnInit, OnDestroy {
     logo: new FormControl('', { nonNullable: true, validators: [Validators.required, imageValidator] }),
     cover: new FormControl('', { nonNullable: true, validators: [imageValidator] }),
   });
+  /** Trade licence and photos of a company or provider, shown on the Business step and checked by the admin before approval. */
   readonly equipment = new FormGroup({
-    activity: new FormControl<EquipmentActivity | null>(null, { validators: [Validators.required] }),
-    categoryIds: new FormControl<string[]>([], { nonNullable: true, validators: [Validators.maxLength(10)] }),
+    registrationNo: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(COMMERCIAL_REG_RULE)] }),
+    taxNumber: new FormControl('', { nonNullable: true, validators: [Validators.pattern(TAX_NUMBER_RULE)] }),
+    licenseDocument: new FormControl('', { nonNullable: true, validators: [Validators.required, imageValidator] }),
+    gallery: new FormControl<string[]>([], { nonNullable: true, validators: [galleryValidator] }),
   });
+  readonly maxGalleryPhotos = MAX_GALLERY_PHOTOS;
+  readonly minGalleryPhotos = MIN_GALLERY_PHOTOS;
   readonly category = new FormControl<string | null>(null, { validators: [Validators.required] });
   readonly answers = new FormGroup<Record<string, AnswerControl>>({});
   readonly details = new FormGroup({
@@ -226,7 +237,6 @@ export class RegisterComponent implements OnInit, OnDestroy {
       case 'account': return this.account;
       case 'extras': return this.extras;
       case 'business': return this.business;
-      case 'equipment': return this.equipment;
       case 'category': return this.category;
       case 'details': return this.details;
       default: return this.terms;
@@ -236,6 +246,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
   /** True when the step can be left. The category step also needs a category that really exists in the API. */
   stepValid(id: StepId): boolean {
     if (id === 'category') return this.category.valid && this.providerCategories().some((c) => c.id === this.category.value);
+    if (id === 'business') return this.business.valid && this.equipment.valid;
     return this.groupFor(id).valid;
   }
 
@@ -244,6 +255,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
     const current = this.step();
     const group = this.groupFor(current);
     group.markAllAsTouched();
+    if (current === 'business') this.equipment.markAllAsTouched();
     if (!this.stepValid(current)) {
       this.focusFirstInvalid();
       return;
@@ -359,6 +371,37 @@ export class RegisterComponent implements OnInit, OnDestroy {
     control.markAsDirty();
   }
 
+  /** Product photos chosen from the computer (several at once), each shrunk like the logo, up to MAX_GALLERY_PHOTOS. */
+  async addGalleryPhotos(input: HTMLInputElement): Promise<void> {
+    const control = this.equipment.controls.gallery;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (!files.length) return;
+    const room = MAX_GALLERY_PHOTOS - control.value.length;
+    this.uploading.set('gallery');
+    this.pictureError.update((e) => ({ ...e, gallery: files.length > room ? `You can add up to ${MAX_GALLERY_PHOTOS} photos.` : '' }));
+    try {
+      for (const file of files.slice(0, Math.max(0, room))) {
+        try {
+          control.setValue([...control.value, await imageFileToDataUrl(file, 'gallery')]);
+        } catch (err) {
+          this.pictureError.update((e) => ({ ...e, gallery: err instanceof Error ? err.message : 'Could not read the image.' }));
+        }
+      }
+    } finally {
+      control.markAsTouched();
+      control.markAsDirty();
+      this.uploading.set(null);
+    }
+  }
+
+  removeGalleryPhoto(index: number): void {
+    const control = this.equipment.controls.gallery;
+    control.setValue(control.value.filter((_, i) => i !== index));
+    this.pictureError.update((e) => ({ ...e, gallery: '' }));
+    control.markAsDirty();
+  }
+
   /** The text shown under a field. Empty until the person has touched it. */
   msg(c: AbstractControl | null | undefined, label: string): string {
     if (!c || !c.touched || !c.errors) return '';
@@ -366,7 +409,9 @@ export class RegisterComponent implements OnInit, OnDestroy {
     if (e['required'] || e['pick']) return e['pick'] ? `Choose at least one option for ${label.toLowerCase()}.` : `${label} is required.`;
     if (e['email']) return 'Enter a valid email address, for example name@example.com.';
     if (e['phone']) return 'Enter a Jordanian mobile number, for example 079 123 4567.';
-    if (e['bizPhone']) return 'Enter a Jordanian phone number, for example 06 123 4567 or 079 123 4567.';
+    if (e['bizPhone']) return 'The business phone must start with 06, for example 06 123 4567.';
+    if (e['galleryMin']) return `Add at least ${MIN_GALLERY_PHOTOS} photos.`;
+    if (e['galleryMax']) return `You can add up to ${MAX_GALLERY_PHOTOS} photos.`;
     if (e['name']) return `${label} must be 2 to 60 characters.`;
     if (e['weakPassword']) return 'Use at least 8 characters with a letter and a number.';
     if (e['image']) return 'Choose a JPG, PNG or WEBP picture.';
@@ -402,10 +447,14 @@ export class RegisterComponent implements OnInit, OnDestroy {
       description: b.description.trim(),
       logo: b.logo.trim(),
       cover: b.cover.trim(),
+      commercialRegistrationNo: this.equipment.controls.registrationNo.value.trim(),
+      taxNumber: this.equipment.controls.taxNumber.value.trim(),
+      licenseDocument: this.equipment.controls.licenseDocument.value,
+      gallery: this.equipment.controls.gallery.value,
     };
     if (type === 'company') {
-      const e = this.equipment.getRawValue();
-      return { ...base, company: { ...company, equipmentActivity: e.activity ?? undefined, specializationCategoryIds: e.categoryIds } };
+      // The company chooses sale or rental per product in Manage Products, so sign-up no longer asks; the record keeps "both".
+      return { ...base, company: { ...company, equipmentActivity: 'both', specializationCategoryIds: [] } };
     }
     const d = this.details.getRawValue();
     const cleaned: CategoryAnswers = {};
@@ -417,6 +466,11 @@ export class RegisterComponent implements OnInit, OnDestroy {
       ...base,
       company: { ...company, serviceCategoryId: this.category.value ?? undefined, serviceScope: d.scope.trim(), coveredLocations: d.locations, categoryAnswers: cleaned },
     };
+  }
+
+  /** The page the visitor asked for before signing up (checkout, for example); kept through enrollment. */
+  get returnUrl(): string | null {
+    return this.route.snapshot.queryParamMap.get('returnUrl');
   }
 
   /** Same shared rules AuthService applies, used here to stop early and point at the right step. */
@@ -442,7 +496,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
       await this.auth.register(request);
       this.clearDraft();
       // the account exists and the person is signed in: the sign-in method step comes next, then approval or home
-      await this.router.navigateByUrl('/auth/enroll');
+      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+      await this.router.navigateByUrl('/auth/enroll' + (returnUrl ? '?returnUrl=' + encodeURIComponent(returnUrl) : ''));
     } catch (err) {
       if (err instanceof AuthFailure) {
         this.error.set(err.message);
@@ -459,7 +514,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
 
   private goToFirstProblem(field: string): void {
     const f = field.split('.');
-    const target: StepId = f[0] === 'company' ? (f[1] === 'serviceCategoryId' ? 'category' : f[1] === 'equipmentActivity' || f[1] === 'specializationCategoryIds' ? 'equipment' : ['serviceScope', 'coveredLocations', 'categoryAnswers'].includes(f[1] ?? '') ? 'details' : 'business')
+    const target: StepId = f[0] === 'company' ? (f[1] === 'serviceCategoryId' ? 'category' : ['serviceScope', 'coveredLocations', 'categoryAnswers'].includes(f[1] ?? '') ? 'details' : 'business')
       : f[0] === 'avatar' || f[0] === 'address' ? 'extras' : f[0] === 'accountType' ? 'type' : 'account';
     if (this.steps().some((s) => s.id === target)) this.go(target);
   }
@@ -529,17 +584,6 @@ export class RegisterComponent implements OnInit, OnDestroy {
   // ---------- review text ----------
   accountTypeLabel(): string {
     return this.accountTypes.find((t) => t.value === this.type.value)?.label ?? '';
-  }
-
-  activityLabel(): string {
-    const a = this.equipment.controls.activity.value;
-    return a ? EQUIPMENT_ACTIVITY_LABELS[a] : '';
-  }
-
-  productCategoryNames(): string {
-    const ids = this.equipment.controls.categoryIds.value;
-    const names = this.productCategories().filter((c) => ids.includes(c.id)).map((c) => c.name ?? c.slug);
-    return names.length ? names.join(', ') : 'None selected';
   }
 
   answerText(f: CategoryField): string {

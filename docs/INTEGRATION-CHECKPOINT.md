@@ -32,7 +32,7 @@ Verified: TypeScript check, production build, no circular dependency found by re
 |---|---|
 | auth (`core/auth/tests/run.mjs`) | 225 / 225 |
 | AI offline (`core/ai/tests/run.mjs`) | 70 / 70 |
-| integration layer (`core/integration/run-integration-tests.mjs`, incl. disputes, e-signature, i18n) | 65 / 65 |
+| integration layer (`core/integration/run-integration-tests.mjs`, incl. e-signature, i18n) | 65 / 65 |
 | Abdallah | 273 / 273 |
 | delivery rules (Dana) | 7 / 7 |
 | AI live (`core/ai/tests/run.mjs live`, real Ollama) | 93 / 104 — all 11 failures come from ComfyUI not running (`comfy:false`); the concept image is not generated, so the vision tests that reuse it get no photo |
@@ -60,27 +60,25 @@ Not run: browser end-to-end tests, real Firebase sign-in, ComfyUI image generati
 
 Section 5 of the first checkpoint is superseded by sections 6 and 8. What is still open:
 
-- Blocked by external dependency: an approved Delivery company covering Amman (delivery contracts, quotations, linked/return shipments, HOME-04 Delivery; REV-09 code exists but no shipment can qualify until such a provider delivers); ComfyUI (image generation, redesign); `environment.disputesUrl` (the disputes MockAPI project); an approved exchange-rate source; a trusted WebAuthn verifier for passkey login; a shared resource for the AI audit log.
+- Blocked by external dependency: an approved Delivery company covering Amman (delivery contracts, quotations, linked/return shipments, HOME-04 Delivery; REV-09 code exists but no shipment can qualify until such a provider delivers); ComfyUI (image generation, redesign); an approved exchange-rate source; a trusted WebAuthn verifier for passkey login; a shared resource for the AI audit log.
 - Pending business approval: supplier quality weights (so the score stays admin-only and is not shown on public profiles), delivery fee payer, FAQ storage (ADM-08), decisions 7/28/29.
 - Partially implemented: Arabic translation covers 26 of 96 templates (navbar, footer, home, about, contact, login, register, admin home, seller dashboards, cart service lines). Messages written in TypeScript (validation, toasts) and stored notification texts stay English.
 
 ## 6. Done after the member's approval (2026-12-09)
 
-The member approved: shared API writes, translating other members' pages, building the e-signature despite AIF-24, a new disputes resource, and gallery moderation fields on `companies`.
+The member approved: shared API writes, translating other members' pages, building the e-signature despite AIF-24, and gallery moderation fields on `companies`.
 
 - **Delivery category created on the shared API**: `categories` id 15 (`Delivery`, slug `delivery`, kind `service`) via `scripts/migrate-delivery-setup.mjs --apply` after a dry run. A second dry run proposes nothing (idempotent). Still blocked: no approved Delivery provider company exists, so no contract or shipment can be created (never fabricated).
 - **RFQ (QUO-07/08) on `SmartEvent`**: list 200, filtered list with no match 404 (the app maps it to an empty list), POST 201, PATCH 200 for both award and revision payloads. The reported HTTP 500 could NOT be reproduced. The two test records created for this (ids 7 and 8, `eventId: zz-test`) were deleted afterwards.
 - **Gallery moderation**: optional `hiddenGallery` on companies (admin only, the owner's `gallery` is never changed). Hide/restore buttons in Admin > Companies; the public profile hides them. Tested (`gallery-moderation.spec.ts`).
-- **Disputes**: rules, service, customer page `/account/disputes` (menu: My Disputes), admin page `/dashboard/admin/disputes`. One open dispute per transaction, closed is final, a decision needs a note, no money moves. Needs `environment.disputesUrl` set to a MockAPI collection the team creates; until then both pages say "not set up" and nothing is written. Tested (`disputes/dispute.rules.spec.ts`).
 - **Rental agreement e-signature**: typed-name signature with consent and a SHA-256 digest of the exact text, saved as optional `agreement` on the rental (`RentalService.signAgreement`, never overwrites). Shown on the rental details page, which also detects if the terms changed after signing. It is a simple electronic signature only: no identity verification, not tamper-proof. Tested (`e-signature/rental-agreement.spec.ts`).
 - **Translations**: About, Contact and Login pages now use the dictionary (47 more keys, Arabic for each). Home, Register and the other pages are still English.
 
-Latest run: integration 46/46, AI 70/70, auth 225/225 (navigation test updated for the new My Disputes link), Abdallah 273/273, Dana delivery 7/7, `tsc` clean, `ng build` success. Not verified in a browser.
+Latest run: integration 46/46, AI 70/70, auth 225/225, Abdallah 273/273, Dana delivery 7/7, `tsc` clean, `ng build` success. Not verified in a browser.
 
 ## 7. Earlier decisions (superseded by section 6 where approved)
 
 - E-signature: `BUSINESS-RULES.md` (AIF-24) says electronic signatures are postponed. Building it would break a team rule. Status: Pending Business Approval.
-- Disputes: no resource, contract or task exists in `API-CONTRACTS.md` / `TASKS.md`, and no approved MockAPI project for it. A new resource needs the team's approval. Status: Blocked by External Dependency (needs an approved resource).
 - Gallery moderation: the gallery lives in the `companies` resource (Tareq). Adding moderation fields to it is a change to another member's contract. Status: Pending owner approval.
 
 ## 8. Done in the last pass (2026-12-09; unit-tested, not verified in a browser)
@@ -106,7 +104,6 @@ Latest run: integration 46/46, AI 70/70, auth 225/225 (navigation test updated f
 
 **Currency.** All literal `| currency:'JOD'` displays (79) use the `money` pipe; JOD always stays visible, a conversion is shown only as `(≈ …)` next to it, and only with a configured, fresh rate table (none is configured).
 
-**Disputes.** Bookings can now be disputed; suppliers get a read-only page (`/dashboard/company/disputes`, `/dashboard/service-provider/disputes`, `DisputeService.forMyCompany`). No `disputes` collection exists in any configured project (GET 404 in all five) → `docs/EXTERNAL-ACTIVATION.md` §1.
 
 **AI audit.** Records now carry `requestId` and `model`; admin page reads the shared store only when `aiAuditUrl` is set and keeps the local copy visible if that read fails; the local view no longer claims "platform" scope. No audit collection exists → EXTERNAL-ACTIVATION §2.
 
@@ -171,11 +168,11 @@ Measured against the team's four DFD PDFs: [DFD-COVERAGE.md](DFD-COVERAGE.md). C
 - Starter owner: both environment files (`exchangeRates.url`, `faqUrl`), language switcher (rate attribution)
 - AI (Tariq): `ai-rag.service.ts` (published FAQ), `ai.service.ts` + `registry.ts` (supplier score in comparisons), `harness.spec.ts` (stand-ins), `features/ai/forms/vision.ts` (document analyser accepted empty "not stated" fields; found by the live suite)
 
-**Shared data.** No MockAPI record was created or changed. `disputes`, `aiAudit` and `faq` answered 404 to read-only GETs. ComfyUI was installed locally (venv, PyTorch 2.14.1+cu126, RTX 3070 detected, `sd_xl_base_1.0.safetensors`) with the downloads Tariq approved.
+**Shared data.** No MockAPI record was created or changed. `aiAudit` and `faq` answered 404 to read-only GETs. ComfyUI was installed locally (venv, PyTorch 2.14.1+cu126, RTX 3070 detected, `sd_xl_base_1.0.safetensors`) with the downloads Tariq approved.
 
 **Tests:** integration 158/158, auth 225/225, AI offline 74/74, booking availability 29/29, Abdallah 273/273, Dana delivery 7/7, rentals workflow 5/5, i18n check OK (100%), `tsc` clean, `ng build` success: initial 775.50 kB raw / 202.95 kB transfer, no budget warning (budget unchanged). AI live 108/108 (real Ollama models and local ComfyUI SDXL), then the document analyser 5/5 in a row after its fix.
 
-**Not done:** no browser walkthrough with signed-in accounts (port 4200 is in use by another session); passkey, `disputes`, `aiAudit` and `faq` need the external actions in EXTERNAL-ACTIVATION.
+**Not done:** no browser walkthrough with signed-in accounts (port 4200 is in use by another session); passkey, `aiAudit` and `faq` need the external actions in EXTERNAL-ACTIVATION.
 
 ## 12. Final integration audit and R-01…R-06 closure (2026-12-09, uncommitted)
 

@@ -17,7 +17,7 @@ import type { RentalRecord } from '../../../features/customer/rentals/rental.ser
 import { describeAdjustment, MAX_REASON, newRequestId, reasonError } from '../../../core/services/stock-adjustments';
 import type { StockAdjustment } from '../../../core/models/product.model';
 import { qrPath, qrSvg } from '../../../core/services/qr-code';
-import { labelsHtml, lookupUnit, qrText, unitCodes } from '../../../core/services/unit-codes';
+import { labelsHtml, lookupUnit, MAX_NOTE, qrText, unitCodes, unitPlace, withUnitNote } from '../../../core/services/unit-codes';
 import { unitHistory } from '../../../core/integration/unit-history';
 import type { UnitMovement } from '../../../core/integration/unit-history';
 import type { LookupResult } from '../../../core/services/unit-codes';
@@ -112,7 +112,7 @@ export class InventoryComponent implements OnInit, OnDestroy {
   sold(p: Product): number { return unitsSold(this.orders, p.id); }
   waiting(p: Product): number { return unitsWaiting(this.orders, p.id); }
   rentedOut(p: Product): number { return unitsRentedOut(this.rentals, p.id); }
-  reserved(p: Product): number { return unitsReserved(this.rentals, p.id); }
+  reserved(p: Product): number { return unitsReserved(this.rentals, p.id, todayInAmman()); }
   /**
    * INV-04: where the sale pool or the rental pool can no longer cover what customers were promised from it.
    * Needs the orders and rentals, so it is empty while they could not be read.
@@ -181,7 +181,7 @@ export class InventoryComponent implements OnInit, OnDestroy {
       if (this.filter === 'low') return this.hasStock(p) && this.stock.isLow(p);
       if (this.filter === 'conflict') return this.conflictsOf(p).length > 0;
       return true;
-    });
+    }).sort((a, b) => Number(this.conflictsOf(b).some((item) => item.code === 'sale-over-waiting' || item.level === 'error')) - Number(this.conflictsOf(a).some((item) => item.code === 'sale-over-waiting' || item.level === 'error')));
   }
 
   get totalUnits(): number {
@@ -252,6 +252,46 @@ export class InventoryComponent implements OnInit, OnDestroy {
     this.lookup = this.lookupText.trim() ? lookupUnit(this.lookupText, this.companyId, this.products, this.rentals) : null;
     const r = this.lookup;
     this.unitMoves = r?.kind === 'unit' ? unitHistory(r.code, r.productId, this.rentals as never) : [];
+    const tracking = r?.kind === 'unit' ? this.products.find((p) => p.id === r.productId)?.tracking : null;
+    const note = r?.kind === 'unit' ? tracking?.units?.[r.code] : undefined;
+    this.unitNote = { location: note?.location ?? '', condition: note?.condition ?? '', storage: tracking?.location ?? '' };
+    this.unitNoteError = '';
+  }
+
+  // ---- AIF-23: where a unit is and its condition ----
+  readonly maxNote = MAX_NOTE;
+  unitNote = { location: '', condition: '', storage: '' };
+  unitNoteError = '';
+  unitNoteBusy = false;
+
+  /** Where the unit found by the lookup is now (rental, its own place, or the product's storage place). */
+  placeOfLookup(): string {
+    const r = this.lookup;
+    if (r?.kind !== 'unit') return '';
+    return unitPlace(this.products.find((p) => p.id === r.productId)?.tracking, r.code, r.activeRentalId);
+  }
+
+  async saveUnitNote(): Promise<void> {
+    const r = this.lookup;
+    if (r?.kind !== 'unit' || this.unitNoteBusy) return;
+    this.unitNoteBusy = true;
+    this.unitNoteError = '';
+    try {
+      const latest = await this.productsApi.getById(r.productId); // read again so a newer change is never overwritten
+      if (!latest || latest.companyId !== this.companyId || !latest.tracking) throw new Error('This product is no longer available.');
+      const storage = this.unitNote.storage.trim().slice(0, MAX_NOTE);
+      const base = { ...latest.tracking };
+      if (storage) base.location = storage;
+      else delete base.location;
+      await this.productsApi.update(latest.id, { tracking: withUnitNote(base, r.code, this.unitNote) });
+      this.toast.success(`Saved for ${r.code}`);
+      this.products = await this.productsApi.listByCompany(this.companyId);
+      this.findCode();
+    } catch (error) {
+      this.unitNoteError = error instanceof Error ? error.message : 'The unit could not be updated. Please try again.';
+    } finally {
+      this.unitNoteBusy = false;
+    }
   }
 
   /** INV-05: rentals that recorded this unit, oldest first (only rentals that stored unit codes). */
@@ -335,7 +375,7 @@ export class InventoryComponent implements OnInit, OnDestroy {
     this.stockError = '';
     try {
       // reads the product again right before writing; refuses rental stock below active rentals; records the reason; ignores a request id that was already applied
-      await this.stock.set(p.id, sale, rent, { byUserId: this.auth.user()?.id ?? '', reason: this.reason, requestId: this.requestId });
+      await this.stock.set(p.id, sale, rent, { byUserId: this.auth.user()?.id ?? '', reason: this.reason, requestId: this.requestId, expectedStock: { ...p.stock } });
       this.toast.success('Stock updated');
       this.editing = null;
       this.products = await this.productsApi.listByCompany(this.companyId);

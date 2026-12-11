@@ -3,11 +3,12 @@ import { DeliveryApiService } from '../../members/dana/delivery/delivery-api.ser
 import { SharedModule } from '../../shared/shared.module';
 import { AuthService } from '../auth/auth.service';
 import { CompanyService } from '../data/company.service';
+import { visibleContractsByCompany } from './delivery-cycle';
 import type { DeliveryContract } from './delivery-cycle';
 import { DeliveryCycleService } from './delivery-cycle.service';
 import { deliveryReport } from './delivery-report';
 import type { DeliveryReport } from './delivery-report';
-import { deliveryContractText, drawnSignatureMatches } from './e-signature/drawn-signature';
+import { checkDrawnSignature, deliveryContractText } from './e-signature/drawn-signature';
 import type { SignatureDrawing } from './e-signature/drawn-signature';
 import { SignaturePadComponent } from './e-signature/signature-pad.component';
 
@@ -37,7 +38,7 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
           <th scope="col">{{ 'Actions' | tr }}</th>
         </tr></thead>
         <tbody>
-          <tr *ngFor="let c of contracts">
+          <tr *ngFor="let c of visibleContracts">
             <th scope="row">{{ nameOf(c.supplierCompanyId) }}</th>
             <td>{{ c.serviceAreas.join(', ') }}</td>
             <td>{{ c.feePerLeg === null ? ('del.feeQuoted' | t) : (c.feePerLeg | currency:'JOD':'code':'1.2-2') }}</td>
@@ -60,7 +61,8 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
       <div class="contract-signatures" *ngIf="c.supplierSignature || c.providerSignature">
         <figure *ngIf="c.supplierSignature as s"><img [src]="s.image" [alt]="'ui.sig-supplier' | t" width="160" height="56" />
           <figcaption>{{ 'ui.sig-supplier' | t }}: {{ s.signedName }} · {{ s.signedAt | date:'medium' }}
-            <span *ngIf="valid[c.id] === false" class="error"> · {{ 'ui.sig-changed' | t }}</span></figcaption></figure>
+            <span *ngIf="sigCheck[c.id] === 'changed'" class="error"> · {{ 'ui.sig-changed' | t }}</span>
+            <span *ngIf="sigCheck[c.id] === 'outdated-version'" class="text-muted"> · {{ 'ui.sig-outdated-version' | t }}</span></figcaption></figure>
         <figure *ngIf="c.providerSignature as s"><img [src]="s.image" [alt]="'ui.sig-provider' | t" width="160" height="56" />
           <figcaption>{{ 'ui.sig-provider' | t }}: {{ s.signedName }} · {{ s.signedAt | date:'medium' }}</figcaption></figure>
       </div>
@@ -124,7 +126,7 @@ export class ProviderContractsComponent implements OnInit {
   reasons: Record<string, string> = {};
   report: DeliveryReport | null = null;
   /** Per contract: does the supplier's signature still match the terms? (null = not signed) */
-  valid: Record<string, boolean | null> = {};
+  sigCheck: Record<string, 'match' | 'outdated-version' | 'changed' | null> = {};
   selectedContractId = '';
   signing = '';
   signConsent = false;
@@ -144,7 +146,7 @@ export class ProviderContractsComponent implements OnInit {
       const me = String(this.auth.user()?.companyId ?? '');
       const [contracts, shipments, all] = await Promise.all([this.cycle.providerContracts(), this.shipments.listForProvider(me), this.companies.listAll()]);
       this.contracts = contracts;
-      for (const c of contracts) this.valid[c.id] = c.supplierSignature ? await drawnSignatureMatches(c.supplierSignature, this.textOf(c)) : null;
+      for (const c of contracts) this.sigCheck[c.id] = c.supplierSignature ? await checkDrawnSignature(c.supplierSignature, this.textOf(c)) : null;
       this.names = Object.fromEntries(all.map((c) => [String(c.id), c.name]));
       this.report = deliveryReport(shipments.map((s) => ({ recordType: 'shipment', ...(s as unknown as Record<string, unknown>) })));
     } catch (e) {
@@ -152,6 +154,10 @@ export class ProviderContractsComponent implements OnInit {
     } finally {
       this.loading = false;
     }
+  }
+
+  get visibleContracts(): DeliveryContract[] {
+    return visibleContractsByCompany(this.contracts, contract => contract.supplierCompanyId);
   }
 
   get selectedContract(): DeliveryContract | undefined {

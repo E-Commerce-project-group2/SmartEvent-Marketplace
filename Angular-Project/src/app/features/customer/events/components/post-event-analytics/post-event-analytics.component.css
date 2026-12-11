@@ -14,3 +14,6 @@ dd { font-weight: 600; }
 h2, h3, dl, dd, p { margin: 0; }
 .insights { margin-bottom: 0; overflow-wrap: anywhere; }
 .notice { padding: var(--space-3); border-radius: var(--radius-control); color: var(--danger); background: var(--danger-bg); }
+
+.outcomes { width: 100%; border-collapse: collapse; font-size: 14px; }
+.outcomes th, .outcomes td { text-align: start; padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--border-color); }

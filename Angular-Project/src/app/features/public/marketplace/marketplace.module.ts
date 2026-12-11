@@ -9,13 +9,14 @@ import { CompareProductsComponent } from './pages/compare-products/compare-produ
 import { WishlistComponent } from './pages/wishlist/wishlist.component';
 import { AdvancedSearchComponent } from './pages/advanced-search/advanced-search.component';
 import { ProductDetailsComponent } from './pages/product-details/product-details.component';
-import { SafeImageComponent } from '../../../members/abdallah/images/safe-image.component';
+import { SafeImageComponent } from '../../../shared/components/safe-image/safe-image.component';
 import { PackageDetailsComponent } from '../../../members/abdallah/products/package-details/package-details.component';
 import { PackageCustomizeComponent } from '../../../core/integration/package-customize.component';
 import { ProductSearchSectionComponent } from '../../../members/abdallah/search/product-search-section.component';
 import { WishlistToggleComponent } from '../../../members/nada/wishlist/wishlist-toggle.component';
 import { ReviewPanelComponent } from '../../../members/nada/reviews/review-panel.component';
 import { CommentThreadComponent } from '../../../members/nada/reviews/comment-thread.component';
+import { AddToEventModule } from '../../customer/events/components/add-to-event/add-to-event.module';
 
 const routes: Routes = [
   { path: '', component: ProductsListingComponent },
@@ -37,6 +38,6 @@ const routes: Routes = [
     PackageDetailsComponent,
     PackageCustomizeComponent,
   ],
-  imports: [SafeImageComponent, SharedModule, CompanyCardComponent, WishlistToggleComponent, ReviewPanelComponent, CommentThreadComponent, RouterModule.forChild(routes)],
+  imports: [SafeImageComponent, SharedModule, CompanyCardComponent, WishlistToggleComponent, ReviewPanelComponent, CommentThreadComponent, AddToEventModule, RouterModule.forChild(routes)],
 })
 export class MarketplaceModule {}

@@ -43,7 +43,6 @@ export function prepareProviderExecutionUpdate(
 export function prepareCustomerExecutionDecision(
   booking: BookingRecord,
   customerId: string,
-  decision: 'confirm' | 'dispute',
   note: string,
   at: string,
 ): BookingExecutionPatch | null {
@@ -51,10 +50,9 @@ export function prepareCustomerExecutionDecision(
   if (booking.customerId !== customerId || booking.status !== 'confirmed' || current?.status !== 'awaiting_customer') return null;
   const evidence = current.history.some((entry) => entry.status === 'awaiting_customer' && entry.evidenceUrls.length > 0);
   if (!evidence) return null;
-  const status: BookingExecutionStatus = decision === 'confirm' ? 'completed' : 'disputed';
+  const status: BookingExecutionStatus = 'completed';
   const entry: BookingExecutionEntry = { status, at, byUserId: customerId, note: note.trim(), evidenceUrls: [] };
   const execution: BookingExecution = { status, updatedAt: at, history: [...current.history, entry] };
-  if (decision === 'dispute') return { execution };
   const statusHistory = [...(booking.statusHistory ?? []), { status: 'completed', at, byUserId: customerId, note: 'Completion confirmed by customer.' }];
   return { execution, status: 'completed', statusHistory };
 }

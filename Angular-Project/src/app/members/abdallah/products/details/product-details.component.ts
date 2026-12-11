@@ -1,3 +1,4 @@
+import { rentUnits, saleUnits } from '../../../../core/services/offer-stock';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -60,6 +61,10 @@ export class ProductDetailsComponent {
   notFound = false;
   error = '';
   private requestId = 0;
+  /** Preselected from ?eventId= on arrival; AddToEventComponent itself clears it back to null if it isn't one of the signed-in customer's own events. */
+  selectedEventId: string | null = null;
+  /** Visual only: which information tab is open. */
+  activeTab: 'specs' | 'reviews' | 'comments' = 'specs';
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -83,6 +88,8 @@ export class ProductDetailsComponent {
     this.cartLines = [];
     this.buyQty = this.rentQty = 1;
     this.startDate = this.endDate = '';
+    this.selectedEventId = this.route.snapshot.queryParamMap.get('eventId');
+    this.activeTab = 'specs';
     try {
       if (!id) { this.notFound = true; return; }
       const product = await this.productsApi.getById(id);
@@ -110,6 +117,24 @@ export class ProductDetailsComponent {
   }
 
   selectImage(index: number): void { this.selectedImage = index; this.imageFailed = false; }
+  previousImage(): void {
+    const count = this.product?.images.length ?? 0;
+    if (count > 1) this.selectImage((this.selectedImage - 1 + count) % count);
+  }
+  nextImage(): void {
+    const count = this.product?.images.length ?? 0;
+    if (count > 1) this.selectImage((this.selectedImage + 1) % count);
+  }
+
+  /** Quantity steppers: stay within 1 and the same ceiling the number input already enforces. */
+  stepBuyQty(delta: number): void {
+    const max = this.buyCheck?.remaining ?? this.product?.stock.forSale ?? 1;
+    this.buyQty = Math.min(Math.max(1, Number(this.buyQty) + delta), Math.max(1, max));
+  }
+  stepRentQty(delta: number): void {
+    const max = this.product?.stock.forRent ?? 1;
+    this.rentQty = Math.min(Math.max(1, Number(this.rentQty) + delta), Math.max(1, max));
+  }
   retry(): void { void this.load(this.route.snapshot.paramMap.get('id') ?? ''); }
   get imageUrl(): string { return this.product?.images[this.selectedImage]?.url ?? ''; }
   get imageAlt(): string { return this.product?.images[this.selectedImage]?.alt || this.product?.name || 'Product photo'; }
@@ -128,6 +153,11 @@ export class ProductDetailsComponent {
   get title(): string { return this.product ? pickText(this.product.name, this.product.nameAr, isArabicPage()) : ''; }
   get blurb(): string { return this.product ? pickText(this.product.description, this.product.descriptionAr, isArabicPage()) : ''; }
   get categoryLabel(): string { return pickText(this.categoryName, this.categoryNameAr, isArabicPage()); }
+  /** A weekly price that gives no discount over 7 daily prices is a listing worth a second look (validateDraft refuses this on save, but an older record could still have it). */
+  get weeklyPriceImplausible(): boolean {
+    const rental = this.product?.rental;
+    return !!rental && rental.weeklyPrice != null && rental.weeklyPrice >= rental.dailyPrice * 7;
+  }
   get stockMessage(): string {
     const p = this.product;
     if (!p) return '';
@@ -139,7 +169,12 @@ export class ProductDetailsComponent {
   }
   /** Units for sale are in stock and the product is available. */
   get canBuy(): boolean {
-    return !!this.product?.sale && this.product.isAvailable && this.product.stock.forSale > 0;
+    return !!this.product && saleUnits(this.product) > 0;
+  }
+
+  /** Unit price x quantity: the same multiplication the cart's own lineTotal() does for a buy line (cart.component.ts). */
+  get buyTotal(): number {
+    return (this.product?.sale?.price ?? 0) * Number(this.buyQty);
   }
 
   /** PROD-01: "Available to rent from … until …" and the days the company keeps back. */
@@ -147,8 +182,17 @@ export class ProductDetailsComponent {
     return this.product?.rental ? describePeriods(this.product.availability) : [];
   }
 
+  /** Not signed in: purchases and rentals still go in the cart (kept in this browser); sign in is asked at checkout. */
+  get isGuest(): boolean { return !this.auth.user(); }
+
+  /** A guest or a customer shops. A company, provider or admin account has no cart: it cannot check out. */
+  private get canShop(): boolean {
+    const user = this.auth.user();
+    return !user || user.role === 'customer';
+  }
+
   get canRent(): boolean {
-    return !!this.product?.rental && this.product.isAvailable && this.product.stock.forRent > 0;
+    return !!this.product && rentUnits(this.product) > 0;
   }
 
   /** Sale stock left after the units already in the cart. */
@@ -177,13 +221,14 @@ export class ProductDetailsComponent {
   async addBuy(): Promise<void> {
     const p = this.product;
     if (!p?.sale || !this.canBuy) return;
-    this.busy = true;
     this.cartMessage = this.cartError = '';
+    if (!this.canShop) { this.cartError = 'Only customer accounts can add items to a cart. Sign in with a customer account.'; return; }
+    this.busy = true;
     try {
       await this.refreshCartLines(); // the cart may have changed in another tab or on another page
       const check = checkBuy(p, Number(this.buyQty), this.cartLines);
       if (check.error) { this.cartError = check.error; return; }
-      await this.addLine({ lineId: buyLineId(p.id), productId: p.id, mode: 'buy', quantity: Number(this.buyQty), rental: null, unitPriceAtAdd: p.sale.price, eventId: null, addedAt: new Date().toISOString() });
+      await this.addLine({ lineId: buyLineId(p.id), productId: p.id, mode: 'buy', quantity: Number(this.buyQty), rental: null, unitPriceAtAdd: p.sale.price, eventId: this.selectedEventId, addedAt: new Date().toISOString() });
     } catch (error) {
       this.cartError = error instanceof Error ? error.message : 'The item could not be added. Please try again.';
     } finally {
@@ -194,8 +239,9 @@ export class ProductDetailsComponent {
   async addRent(): Promise<void> {
     const p = this.product;
     if (!p?.rental || !this.canRent) return;
-    this.busy = true;
     this.cartMessage = this.cartError = '';
+    if (!this.canShop) { this.cartError = 'Only customer accounts can add items to a cart. Sign in with a customer account.'; return; }
+    this.busy = true;
     try {
       const reservations = await this.rentalsApi.getByProduct(p.id).catch(() => null); // the latest reservations, not the ones from page load
       if (reservations === null) { this.reservations = null; this.cartError = 'Availability could not be checked. Please try again.'; return; }
@@ -205,7 +251,7 @@ export class ProductDetailsComponent {
       if (check.error) { this.cartError = check.error; return; }
       await this.addLine({
         lineId: rentLineId(p.id, this.startDate, this.endDate), productId: p.id, mode: 'rent', quantity: Number(this.rentQty),
-        rental: { startDate: this.startDate, endDate: this.endDate }, unitPriceAtAdd: p.rental.dailyPrice, eventId: null, addedAt: new Date().toISOString(),
+        rental: { startDate: this.startDate, endDate: this.endDate }, unitPriceAtAdd: p.rental.dailyPrice, eventId: this.selectedEventId, addedAt: new Date().toISOString(),
       });
     } catch (error) {
       this.cartError = error instanceof Error ? error.message : 'The item could not be added. Please try again.';
@@ -225,7 +271,7 @@ export class ProductDetailsComponent {
   /** Signed-in shoppers have the cart in MockAPI; guests have it in the browser (Nada's CartService). */
   private async refreshCartLines(): Promise<void> {
     const user = this.auth.user();
-    this.cartLines = user ? (await this.cart.get(user.id))?.items ?? [] : guestCartLines();
+    this.cartLines = user ? (await this.cart.get(user.id))?.items ?? [] : this.cart.guestItems();
   }
 
   /** Saves the line. The caller has already checked it and owns the busy flag. */
@@ -239,15 +285,4 @@ export class ProductDetailsComponent {
   }
 
   similarImage(product: Product): string { return product.images[0]?.url ?? ''; }
-}
-
-/** The guest cart is kept in the browser by CartService under this key; it has no public reader yet (see the report). */
-const GUEST_CART_KEY = 'ensemble.guest-cart';
-function guestCartLines(): CartLine[] {
-  try {
-    const data: unknown = JSON.parse(localStorage.getItem(GUEST_CART_KEY) ?? '[]');
-    return Array.isArray(data) ? (data as CartLine[]) : [];
-  } catch {
-    return [];
-  }
 }

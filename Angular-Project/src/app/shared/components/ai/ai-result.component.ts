@@ -1,15 +1,18 @@
 import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
+import { AiService } from '../../../core/ai/services/ai.service';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import type { Block } from '../../../features/ai/forms/kit';
+import { AiCardActionsComponent } from './ai-card-actions.component';
+import { AiCartPlanComponent } from './ai-cart-plan.component';
 
 /** Renders the result blocks of an AI feature. All values are bound as text, never as HTML. */
 @Component({
   selector: 'app-ai-result',
   standalone: true,
-  imports: [TranslatePipe, TranslateTextPipe, CommonModule, FormsModule, RouterLink],
+  imports: [TranslatePipe, TranslateTextPipe, CommonModule, FormsModule, RouterLink, AiCardActionsComponent, AiCartPlanComponent],
   template: `
     <section class="block" *ngFor="let b of blocks" [class.warn]="b.kind === 'list' && b.tone === 'warn'" [class.ok]="b.kind === 'list' && b.tone === 'ok'">
       <h3 dir="auto">{{ b.title }}</h3>
@@ -30,6 +33,7 @@ import type { Block } from '../../../features/ai/forms/kit';
               <ng-template #plainTitle>{{ c.title }}</ng-template>
             </strong>
             <small>{{ c.subtitle }}</small>
+            <app-ai-card-actions [card]="c"></app-ai-card-actions>
           </article>
         </div>
         <div *ngSwitchCase="'images'" class="images">
@@ -45,6 +49,33 @@ import type { Block } from '../../../features/ai/forms/kit';
             <rect *ngIf="!s.round" [attr.x]="s.x" [attr.y]="s.y" [attr.width]="s.w" [attr.height]="s.h" [attr.class]="s.type" />
           </ng-container>
         </svg>
+        <p *ngSwitchCase="'layout'" class="legend">{{ 'Legend: stage and screen (blue), tables or seats (gold), lights (orange), speakers (grey), entrance (green).' | tr }}</p>
+        <div *ngSwitchCase="'schedule'">
+          <div class="scroll">
+            <table>
+              <thead><tr><th scope="col">{{ 'Start' | tr }}</th><th scope="col">{{ 'End' | tr }}</th><th scope="col">{{ 'Item' | tr }}</th><th scope="col">{{ 'Type' | tr }}</th><th scope="col">{{ 'Speaker' | tr }}</th><th scope="col"></th></tr></thead>
+              <tbody>
+                <tr *ngFor="let i of $any(b).items; let n = index">
+                  <td><input type="time" [(ngModel)]="i.start" [attr.aria-label]="'Start' | tr" /></td>
+                  <td><input type="time" [(ngModel)]="i.end" [attr.aria-label]="'End' | tr" /></td>
+                  <td><input type="text" dir="auto" maxlength="200" [(ngModel)]="i.title" [attr.aria-label]="'Item' | tr" /></td>
+                  <td>
+                    <select [(ngModel)]="i.kind" [attr.aria-label]="'Type' | tr">
+                      <option value="session">{{ 'Session' | tr }}</option><option value="break">{{ 'Break' | tr }}</option><option value="other">{{ 'Other' | tr }}</option>
+                    </select>
+                  </td>
+                  <td><input type="text" dir="auto" maxlength="120" [(ngModel)]="i.speaker" [attr.aria-label]="'Speaker' | tr" /></td>
+                  <td><button type="button" (click)="$any(b).items.splice(n, 1)">{{ 'Remove' | tr }}</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <button type="button" (click)="$any(b).items.push({ start: '', end: '', title: '', speaker: '', kind: 'session' })">{{ 'Add a line' | tr }}</button>
+          <button type="button" class="primary" *ngIf="$any(b).eventId" [disabled]="saving" (click)="saveSchedule($any(b))">{{ 'Save into my event' | tr }}</button>
+          <p class="hint" *ngIf="!$any(b).eventId">{{ 'Choose one of your events in the form to save this schedule into it.' | tr }}</p>
+          <p class="hint" role="status" *ngIf="saveMessage">{{ saveMessage | tr }}</p>
+        </div>
+        <app-ai-cart-plan *ngSwitchCase="'cart'" [block]="$any(b)"></app-ai-cart-plan>
         <div *ngSwitchCase="'draft'">
           <textarea [(ngModel)]="$any(b).text" rows="9" dir="auto" [attr.aria-label]="b.title"></textarea>
           <button type="button" (click)="copy($any(b).text)">{{ (copied ? 'Copied' : 'Copy') | tr }}</button>
@@ -74,11 +105,18 @@ import type { Block } from '../../../features/ai/forms/kit';
       figure { margin: 0; }
       figcaption { font-size: 12px; color: var(--text-muted); }
       svg { width: 100%; max-height: 480px; }
+      .hint { font-size: 12px; margin: var(--space-2) 0 0; }
+      td input, td select { font: inherit; width: 100%; box-sizing: border-box; min-width: 70px; }
+      button.primary { background: var(--primary); color: var(--surface); border-color: var(--primary); }
+      .legend { font-size: 12px; color: var(--text-muted); margin: var(--space-2) 0 0; }
       .room { fill: var(--background); stroke: var(--primary); stroke-width: 0.08; }
       .stage { fill: var(--primary); }
       .screen { fill: var(--focus-ring); }
       .table, .seat { fill: var(--gold); }
       .aisle { fill: var(--surface); }
+      .light { fill: var(--warning); }
+      .speaker { fill: var(--text-muted); }
+      .entrance { fill: var(--success); }
       textarea { width: 100%; box-sizing: border-box; font: inherit; padding: var(--space-2); border: 1px solid var(--input-border); border-radius: var(--radius-control); }
       button { margin-inline-end: var(--space-2); margin-top: var(--space-2); padding: var(--space-2) var(--space-4); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); cursor: pointer; }
     `,
@@ -87,6 +125,23 @@ import type { Block } from '../../../features/ai/forms/kit';
 export class AiResultComponent {
   @Input({ required: true }) blocks: Block[] = [];
   copied = false;
+  saving = false;
+  saveMessage = '';
+  private readonly ai = inject(AiService);
+
+  /** The customer's click is the confirmation; the workspace re-reads the event and checks every line before saving. */
+  async saveSchedule(block: Extract<Block, { kind: 'schedule' }>): Promise<void> {
+    this.saving = true;
+    this.saveMessage = '';
+    try {
+      const sorted = [...block.items].sort((a, b) => a.start.localeCompare(b.start));
+      this.saveMessage = (await this.ai.saveEventSchedule(block.eventId, sorted)).message;
+    } catch (e) {
+      this.saveMessage = e instanceof Error ? e.message : 'The schedule was not saved.';
+    } finally {
+      this.saving = false;
+    }
+  }
 
   async copy(value: string): Promise<void> {
     await navigator.clipboard.writeText(value);

@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import type { OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import type { EventModel } from '../../models/event.model';
 import { EventService } from '../../services/event.service';
@@ -12,11 +13,14 @@ import { EventService } from '../../services/event.service';
 })
 export class AddToEventComponent implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
   private readonly eventService = inject(EventService);
 
   @Input() eventId: string | null = null;
   @Input() disabled = false;
   @Output() eventIdChange = new EventEmitter<string | null>();
+
+  private suggestedEventId: string | null = null;
 
   events: EventModel[] = [];
   loading = true;
@@ -24,6 +28,7 @@ export class AddToEventComponent implements OnInit {
   isCustomer = false;
 
   ngOnInit(): void {
+    this.suggestedEventId = this.route.snapshot.queryParamMap.get('eventId');
     this.loadEvents();
   }
 
@@ -45,6 +50,8 @@ export class AddToEventComponent implements OnInit {
         this.loading = false;
         if (this.eventId !== null && !events.some((event) => event.id === this.eventId)) {
           this.selectEvent(null);
+        } else if (this.eventId === null && this.suggestedEventId && events.some(event => event.id === this.suggestedEventId)) {
+          this.selectEvent(this.suggestedEventId);
         }
       },
       error: () => {

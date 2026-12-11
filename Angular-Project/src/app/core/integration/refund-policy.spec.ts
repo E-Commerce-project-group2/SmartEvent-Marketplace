@@ -47,15 +47,16 @@ test('C40-1: the deposit statement follows the settlement the company recorded a
   const settlement = calculateReturnSettlement(r, '2026-12-05', 15);
   assert.deepEqual([settlement.lateDays, settlement.lateFee, settlement.depositDeducted, settlement.depositRefund, settlement.balanceDue], [2, 10, 25, 5, 0]);
   const st = depositStatement({ status: 'returned', pricing: { deposit: 30, depositStatus: 'partially_refunded' }, returnCheck: { conditionAfter: 'Damaged', damageCharge: 15, settlement } });
-  assert.deepEqual([st.stage, st.deducted, st.refunded, st.lateFee, st.damageCharge, st.canDispute], ['partly_refunded', 25, 5, 10, 15, true]);
+  assert.deepEqual([st.stage, st.deducted, st.refunded, st.lateFee, st.damageCharge], ['partly_refunded', 25, 5, 10, 15]);
 });
 
-test('C40-2: held, refunded, kept, cancelled and no-deposit rentals each get the right stage and dispute option', () => {
-  assert.deepEqual(['held', false], [depositStatement({ status: 'approved', pricing: { deposit: 30, depositStatus: 'held' } }).stage, depositStatement({ status: 'approved', pricing: { deposit: 30, depositStatus: 'held' } }).canDispute]);
+test('C40-2: held, refunded, kept, cancelled and no-deposit rentals each get the right stage', () => {
+  assert.equal(depositStatement({ status: 'approved', pricing: { deposit: 30, depositStatus: 'held' } }).stage, 'held');
   assert.equal(depositStatement({ status: 'returned', pricing: { deposit: 30, depositStatus: 'refunded' } }).stage, 'refunded');
   assert.equal(depositStatement({ status: 'returned', pricing: { deposit: 30, depositStatus: 'forfeited' } }).stage, 'kept');
   const stuck = depositStatement({ status: 'returned', pricing: { deposit: 30, depositStatus: 'held' } });
-  assert.deepEqual([stuck.stage, stuck.canDispute], ['held', true], 'held after return is suspicious');
+  assert.equal(stuck.stage, 'held');
+  assert.match(stuck.next, /Contact the company/, 'held after return is suspicious');
   assert.equal(depositStatement({ status: 'cancelled', pricing: { deposit: 30, depositStatus: 'held' } }).stage, 'not_collected');
   assert.equal(depositStatement({ status: 'approved', pricing: { deposit: 0 } }).stage, 'none');
 });

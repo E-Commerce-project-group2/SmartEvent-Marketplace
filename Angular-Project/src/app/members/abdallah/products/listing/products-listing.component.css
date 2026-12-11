@@ -1,9 +1,30 @@
 /* Page layout only. Cards, form fields, buttons, badges and statuses come from the global classes in src/styles,
-   and the product card, page header, loading and empty state are the shared components. */
-.catalog { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
-.filters { position: sticky; top: var(--space-4); }
-.filters-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
+   and the product card, page header, loading and empty state are the shared components.
+   This custom property cascades through the real DOM (not component-scoped like a class), so it also resizes
+   the filter inputs/selects above and the product-card buttons below to this page's 40px, without touching the
+   shared --control-height (44px) used everywhere else. */
+:host { --control-height: 40px; }
+.catalog-intro { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-6); margin-bottom: var(--space-4); background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--radius-card); }
+.catalog-search { flex: 1; min-width: 0; }
+.catalog-search .form-control { width: 100%; }
+.offer-switch { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
+.offer-switch button, .category-shortcuts button { min-height: var(--control-height); padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius-control); color: var(--text-primary); background: transparent; font: inherit; cursor: pointer; }
+.offer-switch button.active, .category-shortcuts button.active { background: var(--primary); color: var(--on-primary); }
+.offer-switch button:focus-visible, .category-shortcuts button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.category-shortcuts { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-3); margin-bottom: var(--space-5); scrollbar-width: thin; }
+.category-shortcuts button { flex: none; border: 1px solid var(--border-color); border-radius: var(--radius-pill); background: var(--surface); }
+.catalog { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.filters { position: sticky; top: var(--space-4); border-radius: var(--radius-card); box-shadow: 0 var(--space-1) var(--space-4) rgba(17, 29, 53, .07); }
+.filters .form-group { padding-block: var(--space-3); margin: 0; }
+.filters .form-group + .form-group, .filters .price-row, .filters .price-row + .form-group { border-top: 1px solid var(--border-color); }
+.filters .form-label { font-weight: 600; }
+.filters .form-select, .filters .form-control { background-color: var(--background); }
+.filters .form-select:hover, .filters .form-control:hover { border-color: var(--primary); }
+:host ::ng-deep .page-container { max-width: calc(var(--container-max) + var(--space-8) * 6); }
+.filters-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: var(--space-3); margin-bottom: var(--space-2); border-bottom: 1px solid var(--border-color); }
 .filters-title { margin: 0; font-size: var(--h3-size); line-height: var(--h3-line); }
+.filters-head .btn-link { padding: var(--space-2); border-radius: var(--radius-control); text-decoration: none; }
+.filters-head .btn-link:hover { background: var(--selected-bg); }
 .price-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .price-hint { margin: calc(var(--space-2) * -1) 0 var(--space-4); }
 .filters-toggle, .filters-done { display: none; }
@@ -13,20 +34,62 @@
 .sort { margin: 0; min-width: 200px; }
 
 .card-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.results .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); align-items: stretch; }
+.results app-product-card { min-width: 0; }
+.details-link { display: flex; align-items: center; justify-content: center; gap: var(--space-2); flex: 1; }
+
+/* Image: contain (not cover), so no product photo is ever cropped; the frame keeps a steady ratio so every card lines up. */
+.results app-product-card ::ng-deep .product-card-image { aspect-ratio: 4 / 3; border-radius: var(--radius-control) var(--radius-control) 0 0; }
+.results app-product-card ::ng-deep .product-card-image img { object-fit: contain; padding: var(--space-2); box-sizing: border-box; }
+.results app-product-card ::ng-deep .product-card-badge { top: var(--space-2); inset-inline-start: var(--space-2); gap: var(--space-1); }
+.results app-product-card ::ng-deep .product-card-body { display: flex; flex-direction: column; min-width: 0; }
+.results app-product-card ::ng-deep .product-card-category { margin-bottom: var(--space-1); font-size: 12px; font-weight: 400; }
+.results app-product-card ::ng-deep .product-card-name { margin-bottom: var(--space-1); font-size: 16px; font-weight: 600; }
+
+/* Keep stock beside the price, while the offer and heart stay on the image. */
+.price-and-stock { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); margin-top: auto; padding-top: var(--space-3); }
+.stock-badge { display: inline-flex; align-items: center; gap: var(--space-1); width: fit-content; min-height: 26px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill); font-size: var(--caption-size); font-weight: 700; white-space: nowrap; }
+.stock-badge.stock-in { background: var(--success-bg); color: var(--success); }
+.stock-badge.stock-out { background: var(--danger-bg); color: var(--danger); }
+
+/* Heart: top-right overlay on the image, its own corner so it never competes with the offer/stock badges top-left. */
+.results app-product-card ::ng-deep .product-card { position: relative; }
+.results app-product-card ::ng-deep .card-wishlist { position: absolute; top: var(--space-2); inset-inline-end: var(--space-2); z-index: 1; }
+.results app-product-card ::ng-deep .wishlist-heart { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 50%; color: var(--text-primary); background: var(--surface); box-shadow: 0 1px 4px rgba(17, 29, 53, .18); cursor: pointer; }
+.results app-product-card ::ng-deep .wishlist-heart.active { color: var(--danger); }
+.results app-product-card ::ng-deep .wishlist-heart:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.company { font-size: 13px; font-weight: 400; }
 .company, .meta { margin: 0 0 var(--space-1); }
 .meta { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.offers { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 0; }
+.offers { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; }
 .offers div { display: flex; flex-direction: column; }
 .offers dt { font-size: var(--caption-size); line-height: var(--caption-line); color: var(--text-muted); }
-.offers dd { margin: 0; font-weight: 600; }
-.availability { width: fit-content; max-width: 100%; margin: var(--space-3) 0 0; padding: 0 var(--space-2); border-radius: var(--radius-control); }
-.more { display: flex; justify-content: center; margin-top: var(--space-5); }
-.compare-select { padding:var(--space-2) 0 0; }
+.offers dd { margin: 0; font-size: 18px; font-weight: 700; }
+.card-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.card-actions .details-link:hover { background: var(--primary-hover); }
+.card-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); flex: 1 1 0; min-width: 0; height: 40px; min-height: 40px; padding: 0 var(--space-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.compare-button[aria-pressed="true"] { border-color: var(--primary); background: var(--selected-bg); }
+.pagination { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+.pagination .btn { min-width: 110px; }
+.page-numbers { display: flex; gap: var(--space-1); list-style: none; margin: 0 auto; padding: 0; }
+.page-numbers button { min-width: var(--control-height); height: var(--control-height); padding: 0 var(--space-2); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font-weight: 600; cursor: pointer; }
+.page-numbers button.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.page-numbers button:hover:not(.active) { border-color: var(--primary); }
+.page-numbers button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.page-size-field { display: flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; font-weight: 600; white-space: nowrap; }
+.page-size-field select { width: auto; min-width: 72px; }
 .compare-bar { position:sticky; bottom:var(--space-3); z-index:5; display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-3); padding:var(--space-3) var(--space-4); margin-top:var(--space-4); }
 .compare-bar span { margin-inline-end:auto; }
 
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .results .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (max-width: 1023px) {
+  .catalog-intro { flex-direction: column; align-items: stretch; }
   .catalog { grid-template-columns: 1fr; }
+  .results .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filters { position: static; display: none; }
   .filters.open { display: block; }
   .filters-toggle, .filters-done { display: inline-flex; }
@@ -34,9 +97,14 @@
 }
 
 @media (max-width: 560px) {
+  .catalog-intro { padding: var(--space-4); }
+  .offer-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .offer-switch button { padding-inline: var(--space-1); }
   .toolbar { flex-direction: column; align-items: stretch; gap: 0; }
   .sort { min-width: 0; }
-  .card-grid { grid-template-columns: 1fr; }
+  .card-grid, .results .card-grid { grid-template-columns: 1fr; gap: var(--space-3); }
+  .pagination { justify-content: center; }
+  .page-size-field { margin-inline-start: 0; width: 100%; justify-content: center; }
 }
 .ai-search { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
 .photo-label { margin-top: var(--space-3); }

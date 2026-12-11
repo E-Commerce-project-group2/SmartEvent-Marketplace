@@ -1,6 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { imageFileToDataUrl } from '../../../../../core/auth/image-upload';
+import { afterNextRender, Component, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import type { NgForm } from '@angular/forms';
+import { NotificationService } from '../../../../../core/data/notification.service';
 import { BookingService } from '../../../../../core/services/booking.service';
 import type { BookingRecord } from '../../../../../core/models/booking.model';
 import { AuthService } from '../../../../../core/auth/auth.service';
@@ -12,11 +14,14 @@ import { EventService } from '../../services/event.service';
   selector: 'app-my-events',
   standalone: false,
   templateUrl: './my-events.component.html',
-  styleUrls: ['./my-events.component.css'],
+  styleUrls: ['./my-events.component.css', '../event-page-theme.css'],
 })
 export class MyEventsComponent implements OnInit {
+  private readonly injector = inject(Injector);
+  private readonly editPanel = viewChild<ElementRef<HTMLFormElement>>('editPanel');
   private readonly eventService = inject(EventService);
   private readonly bookingService = inject(BookingService);
+  private readonly notifications = inject(NotificationService);
   readonly auth = inject(AuthService);
   readonly events = signal<EventModel[]>([]);
   readonly eventTypes = EVENT_TYPES;
@@ -40,6 +45,24 @@ export class MyEventsComponent implements OnInit {
   actionError = '';
   editError = '';
   successMessage = '';
+
+  photoLoading = false;
+  photoError = '';
+
+  async chooseVenuePhoto(input: HTMLInputElement, event: EventModel): Promise<void> {
+    const file = input.files?.[0];
+    if (!file || this.photoLoading) return;
+    this.photoLoading = true;
+    this.photoError = '';
+    try {
+      event.venue.photoUrl = await imageFileToDataUrl(file, 'cover');
+    } catch (error) {
+      this.photoError = error instanceof Error ? error.message : 'Could not read the venue photo.';
+    } finally {
+      this.photoLoading = false;
+      input.value = '';
+    }
+  }
 
   ngOnInit(): void {
     this.loadEvents();
@@ -77,15 +100,21 @@ export class MyEventsComponent implements OnInit {
     this.editError = '';
     this.successMessage = '';
     this.replanReview = null;
+    this.photoError = '';
     this.editingEvent = {
       ...event,
       venue: { ...event.venue },
       budget: { ...event.budget },
     };
+    afterNextRender(() => {
+      const panel = this.editPanel()?.nativeElement;
+      panel?.focus({ preventScroll: true });
+      panel?.scrollIntoView({ block: 'start' });
+    }, { injector: this.injector });
   }
 
   async saveEvent(form: NgForm, event: EventModel): Promise<void> {
-    if (this.busy || this.replanReview) return;
+    if (this.busy || this.replanReview || this.photoLoading) return;
 
     this.editError = '';
     const original = this.events().find((item) => item.id === event.id);
@@ -98,7 +127,7 @@ export class MyEventsComponent implements OnInit {
     if (form.invalid || !EVENT_TYPES.includes(event.type) || !event.name.trim() ||
         !event.venue.address.trim() || !event.description.trim() ||
         !isValidVenuePhotoUrl(event.venue.photoUrl)) {
-      this.editError = 'Complete the required fields and check the venue photo URL.';
+      this.editError = 'Complete the required event fields.';
       return;
     }
 
@@ -144,13 +173,17 @@ export class MyEventsComponent implements OnInit {
       return;
     }
 
-    this.updateEvent(event);
+    this.updateEvent(event, original);
   }
 
   hasPlanChanges(original: EventModel, draft: EventModel): boolean {
-    return original.date !== draft.date || original.startTime !== draft.startTime ||
-      original.endTime !== draft.endTime || original.attendees !== draft.attendees ||
+    return this.hasTimingChanges(original, draft) || original.attendees !== draft.attendees ||
       original.budget.total !== draft.budget.total;
+  }
+
+  private hasTimingChanges(original: EventModel, updated: EventModel): boolean {
+    return original.date !== updated.date || original.startTime !== updated.startTime ||
+      original.endTime !== updated.endTime;
   }
 
   bookingNeedsReview(booking: BookingRecord, event: EventModel): boolean {
@@ -185,7 +218,7 @@ export class MyEventsComponent implements OnInit {
           this.loadEvents();
           return;
         }
-        this.updateEvent(event);
+        this.updateEvent(event, original);
       },
       error: () => {
         this.busy = false;
@@ -194,7 +227,9 @@ export class MyEventsComponent implements OnInit {
     });
   }
 
-  private updateEvent(event: EventModel): void {
+  private updateEvent(event: EventModel, original: EventModel): void {
+    const actorId = this.auth.user()?.id;
+    if (!actorId) return;
     this.busy = true;
     this.eventService.updateEvent(event).subscribe({
       next: (updated) => {
@@ -202,6 +237,13 @@ export class MyEventsComponent implements OnInit {
         this.editingEvent = null;
         this.replanReview = null;
         this.successMessage = 'Event updated.';
+        if (this.hasTimingChanges(original, updated)) {
+          const participants = new Set([updated.userId, ...(updated.team ?? []).map(member => member.userId)]);
+          participants.delete(actorId);
+          for (const userId of participants) {
+            void this.notifications.notifyEventChange(userId, updated.id, updated.name, 'updated');
+          }
+        }
         this.busy = false;
       },
       error: () => {

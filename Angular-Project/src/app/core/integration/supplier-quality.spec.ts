@@ -1,27 +1,38 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { QUALITY_WEIGHTS, computeSupplierQuality, countFinishedTransactions, describeSupplierQuality, disputesAgainst, gradeOf, measureCompletions, measureDeliveries } from './supplier-quality';
+import { QUALITY_WEIGHTS, computeSupplierQuality, countFinishedTransactions, describeSupplierQuality, gradeOf, measureCompletions, measureDeliveries, measureRentalCare } from './supplier-quality';
 import type { SupplierEvidence } from './supplier-quality';
 
 const full: SupplierEvidence = {
   verifiedReviewAverage: 4.6, verifiedReviewCount: 12,
   completedTransactions: 18, supplierCancelledTransactions: 1, customerCancelledTransactions: 1,
-  completionsMeasured: 10, completionsOnTime: 9, disputesResolvedAgainst: 0,
+  completionsMeasured: 10, completionsOnTime: 9,
+  handoversTotal: 4, handoversRecorded: 4, handoversGoodOrBetter: 3, unsupportedCharges: 1,
 };
 
 test('REV10-1: the approved weights add up to 100 and are not changed', () => {
-  assert.deepEqual(QUALITY_WEIGHTS, { reviews: 40, success: 25, onTime: 20, cancellations: 10, disputes: 5 });
+  assert.deepEqual(QUALITY_WEIGHTS, { reviews: 35, success: 20, onTime: 15, cancellations: 10, condition: 10, pricing: 10 });
 });
 
-test('REV10-2: the score is the weighted mean of the five normalized metrics, with the approved grade', () => {
+test('REV10-2: the score is the weighted mean of the six normalized metrics, with the approved grade', () => {
   const q = computeSupplierQuality(full);
   assert.equal(q.status, 'scored');
-  // reviews 90, success 18/20 = 90, onTime 90, cancellations 100 - 5 = 95, disputes 100
-  // 0.4*90 + 0.25*90 + 0.2*90 + 0.1*95 + 0.05*100 = 36 + 22.5 + 18 + 9.5 + 5 = 91
-  assert.equal(q.score, 91);
-  assert.equal(q.grade, 'excellent');
-  assert.equal(describeSupplierQuality(q), '91 / 100 · Excellent');
+  // reviews 90, success 90, onTime 90, cancellations 95, condition 3/4 = 75, pricing 100 - 1/18 = 94.4
+  // (35*90 + 20*90 + 15*90 + 10*95 + 10*75 + 10*94.4) / 100 = 89.44
+  assert.equal(q.score, 89.4);
+  assert.equal(q.grade, 'good');
+  assert.equal(describeSupplierQuality(q), '89.4 / 100 · Good');
   assert.deepEqual(computeSupplierQuality(full), q, 'deterministic');
+});
+
+test('REV10-2b: equipment condition is left out only for a supplier with no rental hand-over at all', () => {
+  const services = computeSupplierQuality({ ...full, handoversTotal: 0, handoversRecorded: 0, handoversGoodOrBetter: 0 });
+  assert.equal(services.status, 'scored');
+  // (35*90 + 20*90 + 15*90 + 10*95 + 10*94.4) / 90 = 91.04
+  assert.equal(services.score, 91);
+  const notRecorded = computeSupplierQuality({ ...full, handoversRecorded: 0, handoversGoodOrBetter: 0 });
+  assert.equal(notRecorded.status, 'insufficient-data');
+  assert.match(notRecorded.missing.join(), /equipment condition/);
 });
 
 test('REV10-3: grade boundaries are 90, 75 and 60', () => {
@@ -35,9 +46,6 @@ test('REV10-4: fewer than five completed transactions or any missing metric give
   assert.match(few.missing.join(), /4 of 5/);
   const noReviews = computeSupplierQuality({ ...full, verifiedReviewAverage: null, verifiedReviewCount: 0 });
   assert.equal(noReviews.status, 'insufficient-data');
-  const noDisputeStore = computeSupplierQuality({ ...full, disputesResolvedAgainst: null });
-  assert.equal(noDisputeStore.status, 'insufficient-data');
-  assert.match(noDisputeStore.missing.join(), /disputes store/);
   assert.equal(computeSupplierQuality({ ...full, completionsMeasured: 0, completionsOnTime: 0 }).status, 'insufficient-data');
   assert.equal(describeSupplierQuality(noReviews), 'Insufficient data');
 });
@@ -69,6 +77,13 @@ test('REV10-6: on-time completion is measured only with a promised and an actual
   assert.deepEqual(measureDeliveries([{ status: 'pending', estimatedDeliveryAt: 'x', deliveredAt: null }]), { measured: 0, onTime: 0 });
 });
 
-test('REV10-7: disputes count against the supplier only when resolved (claim upheld) for that supplier', () => {
-  assert.equal(disputesAgainst([{ companyId: 'a', status: 'resolved' }, { companyId: 'a', status: 'rejected' }, { companyId: 'a', status: 'open' }, { companyId: 'b', status: 'resolved' }], 'a'), 1);
+test('REV10-7: condition counts hand-overs, and a damage charge without a recorded worse condition counts against pricing', () => {
+  const r = measureRentalCare([
+    { status: 'pending' },
+    { status: 'delivered', returnCheck: { conditionBefore: 'Like new' } },
+    { status: 'returned', returnCheck: { conditionBefore: 'good', conditionAfter: 'Damaged', damageCharge: 20 } },
+    { status: 'returned', returnCheck: { conditionBefore: 'Fair', conditionAfter: 'Fair', damageCharge: 15 } },
+    { status: 'completed', returnCheck: { conditionAfter: 'Good', damageCharge: 0 } },
+  ]);
+  assert.deepEqual(r, { handoversTotal: 4, handoversRecorded: 3, handoversGoodOrBetter: 2, unsupportedCharges: 1 });
 });

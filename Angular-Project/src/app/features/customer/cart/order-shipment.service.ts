@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { GOVERNORATES } from '../../../core/data/user-company.models';
 import { governorateOfCity } from '../../../core/integration/delivery-cycle';
+import { DELIVERIES_URL } from '../../../core/integration/delivery-api.config';
 import { AuthService } from '../../../core/auth/auth.service';
 
 export function withDeliveryGovernorate<T extends {
@@ -21,6 +22,7 @@ export interface LinkedShipment {
   shipmentNumber?: string;
   orderId?: string | number | null;
   rentalId?: string | number | null;
+  bookingId?: string | number | null;
   supplierCompanyId: string | number;
   legType: 'delivery' | 'return';
   status: string;
@@ -38,7 +40,7 @@ export function carrierPickedUpOrder(shipments: LinkedShipment[]): boolean {
 
 @Injectable({ providedIn: 'root' })
 export class OrderShipmentService {
-  private readonly url = 'https://6b1945d8024dcaf4a4c20a42.mockapi.io/deliveries';
+  private readonly url = DELIVERIES_URL;
 
   constructor(private http: HttpClient, private auth: AuthService) {}
 
@@ -54,19 +56,21 @@ export class OrderShipmentService {
     }
   }
 
-  async getLinked(source: 'order' | 'rental', id: string, companyId: string): Promise<LinkedShipment[]> {
+  /** Equipment companies ask this for 'order'/'rental'; a (non-Delivery) service provider asks it for its own 'booking'. */
+  async getLinked(source: 'order' | 'rental' | 'booking', id: string, companyId: string): Promise<LinkedShipment[]> {
     const actor = this.auth.user();
-    if (!id || !companyId || actor?.role !== 'company' || actor.companyId !== companyId) return [];
+    const expectedRole = source === 'booking' ? 'service_provider' : 'company';
+    if (!id || !companyId || actor?.role !== expectedRole || actor.companyId !== companyId) return [];
 
-    const link = source === 'order' ? 'orderId' : 'rentalId';
-    const otherLink = source === 'order' ? 'rentalId' : 'orderId';
+    const link = source === 'order' ? 'orderId' : source === 'rental' ? 'rentalId' : 'bookingId';
+    const otherLinks = (['orderId', 'rentalId', 'bookingId'] as const).filter((l) => l !== link);
     const params = { recordType: 'shipment', supplierCompanyId: companyId, [link]: id };
     try {
       const shipments = await firstValueFrom(this.http.get<LinkedShipment[]>(this.url, { params }));
       if (this.auth.user()?.id !== actor.id || this.auth.user()?.companyId !== companyId) return [];
       return shipments.filter(shipment =>
         shipment.recordType === 'shipment' && String(shipment[link]) === id &&
-        (shipment[otherLink] == null || shipment[otherLink] === '') &&
+        otherLinks.every((l) => shipment[l] == null || shipment[l] === '') &&
         String(shipment.supplierCompanyId) === companyId &&
         (shipment.legType === 'delivery' || (source === 'rental' && shipment.legType === 'return')),
       );

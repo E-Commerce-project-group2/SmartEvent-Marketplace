@@ -70,8 +70,9 @@
         <button type="button" class="btn btn-secondary" (click)="addRent()" [disabled]="busy || !rent || !!rent.error">{{ 'ui.add-package-rental-to-cart' | t }}</button>
       </div>
 
-      <p class="status-confirmed status-block" *ngIf="message" role="status">{{ message | tr }}</p>
-      <p class="form-error" *ngIf="failure" role="alert">{{ failure }}</p>
+      <p class="status-confirmed status-block" *ngIf="message" role="status">{{ message | tr }} <a class="btn btn-secondary" routerLink="/cart">{{ 'ui.view-cart' | t }}</a></p>
+      <p class="form-error" *ngIf="failure" role="alert">{{ failure | tr }}</p>
+      <p class="text-caption text-muted guest-note" *ngIf="isGuest" role="note">{{ 'ui.guest-add-note' | t }}</p>
     </div>
 
     <div class="card card-body" *ngIf="cargo.lines.length">

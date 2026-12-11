@@ -104,13 +104,15 @@
 
 <app-modal [open]="formOpen" [title]="(editing ? 'Edit product' : 'Add product') | tr" size="lg" [closeOnBackdrop]="false" (closed)="closeForm()">
   <form id="product-form" class="product-form" (ngSubmit)="save()" (input)="revalidate()" (change)="revalidate()" novalidate>
+    <p class="form-error" *ngIf="errorCount" role="alert">{{ errorCount }} {{ (errorCount === 1 ? 'field needs attention. Review the message beside it.' : 'fields need attention. Review the messages beside them.') | tr }}</p>
     <p class="status-error status-block" *ngIf="editing?.status === 'suspended'" role="status">{{ visibilityNote }}</p>
     <p class="status-pending status-block" *ngIf="editing?.status === 'pending'" role="status">{{ visibilityNote }}</p>
+    <p class="form-hint product-steps">{{ 'How it works: 1) name, category and description, 2) photos customers will see, 3) sale or rental price and stock. Sections marked optional can stay empty. Save as draft to finish later, or publish to show it to customers.' | tr }}</p>
 
     <fieldset class="form-section">
       <legend>{{ 'ui.basics' | t }}</legend>
-      <div class="ai-block">
-        <h3 class="ai-title">{{ 'ui.ai-assistant' | t }}</h3>
+      <details class="ai-block optional-tool">
+        <summary>{{ 'ui.ai-assistant' | t }}</summary>
         <p class="text-caption text-muted">{{ 'ui.suggests-the-name-description-category-and-tags' | t }}</p>
         <label class="form-group form-label" for="ai-photo">{{ 'ui.photo-optional-stays-on-your-computer' | t }}
           <input id="ai-photo" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onSellerPhoto($event)" />
@@ -125,24 +127,24 @@
         <ng-container *ngIf="sellerPanel.busy || sellerPanel.error || sellerPanel.items.length || sellerPanel.facts.length">
           <ng-container *ngTemplateOutlet="aiReview; context: { panel: sellerPanel }"></ng-container>
         </ng-container>
-      </div>
+      </details>
       <label class="form-group form-label" for="pf-name">{{ 'reg.name' | t }}
-        <input id="pf-name" name="name" class="form-control" [(ngModel)]="draft.name" maxlength="80" />
+        <input id="pf-name" name="name" class="form-control" [(ngModel)]="draft.name" maxlength="80" [attr.aria-invalid]="!!errors['name']" [attr.aria-describedby]="errors['name'] ? 'pf-name-error' : null" required />
       </label>
-      <p class="form-error" *ngIf="errors['name']" role="alert">{{ errors['name'] }}</p>
+      <p id="pf-name-error" class="form-error" *ngIf="errors['name']" role="alert">{{ errors['name'] }}</p>
       <label class="form-group form-label" for="pf-name-ar">{{ 'ui.arabic-name-optional' | t }}
         <input id="pf-name-ar" name="nameAr" class="form-control" dir="rtl" [(ngModel)]="draft.nameAr" maxlength="80" />
       </label>
       <label class="form-group form-label" for="pf-desc">{{ 'reg.description' | t }}
-        <textarea id="pf-desc" name="description" class="form-control" rows="3" [(ngModel)]="draft.description"></textarea>
+        <textarea id="pf-desc" name="description" class="form-control" rows="3" [(ngModel)]="draft.description" [attr.aria-invalid]="!!errors['description']" [attr.aria-describedby]="errors['description'] ? 'pf-desc-error' : null" required></textarea>
       </label>
-      <p class="form-error" *ngIf="errors['description']" role="alert">{{ errors['description'] }}</p>
+      <p id="pf-desc-error" class="form-error" *ngIf="errors['description']" role="alert">{{ errors['description'] }}</p>
       <label class="form-group form-label" for="pf-desc-ar">{{ 'ui.arabic-description-optional' | t }}
         <textarea id="pf-desc-ar" name="descriptionAr" class="form-control" dir="rtl" rows="2" [(ngModel)]="draft.descriptionAr"></textarea>
       </label>
       <div class="two-cols">
         <label class="form-group form-label" for="pf-category">{{ 'reg.category' | t }}
-          <select id="pf-category" name="categoryId" class="form-select" [(ngModel)]="draft.categoryId">
+          <select id="pf-category" name="categoryId" class="form-select" [(ngModel)]="draft.categoryId" [attr.aria-invalid]="!!errors['categoryId']" [attr.aria-describedby]="errors['categoryId'] ? 'pf-category-error' : null" required>
             <option value="">{{ 'ui.choose-a-category' | t }}</option>
             <option *ngFor="let c of categories" [value]="c.id">{{ c | localName }}</option>
           </select>
@@ -153,7 +155,7 @@
           </select>
         </label>
       </div>
-      <p class="form-error" *ngIf="errors['categoryId']" role="alert">{{ errors['categoryId'] }}</p>
+      <p id="pf-category-error" class="form-error" *ngIf="errors['categoryId']" role="alert">{{ errors['categoryId'] }}</p>
       <div class="two-cols">
         <label class="form-group form-label" for="pf-city">{{ 'reg.city' | t }}
           <input id="pf-city" name="city" class="form-control" [(ngModel)]="draft.city" />
@@ -171,13 +173,51 @@
     </fieldset>
 
     <fieldset class="form-section">
+      <legend>{{ 'ui.photos' | t }}</legend>
+      <p class="form-hint">{{ 'ui.paste-the-link-of-each-photo-https' | t }} {{ maxImages }} {{ 'ui.photos-2' | t }}</p>
+      <app-image-url-field idPrefix="pf-img" [links]="draft.images" [max]="maxImages" [showErrors]="false" [allowUpload]="true" (linksChange)="setImages($event)"></app-image-url-field>
+      <p id="pf-images-error" class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] }}</p>
+          <div class="ai-block">
+        <h3 class="ai-title">{{ 'ui.enhance-a-photo-with-ai' | t }}</h3>
+        <p class="text-caption text-muted">{{ 'ui.makes-a-photo-brighter-larger-and-sharper' | t }}</p>
+        <label class="form-group form-label" for="ai-enhance-file">{{ 'ui.photo-from-your-computer' | t }}
+          <input id="ai-enhance-file" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onEnhanceFile($event)" />
+        </label>
+        <label class="form-group form-label" for="ai-enhance-light">{{ 'ui.lighting' | t }}
+          <select id="ai-enhance-light" name="aiLight" class="form-select" [(ngModel)]="enhancer.light">
+            <option *ngFor="let choice of lightingChoices" [value]="choice">{{ choice | titlecase }}</option>
+          </select>
+        </label>
+        <div class="ai-row">
+          <button type="button" class="btn btn-secondary" (click)="enhancePhoto()" [disabled]="enhancer.busy">{{ 'ui.enhance-photo' | t }}</button>
+        </div>
+        <p class="text-caption" *ngIf="enhancer.busy" role="status">{{ (enhancer.status || 'Working…') | tr }}</p>
+        <p class="form-error" *ngIf="enhancer.error" role="alert">{{ enhancer.error | tr }}</p>
+        <div class="ai-panel" *ngIf="enhancer.result as result" role="group" [attr.aria-label]="'ui.enhanced-photo' | t">
+          <p class="text-caption text-muted">{{ 'ui.ai-suggestion-compare-the-two-photos-before' | t }}</p>
+          <div class="ai-compare">
+            <figure><img [src]="result.originalUrl" [alt]="'ui.your-photo-before-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.before' | t }}</figcaption></figure>
+            <figure><img [src]="result.enhancedUrl" [alt]="'ui.your-photo-after-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.after' | t }}</figcaption></figure>
+          </div>
+          <p class="text-caption" role="status">{{ result.note }}</p>
+          <a class="btn btn-secondary" [href]="result.enhancedUrl" [attr.download]="result.filename">{{ 'ui.download-enhanced-photo' | t }}</a>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="form-section">
       <legend>{{ 'ui.offer-and-pricing' | t }}</legend>
       <label class="form-group form-label" for="pf-offer">{{ 'ui.offer-type' | t }}
-        <select id="pf-offer" name="offerType" class="form-select" [(ngModel)]="draft.offerType">
+        <!-- An equipment company sells or rents, not both (Both is no longer a supported offer type). Once the
+             company has a fixed mode, the choice is not shown: the product follows it. -->
+        <select id="pf-offer" name="offerType" class="form-select" [(ngModel)]="draft.offerType" [disabled]="!!companyMode" *ngIf="!companyMode">
           <option value="sale">{{ 'ui.for-sale' | t }}</option>
           <option value="rent">{{ 'ui.for-rent' | t }}</option>
-          <option value="both">{{ 'ui.sale-and-rental' | t }}</option>
         </select>
+        <p class="text-caption text-muted" *ngIf="companyMode">
+          {{ companyMode === 'sale' ? ('ui.for-sale' | t) : ('ui.for-rent' | t) }}
+          — {{ 'ui.offer-type-follows-company' | t }}
+        </p>
       </label>
       <div class="ai-row">
         <button type="button" class="btn btn-secondary" (click)="getPriceAdvice()" [disabled]="pricePanel.busy">{{ 'ui.price-advice' | t }}</button>
@@ -188,41 +228,54 @@
       </ng-container>
       <div *ngIf="draft.offerType !== 'rent'">
         <label class="form-group form-label" for="pf-sale">{{ 'ui.sale-price-jod' | t }}
-          <input id="pf-sale" name="salePrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.salePrice" />
+          <input id="pf-sale" name="salePrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.salePrice" [attr.aria-invalid]="!!errors['salePrice']" [attr.aria-describedby]="errors['salePrice'] ? 'pf-sale-error' : null" required />
         </label>
-        <p class="form-error" *ngIf="errors['salePrice']" role="alert">{{ errors['salePrice'] }}</p>
+        <p id="pf-sale-error" class="form-error" *ngIf="errors['salePrice']" role="alert">{{ errors['salePrice'] }}</p>
       </div>
       <div *ngIf="draft.offerType !== 'sale'">
         <div class="two-cols">
           <label class="form-group form-label" for="pf-daily">{{ 'ui.daily-rental-price-jod' | t }}
-            <input id="pf-daily" name="dailyPrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.dailyPrice" />
+            <input id="pf-daily" name="dailyPrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.dailyPrice" [attr.aria-invalid]="!!errors['dailyPrice']" [attr.aria-describedby]="errors['dailyPrice'] ? 'pf-daily-error' : null" required />
           </label>
           <label class="form-group form-label" for="pf-weekly">{{ 'ui.weekly-rental-price-jod-optional' | t }}
-            <input id="pf-weekly" name="weeklyPrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.weeklyPrice" />
+            <input id="pf-weekly" name="weeklyPrice" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.weeklyPrice" [attr.aria-invalid]="!!errors['weeklyPrice']" [attr.aria-describedby]="errors['weeklyPrice'] ? 'pf-weekly-error' : null" />
           </label>
         </div>
-        <p class="form-error" *ngIf="errors['dailyPrice']" role="alert">{{ errors['dailyPrice'] }}</p>
-        <p class="form-error" *ngIf="errors['weeklyPrice']" role="alert">{{ errors['weeklyPrice'] }}</p>
+        <p id="pf-daily-error" class="form-error" *ngIf="errors['dailyPrice']" role="alert">{{ errors['dailyPrice'] }}</p>
+        <p id="pf-weekly-error" class="form-error" *ngIf="errors['weeklyPrice']" role="alert">{{ errors['weeklyPrice'] }}</p>
         <div class="two-cols">
           <label class="form-group form-label" for="pf-min">{{ 'ui.minimum-days' | t }}
-            <input id="pf-min" name="minDays" class="form-control" type="number" min="1" [(ngModel)]="draft.minDays" />
+            <input id="pf-min" name="minDays" class="form-control" type="number" min="1" step="1" [(ngModel)]="draft.minDays" [attr.aria-invalid]="!!errors['minDays']" [attr.aria-describedby]="errors['minDays'] ? 'pf-min-error' : null" required />
           </label>
           <label class="form-group form-label" for="pf-max">{{ 'ui.maximum-days' | t }}
-            <input id="pf-max" name="maxDays" class="form-control" type="number" min="1" [(ngModel)]="draft.maxDays" />
+            <input id="pf-max" name="maxDays" class="form-control" type="number" min="1" step="1" [(ngModel)]="draft.maxDays" [attr.aria-invalid]="!!errors['maxDays']" [attr.aria-describedby]="errors['maxDays'] ? 'pf-max-error' : null" required />
           </label>
         </div>
-        <p class="form-error" *ngIf="errors['minDays']" role="alert">{{ errors['minDays'] }}</p>
-        <p class="form-error" *ngIf="errors['maxDays']" role="alert">{{ errors['maxDays'] }}</p>
+        <p id="pf-min-error" class="form-error" *ngIf="errors['minDays']" role="alert">{{ errors['minDays'] }}</p>
+        <p id="pf-max-error" class="form-error" *ngIf="errors['maxDays']" role="alert">{{ errors['maxDays'] }}</p>
         <div class="two-cols">
           <label class="form-group form-label" for="pf-deposit">{{ 'ui.deposit-jod' | t }}
-            <input id="pf-deposit" name="deposit" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.deposit" />
+            <input id="pf-deposit" name="deposit" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.deposit" [attr.aria-invalid]="!!errors['deposit']" [attr.aria-describedby]="errors['deposit'] ? 'pf-deposit-error' : null" />
           </label>
           <label class="form-group form-label" for="pf-delivery">{{ 'ui.delivery-fee-jod' | t }}
-            <input id="pf-delivery" name="deliveryFee" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.deliveryFee" />
+            <input id="pf-delivery" name="deliveryFee" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.deliveryFee" [attr.aria-invalid]="!!errors['deliveryFee']" [attr.aria-describedby]="errors['deliveryFee'] ? 'pf-delivery-error' : null" />
           </label>
         </div>
-        <p class="form-error" *ngIf="errors['deposit']" role="alert">{{ errors['deposit'] }}</p>
-        <p class="form-error" *ngIf="errors['deliveryFee']" role="alert">{{ errors['deliveryFee'] }}</p>
+        <p id="pf-deposit-error" class="form-error" *ngIf="errors['deposit']" role="alert">{{ errors['deposit'] }}</p>
+        <p id="pf-delivery-error" class="form-error" *ngIf="errors['deliveryFee']" role="alert">{{ errors['deliveryFee'] }}</p>
+        <div class="two-cols">
+          <label class="form-group form-label" for="pf-latefee">{{ 'Late fee per day (JOD)' | tr }}
+            <input id="pf-latefee" name="lateFeePerDay" class="form-control" type="number" min="0" step="0.001" [(ngModel)]="draft.lateFeePerDay" />
+          </label>
+          <label class="form-group form-label" for="pf-early">{{ 'If the customer returns early' | tr }}
+            <select id="pf-early" name="earlyReturnPolicy" class="form-select" [(ngModel)]="draft.earlyReturnPolicy">
+              <option value="no_refund">{{ 'No refund for unused days' | tr }}</option>
+              <option value="prorated">{{ 'Refund the unused days (delivery and deposit excluded)' | tr }}</option>
+            </select>
+          </label>
+        </div>
+        <p class="form-error" *ngIf="errors['lateFeePerDay']" role="alert">{{ errors['lateFeePerDay'] }}</p>
+        <p class="form-error" *ngIf="errors['earlyReturnPolicy']" role="alert">{{ errors['earlyReturnPolicy'] }}</p>
         <label class="form-group form-label" for="pf-terms">{{ 'ui.rental-terms-one-per-line-optional' | t }}
           <textarea id="pf-terms" name="rentalTerms" class="form-control" rows="2" [(ngModel)]="draft.rentalTerms"></textarea>
         </label>
@@ -233,14 +286,14 @@
       <legend>{{ 'ui.stock' | t }}</legend>
       <div class="two-cols">
         <label class="form-group form-label" for="pf-stock-sale" *ngIf="draft.offerType !== 'rent'">{{ 'ui.units-for-sale' | t }}
-          <input id="pf-stock-sale" name="stockForSale" class="form-control" type="number" min="0" [(ngModel)]="draft.stockForSale" [disabled]="stockLocked('sale')" />
+          <input id="pf-stock-sale" name="stockForSale" class="form-control" type="number" min="0" step="1" [(ngModel)]="draft.stockForSale" [disabled]="stockLocked('sale')" [attr.aria-invalid]="!!errors['stockForSale']" [attr.aria-describedby]="errors['stockForSale'] ? 'pf-stock-sale-error' : null" required />
         </label>
         <label class="form-group form-label" for="pf-stock-rent" *ngIf="draft.offerType !== 'sale'">{{ 'ui.units-for-rent' | t }}
-          <input id="pf-stock-rent" name="stockForRent" class="form-control" type="number" min="0" [(ngModel)]="draft.stockForRent" [disabled]="stockLocked('rent')" />
+          <input id="pf-stock-rent" name="stockForRent" class="form-control" type="number" min="0" step="1" [(ngModel)]="draft.stockForRent" [disabled]="stockLocked('rent')" [attr.aria-invalid]="!!errors['stockForRent']" [attr.aria-describedby]="errors['stockForRent'] ? 'pf-stock-rent-error' : null" required />
         </label>
       </div>
-      <p class="form-error" *ngIf="errors['stockForSale']" role="alert">{{ errors['stockForSale'] }}</p>
-      <p class="form-error" *ngIf="errors['stockForRent']" role="alert">{{ errors['stockForRent'] }}</p>
+      <p id="pf-stock-sale-error" class="form-error" *ngIf="errors['stockForSale']" role="alert">{{ errors['stockForSale'] }}</p>
+      <p id="pf-stock-rent-error" class="form-error" *ngIf="errors['stockForRent']" role="alert">{{ errors['stockForRent'] }}</p>
       <p class="form-hint" *ngIf="editing">{{ 'ui.to-change-a-stock-number-that-is' | t }} <a routerLink="/dashboard/company/inventory">{{ 'ui.inventory' | t }}</a>{{ 'ui.it-asks-why-and-keeps-a-history' | t }}</p>
       <p class="form-hint">{{ 'ui.a-product-with-no-units-shows-as' | t }}</p>
     </fieldset>
@@ -282,46 +335,6 @@
         </label>
       </div>
       <p class="form-error" *ngIf="errors['tracking']" role="alert">{{ errors['tracking'] }}</p>
-    </fieldset>
-
-    <fieldset class="form-section">
-      <legend>{{ 'ui.photos' | t }}</legend>
-      <p class="form-hint">{{ 'ui.paste-the-link-of-each-photo-https' | t }} {{ maxImages }} {{ 'ui.photos-2' | t }}</p>
-      <div class="photo-row" *ngFor="let image of draft.images; let i = index">
-        <img class="photo-preview" *ngIf="image.url" [src]="image.url" alt="" loading="lazy" />
-        <span class="photo-preview empty" *ngIf="!image.url" aria-hidden="true"></span>
-        <input class="form-control" [name]="'imageUrl' + i" [(ngModel)]="image.url" [placeholder]="'ui.https' | t" [attr.aria-label]="('Photo ' | tr) + (i + 1) + ' link'" />
-        <input class="form-control" [name]="'imageAlt' + i" [(ngModel)]="image.alt" [placeholder]="'ui.short-description' | t" [attr.aria-label]="('Photo ' | tr) + (i + 1) + ' description'" />
-        <button type="button" class="btn btn-secondary" (click)="removeImage(i)" [attr.aria-label]="('Remove photo ' | tr) + (i + 1)">{{ 'ui.remove' | t }}</button>
-      </div>
-      <p class="form-error" *ngIf="errors['images']" role="alert">{{ errors['images'] }}</p>
-      <div><button type="button" class="btn btn-secondary" (click)="addImage()" [disabled]="draft.images.length >= maxImages">{{ 'ui.add-photo' | t }}</button></div>
-          <div class="ai-block">
-        <h3 class="ai-title">{{ 'ui.enhance-a-photo-with-ai' | t }}</h3>
-        <p class="text-caption text-muted">{{ 'ui.makes-a-photo-brighter-larger-and-sharper' | t }}</p>
-        <label class="form-group form-label" for="ai-enhance-file">{{ 'ui.photo-from-your-computer' | t }}
-          <input id="ai-enhance-file" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" (change)="onEnhanceFile($event)" />
-        </label>
-        <label class="form-group form-label" for="ai-enhance-light">{{ 'ui.lighting' | t }}
-          <select id="ai-enhance-light" name="aiLight" class="form-select" [(ngModel)]="enhancer.light">
-            <option *ngFor="let choice of lightingChoices" [value]="choice">{{ choice | titlecase }}</option>
-          </select>
-        </label>
-        <div class="ai-row">
-          <button type="button" class="btn btn-secondary" (click)="enhancePhoto()" [disabled]="enhancer.busy">{{ 'ui.enhance-photo' | t }}</button>
-        </div>
-        <p class="text-caption" *ngIf="enhancer.busy" role="status">{{ (enhancer.status || 'Working…') | tr }}</p>
-        <p class="form-error" *ngIf="enhancer.error" role="alert">{{ enhancer.error | tr }}</p>
-        <div class="ai-panel" *ngIf="enhancer.result as result" role="group" [attr.aria-label]="'ui.enhanced-photo' | t">
-          <p class="text-caption text-muted">{{ 'ui.ai-suggestion-compare-the-two-photos-before' | t }}</p>
-          <div class="ai-compare">
-            <figure><img [src]="result.originalUrl" [alt]="'ui.your-photo-before-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.before' | t }}</figcaption></figure>
-            <figure><img [src]="result.enhancedUrl" [alt]="'ui.your-photo-after-enhancing' | t" /><figcaption class="text-caption">{{ 'ui.after' | t }}</figcaption></figure>
-          </div>
-          <p class="text-caption" role="status">{{ result.note }}</p>
-          <a class="btn btn-secondary" [href]="result.enhancedUrl" [attr.download]="result.filename">{{ 'ui.download-enhanced-photo' | t }}</a>
-        </div>
-      </div>
     </fieldset>
 
     <fieldset class="form-section">
@@ -440,6 +453,28 @@
 
 <app-modal [open]="packages.open" [title]="(packages.editing ? 'Edit package' : 'Add package') | tr" size="lg" [closeOnBackdrop]="false" (closed)="packages.close()">
   <form id="package-form" class="product-form" (ngSubmit)="packages.save()" (input)="packages.revalidate()" (change)="packages.revalidate()" novalidate>
+    <fieldset class="form-section" *ngIf="!packages.editing">
+      <legend>{{ 'Suggest with AI' | tr }}</legend>
+      <p class="form-hint">{{ 'The AI picks from your own published products. You check every line; prices come from your products.' | tr }}</p>
+      <label class="form-group form-label" for="pk-ai-type">{{ 'Event type' | tr }}
+        <select id="pk-ai-type" name="pkAiType" class="form-select" [(ngModel)]="pkAi.type">
+          <option *ngFor="let t of eventTypes" [value]="t">{{ t | tr }}</option>
+        </select>
+      </label>
+      <label class="form-group form-label" for="pk-ai-guests">{{ 'Guests' | tr }}
+        <input id="pk-ai-guests" name="pkAiGuests" class="form-control" type="number" min="1" step="1" [(ngModel)]="pkAi.guests" />
+      </label>
+      <label class="form-group form-label" for="pk-ai-req">{{ 'Requirements' | tr }}
+        <textarea id="pk-ai-req" name="pkAiReq" class="form-control" rows="2" dir="auto" [(ngModel)]="pkAi.requirements"></textarea>
+      </label>
+      <button type="button" class="btn btn-secondary" (click)="suggestPackageWithAi()" [disabled]="pkAi.busy">{{ (pkAi.busy ? 'Thinking…' : 'Suggest a package') | tr }}</button>
+      <p class="form-error" *ngIf="pkAi.error" role="alert">{{ pkAi.error | tr }}</p>
+      <p class="form-hint" *ngIf="pkAi.note">{{ pkAi.note | tr }}</p>
+      <div *ngIf="pkAi.services.length" class="form-hint">
+        <strong>{{ 'Your services to offer with it (booked separately):' | tr }}</strong>
+        <span *ngFor="let x of pkAi.services; let last = last"> {{ x.name + ' (' + x.price + ' JOD / ' + x.unit + ')' + (last ? '' : ',') }}</span>
+      </div>
+    </fieldset>
     <fieldset class="form-section">
       <legend>{{ 'ui.package-3' | t }}</legend>
       <label class="form-group form-label" for="pk-name">{{ 'reg.name' | t }}

@@ -165,3 +165,9 @@ button:disabled {
     width: 100%;
   }
 }
+
+.event-content { max-width: 68rem; }
+.event-form { border-top: 3px solid var(--gold); }
+.form-grid label { align-content: start; }
+.form-grid :is(input, select, textarea) { background: var(--background); }
+.form-grid :is(input, select, textarea):focus { background: var(--surface); }

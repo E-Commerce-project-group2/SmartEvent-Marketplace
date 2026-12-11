@@ -47,9 +47,19 @@ export class ProductService {
     return normalize(await firstValueFrom(this.http.post<Partial<Product>>(URL, record)));
   }
 
-  /** MockAPI replaces nested objects whole on PUT, so send the full record from buildRecord(). */
+  /**
+   * MockAPI replaces a nested object (sale, rental, stock, specs, availability, tracking, ...) whole on PUT: a caller
+   * that sends only part of one, such as `{ rental: { dailyPrice: 10 } }`, silently erases every other field already
+   * in that object (confirmed against the live endpoint). buildRecord() already sends every nested object in full,
+   * but this is the one place every update goes through, so it reads the current record first and fills in any
+   * nested object the caller sent only part of, as a safety net against that MockAPI behaviour for every caller,
+   * present and future. Top-level fields and arrays (images, tags, stockAdjustments, ...) are sent exactly as given:
+   * only an object nested one level down, matching an object already on the record, is completed this way.
+   */
   async update(id: string, changes: Record<string, unknown>): Promise<Product> {
-    return normalize(await firstValueFrom(this.http.put<Partial<Product>>(`${URL}/${encodeURIComponent(id)}`, changes)));
+    const current = await this.getById(id);
+    const safeChanges = current ? fillPartialNestedObjects(changes, current as unknown as Record<string, unknown>) : changes;
+    return normalize(await firstValueFrom(this.http.put<Partial<Product>>(`${URL}/${encodeURIComponent(id)}`, safeChanges)));
   }
 
   async remove(id: string): Promise<void> {
@@ -106,6 +116,25 @@ export class ProductService {
       throw error;
     }
   }
+}
+
+/** A plain `{ ... }` object, not an array and not null: the shape MockAPI replaces whole on PUT. */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * For every key in `changes` whose value is a plain object, and where `current` already has a plain object at that
+ * same key, returns the union with `current`'s fields filling in whatever `changes` left out (changes still wins on
+ * a field both sides set). Every other key, including arrays, is passed through exactly as the caller sent it.
+ */
+function fillPartialNestedObjects(changes: Record<string, unknown>, current: Record<string, unknown>): Record<string, unknown> {
+  const safe: Record<string, unknown> = { ...changes };
+  for (const [key, value] of Object.entries(changes)) {
+    const existing = current[key];
+    if (isPlainObject(value) && isPlainObject(existing)) safe[key] = { ...existing, ...value };
+  }
+  return safe;
 }
 
 function normalize(raw: Partial<Product>): Product {

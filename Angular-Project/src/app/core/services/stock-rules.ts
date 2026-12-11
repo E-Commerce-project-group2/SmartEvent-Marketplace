@@ -6,7 +6,12 @@
  *   "Sold" is calculated from orders, it is never stored.
  * - Rental stock is never reduced by a rental. Availability is calculated from the rentals on the requested dates
  *   (decision 28). Pending rentals count as reserved (decisions 8 and 23); the end date is not occupied.
+ * - Every rental count and demand figure below follows the SAME hold rule as the availability checks (core/integration/equipment-calendar.ts:
+ *   a pending request stops holding units after PENDING_HOLD_DAYS and never past its start day; transit, overdue and the product's
+ *   preparation buffer are counted), so Inventory never shows a number that Product Details, the cart or the checkout would not agree with.
  */
+import { holdWindow, pendingHoldExpired } from '../integration/equipment-calendar';
+import type { CalendarRental } from '../integration/equipment-calendar';
 
 /** Orders that have been confirmed by the company. These units have left sale stock. */
 export const SOLD_ORDER_STATUSES: readonly string[] = ['confirmed', 'shipped', 'delivered', 'completed'];
@@ -26,10 +31,14 @@ export interface OrderLike {
 }
 
 export interface RentalLike {
+  id?: string;
   productId: string;
   quantity: number;
   status: string;
   period: { startDate: string; endDate: string };
+  /** Optional: the hold rule uses them when the record has them (a real rental does). */
+  delivery?: { deliveryDate?: string | null; returnDate?: string | null; actualReturnDate?: string | null } | null;
+  createdAt?: string | null;
 }
 
 const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0);
@@ -52,22 +61,31 @@ function rentalUnits(rentals: readonly RentalLike[], productId: string, statuses
 /** Units that are with customers now (delivered, or overdue and not yet returned). */
 export const unitsRentedOut = (rentals: readonly RentalLike[], productId: string): number => rentalUnits(rentals, productId, OUT_RENTAL_STATUSES);
 
-/** Units promised for a future hand-over: approved rentals and requests waiting for an answer. */
-export const unitsReserved = (rentals: readonly RentalLike[], productId: string): number => rentalUnits(rentals, productId, RESERVED_RENTAL_STATUSES);
+/**
+ * Units promised for a future hand-over: approved rentals and requests waiting for an answer. With `today`, a pending request that no longer
+ * holds units (decision 23, revised) is left out, exactly as the availability checks leave it out.
+ */
+export function unitsReserved(rentals: readonly RentalLike[], productId: string, today?: string): number {
+  const live = today ? rentals.filter((rental) => !pendingHoldExpired(rental as CalendarRental, today)) : rentals;
+  return rentalUnits(live, productId, RESERVED_RENTAL_STATUSES);
+}
 
 /**
- * The largest number of units of a product that active rentals need at the same time, from `fromDate` on.
- * Pending, approved, delivered and overdue rentals count. The end date is not occupied. An overdue rental is
- * still with the customer, so it keeps holding its units until it is returned.
+ * The largest number of units of a product that active rentals hold at the same time, from `fromDate` on. It uses the hold window of the
+ * availability rule: pending, approved, delivered and overdue rentals count, with outbound and return transit, the preparation buffer
+ * (`bufferDays`, decision 28). A pending request that no longer holds (decision 23, revised) is not counted. The end of a window is free again,
+ * so back-to-back rentals do not add up. One deliberate difference from the day-by-day availability rule: a rental that is overdue (out past its
+ * end and not returned) keeps its units for as long as it is out, because this figure decides whether the company may own fewer units, and the
+ * units with the customer are still owned units. Availability only releases them for dates after today.
  */
-export function peakRentalDemand(rentals: readonly RentalLike[], productId: string, fromDate: string): number {
+export function peakRentalDemand(rentals: readonly RentalLike[], productId: string, fromDate: string, bufferDays = 0): number {
   const events: { date: string; change: number }[] = [];
   for (const rental of rentals) {
-    if (rental.productId !== productId || ![...RESERVED_RENTAL_STATUSES, ...OUT_RENTAL_STATUSES].includes(rental.status)) continue;
-    const end = rental.status === 'overdue' ? '9999-12-31' : rental.period.endDate;
-    if (end <= fromDate) continue;
-    events.push({ date: rental.period.startDate > fromDate ? rental.period.startDate : fromDate, change: rental.quantity });
-    events.push({ date: end, change: -rental.quantity });
+    if (rental.productId !== productId) continue;
+    const window = holdWindow({ id: String(rental.id ?? ''), ...rental } as CalendarRental, fromDate, bufferDays);
+    if (!window || window.to <= fromDate) continue;
+    events.push({ date: window.from > fromDate ? window.from : fromDate, change: rental.quantity });
+    events.push({ date: window.overdue ? '9999-12-31' : window.to, change: -rental.quantity });
   }
   // at the same date, units coming back are counted before units going out (back-to-back rentals are allowed)
   events.sort((a, b) => a.date.localeCompare(b.date) || a.change - b.change);
@@ -81,8 +99,8 @@ export function peakRentalDemand(rentals: readonly RentalLike[], productId: stri
 }
 
 /** An empty string when the new rental stock is allowed, otherwise the message to show. */
-export function rentStockError(newForRent: number, rentals: readonly RentalLike[], productId: string, today: string): string {
-  const needed = peakRentalDemand(rentals, productId, today);
+export function rentStockError(newForRent: number, rentals: readonly RentalLike[], productId: string, today: string, bufferDays = 0): string {
+  const needed = peakRentalDemand(rentals, productId, today, bufferDays);
   return newForRent < needed
     ? `Rental stock cannot go below ${needed}: active rentals need that many units at the same time.`
     : '';

@@ -2,7 +2,8 @@ import { Component, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { UserService } from '../../../../core/data/user.service';
 import { LanguageService } from '../../../../core/i18n/language.service';
-import { USER_ROLES } from '../../../../core/data/user-company.models';
+import { ACCOUNT_STATUSES, USER_ROLES } from '../../../../core/data/user-company.models';
+import { isTransitionAllowed } from '../../../../core/auth/account-lifecycle';
 import type { AccountStatus, UserRecord } from '../../../../core/data/user-company.models';
 import { AdminRecords } from '../../admin-records';
 
@@ -19,8 +20,10 @@ export class AdminManageUsersComponent {
   notificationFailed = false;
   readonly records = new AdminRecords<UserRecord>();
   readonly roles = USER_ROLES;
+  readonly statuses = ACCOUNT_STATUSES;
   query = '';
   role = '';
+  status = '';
   reasons: Partial<Record<string, string>> = {};
 
   ngOnInit(): void { void this.load(); }
@@ -32,13 +35,14 @@ export class AdminManageUsersComponent {
   get visible(): UserRecord[] {
     const query = this.query.trim().toLowerCase();
     return this.records.rows.filter((user) =>
-      (!this.role || user.role === this.role) && `${user.name} ${user.email}`.toLowerCase().includes(query),
+      (!this.role || user.role === this.role) && (!this.status || user.status === this.status)
+        && `${user.name} ${user.email}`.toLowerCase().includes(query),
     ).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async change(user: UserRecord, status: AccountStatus): Promise<void> {
     const admin = this.auth.user();
-    if (admin?.role !== 'admin' || user.role === 'admin' || user.status === status || this.records.saving) return;
+    if (admin?.role !== 'admin' || user.role === 'admin' || !isTransitionAllowed(user.status, status) || this.records.saving) return;
     const reason = this.reasons[user.id]?.trim() ?? '';
     this.notificationFailed = false;
     if (await this.records.save(async () => {

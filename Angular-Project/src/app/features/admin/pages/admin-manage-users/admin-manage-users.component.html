@@ -5,6 +5,10 @@
     <option value="">{{ 'ui.all-roles' | t }}</option>
     <option *ngFor="let option of roles" [value]="option">{{ option.replace('_', ' ') }}</option>
   </select></label>
+  <label>{{ 'ui.status' | t }} <select [(ngModel)]="status">
+    <option value="">{{ 'ui.all-statuses' | t }}</option>
+    <option *ngFor="let option of statuses" [value]="option">{{ option | tr }}</option>
+  </select></label>
 </div>
 <p *ngIf="records.loading" role="status">{{ 'ui.loading-users' | t }}</p>
 <p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
@@ -24,13 +28,12 @@
       [facts]="{ role: user.role, status: user.status, emailVerified: user.emailVerified, hasLinkedCompany: !!user.companyId }">
     </app-admin-ai-review>
     <ng-container *ngIf="user.role !== 'admin'">
-      <div class="actions" *ngIf="user.status !== 'suspended'; else reactivate">
+      <div class="actions" *ngIf="user.status === 'active'">
         <label>{{ 'ui.reason-for-suspension' | t }} <input [(ngModel)]="reasons[user.id]" maxlength="250"></label>
         <button class="btn btn-danger" [disabled]="records.saving || !reasons[user.id]?.trim()" (click)="change(user, 'suspended')">{{ 'ui.suspend' | t }}</button>
       </div>
-      <ng-template #reactivate>
-        <button class="btn btn-secondary" [disabled]="records.saving" (click)="change(user, 'active')">{{ 'ui.reactivate' | t }}</button>
-      </ng-template>
+      <button *ngIf="user.status === 'suspended'" class="btn btn-secondary" [disabled]="records.saving"
+        (click)="change(user, 'active')">{{ 'ui.reactivate' | t }}</button>
     </ng-container>
   </article>
 </div>

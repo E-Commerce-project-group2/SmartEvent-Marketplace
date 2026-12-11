@@ -22,6 +22,13 @@ export const SERVICE_CATEGORY_SLUGS = [
 export type ServiceCategorySlug = (typeof SERVICE_CATEGORY_SLUGS)[number];
 
 export const DELIVERY_CATEGORY_SLUG: ServiceCategorySlug = 'delivery';
+
+/**
+ * Category kinds that are service categories. Venue & Space Booking is kind 'venue' and Food & Catering is kind 'catering'
+ * (categories.kind, core/models/category.model.ts); every other service category is kind 'service'. Only 'product' is equipment.
+ */
+export const SERVICE_CATEGORY_KINDS = ['service', 'venue', 'catering'] as const;
+export const isServiceCategoryKind = (kind: unknown): boolean => (SERVICE_CATEGORY_KINDS as readonly unknown[]).includes(kind);
 export const isServiceCategorySlug = (value: unknown): value is ServiceCategorySlug =>
   typeof value === 'string' && (SERVICE_CATEGORY_SLUGS as readonly string[]).includes(value);
 

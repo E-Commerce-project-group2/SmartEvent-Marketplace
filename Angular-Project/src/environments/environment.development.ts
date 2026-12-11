@@ -15,8 +15,6 @@ export const environment = {
   exchangeRates: { url: 'https://open.er-api.com/v6/latest/JOD', maxAgeHours: 48 }, // C46: approved by Tariq 2026-12-09; display only, JOD is charged
   // shared AI audit resource (docs/EXTERNAL-ACTIVATION.md); empty = local telemetry only
   aiAuditUrl: '',
-  // Disputes resource (a MockAPI collection created by the team). Empty = the disputes pages say they are not set up yet.
-  disputesUrl: '',
   // Decision 18 FAQ resource (a MockAPI collection created by the team, docs/EXTERNAL-ACTIVATION.md). Empty = built-in public FAQ only.
   faqUrl: '',
   ai: { ollamaBase: '/ollama', comfyBase: '/comfy' },

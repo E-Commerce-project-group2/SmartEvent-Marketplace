@@ -7,7 +7,7 @@
   <label>{{ 'ui.search-companies' | t }} <input type="search" [(ngModel)]="query"></label>
   <label>{{ 'ui.status' | t }} <select [(ngModel)]="status">
     <option value="">{{ 'ui.all-statuses' | t }}</option>
-    <option *ngFor="let option of statuses" [value]="option">{{ option }}</option>
+    <option *ngFor="let option of statuses" [value]="option">{{ statusLabels[option] | t }}</option>
   </select></label>
 </div>
 <p *ngIf="records.loading" role="status">{{ 'ui.loading-companies' | t }}</p>
@@ -15,56 +15,95 @@
 <p *ngIf="notificationFailed" class="notice" role="status">
   {{ language.lang() === 'ar' ? 'حُفظ القرار، لكن تعذّر إشعار صاحب الشركة.' : 'The decision was saved, but the company owner could not be notified.' }}
 </p>
+<p *ngIf="companyNotice" class="notice" role="status">{{ companyNotice | tr }}</p>
 <p *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-companies-match-these-filters' | t }}</p>
 <div class="records">
-  <article class="record" *ngFor="let company of visible">
+  <article class="record" *ngFor="let company of visible; trackBy: trackCompany">
     <header class="record-heading">
       <h2>{{ company.name }}</h2>
-      <span class="record-status" [attr.data-status]="company.status">{{ company.status | tr }}</span>
+      <span class="record-status" [attr.data-status]="company.status">{{ statusLabels[company.status] | t }}</span>
     </header>
-    <p class="record-meta">{{ company.businessTypes.join(', ') }}</p>
-    <p *ngIf="company.statusReason">{{ company.statusReason }}</p>
-    <details>
-      <summary>{{ 'ui.company-details' | t }}</summary>
-      <p *ngIf="company.description">{{ company.description }}</p>
-      <p>{{ company.address.city }} {{ company.address.governorate }}</p>
-      <p>{{ company.contact.email }} {{ company.contact.phone }}</p>
-      <p *ngFor="let entry of company.statusHistory">{{ entry.at | date:'mediumDate' }} · {{ entry.status | tr }} {{ entry.reason }}</p>
-    </details>
-    <section class="gallery-moderation" *ngIf="company.gallery.length">
-      <h3>{{ 'ui.gallery-photos' | t }}</h3>
-      <figure *ngFor="let url of company.gallery">
-        <img [src]="url" [alt]="'ui.company-photo' | t" width="96" loading="lazy">
-        <figcaption>{{ (isHidden(company, url) ? 'Hidden from the public' : 'Visible') | tr }}
-          <button class="btn" type="button" (click)="moderateImage(company, url)">{{ (isHidden(company, url) ? 'Restore' : 'Hide') | tr }}</button>
-        </figcaption>
-      </figure>
-    </section>
-    <section class="quality" *ngIf="company.status === 'approved'">
-      <button class="btn" type="button" (click)="showQuality(company)" [disabled]="quality[company.id] === 'loading'">{{ 'ui.supplier-quality' | t }}</button>
-      <p *ngIf="quality[company.id] === 'loading'" role="status">{{ 'ui.reading-verified-reviews-and-transactions' | t }}</p>
-      <p *ngIf="quality[company.id] === 'error'" class="error" role="alert">{{ 'ui.the-evidence-could-not-be-read-so' | t }}</p>
-      <ng-container *ngIf="qualityOf(company) as q">
-        <p><strong>{{ describeQuality(q) | tr }}</strong></p>
-        <ul>
-          <li *ngFor="let c of q.components">{{ c.key }}: {{ c.value }} / 100 ({{ c.detail }})</li>
-          <li *ngFor="let m of q.missing">{{ 'ui.not-counted' | t }} {{ m | tr }}</li>
-        </ul>
-      </ng-container>
-    </section>
-    <app-admin-ai-review review="company" [ref]="company.id" notes="optional"
-      [facts]="{ status: company.status, businessTypes: company.businessTypes.join(', '),
-        hasLegalName: !!company.legalName, hasDescription: !!company.description,
-        hasLocation: !!company.address.city, hasEmail: !!company.contact.email, hasPhone: !!company.contact.phone,
-        hasRegistrationNumber: !!company.commercialRegistrationNo, offersDelivery: company.offersDelivery }">
-    </app-admin-ai-review>
-    <label>{{ 'ui.reason-for-rejection-or-suspension' | t }} <input [(ngModel)]="reasons[company.id]" maxlength="250"></label>
-    <div class="actions">
-      <button class="btn btn-primary" *ngIf="company.status !== 'approved'" [disabled]="records.saving" (click)="change(company, 'approved')">{{ 'ui.approve' | t }}</button>
-      <button class="btn btn-danger" *ngIf="company.status === 'pending'" [disabled]="records.saving || !reasons[company.id]?.trim()" (click)="change(company, 'rejected')">{{ 'ui.reject' | t }}</button>
-      <button class="btn btn-secondary" *ngIf="company.status === 'pending'" [disabled]="records.saving || !reasons[company.id]?.trim()" (click)="requestCorrection(company)">{{ 'ui.request-correction' | t }}</button>
-      <span role="status" *ngIf="correctionSent[company.id]">{{ correctionSent[company.id] | tr }}</span>
-      <button class="btn btn-danger" *ngIf="company.status === 'approved'" [disabled]="records.saving || !reasons[company.id]?.trim()" (click)="change(company, 'suspended')">{{ 'ui.suspend' | t }}</button>
+    <p class="record-meta company-types">{{ company.businessTypes.join(', ') | tr }}</p>
+    <p *ngIf="company.statusReason" class="status-note">{{ company.statusReason }}</p>
+    <div class="company-actions">
+      <button type="button" class="btn btn-primary" *ngIf="company.status !== 'approved'"
+        [disabled]="records.saving"
+        (click)="openCompanyDecision(company, 'approved', company.status === 'suspended' ? 'ui.activate-company' : 'ui.accept-company')">
+        {{ (company.status === 'suspended' ? 'ui.activate-company' : 'ui.accept-company') | t }}
+      </button>
+      <button type="button" class="btn btn-secondary" *ngIf="company.status === 'pending'"
+        [disabled]="records.saving"
+        (click)="openCompanyDecision(company, 'rejected', 'ui.decline-company')">{{ 'ui.decline-company' | t }}</button>
+      <button type="button" class="btn btn-secondary" *ngIf="company.status === 'pending'"
+        [disabled]="records.saving"
+        (click)="openCompanyDecision(company, 'correction', 'ui.request-correction')">{{ 'ui.request-correction' | t }}</button>
+      <button type="button" class="btn btn-secondary" *ngIf="company.status === 'approved'"
+        [disabled]="records.saving"
+        (click)="openCompanyDecision(company, 'suspended', 'ui.deactivate-company')">{{ 'ui.deactivate-company' | t }}</button>
     </div>
+    <details class="company-details">
+      <summary>{{ 'ui.company-details' | t }}</summary>
+      <div class="company-details-body">
+        <p *ngIf="company.description">{{ company.description }}</p>
+        <p>{{ company.address.city }} {{ company.address.governorate }}</p>
+        <p>{{ company.contact.email }} {{ company.contact.phone }}</p>
+        <p *ngFor="let entry of company.statusHistory">{{ entry.at | date:'mediumDate' }} · {{ statusLabels[entry.status] | t }} {{ entry.reason }}</p>
+        <section class="licence-review">
+          <h3>{{ 'Trade licence' | tr }}</h3>
+          <p>{{ 'Commercial registration number' | tr }}: <strong>{{ company.commercialRegistrationNo || ('Not given' | tr) }}</strong>
+            <ng-container *ngIf="company.taxNumber"> · {{ 'Tax number' | tr }}: <strong>{{ company.taxNumber }}</strong></ng-container></p>
+          <a *ngIf="company.licenseDocument; else noLicence" class="licence-link" [href]="company.licenseDocument" target="_blank" rel="noopener">
+            <img [src]="company.licenseDocument" [alt]="'Trade licence' | tr" width="240" loading="lazy">
+          </a>
+          <ng-template #noLicence><p class="status-note">{{ 'No licence picture was sent. Ask for a correction before approving.' | tr }}</p></ng-template>
+          <p *ngIf="!company.gallery.length" class="status-note">{{ 'No photos were sent.' | tr }}</p>
+        </section>
+        <section class="gallery-moderation" *ngIf="company.gallery.length">
+          <h3>{{ 'ui.gallery-photos' | t }}</h3>
+          <figure *ngFor="let url of company.gallery">
+            <img [src]="url" [alt]="'ui.company-photo' | t" width="96" loading="lazy">
+            <figcaption>{{ (isHidden(company, url) ? 'Hidden from the public' : 'Visible') | tr }}
+              <button class="btn" type="button" (click)="moderateImage(company, url)">{{ (isHidden(company, url) ? 'Restore' : 'Hide') | tr }}</button>
+            </figcaption>
+          </figure>
+        </section>
+        <section class="quality" *ngIf="company.status === 'approved'">
+          <button class="btn" type="button" (click)="showQuality(company)" [disabled]="quality[company.id] === 'loading'">{{ 'ui.supplier-quality' | t }}</button>
+          <p *ngIf="quality[company.id] === 'loading'" role="status">{{ 'ui.reading-verified-reviews-and-transactions' | t }}</p>
+          <p *ngIf="quality[company.id] === 'error'" class="error" role="alert">{{ 'ui.the-evidence-could-not-be-read-so' | t }}</p>
+          <ng-container *ngIf="qualityOf(company) as q">
+            <p><strong>{{ describeQuality(q) | tr }}</strong></p>
+            <ul>
+              <li *ngFor="let c of q.components">{{ c.key }}: {{ c.value }} / 100 ({{ c.detail }})</li>
+              <li *ngFor="let m of q.missing">{{ 'ui.not-counted' | t }} {{ m | tr }}</li>
+            </ul>
+          </ng-container>
+        </section>
+        <app-admin-ai-review review="company" [ref]="company.id" notes="optional"
+          [facts]="{ status: company.status, businessTypes: company.businessTypes.join(', '),
+            hasLegalName: !!company.legalName, hasDescription: !!company.description,
+            hasLocation: !!company.address.city, hasEmail: !!company.contact.email, hasPhone: !!company.contact.phone,
+            hasRegistrationNumber: !!company.commercialRegistrationNo, offersDelivery: company.offersDelivery }">
+        </app-admin-ai-review>
+      </div>
+    </details>
   </article>
 </div>
+
+<app-modal [open]="!!decision" [title]="(decision?.title ?? '') | t" size="sm"
+  [closeOnBackdrop]="false" (closed)="closeDecision()">
+  <form id="company-decision-form" class="decision-form" (ngSubmit)="submitDecision()">
+    <p class="decision-subject" dir="auto">{{ decision?.company?.name }}</p>
+    <label *ngIf="decision?.reasonRequired">{{ 'ui.company-decision-reason' | t }}
+      <textarea name="decisionReason" [(ngModel)]="decisionReason" rows="3" maxlength="250" required
+        [disabled]="decisionBusy"></textarea>
+    </label>
+    <p *ngIf="decisionError" class="error" role="alert">{{ decisionError | tr }}</p>
+  </form>
+  <ng-container modal-footer>
+    <button class="btn btn-secondary" type="button" [disabled]="decisionBusy" (click)="closeDecision()">{{ 'common.cancel' | t }}</button>
+    <button class="btn" [ngClass]="decision?.danger ? 'btn-danger' : 'btn-primary'"
+      form="company-decision-form" type="submit"
+      [disabled]="decisionBusy || (decision?.reasonRequired && !decisionReason.trim())">{{ (decision?.title ?? '') | t }}</button>
+  </ng-container>
+</app-modal>

@@ -3,7 +3,7 @@
 // static stylesheet test and by eye in the browser.
 import '@angular/compiler';
 import { Injector, runInInjectionContext } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ class MemStorage {
 }
 beforeEach(() => Object.defineProperty(globalThis, 'sessionStorage', { value: new MemStorage(), configurable: true, writable: true }));
 
-async function make(catalog: readonly unknown[] = FULL_CATALOG) {
+async function make(catalog: readonly unknown[] = FULL_CATALOG, query: Record<string, string> = {}) {
   const calls: RegisterInput[] = [];
   const nav: string[] = [];
   const hooks = { register: async (_r: RegisterInput): Promise<unknown> => ({ id: 'u1' }) };
@@ -31,6 +31,7 @@ async function make(catalog: readonly unknown[] = FULL_CATALOG) {
     providers: [
       { provide: AuthService, useValue: { register: (r: RegisterInput) => { calls.push(r); return hooks.register(r); } } },
       { provide: Router, useValue: { navigateByUrl: async (u: string) => { nav.push(u); return true; } } },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: (k: string) => query[k] ?? null } } } },
       { provide: CategoryService, useValue: { list: async () => catalog } },
     ],
   });
@@ -43,8 +44,12 @@ type Wizard = Awaited<ReturnType<typeof make>>['c'];
 
 const fillAccount = (c: Wizard, email = 'cara@x.test') =>
   c.account.patchValue({ name: 'Cara Doe', email, phone: '079 000 0000', password: 'Passw0rd!', confirm: 'Passw0rd!' });
-const fillBusiness = (c: Wizard) =>
+const PIC = 'data:image/jpeg;base64,AAAA';
+/** The Business step: details, the trade licence and two photos (both kinds of business send them). */
+const fillBusiness = (c: Wizard) => {
   c.business.patchValue({ name: 'Royal Chairs', email: 'biz@x.test', phone: '06 123 4567', governorate: 'Amman', city: 'Amman', address: '12 Rainbow Street', description: 'We rent premium chairs and tables for events.', logo: 'https://img.example/logo.png' });
+  c.equipment.patchValue({ registrationNo: 'CR-200451', licenseDocument: PIC, gallery: [PIC, PIC] });
+};
 const ids = (c: Wizard) => c.steps().map((s) => s.id);
 
 test('starts on the account type; Continue needs a choice', async () => {
@@ -60,7 +65,7 @@ test('steps differ by account type: a customer has the shortest path', async () 
   c.chooseType('customer');
   assert.deepEqual(ids(c), ['type', 'account', 'extras', 'review']);
   c.chooseType('company');
-  assert.deepEqual(ids(c), ['type', 'account', 'business', 'equipment', 'review']);
+  assert.deepEqual(ids(c), ['type', 'account', 'business', 'review'], 'no Equipment step: sale or rental is chosen per product');
   c.chooseType('service_provider');
   assert.deepEqual(ids(c), ['type', 'account', 'category', 'business', 'details', 'review']);
   assert.ok(ids(c).length > 4);
@@ -129,18 +134,23 @@ test('customer submit: terms are required, the request has no company, and verif
   assert.equal((globalThis as any).sessionStorage.getItem('se.register.draft.v1'), null, 'draft cleared after success');
 });
 
-test('equipment company: needs Sale, Rental or Both; the request carries no category, status or owner', async () => {
+test('equipment company: the Business step asks the licence and 2 to 4 photos; the request stores Both and carries no status or owner', async () => {
   const { c, calls, nav } = await make();
   c.chooseType('company'); c.next(); fillAccount(c, 'seller@x.test'); c.next();
   c.next();
   assert.equal(c.step(), 'business', 'business details are required');
-  fillBusiness(c); c.next();
-  assert.equal(c.step(), 'equipment');
+  c.business.patchValue({ name: 'Royal Chairs', email: 'biz@x.test', phone: '079 123 4567', governorate: 'Amman', city: 'Amman', address: '12 Rainbow Street', description: 'We rent premium chairs and tables for events.', logo: 'https://img.example/logo.png' });
   c.next();
-  assert.equal(c.step(), 'equipment', 'activity required');
-  assert.deepEqual(c.productCategories().map((p) => p.id), ['p1', 'p2'], 'inactive product categories are not offered');
-  c.equipment.patchValue({ activity: 'both' });
-  c.toggle(c.equipment.controls.categoryIds, 'p2', true);
+  assert.equal(c.step(), 'business', 'a mobile number is not a business phone');
+  assert.match(c.msg(c.business.controls.phone, 'Business phone'), /06/);
+  c.business.patchValue({ phone: '06 123 4567' });
+  c.next();
+  assert.equal(c.step(), 'business', 'the licence and photos are required');
+  c.equipment.patchValue({ registrationNo: 'CR-200451', taxNumber: 'abc', licenseDocument: PIC, gallery: [PIC] });
+  c.next();
+  assert.equal(c.step(), 'business', 'a tax number, when given, is digits only, and one photo is not enough');
+  assert.match(c.msg(c.equipment.controls.gallery, 'Photos'), /at least 2/);
+  c.equipment.patchValue({ taxNumber: '', gallery: [PIC, PIC] });
   c.next();
   assert.equal(c.step(), 'review');
   c.terms.setValue(true);
@@ -148,7 +158,11 @@ test('equipment company: needs Sale, Rental or Both; the request carries no cate
   const req = calls[0]!;
   assert.equal(req.accountType, 'company');
   assert.equal(req.company?.equipmentActivity, 'both');
-  assert.deepEqual(req.company?.specializationCategoryIds, ['p2']);
+  assert.deepEqual(req.company?.specializationCategoryIds, []);
+  assert.equal(req.company?.commercialRegistrationNo, 'CR-200451');
+  assert.equal(req.company?.taxNumber, '');
+  assert.equal(req.company?.licenseDocument, PIC);
+  assert.deepEqual(req.company?.gallery, [PIC, PIC]);
   assert.equal(req.company?.serviceCategoryId, undefined);
   assert.deepEqual(Object.keys(req).sort(), ['accountType', 'company', 'email', 'name', 'password', 'phone']);
   assert.ok(!Object.keys(req.company!).some((k) => ['status', 'ownerUserId', 'ownerFirebaseUid', 'role', 'featured', 'rating', 'serviceScope'].includes(k)));
@@ -180,6 +194,7 @@ test('service provider: when the categories cannot be loaded nothing can be chos
     providers: [
       { provide: AuthService, useValue: {} },
       { provide: Router, useValue: {} },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: () => null } } } },
       { provide: CategoryService, useValue: { list: async () => { throw new Error('down'); } } },
     ],
   });
@@ -333,4 +348,13 @@ test('arriving on a step shows no errors yet: nothing is touched until Continue 
   assert.equal(c.step(), 'details');
   assert.equal(c.details.touched, false);
   assert.equal(c.answers.touched, false);
+});
+
+test('guest shopping: a visitor who registers after "Sign in to check out" is sent to enrollment with the checkout address', async () => {
+  const { c, nav } = await make(FULL_CATALOG, { returnUrl: '/cart/checkout' });
+  c.chooseType('customer'); c.next(); fillAccount(c); c.next(); c.next();
+  c.terms.setValue(true);
+  await c.submit();
+  assert.deepEqual(nav, ['/auth/enroll?returnUrl=%2Fcart%2Fcheckout']);
+  assert.equal(c.returnUrl, '/cart/checkout');
 });

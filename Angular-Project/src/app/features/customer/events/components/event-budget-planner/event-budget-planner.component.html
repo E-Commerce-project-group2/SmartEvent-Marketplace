@@ -1,8 +1,9 @@
 <section class="planner" aria-labelledby="budget-planner-heading">
-  <h3 id="budget-planner-heading">{{ 'ui.budget-planner' | t }}</h3>
+  <h3 id="budget-planner-heading">{{ 'Plan budget with AI' | tr }}</h3>
   <p>{{ 'ui.get-a-proposed-split-for-the-current' | t }} {{ event.budget.total | number }} {{ 'ui.jod-budget' | t }}</p>
+  <p>{{ 'Review the suggested category amounts before saving them.' | tr }}</p>
   <label class="form-label">{{ 'ui.budget-priorities-optional' | t }}
-    <textarea class="form-control" [(ngModel)]="priorities" rows="3" maxlength="800"
+    <textarea class="form-control" [(ngModel)]="priorities" [placeholder]="'Prioritize the venue and save on decorations' | tr" rows="3" maxlength="800"
       [disabled]="busy || disabled"></textarea>
   </label>
   <div class="page-actions">

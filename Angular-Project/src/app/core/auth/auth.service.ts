@@ -529,6 +529,7 @@ export class AuthService {
           companyType: isProvider ? 'service_provider' : 'equipment_company',
           serviceCategoryId: isProvider ? biz.serviceCategoryId ?? null : null,
           equipmentActivity: isProvider ? null : biz.equipmentActivity ?? null,
+          commercialRegistrationNo: biz.commercialRegistrationNo, taxNumber: biz.taxNumber, licenseDocument: biz.licenseDocument, gallery: biz.gallery,
           ...(isProvider
             ? { serviceAreas: biz.coveredLocations, serviceScope: biz.serviceScope, categoryProfile: biz.categoryAnswers as Record<string, string | number | string[]> }
             : { specializationCategoryIds: biz.specializationCategoryIds }),

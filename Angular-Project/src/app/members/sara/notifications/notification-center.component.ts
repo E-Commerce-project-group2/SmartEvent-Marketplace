@@ -1,19 +1,16 @@
-import { TranslatePipe, TranslateTextPipe } from '../../../core/i18n/i18n.pipes';
-import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, Input, Injector, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { merge, timer } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/data/notification.service';
 import type { NotificationRecord } from '../../../core/models/notification.model';
 import { NotificationReminderService } from '../../../core/services/notification-reminder.service';
+import { SharedModule } from '../../../shared/shared.module';
 
 @Component({
   selector: 'app-notification-center',
   standalone: true,
-  imports: [TranslatePipe, TranslateTextPipe, CommonModule, RouterLink, FormsModule],
+  imports: [SharedModule],
   templateUrl: './notification-center.component.html',
   styleUrls: ['./notification-center.component.css'],
 })

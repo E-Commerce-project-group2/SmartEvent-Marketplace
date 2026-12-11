@@ -1,2 +1,4 @@
-<app-page-header [title]="'ui.manage-bookings' | t"></app-page-header>
+<app-page-header [title]="'ui.manage-bookings' | t">
+  <a page-actions class="btn btn-secondary" routerLink="../rfqs">{{ 'ui.rfq-admin-title' | t }}</a>
+</app-page-header>
 <app-admin-operations view="bookings"></app-admin-operations>

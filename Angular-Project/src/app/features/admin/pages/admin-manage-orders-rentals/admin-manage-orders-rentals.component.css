@@ -1,3 +1,20 @@
 :host {
   display: block;
 }
+
+.transaction-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  margin-block-end: var(--space-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.transaction-links h2 {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--body-size);
+}

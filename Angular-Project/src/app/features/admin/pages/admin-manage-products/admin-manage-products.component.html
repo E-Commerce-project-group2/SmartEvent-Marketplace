@@ -21,7 +21,8 @@
       <h2>{{ product.name }}</h2>
       <span class="record-status" [attr.data-status]="product.status">{{ product.status | tr }}</span>
     </header>
-    <p class="record-meta">{{ (product.offerType === 'both' ? 'Sale and rental' : product.offerType) | tr }}</p>
+    <p class="record-meta" *ngIf="product.isPackage">{{ ('Package, ' + (product.package?.items?.length ?? 0) + ' items') | tr }}</p>
+    <p class="record-meta" *ngIf="!product.isPackage">{{ (product.offerType === 'both' ? 'Sale and rental' : product.offerType) | tr }}</p>
     <p>{{ product.description }}</p>
     <dl class="record-facts" *ngIf="product.sale || product.rental">
       <div *ngIf="product.sale as sale"><dt>{{ 'ui.sale' | t }}</dt><dd>{{ sale.price | money }}</dd></div>

@@ -70,6 +70,6 @@
       <p class="form-error" *ngIf="error()" role="alert">{{ error() | tr }}</p>
       <button type="submit" class="btn btn-primary btn-block submit" [disabled]="loading()" [attr.aria-busy]="loading()">{{ (loading() ? 'Signing in…' : 'Sign in') | tr }}</button>
     </form>
-    <p class="alt">{{ 'login.new' | t }} <a routerLink="/auth/register">{{ 'login.create' | t }}</a></p>
+    <p class="alt">{{ 'login.new' | t }} <a routerLink="/auth/register" [queryParams]="returnUrl ? { returnUrl } : null">{{ 'login.create' | t }}</a></p>
   </ng-template>
 </app-auth-shell>

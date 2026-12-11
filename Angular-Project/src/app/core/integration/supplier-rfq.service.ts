@@ -1,11 +1,16 @@
 import { listBody, listFromError } from '../data/api-read';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { QuoteRequest } from '../../features/customer/events/models/quote-request.model';
 import { AuthService } from '../auth/auth.service';
 import { NotificationService } from '../data/notification.service';
-import { buildSupplierQuote, rfqsForSupplier } from './supplier-rfq';
+import { AvailabilityService } from '../../features/customer/rentals/availability.service';
+import { BookingService } from '../services/booking.service';
+import { ProductService } from '../services/product.service';
+import { ServiceCatalogService } from '../services/service-catalog.service';
+import { listingErrors } from './quote-fulfillment';
+import { buildSupplierQuote, mustReissue, rfqsForSupplier } from './supplier-rfq';
 import type { QuoteDraft } from './supplier-rfq';
 
 /**
@@ -19,6 +24,8 @@ export class SupplierRfqService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly notifications = inject(NotificationService);
+  // the catalogues are only needed when a quote is sent, so they are looked up then (the read paths stay light)
+  private readonly injector = inject(Injector);
   /** Same resource as QuoteRequestService (Marwa). */
   private readonly url = 'https://6b194aa4024dcaf4a4c21338.mockapi.io/SmartEvent';
 
@@ -50,6 +57,29 @@ export class SupplierRfqService {
     return (await this.all()).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   }
 
+  /** Reads the listings the draft points at and refuses another company's listing, a missing package, no stock or a busy slot. */
+  private async assertListings(companyId: string, draft: QuoteDraft): Promise<void> {
+    const productsApi = this.injector.get(ProductService);
+    const servicesApi = this.injector.get(ServiceCatalogService);
+    const bookingsApi = this.injector.get(BookingService);
+    const availability = this.injector.get(AvailabilityService);
+    const offered = draft.lines.filter((l) => l.offeredQuantity > 0);
+    const needsProducts = offered.some((l) => l.kind === 'purchase' || l.kind === 'rental');
+    const needsServices = offered.some((l) => l.kind === 'service');
+    const [products, services, bookings] = await Promise.all([
+      needsProducts ? productsApi.list() : [],
+      needsServices ? servicesApi.listAll() : [],
+      needsServices ? bookingsApi.list() : [],
+    ]);
+    const free = new Map<string, boolean>();
+    for (const l of offered.filter((x) => x.kind === 'rental' && x.productId && x.rentalPeriod)) {
+      free.set(`${l.productId}|${l.rentalPeriod!.startDate}|${l.rentalPeriod!.endDate}|${l.offeredQuantity}`, await availability.isAvailable(String(l.productId), l.rentalPeriod!.startDate, l.rentalPeriod!.endDate, l.offeredQuantity));
+    }
+    const errors = listingErrors(draft, companyId, { products, services, bookings, rentalFree: (id, a, b, q) => free.get(`${id}|${a}|${b}|${q}`) === true });
+    const first = Object.values(errors)[0];
+    if (first) throw new Error(first);
+  }
+
   /** Re-reads the request, builds the next quote version and appends it. */
   async submitQuote(requestId: string, draft: QuoteDraft): Promise<QuoteRequest> {
     const companyId = this.myCompanyId();
@@ -57,12 +87,15 @@ export class SupplierRfqService {
     const fresh = await firstValueFrom(this.http.get<QuoteRequest>(link));
     const current = { ...fresh, quotes: Array.isArray(fresh.quotes) ? fresh.quotes : [], supplierIds: (fresh.supplierIds ?? []).map(String) };
     const quote = buildSupplierQuote(current, companyId, draft);
-    const saved = await firstValueFrom(this.http.put<QuoteRequest>(link, { quotes: [...current.quotes, quote] }));
+    await this.assertListings(companyId, draft);
+    // a text-only offer the customer already accepted cannot be paid: the new version reopens the request for a new acceptance
+    const reopen = mustReissue(current, companyId);
+    const saved = await firstValueFrom(this.http.put<QuoteRequest>(link, { quotes: [...current.quotes, quote], ...(reopen ? { status: 'open', acceptedQuoteId: null } : {}) }));
     if (!saved?.quotes?.some((q) => q.id === quote.id)) throw new Error('The quote was not saved. Refresh and try again.');
     void this.notifications.notifyUser(
       String(current.customerId), 'event_updated',
-      quote.version > 1 ? 'Revised quote received' : 'New quote received',
-      `A supplier sent quote version ${quote.version} for your request.`,
+      reopen ? 'New offer to accept' : quote.version > 1 ? 'Revised quote received' : 'New quote received',
+      reopen ? 'The offer you accepted had no booking details. The supplier sent a new version: please review and accept it.' : `A supplier sent quote version ${quote.version} for your request.`,
       `/events/${current.eventId}/quotes`, { type: 'event', refId: String(current.eventId) },
     ).catch(() => false);
     return saved;

@@ -1,0 +1,11 @@
+:host { display: block; }
+.tracking-timeline { display: grid; gap: var(--space-4); margin: var(--space-4) 0; padding: 0; list-style: none; }
+.tracking-timeline li { display: flex; align-items: flex-start; gap: var(--space-3); position: relative; padding-bottom: var(--space-4); }
+.tracking-timeline li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: 7px; top: 20px; bottom: 0; width: 2px; background: var(--border-color); }
+.step-dot { width: 16px; height: 16px; min-width: 16px; border-radius: 50%; margin-top: 2px; border: 2px solid var(--border-color); background: var(--surface); }
+.step-done .step-dot { background: var(--success); border-color: var(--success); }
+.step-current .step-dot { background: var(--gold); border-color: var(--gold); }
+.step-label { margin: 0; color: var(--text-primary); font-weight: 600; }
+.step-upcoming .step-label { color: var(--text-muted); font-weight: 400; }
+.step-description, .step-note, .step-at { margin: var(--space-1) 0 0; color: var(--text-muted); font-size: var(--caption-size); }
+.step-note { font-style: italic; }

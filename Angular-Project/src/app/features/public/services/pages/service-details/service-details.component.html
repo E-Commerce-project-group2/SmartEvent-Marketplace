@@ -1,19 +1,125 @@
 <main class="details-page" lang="en" *ngIf="service; else missing">
-  <a class="back-link" routerLink="/services">{{ 'ui.all-services' | t }}</a>
-  <article class="details-card">
-    <div class="cover" aria-hidden="true"><span>{{ (service.serviceType === 'venue' ? 'Venue' : service.serviceType === 'catering' ? 'Catering' : 'Event service') | tr }}</span></div>
-    <div class="details-content">
-      <div class="title-row"><div><p class="eyebrow">{{ service.coverage.cities.join(',  ') }} {{ 'ui.provider' | t }}{{ service.companyId }}</p><h1>{{ service.name }}</h1></div><p class="rating" *ngIf="service.rating.count">★ {{ service.rating.avg }} <span>({{ service.rating.count }} {{ 'ui.reviews' | t }}</span></p></div>
-      <p class="description">{{ service.description }}</p>
-      <p class="price">{{ service.pricing.amount }} {{ service.pricing.currency }} {{ (service.pricing.model === 'per_person' ? 'Per person' : service.pricing.model === 'per_hour' ? 'per hour' : 'per booking') | tr }}</p>
-      <section *ngIf="service.venue" class="info-section"><h2>{{ 'ui.venue-details' | t }}</h2><p>{{ service.venue.address }},  {{ service.venue.city }} {{ 'ui.capacity' | t }} {{ service.venue.capacity.min }}–{{ service.venue.capacity.max }} {{ 'ui.guests-2' | t }}</p><ul><li *ngFor="let amenity of service.venue.amenities">{{ amenity }}</li></ul></section>
-      <section *ngIf="service.catering" class="info-section"><h2>{{ 'ui.menu' | t }}</h2><p>{{ 'ui.from-2' | t }} {{ service.catering.minGuests }} {{ 'ui.to' | t }} {{ service.catering.maxGuests }} {{ 'ui.guests-2' | t }}</p><ul><li *ngFor="let item of service.catering.menu">{{ item.name }} · {{ item.section }}</li></ul></section>
-      <section *ngIf="service.packages.length" class="info-section"><h2>{{ 'ui.packages' | t }}</h2><div class="package-grid"><article class="package" *ngFor="let item of service.packages"><h3>{{ item.name }}</h3><strong>{{ item.price }} {{ service.pricing.currency }}</strong><ul><li *ngFor="let detail of item.includes">{{ detail }}</li></ul></article></div></section>
-      <section *ngIf="service.portfolio?.length" class="info-section"><h2>{{ 'ui.work-portfolio' | t }}</h2><div class="portfolio-grid"><article class="portfolio-item" *ngFor="let item of service.portfolio"><img [src]="item.imageUrl" [alt]="item.altText" loading="lazy" /><div><span class="portfolio-kind">{{ (item.kind === 'concept' ? 'Concept' : 'Completed work') | tr }}</span><h3>{{ item.title }}</h3><p>{{ item.description }}</p></div></article></div></section>
-      <section class="info-section"><h2>{{ 'ui.availability' | t }}</h2><p>{{ 'ui.book-at-least' | t }} {{ service.availability.leadTimeDays }} {{ 'ui.days-in-advance-2' | t }}<span *ngIf="service.availability.openingHours"> · {{ service.availability.openingHours.from }}–{{ service.availability.openingHours.to }}</span>.</p><p *ngIf="service.availability.blockedDates.length">{{ 'ui.unavailable-dates' | t }} {{ service.availability.blockedDates.join(',  ') }}</p></section>
-      <section class="info-section"><h2>{{ 'ui.reviews-2' | t }}</h2><p *ngIf="service.rating.count">{{ 'ui.rating' | t }} {{ service.rating.avg }} {{ 'ui.from-2' | t }} {{ service.rating.count }} {{ 'ui.reviews-3' | t }}</p><p *ngIf="!service.rating.count">{{ 'ui.no-reviews-yet-2' | t }}</p></section>
-      <a class="primary-action" [routerLink]="['/services', service.id, 'book']">{{ 'ui.request-a-booking' | t }}</a>
+  <nav class="breadcrumb" [attr.aria-label]="'ui.breadcrumb' | t">
+    <a class="back-link" routerLink="/services" [queryParams]="eventQueryParams">{{ 'ui.all-services' | t }}</a>
+    <span aria-hidden="true">/</span>
+    <span>{{ service.name }}</span>
+  </nav>
+
+  <article class="service-page">
+    <div class="hero-layout">
+      <section class="photo-gallery" [attr.aria-label]="'ui.service-photos' | t">
+        <div class="main-photo">
+          <img [src]="currentPhoto?.url || imageFallback()" [alt]="currentPhoto?.alt || service.name" (error)="useFallback($event)" />
+          <span class="service-type">{{ typeLabel() | localName }}</span>
+          <span *ngIf="galleryImages.length > 1" class="photo-count">{{ selectedPhotoIndex + 1 }} / {{ galleryImages.length }}</span>
+        </div>
+        <div *ngIf="galleryImages.length > 1" class="photo-thumbnails" [attr.aria-label]="'ui.choose-a-service-photo' | t">
+          <button *ngFor="let photo of galleryImages; let i = index" type="button" [class.selected]="i === selectedPhotoIndex" [attr.aria-label]="'Show photo ' + (i + 1)" [attr.aria-pressed]="i === selectedPhotoIndex" (click)="selectPhoto(i)">
+            <img [src]="photo.url" [alt]="photo.alt || service.name" loading="lazy" (error)="useFallback($event)" />
+          </button>
+        </div>
+      </section>
+
+      <aside class="offer-summary">
+        <div class="summary-meta">
+          <span class="service-type-label">{{ typeLabel() | localName }}</span>
+          <span *ngIf="service.rating.count" class="rating">★ {{ service.rating.avg }} <span>({{ ratingCountLabel(service.rating.count) }})</span></span>
+        </div>
+        <p *ngIf="provider" class="provider-name">{{ provider.name }}</p>
+        <h1>{{ service.name }}</h1>
+        <p class="location-line" *ngIf="service.coverage.cities.length">{{ service.coverage.cities.join(', ') }}</p>
+        <div class="price-panel">
+          <span>{{ 'Starting price' | tr }}</span>
+          <strong>{{ service.pricing.amount }} {{ service.pricing.currency }}</strong>
+          <small>{{ (service.pricing.model === 'per_person' ? 'Per person' : service.pricing.model === 'per_hour' ? 'Per hour' : 'Per booking') | tr }}</small>
+        </div>
+        <a class="primary-action" [routerLink]="['/services', service.id, 'book']" [queryParams]="eventQueryParams">{{ 'ui.request-a-booking' | t }}</a>
+        <p class="booking-hint">{{ 'Send a request to confirm availability and final details.' | tr }}</p>
+      </aside>
+    </div>
+
+    <div class="details-layout">
+      <div class="details-main">
+        <section *ngIf="service.description || service.coverage.notes" class="detail-section overview-section">
+          <h2>{{ 'Overview' | tr }}</h2>
+          <p *ngIf="service.description" class="description">{{ service.description }}</p>
+          <p *ngIf="service.coverage.notes" class="coverage-notes">{{ service.coverage.notes }}</p>
+        </section>
+
+        <section *ngIf="service.providerDetails && (service.providerDetails | keyvalue).length" class="detail-section">
+          <h2>{{ 'Service details' | tr }}</h2>
+          <dl class="fact-list">
+            <div *ngFor="let fact of service.providerDetails | keyvalue">
+              <dt>{{ providerFactLabel(fact.key) | tr }}</dt>
+              <dd>{{ providerFactValue(fact.value) }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section *ngIf="service.venue" class="detail-section">
+          <h2>{{ 'Venue and capacity' | tr }}</h2>
+          <dl class="fact-list">
+            <div><dt>{{ 'Address' | tr }}</dt><dd>{{ service.venue.address }}, {{ service.venue.city }}</dd></div>
+            <div><dt>{{ 'Capacity' | tr }}</dt><dd>{{ service.venue.capacity.min }}–{{ service.venue.capacity.max }} {{ 'ui.guests-2' | t }}</dd></div>
+            <div *ngIf="service.venue.areaM2"><dt>{{ 'Area' | tr }}</dt><dd>{{ service.venue.areaM2 }} m²</dd></div>
+          </dl>
+          <div *ngIf="service.venue.amenities.length" class="detail-chips"><span *ngFor="let amenity of service.venue.amenities">{{ amenity }}</span></div>
+          <p *ngIf="service.venue.rules.length" class="supporting-copy"><strong>{{ 'Venue rules' | tr }}</strong> {{ service.venue.rules.join(' · ') }}</p>
+        </section>
+
+        <section *ngIf="service.catering" class="detail-section">
+          <h2>{{ 'Menu and guest range' | tr }}</h2>
+          <dl class="fact-list">
+            <div><dt>{{ 'ui.price-per-person-jod' | t }}</dt><dd>{{ service.catering.pricePerPerson }} {{ service.pricing.currency }}</dd></div>
+            <div><dt>{{ 'ui.minimum-guests' | t }}</dt><dd>{{ service.catering.minGuests }}–{{ service.catering.maxGuests }}</dd></div>
+            <div><dt>{{ 'Staff included' | tr }}</dt><dd>{{ service.catering.staffIncluded ? ('Yes' | tr) : ('No' | tr) }}</dd></div>
+          </dl>
+          <ul *ngIf="service.catering.menu.length" class="menu-list">
+            <li *ngFor="let item of service.catering.menu">
+              <div><strong>{{ item.name }}</strong><span>{{ item.section }}</span><small *ngIf="item.dietary.length">{{ item.dietary.join(', ') }}</small></div>
+              <strong>{{ item.pricePerPerson }} {{ service.pricing.currency }} <small>/ {{ 'person' | tr }}</small></strong>
+            </li>
+          </ul>
+        </section>
+
+        <section *ngIf="service.packages.length" class="detail-section">
+          <h2>{{ 'ui.packages' | t }}</h2>
+          <div class="package-grid">
+            <article class="package-card" *ngFor="let item of service.packages">
+              <div><h3>{{ item.name }}</h3><strong>{{ item.price }} {{ service.pricing.currency }}</strong></div>
+              <ul><li *ngFor="let detail of item.includes">{{ detail }}</li></ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="detail-section">
+          <h2>{{ 'ui.availability' | t }}</h2>
+          <div class="availability-card">
+            <span class="availability-icon" aria-hidden="true">◷</span>
+            <p>{{ 'ui.book-at-least' | t }} <strong>{{ service.availability.leadTimeDays }} {{ 'ui.days-in-advance-2' | t }}</strong><span *ngIf="service.availability.openingHours"> · {{ service.availability.openingHours.from }}–{{ service.availability.openingHours.to }}</span>.</p>
+          </div>
+          <div *ngIf="service.availability.blockedDates.length" class="blocked-dates">
+            <h3>{{ 'Unavailable dates' | tr }}</h3>
+            <div class="detail-chips"><span *ngFor="let date of service.availability.blockedDates">{{ date }}</span></div>
+          </div>
+        </section>
+
+        <section class="detail-section reviews-section">
+          <p class="rating-summary" *ngIf="service.rating.count">★ {{ service.rating.avg }} · {{ ratingCountLabel(service.rating.count) }}</p>
+          <ensemble-review-panel [target]="{ targetType: 'service', targetId: service.id, companyId: service.companyId }"></ensemble-review-panel>
+        </section>
+
+        <section *ngIf="service.bookingTerms.length" class="detail-section">
+          <h2>{{ 'Booking terms' | tr }}</h2>
+          <ul class="terms-list"><li *ngFor="let term of service.bookingTerms">{{ term }}</li></ul>
+        </section>
+
+        <section *ngIf="service.portfolio?.length" class="detail-section portfolio-section">
+          <app-service-portfolio [portfolio]="service.portfolio ?? []" [fallbackImage]="imageFallback()"></app-service-portfolio>
+        </section>
+      </div>
     </div>
   </article>
+
 </main>
 <ng-template #missing><main class="details-page"><section class="empty-state"><h1>{{ 'ui.service-unavailable' | t }}</h1><p>{{ 'ui.we-could-not-find-this-service' | t }}</p><a routerLink="/services">{{ 'ui.back-to-services' | t }}</a></section></main></ng-template>

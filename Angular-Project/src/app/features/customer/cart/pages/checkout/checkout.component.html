@@ -1,6 +1,7 @@
 <section class="page-container">
   <app-page-header [title]="'ui.checkout-2' | t"></app-page-header>
   <p><a routerLink="/cart">{{ 'ui.back-to-shopping-cart' | t }}</a></p>
+  <p *ngIf="mergeNotice" class="status-confirmed" role="status">{{ 'ui.guest-merge-added' | t }} <a routerLink="/cart">{{ 'ui.view-cart' | t }}</a></p>
   <app-loading *ngIf="loading" [label]="'Checking cart prices and stock...' | tr"></app-loading>
   <p *ngIf="errorMessage" class="form-error" role="alert">{{ errorMessage | tr }}</p>
 
@@ -45,11 +46,6 @@
             <option *ngFor="let address of addresses" [value]="address.id">{{ address.label | tr }}</option>
           </select>
         </label>
-        <address *ngIf="selectedAddress as address">
-          {{ address.recipientName }}<br>
-          {{ address.line1 }}, {{ address.city }}<br>
-          {{ address.phone }}
-        </address>
         <p *ngIf="!addresses.length">{{ 'ui.add-a-delivery-address-to-continue' | t }}</p>
         <a *ngIf="!addresses.length" routerLink="/account/addresses">{{ 'ui.manage-addresses' | t }}</a>
 

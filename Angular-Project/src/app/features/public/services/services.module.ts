@@ -8,7 +8,10 @@ import { ServicesListingComponent } from './pages/services-listing/services-list
 import { MyBookingsComponent } from './pages/my-bookings/my-bookings.component';
 import { ServiceBookingComponent } from './pages/service-booking/service-booking.component';
 import { ServiceDetailsComponent } from './pages/service-details/service-details.component';
+import { ServicePortfolioComponent } from './components/service-portfolio/service-portfolio.component';
 import { BookingRequestFormComponent } from '../../../members/dana/components/booking-request-form.component';
+import { ReviewPanelComponent } from '../../../members/nada/reviews/review-panel.component';
+import { WishlistToggleComponent } from '../../../members/nada/wishlist/wishlist-toggle.component';
 
 const routes: Routes = [
   { path: '', component: ServicesListingComponent },
@@ -23,7 +26,8 @@ const routes: Routes = [
     MyBookingsComponent,
     ServiceBookingComponent,
     ServiceDetailsComponent,
+    ServicePortfolioComponent,
   ],
-  imports: [SharedModule, BookingRequestFormComponent, BookingMilestonesComponent, RouterModule.forChild(routes)],
+  imports: [SharedModule, BookingRequestFormComponent, BookingMilestonesComponent, ReviewPanelComponent, WishlistToggleComponent, RouterModule.forChild(routes)],
 })
 export class ServicesModule {}

@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { landingUrl } from '../../../../../core/auth/auth.models';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { BiometricService } from '../../../../../core/auth/biometric.service';
@@ -17,6 +17,7 @@ import { BiometricService } from '../../../../../core/auth/biometric.service';
 export class EnrollComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly bio = inject(BiometricService);
 
   readonly user = this.auth.user;
@@ -36,7 +37,8 @@ export class EnrollComponent {
     const me = this.user();
     if (!me) return;
     this.bio.skipEnrollment(); // either a method is on, or the password fallback applies
-    await this.router.navigateByUrl(landingUrl(me));
+    // a page asked for before sign up (checkout, for example) is followed when this account may use it
+    await this.router.navigateByUrl(landingUrl(me, this.route.snapshot.queryParamMap.get('returnUrl')));
   }
 
   async signOut(): Promise<void> {

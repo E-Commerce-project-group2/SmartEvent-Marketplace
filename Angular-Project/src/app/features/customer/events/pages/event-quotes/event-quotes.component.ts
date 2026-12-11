@@ -17,7 +17,7 @@ import { QuoteRequestService } from '../../services/quote-request.service';
   selector: 'app-event-quotes',
   standalone: false,
   templateUrl: './event-quotes.component.html',
-  styleUrls: ['./event-quotes.component.css'],
+  styleUrls: ['./event-quotes.component.css', '../event-page-theme.css'],
 })
 export class EventQuotesComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -33,8 +33,11 @@ export class EventQuotesComponent implements OnInit {
   event: EventModel | null = null;
   requests: QuoteRequest[] = [];
   suppliers: CompanyRecord[] = [];
-  selectedItems: Record<string, boolean> = {};
+  draftItems: { name: string; quantity: number | null }[] = [{ name: '', quantity: 1 }];
   selectedSuppliers: Record<string, boolean> = {};
+  supplierSearch = '';
+  requestError = '';
+  responseError: { quoteId: string; message: string } | null = null;
   expiresAt = '';
   loading = false;
   saving = false;
@@ -91,16 +94,50 @@ export class EventQuotesComponent implements OnInit {
     }
   }
 
+  addItem(): void {
+    this.draftItems.push({ name: '', quantity: 1 });
+  }
+
+  removeItem(index: number): void {
+    if (this.draftItems.length > 1) this.draftItems.splice(index, 1);
+  }
+
   get matchedSuppliers(): CompanyRecord[] {
-    const requirements = this.event?.requirements.filter(item => this.selectedItems[item.id]) ?? [];
+    const names = this.draftItems.map(item => item.name.trim().toLowerCase()).filter(Boolean);
+    if (!names.length) return [];
+
     return this.suppliers.filter(company => this.listings.some(listing =>
-      listing.companyId === company.id && requirements.some(item => {
-        const name = item.label.trim().toLowerCase();
-        const category = item.category.trim().toLowerCase();
-        return (!!name && listing.name?.trim().toLowerCase().includes(name)) ||
-          (!!category && listing.category.toLowerCase() === category);
-      }),
+      listing.companyId === company.id && names.some(name =>
+        listing.name.trim().toLowerCase().includes(name) || listing.category.toLowerCase() === name),
     ));
+  }
+  get visibleSuppliers(): CompanyRecord[] {
+    const query = this.supplierSearch.trim().toLowerCase();
+    return this.suppliers.filter(supplier => supplier.name.toLowerCase().includes(query));
+  }
+
+  get supplierGroups() {
+    return [
+      { label: 'Equipment suppliers', suppliers: this.visibleSuppliers.filter(company => company.companyType === 'equipment_company') },
+      { label: 'Service providers', suppliers: this.visibleSuppliers.filter(company => company.companyType === 'service_provider') },
+    ].filter(group => group.suppliers.length);
+  }
+
+  get allSuppliersSelected(): boolean {
+    return this.suppliers.length > 0 && this.selectedSupplierCount === this.suppliers.length;
+  }
+
+  selectAllSuppliers(selected: boolean): void {
+    this.selectedSuppliers = selected ? Object.fromEntries(this.suppliers.map(supplier => [supplier.id, true])) : {};
+  }
+
+  supplierCategories(supplier: CompanyRecord): string {
+    return [...new Set(this.listings.filter(listing => listing.companyId === supplier.id)
+      .map(listing => listing.category).filter(Boolean))].join(', ');
+  }
+
+  get selectedSupplierCount(): number {
+    return this.suppliers.filter(supplier => this.selectedSuppliers[supplier.id]).length;
   }
 
   supplierName(id: string): string {
@@ -112,14 +149,22 @@ export class EventQuotesComponent implements OnInit {
     const user = this.auth.user();
     if (!event || user?.role !== 'customer' || event.userId !== user.id || this.saving) return;
     this.error = '';
+    this.requestError = '';
     this.message = '';
-    const requirements = event.requirements.filter(item => this.selectedItems[item.id]);
+    const items = this.draftItems.map(item => ({ name: item.name.trim(), quantity: item.quantity ?? 0 }));
+    if (!items.length || items.some(item => !item.name || item.name.length > 120 ||
+        !Number.isSafeInteger(item.quantity) || item.quantity < 1)) {
+      this.requestError = 'Enter an item name and a positive whole quantity for every item.';
+      return;
+    }
     const supplierIds = this.suppliers.filter(supplier => this.selectedSuppliers[supplier.id]).map(supplier => supplier.id);
     const expiry = new Date(this.expiresAt);
-    if (!requirements.length || requirements.some(item => !item.label.trim() ||
-        !Number.isInteger(item.quantity) || item.quantity < 1) ||
-        !supplierIds.length || !(expiry.getTime() > Date.now())) {
-      this.error = 'Select valid requirements and at least one supplier, and enter a future expiry.';
+    if (!supplierIds.length) {
+      this.requestError = 'Select at least one supplier.';
+      return;
+    }
+    if (!(expiry.getTime() > Date.now())) {
+      this.requestError = 'Enter a future expiry for the quote request.';
       return;
     }
 
@@ -129,8 +174,8 @@ export class EventQuotesComponent implements OnInit {
         eventId: event.id,
         customerId: user.id,
         supplierIds,
-        items: requirements.map(item => ({
-          itemId: item.id, name: item.label, quantity: item.quantity, unit: 'item', notes: item.notes || null,
+        items: items.map(item => ({
+          itemId: crypto.randomUUID(), name: item.name, quantity: item.quantity, unit: 'item', notes: null,
         })),
         status: 'open',
         acceptedQuoteId: null,
@@ -139,12 +184,13 @@ export class EventQuotesComponent implements OnInit {
         quotes: [],
       }));
       this.requests = [request, ...this.requests];
-      this.selectedItems = {};
+      this.draftItems = [{ name: '', quantity: 1 }];
       this.selectedSuppliers = {};
+      this.supplierSearch = '';
       this.expiresAt = '';
       this.message = 'Quote request saved.';
     } catch {
-      this.error = 'Could not save the quote request. Refresh the list before trying again.';
+      this.requestError = 'Could not save the quote request. Refresh the list before trying again.';
     } finally {
       this.saving = false;
     }
@@ -164,6 +210,7 @@ export class EventQuotesComponent implements OnInit {
     if (user?.role !== 'customer' || request.customerId !== user.id || this.saving) return;
     this.saving = true;
     this.error = '';
+    this.responseError = null;
     this.message = '';
     try {
       const updated = await firstValueFrom(this.quoteService.respond(this.eventId, user.id, request.id, quote.id, note));
@@ -172,8 +219,11 @@ export class EventQuotesComponent implements OnInit {
       this.acceptance = null;
       this.message = note === null ? 'Offer accepted.' : 'Revision request saved.';
     } catch (error) {
-      this.error = error instanceof Error && !(error.name === 'HttpErrorResponse')
-        ? error.message : 'Could not update the offer. Refresh the list before trying again.';
+      this.responseError = {
+        quoteId: quote.id,
+        message: error instanceof Error && error.name !== 'HttpErrorResponse'
+          ? error.message : 'Could not update the offer. Refresh the list before trying again.',
+      };
     } finally {
       this.saving = false;
     }

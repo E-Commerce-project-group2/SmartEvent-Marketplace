@@ -11,6 +11,7 @@ import { ToastComponent } from './components/toast/toast.component';
 import { LanguageSwitcherComponent } from './components/language-switcher/language-switcher.component';
 import { MoneyPipe, TranslatePipe, TranslateTextPipe, LocalNamePipe } from '../core/i18n/i18n.pipes';
 import { PageHeaderComponent } from './components/page-header/page-header.component';
+import { TrackingTimelineComponent } from './components/tracking-timeline/tracking-timeline.component';
 
 // Import this in every feature module. Everything below is available in all templates of that module.
 const MODULES = [CommonModule, FormsModule, ReactiveFormsModule, RouterModule];
@@ -23,6 +24,7 @@ const COMPONENTS = [
   ToastComponent,
   PageHeaderComponent,
   LanguageSwitcherComponent,
+  TrackingTimelineComponent,
 ];
 
 @NgModule({

@@ -6,7 +6,6 @@ import { authGuard } from '../../../core/auth/auth.guards';
 import { BiometricSettingsComponent } from '../../../shared/ui/biometric-settings/biometric-settings.component';
 import { MyProfileComponent } from './pages/my-profile/my-profile.component';
 import { MyAddressesComponent } from './pages/my-addresses/my-addresses.component';
-import { MyDisputesComponent } from '../../../core/integration/disputes/my-disputes.component';
 import { MyDepositsComponent } from '../../../core/integration/refund-policy.component';
 import { MyReviewsComponent } from './pages/my-reviews/my-reviews.component';
 
@@ -14,7 +13,6 @@ const routes: Routes = [
   { path: '', component: MyProfileComponent, canActivate: [authGuard] },
   { path: 'addresses', component: MyAddressesComponent, canActivate: [authGuard] },
   { path: 'reviews', component: MyReviewsComponent, canActivate: [authGuard] },
-  { path: 'disputes', component: MyDisputesComponent, canActivate: [authGuard] },
   { path: 'deposits', component: MyDepositsComponent, canActivate: [authGuard] },
 ];
 

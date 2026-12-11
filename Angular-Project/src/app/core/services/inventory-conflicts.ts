@@ -1,5 +1,6 @@
 import type { Product } from '../models/product.model';
 import { ACTIVE_RENTAL_STATUSES, isAre, plural } from './product-archive';
+import { bufferOfProduct } from '../integration/equipment-calendar';
 import { peakRentalDemand, unitsWaiting } from './stock-rules';
 import type { OrderLike, RentalLike } from './stock-rules';
 
@@ -41,7 +42,7 @@ export function inventoryConflicts(product: Product, orders: readonly OrderLike[
   const active = activeRentals(rentals, product.id);
 
   if (offersRent) {
-    const needed = peakRentalDemand(rentals, product.id, today);
+    const needed = peakRentalDemand(rentals, product.id, today, bufferOfProduct(product));
     if (needed > product.stock.forRent) {
       found.push({ code: 'rent-over-active', level: 'error', message: `Active rentals need ${plural(needed, 'unit')} at the same time, but rental stock is ${product.stock.forRent}.` });
     }

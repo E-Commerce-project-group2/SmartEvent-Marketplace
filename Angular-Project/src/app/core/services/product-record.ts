@@ -2,8 +2,8 @@ import type { Product, ProductCondition, ProductOfferType, ProductStatus } from 
 import { MAX_SIDE_CM, MAX_WEIGHT_KG } from './cargo';
 import { cleanPeriods, periodsErrors, readPeriods } from './availability-periods';
 import { adjustmentLines, appendAdjustments } from './stock-adjustments';
-import { trackingError } from './unit-codes';
-import { isImageUrl } from './image-links';
+import { trackingError, unitCodes } from './unit-codes';
+import { imageLinksError } from './image-links';
 
 /** What the Manage Products form edits. Plain values only, so the form stays simple. */
 export interface ProductDraft {
@@ -23,6 +23,9 @@ export interface ProductDraft {
   maxDays: number;
   deposit: number;
   deliveryFee: number;
+  /** Rental terms the platform already reads (decision 7, approved by Tariq): the late fee per day and the early-return refund policy. */
+  lateFeePerDay: number;
+  earlyReturnPolicy: 'no_refund' | 'prorated';
   rentalTerms: string;
   stockForSale: number;
   stockForRent: number;
@@ -48,6 +51,14 @@ export interface ProductDraft {
   trackingCount: number | null;
 }
 
+/**
+ * A company's single operating mode, read from `companies.equipmentActivity` (Tareq's field, consumed here, never
+ * written). `undefined` means the company's mode is not yet a single fixed choice (missing on an older row, or still
+ * the legacy `'both'`): until the team's `companies` contract drops `'both'`, those companies keep today's behaviour
+ * and are not forced into one mode here. See docs/OFFER-TYPE-MIGRATION.md.
+ */
+export type CompanyOfferMode = 'sale' | 'rent';
+
 export const MAX_IMAGES = 8;
 /** Statuses an edit keeps as they are: the form cannot publish a suspended, archived or pending product. */
 export const KEPT_STATUSES: readonly ProductStatus[] = ['suspended', 'archived', 'pending'];
@@ -60,7 +71,7 @@ export function emptyDraft(): ProductDraft {
   return {
     name: '', nameAr: '', description: '', descriptionAr: '', categoryId: '', offerType: 'sale', status: 'published',
     condition: 'new', conditionNote: '', salePrice: null, dailyPrice: null, weeklyPrice: null, minDays: 1, maxDays: 30,
-    deposit: 0, deliveryFee: 0, rentalTerms: '', stockForSale: 0, stockForRent: 0, images: [], brand: '', material: '',
+    deposit: 0, deliveryFee: 0, lateFeePerDay: 0, earlyReturnPolicy: 'no_refund', rentalTerms: '', stockForSale: 0, stockForRent: 0, images: [], brand: '', material: '',
     color: '', width: 0, depth: 0, height: 0, weightKg: null, city: '', tags: '',
     availFrom: '', availTo: '', blocked: [], bufferDays: null, trackingPrefix: '', trackingCount: null,
   };
@@ -72,6 +83,7 @@ export function toDraft(p: Product): ProductDraft {
     offerType: p.offerType, status: p.status === 'draft' ? 'draft' : 'published', condition: p.condition, conditionNote: p.conditionNote,
     salePrice: p.sale?.price ?? null, dailyPrice: p.rental?.dailyPrice ?? null, weeklyPrice: p.rental?.weeklyPrice ?? null,
     minDays: p.rental?.minDays ?? 1, maxDays: p.rental?.maxDays ?? 30, deposit: p.rental?.deposit ?? 0, deliveryFee: p.rental?.deliveryFee ?? 0,
+    lateFeePerDay: p.rental?.lateFeePerDay ?? 0, earlyReturnPolicy: p.rental?.earlyReturnPolicy === 'prorated' ? 'prorated' : 'no_refund',
     rentalTerms: (p.rental?.terms ?? []).join('\n'), stockForSale: p.stock.forSale, stockForRent: p.stock.forRent,
     images: p.images.map((image) => ({ ...image })),
     brand: p.specs.brand === 'Unspecified' ? '' : p.specs.brand, material: p.specs.material, color: p.specs.color === 'Unspecified' ? '' : p.specs.color,
@@ -84,25 +96,39 @@ export function toDraft(p: Product): ProductDraft {
   };
 }
 
-const isUrl = isImageUrl;
 const isCount = (value: number): boolean => Number.isInteger(value) && value >= 0;
 /** A JOD price: above 0, up to the limit, at most 3 decimals (fils). */
 const isPrice = (value: number | null): boolean => value != null && Number.isFinite(value) && value > 0 && value <= MAX_PRICE && Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6;
+const isMoneyAmount = (value: number): boolean => Number.isFinite(value) && value >= 0 && value <= MAX_PRICE && Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6;
 
 /** A number from an input; an empty number input gives null, which means not entered. */
 const side = (value: number | null): number => (typeof value === 'number' ? value : 0);
 /** A weight in kg: above 0, up to the limit, at most 3 decimals (grams). */
 const isWeight = (value: number): boolean => Number.isFinite(value) && value > 0 && value <= MAX_WEIGHT_KG && Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6;
 
-/** Returns one message per invalid field. An empty object means the draft can be saved. */
-export function validateDraft(d: ProductDraft): Record<string, string> {
+/**
+ * Returns one message per invalid field. An empty object means the draft can be saved.
+ * `companyMode`, when the company already operates in one fixed mode (sale only or rental only, read from
+ * `companies.equipmentActivity`), requires the product's offer type to match it. A company without a fixed mode yet
+ * is not restricted here (see `CompanyOfferMode`), but `'both'` is refused for every product either way: it is no
+ * longer a supported offer type, whatever the company's own mode is.
+ */
+export function validateDraft(d: ProductDraft, companyMode?: CompanyOfferMode, activeCategoryIds?: readonly string[]): Record<string, string> {
   const errors: Record<string, string> = {};
+  if (d.offerType === 'both') {
+    errors['offerType'] = 'An equipment company sells or rents, not both. Choose one.';
+  } else if (companyMode && d.offerType !== companyMode) {
+    errors['offerType'] = companyMode === 'sale'
+      ? 'This company sells equipment. Products here are for sale, not for rent.'
+      : 'This company rents equipment. Products here are for rent, not for sale.';
+  }
   const sells = d.offerType !== 'rent';
   const rents = d.offerType !== 'sale';
   if (d.name.trim().length < 3 || d.name.trim().length > 80) errors['name'] = 'Enter a name of 3 to 80 characters.';
   if (d.description.trim().length < 10 || d.description.trim().length > 2000) errors['description'] = 'Describe the product in 10 to 2000 characters.';
   if (d.nameAr.trim().length > 80) errors['nameAr'] = 'The Arabic name can have at most 80 characters.';
   if (!d.categoryId) errors['categoryId'] = 'Choose a category.';
+  else if (activeCategoryIds && !activeCategoryIds.includes(d.categoryId)) errors['categoryId'] = 'This category is no longer available. Choose an active equipment category.';
   if (sells && !isPrice(d.salePrice)) errors['salePrice'] = `Enter a sale price above 0 and up to ${MAX_PRICE}, with at most 3 decimals.`;
   if (rents && !isPrice(d.dailyPrice)) errors['dailyPrice'] = `Enter a daily rental price above 0 and up to ${MAX_PRICE}, with at most 3 decimals.`;
   if (rents && d.weeklyPrice != null) {
@@ -111,12 +137,14 @@ export function validateDraft(d: ProductDraft): Record<string, string> {
   }
   if (rents && (!isCount(d.minDays) || d.minDays < 1)) errors['minDays'] = 'The minimum rental is at least 1 day.';
   if (rents && (!isCount(d.maxDays) || d.maxDays < d.minDays || d.maxDays > MAX_RENTAL_DAYS)) errors['maxDays'] = `The maximum must be a whole number from the minimum up to ${MAX_RENTAL_DAYS} days.`;
-  if (rents && !(d.deposit >= 0 && d.deposit <= MAX_PRICE)) errors['deposit'] = 'The deposit must be 0 or more.';
-  if (rents && !(d.deliveryFee >= 0 && d.deliveryFee <= MAX_PRICE)) errors['deliveryFee'] = 'The delivery fee must be 0 or more.';
+  if (rents && !isMoneyAmount(d.deposit)) errors['deposit'] = 'Enter a deposit from 0 to 100000 JOD, with at most 3 decimals.';
+  if (rents && !isMoneyAmount(d.deliveryFee)) errors['deliveryFee'] = 'Enter a delivery fee from 0 to 100000 JOD, with at most 3 decimals.';
+  if (rents && !(d.lateFeePerDay >= 0 && d.lateFeePerDay <= MAX_PRICE && Math.abs(d.lateFeePerDay * 1000 - Math.round(d.lateFeePerDay * 1000)) < 1e-6)) errors['lateFeePerDay'] = 'The late fee per day must be 0 or more, with at most 3 decimals.';
+  if (rents && d.earlyReturnPolicy !== 'no_refund' && d.earlyReturnPolicy !== 'prorated') errors['earlyReturnPolicy'] = 'Choose an early-return policy.';
   if (sells && !(isCount(d.stockForSale) && d.stockForSale <= MAX_STOCK)) errors['stockForSale'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
   if (rents && !(isCount(d.stockForRent) && d.stockForRent <= MAX_STOCK)) errors['stockForRent'] = `Enter a whole number from 0 to ${MAX_STOCK}.`;
-  if (d.images.length > MAX_IMAGES) errors['images'] = `Use at most ${MAX_IMAGES} photos.`;
-  else if (d.images.some((image) => !isUrl(image.url))) errors['images'] = 'Every photo needs a valid link that starts with http:// or https://.';
+  const imageProblem = imageLinksError(d.images, MAX_IMAGES, true); // a product also takes photos from the computer
+  if (imageProblem) errors['images'] = imageProblem;
   const sides = [d.width, d.depth, d.height].map(side);
   if (sides.some((n) => n < 0 || n > MAX_SIDE_CM || !Number.isFinite(n))) errors['size'] = `Each size must be between 0 and ${MAX_SIDE_CM} cm.`;
   else if (sides.some((n) => n > 0) && sides.some((n) => n <= 0)) errors['size'] = 'Enter all three sizes (width, length, height), or leave all of them empty.';
@@ -172,7 +200,7 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product, b
   const rental = rents
     ? {
         dailyPrice: d.dailyPrice as number, weeklyPrice: d.weeklyPrice, minDays: d.minDays, maxDays: d.maxDays, deposit: d.deposit,
-        deliveryFee: d.deliveryFee, lateFeePerDay: old?.rental?.lateFeePerDay ?? 0, earlyReturnPolicy: old?.rental?.earlyReturnPolicy ?? 'no_refund', terms,
+        deliveryFee: d.deliveryFee, lateFeePerDay: Number(d.lateFeePerDay) || 0, earlyReturnPolicy: d.earlyReturnPolicy === 'prorated' ? 'prorated' : 'no_refund', terms,
       }
     : null;
   // O19: a stock number that changes through the form (a new product, or a pool that was just opened) is recorded like any other change
@@ -202,7 +230,16 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product, b
     status,
     ...(old?.archivedAt ? { archivedAt: old.archivedAt } : {}),
     availability: rents ? cleanPeriods(periodsOf(d)) : null,
-    tracking: tracking && (sells || rents) ? tracking : null,
+    // AIF-23: the storage place and the per-unit notes are kept when the product form is saved; notes of codes that no longer exist are dropped
+    tracking: tracking && (sells || rents) ? keepUnitNotes(tracking, old?.tracking) : null,
     ...(history.length ? { stockAdjustments: history } : {}),
   };
+}
+
+/** AIF-23: an edit of the code range keeps the location and the notes of the units whose codes still exist. */
+export function keepUnitNotes(next: { prefix: string; first: number; count: number }, old: Product['tracking'] | undefined): NonNullable<Product['tracking']> {
+  if (!old) return next;
+  const codes = new Set(unitCodes(next));
+  const units = Object.fromEntries(Object.entries(old.units ?? {}).filter(([code]) => codes.has(code)));
+  return { ...next, ...(old.location ? { location: old.location } : {}), ...(Object.keys(units).length ? { units } : {}) };
 }
