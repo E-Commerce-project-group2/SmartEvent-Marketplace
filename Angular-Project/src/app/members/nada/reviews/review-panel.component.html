@@ -1,7 +1,7 @@
 <section class="panel feedback-panel" [class.product-feedback]="target.targetType === 'product'">
   <h2>{{ 'ui.reviews-2' | t }}</h2>
   @if (customer) {
-    <details #reviewComposer class="feedback-composer" [open]="target.targetType === 'service'">
+    <details #reviewComposer class="feedback-composer">
       <summary #reviewToggle class="button">{{ 'Add review' | tr }}</summary>
     <form #reviewForm="ngForm" class="form comment-composer-form" (ngSubmit)="publish()">
       <button type="button" class="secondary feedback-close" [attr.aria-label]="'ui.close' | t"
