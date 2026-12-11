@@ -299,6 +299,7 @@
           <input id="pf-track-count" name="trackingCount" class="form-control" type="number" min="1" [(ngModel)]="draft.trackingCount" />
         </label>
       </div>
+      <button type="button" class="btn btn-secondary" (click)="suggestTracking()" [disabled]="!canSuggestTracking">{{ 'ui.suggest-codes' | t }}</button>
       <p class="form-error" *ngIf="errors['tracking']" role="alert">{{ errors['tracking'] }}</p>
     </fieldset>
 

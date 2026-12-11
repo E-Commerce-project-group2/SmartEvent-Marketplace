@@ -234,3 +234,16 @@ export function buildRecord(d: ProductDraft, companyId: string, old?: Product, b
     ...(history.length ? { stockAdjustments: history } : {}),
   };
 }
+
+/**
+ * Global UX rule: a newly created record is the easiest one to find. Sorts newest `createdAt` first; a record with
+ * no `createdAt` (none should exist going forward, but older seed data might) sorts after every dated one, and ties
+ * break by the higher id, so the order is always well defined.
+ */
+export function newestFirst<T extends { id: string; createdAt?: string | null }>(a: T, b: T): number {
+  const at = a.createdAt ? Date.parse(a.createdAt) : NaN;
+  const bt = b.createdAt ? Date.parse(b.createdAt) : NaN;
+  if (Number.isFinite(at) && Number.isFinite(bt) && at !== bt) return bt - at;
+  if (Number.isFinite(at) !== Number.isFinite(bt)) return Number.isFinite(bt) ? 1 : -1;
+  return Number(b.id) - Number(a.id) || b.id.localeCompare(a.id);
+}
