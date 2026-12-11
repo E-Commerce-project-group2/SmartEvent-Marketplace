@@ -2,7 +2,8 @@ import { ServiceCartService } from '../../../../../core/integration/service-cart
 import type { ServiceRequestResult } from '../../../../../core/integration/service-cart.service';
 import type { CartServiceLine } from '../../../../../core/integration/service-cart';
 import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
-import { Component, OnInit, effect, inject, untracked } from '@angular/core';
+import { Component, DestroyRef, OnInit, effect, inject, untracked } from '@angular/core';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import type { Cart, CartLine } from '../../../../../core/models/cart.model';
@@ -27,6 +28,11 @@ export class CartComponent implements OnInit {
   private readonly wishlist = inject(WishlistService);
   private readonly catalog = inject(CartCatalogService);
   private readonly eventService = inject(EventService);
+  private readonly router = inject(Router);
+  private readonly pendingQuantities = new Map<string, number>();
+  private quantityTimer?: ReturnType<typeof setTimeout>;
+  private quantitySave?: Promise<boolean>;
+  confirmingCheckout = false;
   private guidanceRequest = 0;
   private accessibleEvents: EventModel[] = [];
   guidanceStatus: 'idle' | 'loading' | 'failed' = 'idle';
@@ -37,7 +43,13 @@ export class CartComponent implements OnInit {
   checks = new Map<string, CheckedCartLine>();
   saved = new Set<string>();
 
-  get items(): CartLine[] { return this.cart?.items ?? []; }
+  get items(): CartLine[] {
+    const items = this.cart?.items ?? [];
+    return this.pendingQuantities.size ? items.map(item => ({
+      ...item, quantity: this.pendingQuantities.get(item.lineId) ?? item.quantity,
+    })) : items;
+  }
+  get updatingQuantity(): boolean { return !!this.quantitySave || this.pendingQuantities.size > 0; }
   /** Not signed in: the cart is the one kept in this browser. Viewing, changing and removing work the same; checkout asks for sign in. */
   get isGuest(): boolean { return !this.auth.user(); }
   /** Set after a guest cart was merged into this customer's cart; the page says what happened. */
@@ -62,7 +74,7 @@ export class CartComponent implements OnInit {
 
   async removeService(lineId: string): Promise<void> {
     const user = this.auth.user();
-    if (!user || this.busy) return;
+    if (!user || this.busy || this.updatingQuantity) return;
     this.busy = true;
     try {
       this.cart = await this.carts.removeService(user.id, lineId);
@@ -75,7 +87,7 @@ export class CartComponent implements OnInit {
 
   async requestServices(): Promise<void> {
     const user = this.auth.user();
-    if (!user || this.busy) return;
+    if (!user || this.busy || this.updatingQuantity) return;
     this.busy = true;
     this.error = '';
     try {
@@ -121,6 +133,7 @@ export class CartComponent implements OnInit {
   }
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.quantityTimer));
     effect(() => {
       if (this.carts.changed()) untracked(() => void this.load());
     });
@@ -182,14 +195,60 @@ export class CartComponent implements OnInit {
 
   unitPrice(item: CartLine): number { return this.checks.get(item.lineId)?.price ?? item.unitPriceAtAdd; }
 
-  async setQuantity(item: CartLine, input: HTMLInputElement): Promise<void> {
+  setQuantity(item: CartLine, input: HTMLInputElement): void {
     const quantity = input.valueAsNumber;
-    if (item.quantity === quantity) return;
-    const saved = await this.save(async (userId) => userId ? this.carts.setQuantity(userId, item.lineId, quantity) : this.carts.setGuestQuantity(item.lineId, quantity));
-    if (!saved) input.value = String(item.quantity);
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || item.quantity === quantity) return;
+    this.pendingQuantities.set(item.lineId, quantity);
+    clearTimeout(this.quantityTimer);
+    this.quantityTimer = setTimeout(() => void this.flushQuantities(), 350);
+  }
+
+  private async flushQuantities(): Promise<boolean> {
+    clearTimeout(this.quantityTimer);
+    if (this.quantitySave) return this.quantitySave;
+    if (!this.pendingQuantities.size) return true;
+    const originalCart = this.cart;
+    if (!originalCart) return false;
+
+    const result = this.save(async userId => {
+      while (this.pendingQuantities.size) {
+        for (const [lineId, quantity] of [...this.pendingQuantities]) {
+          this.cart = userId
+            ? await this.carts.setQuantity(userId, lineId, quantity)
+            : this.carts.setGuestQuantity(lineId, quantity);
+          if (this.pendingQuantities.get(lineId) === quantity) this.pendingQuantities.delete(lineId);
+        }
+        this.checks = await this.catalog.check(this.cart?.items ?? []);
+      }
+      return this.cart ?? originalCart;
+    }, false);
+    this.quantitySave = result;
+    try {
+      const saved = await result;
+      if (!saved) this.pendingQuantities.clear();
+      return saved;
+    } finally {
+      this.quantitySave = undefined;
+    }
+  }
+
+  async confirmCheckout(dialog: HTMLDialogElement): Promise<void> {
+    if (this.confirmingCheckout) return;
+    this.confirmingCheckout = true;
+    try {
+      const saved = await this.flushQuantities();
+      if (!dialog.open) return;
+      dialog.close();
+      if (saved && this.items.length && !this.unavailable && !this.unverified) {
+        await this.router.navigate(['/cart/checkout']);
+      }
+    } finally {
+      this.confirmingCheckout = false;
+    }
   }
 
   remove(item: CartLine): void {
+    if (this.updatingQuantity) return;
     void this.save(async (userId) => userId ? this.carts.remove(userId, item.lineId) : this.carts.removeGuest(item.lineId));
   }
 
@@ -203,14 +262,14 @@ export class CartComponent implements OnInit {
     }
   }
 
-  private async save(operation: (userId: string | null) => Promise<Cart>): Promise<boolean> {
+  private async save(operation: (userId: string | null) => Promise<Cart>, recheck = true): Promise<boolean> {
     const id = this.auth.user()?.id ?? null;
     if (this.busy) return false;
     this.busy = true;
     this.error = '';
     try {
       this.cart = await operation(id);
-      this.checks = await this.catalog.check(this.items);
+      if (recheck) this.checks = await this.catalog.check(this.items);
       return true;
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Your cart could not be updated.';

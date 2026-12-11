@@ -47,14 +47,14 @@
                 @if (unitPrice(item) !== item.unitPriceAtAdd) { <p class="notice">{{ 'ui.price-updated-from' | t }} {{ item.unitPriceAtAdd | money }}.</p> }
                 @if (check?.message; as message) { <p [class.error]="check?.status === 'unavailable'" [class.notice]="check?.status !== 'unavailable'">{{ message | tr }}</p> }
                 <div class="row cart-item-total">
-                  <label class="quantity">{{ 'ui.quantity' | t }} <input #quantity type="number" min="1" step="1" [value]="item.quantity" [disabled]="busy" (change)="setQuantity(item, quantity)"></label>
+                  <label class="quantity">{{ 'ui.quantity' | t }} <input #quantity type="number" min="1" step="1" [value]="item.quantity" [disabled]="busy && !updatingQuantity" (input)="setQuantity(item, quantity)" (blur)="quantity.value = item.quantity.toString()"></label>
                   <strong>{{ lineTotal(item) | money }}</strong>
                 </div>
                 <div class="actions line-actions">
                   @if (!isGuest) {
                     <button class="secondary" type="button" (click)="toggleSaved(item)" [attr.aria-pressed]="saved.has(item.productId)">{{ (saved.has(item.productId) ? 'Remove from wishlist' : 'Save to wishlist') | tr }}</button>
                   }
-                  <button class="secondary" type="button" [disabled]="busy" (click)="remove(item)">{{ 'ui.remove-item' | t }}</button>
+                  <button class="secondary" type="button" [disabled]="busy || updatingQuantity" (click)="remove(item)">{{ 'ui.remove-item' | t }}</button>
                 </div>
                 </div>
               </article>
@@ -106,10 +106,10 @@
         }
         @if (unverified) { <p class="notice">{{ 'ui.checkout-is-available-after-all-prices-and' | t }}</p> }
         @if (unavailable) { <p class="error">{{ 'ui.update-or-remove-unavailable-items-to-continue' | t }}</p> }
-        @if (busy) { <span role="status">{{ 'ui.updating-cart' | t }}</span> }
-        @else if (!unavailable && !unverified) {
+        @if (busy || updatingQuantity) { <span role="status">{{ 'ui.updating-cart' | t }}</span> }
+        @if ((!unavailable && !unverified) || updatingQuantity) {
           <div class="actions cart-checkout-actions">
-          <a class="button" routerLink="/cart/checkout">{{ (isGuest ? 'ui.guest-sign-in-checkout' : 'ui.continue-to-checkout') | t }}</a>
+          <button class="button" type="button" [disabled]="busy && !updatingQuantity" (click)="checkoutConfirmation.showModal()">{{ (isGuest ? 'ui.guest-sign-in-checkout' : 'ui.continue-to-checkout') | t }}</button>
           @if (isGuest) { <a class="button secondary" routerLink="/auth/register" [queryParams]="{ returnUrl: '/cart/checkout' }">{{ 'login.create' | t }}</a> }
           </div>
         }
@@ -118,6 +118,16 @@
       }
     </div>
   }
+  <dialog #checkoutConfirmation class="checkout-confirmation" aria-labelledby="checkout-confirmation-title" aria-describedby="checkout-confirmation-copy">
+    <h2 id="checkout-confirmation-title">{{ 'ui.continue-to-checkout' | t }}?</h2>
+    <p id="checkout-confirmation-copy">{{ 'Continue with the items and quantities in your cart?' | tr }}</p>
+    <form class="actions" method="dialog">
+      <button type="submit" class="secondary" autofocus>{{ 'Cancel' | tr }}</button>
+      <button type="button" [disabled]="confirmingCheckout" (click)="confirmCheckout(checkoutConfirmation)">
+        {{ (confirmingCheckout ? 'ui.updating-cart' : 'ui.continue-to-checkout') | t }}
+      </button>
+    </form>
+  </dialog>
   <ng-template #bookingRequests>
   @if (serviceItems.length) {
     <section class="panel service-lines" aria-labelledby="service-lines-title">
@@ -129,12 +139,12 @@
           <p>{{ line.schedule.date }} · {{ line.schedule.startTime }}–{{ line.schedule.endTime }} · {{ line.guests }} {{ 'ui.guests' | t }} {{ line.location.city }}</p>
           <div class="row cart-service-total">
             <strong>{{ 'ui.estimated' | t }} {{ line.estimatedTotalAtAdd | money }}</strong>
-            <button type="button" class="secondary" (click)="removeService(line.lineId)" [disabled]="busy">{{ 'ui.remove' | t }}</button>
+            <button type="button" class="secondary" (click)="removeService(line.lineId)" [disabled]="busy || updatingQuantity">{{ 'ui.remove' | t }}</button>
           </div>
         </article>
       }
       @for (r of serviceResults; track r.lineId) { <p [class.error]="!r.ok" role="status">{{ r.serviceName }}: {{ r.message | tr }}</p> }
-      <button type="button" (click)="requestServices()" [disabled]="busy">{{ (busy ? 'Sending…' : 'Send booking requests') | tr }}</button>
+      <button type="button" (click)="requestServices()" [disabled]="busy || updatingQuantity">{{ (busy && !updatingQuantity ? 'Sending…' : 'Send booking requests') | tr }}</button>
     </section>
   }
   </ng-template>
