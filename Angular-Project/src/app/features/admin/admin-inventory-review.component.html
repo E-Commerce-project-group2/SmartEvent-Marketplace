@@ -24,17 +24,18 @@
     <article class="record" *ngFor="let row of visible">
       <header class="record-heading">
         <h2>{{ row.product.name }}</h2>
-        <span class="record-status" [attr.data-status]="row.findings[0].level === 'error' ? 'rejected' : 'pending'">
-          {{ (row.findings[0].level === 'error' ? 'Conflict' : 'Warning') | tr }}
+        <span class="record-status" [attr.data-status]="row.findings[0] && row.findings[0].level === 'error' ? 'rejected' : 'pending'">
+          {{ (row.findings[0] && row.findings[0].level === 'error' ? 'Conflict' : 'Warning') | tr }}
         </span>
       </header>
-      <p class="record-meta">{{ 'dash.product' | t }} {{ row.product.id }} {{ 'ui.company-2' | t }} {{ row.product.companyId }}</p>
+      <p class="record-meta">{{ companyName(row.product.companyId) }}</p>
       <dl class="record-facts">
         <div><dt>{{ 'ui.sale-stock' | t }}</dt><dd>{{ row.product.stock.forSale | number }}</dd></div>
         <div><dt>{{ 'ui.rental-stock' | t }}</dt><dd>{{ row.product.stock.forRent | number }}</dd></div>
       </dl>
       <ul>
         <li *ngFor="let finding of row.findings">{{ finding.message | tr }}</li>
+        <li *ngFor="let flag of row.identityFlags" [title]="'ui.identity-needs-review-hint' | t">{{ 'ui.identity-needs-review' | t }}: "{{ flag.recordedName }}" ({{ flag.kind }} {{ flag.recordId }})</li>
       </ul>
       <app-admin-ai-review review="inventory" [ref]="row.product.id"
         [facts]="{ saleStock: row.product.stock.forSale, rentalStock: row.product.stock.forRent,

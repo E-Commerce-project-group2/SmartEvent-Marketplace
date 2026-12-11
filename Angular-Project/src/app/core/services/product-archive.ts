@@ -92,7 +92,9 @@ export function archiveBlockedByRentals(impact: ArchiveImpact | null): string | 
   if (!impact) return 'The open orders and rentals could not be checked, so the product cannot be archived now. Please try again.';
   if (!impact.pendingRentals) return null;
   const n = impact.pendingRentals;
-  return `${plural(n, 'rental request')} ${isAre(n)} waiting for your answer. Approve or reject ${n === 1 ? 'it' : 'them'} first: a request cannot be approved once the product is archived.`;
+  // i18n (translateText, "Known message: detail"): the fixed head before the colon is a registered dictionary entry;
+  // the count-specific detail after it is never a dictionary key by itself, so it is kept exactly as written, in English.
+  return `Archiving is on hold: ${plural(n, 'rental request')} ${isAre(n)} waiting for your answer. Approve or reject ${n === 1 ? 'it' : 'them'} first: a request cannot be approved once the product is archived.`;
 }
 
 /** Records that point to the product. `null` in place of a count means that source could not be read. */
@@ -101,6 +103,8 @@ export interface Dependencies {
   rentals: number | null;
   reviews: number | null;
   comments: number | null;
+  /** Published or draft packages that include this product as a component (PROD-12). Deleting the component would break them. */
+  packages: number | null;
 }
 
 /** Every order and rental that mentions the product, whatever its status (cancelled ones are history too). */
@@ -112,27 +116,35 @@ export function countTransactions(productId: string, orders: readonly OrderLike[
 }
 
 /**
- * Why this product cannot be deleted for good, or null when it can. Only a draft with no history at all may be deleted.
- * When any source of references could not be read (`null`), the answer is no: it fails safely.
+ * Why this product cannot be deleted for good, or null when it can. Only a draft or an already-archived product with
+ * no history at all may be deleted — never a product still live (published, pending or suspended). When any source
+ * of references could not be read (`null`), the answer is no: it fails safely, never a guess.
  */
 export function deleteBlocker(product: WithStatus, deps: Dependencies | null): string | null {
-  if (product.status !== 'draft') return 'Only drafts can be deleted. Archive this product instead: its orders and rentals stay on record.';
-  if (!deps || Object.values(deps).some((count) => count === null)) {
-    return 'Its orders, rentals, reviews and comments could not be checked, so it cannot be deleted now. Try again, or archive it instead.';
+  if (product.status !== 'draft' && product.status !== 'archived') {
+    return 'Only drafts and archived products can be deleted. Archive this product instead: its orders and rentals stay on record.';
   }
-  const { orders, rentals, reviews, comments } = deps as Record<keyof Dependencies, number>;
-  if (orders || rentals) return `This product appears on ${plural(orders, 'order')} and ${plural(rentals, 'rental')}. Archive it instead so the history stays on record.`;
+  if (!deps || Object.values(deps).some((count) => count === null)) {
+    return 'Its orders, rentals, reviews, comments and packages could not be checked, so it cannot be deleted now. Try again, or archive it instead.';
+  }
+  const { orders, rentals, reviews, comments, packages } = deps as Record<keyof Dependencies, number>;
+  if (orders || rentals) return `Cannot be deleted: this product appears on ${plural(orders, 'order')} and ${plural(rentals, 'rental')}. Archive it instead so the history stays on record.`;
   if (reviews || comments) return 'Customers have written reviews or comments on this product. Archive it instead.';
+  if (packages) return `Cannot be deleted: this product is used in ${plural(packages, 'package')}. Remove it from ${packages === 1 ? 'that package' : 'those packages'} first, or archive it instead.`;
   return null;
 }
 
-/** Wording of the archive confirmation, from what is still running. */
-export function archiveMessage(name: string, impact: ArchiveImpact | null): string {
-  const base = `“${name}” will be hidden from customers and cannot be ordered or rented. Nothing is deleted and your stock is kept. You can restore it later as a draft.`;
-  if (!impact) return `${base} Its open orders and rentals could not be checked; they are not affected either way.`;
+/**
+ * Wording of the archive confirmation, from what is still running. The product's own name and photo are already shown
+ * separately next to this text (the confirmation dialog), so this sentence no longer repeats the name — which also
+ * keeps it a fixed, fully translatable sentence (the Arabic message dictionary has an exact entry for it).
+ */
+export function archiveMessage(_name: string, impact: ArchiveImpact | null): string {
+  const base = 'This product will be hidden from customers and cannot be ordered or rented. Nothing is deleted and your stock is kept. You can restore it later as a draft.';
+  if (!impact) return `${base} Still to note: its open orders and rentals could not be checked; they are not affected either way.`;
   const running = [
     impact.openOrders ? `${plural(impact.openOrders, 'open order')} (${plural(impact.openOrderUnits, 'unit')})` : '',
     impact.activeRentals ? `${plural(impact.activeRentals, 'active rental')} (${plural(impact.activeRentalUnits, 'unit')})` : '',
   ].filter(Boolean);
-  return running.length ? `${base} ${running.join(' and ')} will carry on as normal.` : base;
+  return running.length ? `${base} Still to note: ${running.join(' and ')} will carry on as normal.` : base;
 }

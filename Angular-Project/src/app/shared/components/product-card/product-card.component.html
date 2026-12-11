@@ -1,8 +1,14 @@
 <article class="card product-card">
   <div class="product-card-status"><ng-content select="[card-status]"></ng-content></div>
   <div class="product-card-image">
-    <img *ngIf="imageUrl && !imageFailed; else noImage" [src]="imageUrl" [alt]="name" loading="lazy" (error)="imageFailed = true" />
-    <ng-template #noImage><span class="product-card-placeholder text-muted text-caption">{{ 'ui.image-coming-soon' | t }}</span></ng-template>
+    <ng-container *ngIf="link; else imageOnly">
+      <a [routerLink]="link" [queryParams]="linkQueryParams" [attr.aria-label]="name"><ng-container *ngTemplateOutlet="pic"></ng-container></a>
+    </ng-container>
+    <ng-template #imageOnly><ng-container *ngTemplateOutlet="pic"></ng-container></ng-template>
+    <ng-template #pic>
+      <img *ngIf="imageUrl && !imageFailed; else noImage" [src]="imageUrl" [alt]="name" loading="lazy" (error)="imageFailed = true" />
+      <ng-template #noImage><span class="product-card-placeholder text-muted text-caption">{{ 'ui.image-coming-soon' | t }}</span></ng-template>
+    </ng-template>
     <span class="product-card-badge"><ng-content select="[card-badge]"></ng-content></span>
   </div>
   <div class="card-body product-card-body">

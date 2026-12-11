@@ -1,6 +1,5 @@
 /* Layout only. Table, form fields, buttons, badges, statuses, modal and dialogs come from the design system. */
 .data-table td.wrap { white-space: normal; min-width: 120px; }
-.low { margin-inline-start: var(--space-2); }
 .cargo-flag { display: inline-block; margin-top: var(--space-1); }
 .data-table td { white-space: normal; }
 .danger { color: var(--danger); }
@@ -53,3 +52,22 @@
 .package-preview { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--selected-bg); border-radius: var(--radius-control); }
 .package-preview p { margin: 0 0 var(--space-1); }
 @media (max-width: 640px) { .package-line { grid-template-columns: 1fr 90px; } .package-line button { grid-column: 1 / -1; justify-self: start; } }
+
+/* Product thumbnail: a small, fixed box; app-safe-image already fills it and shows its own placeholder. */
+.product-cell { display: flex; align-items: center; gap: var(--space-3); }
+.thumb { display: inline-block; flex: none; width: 2.5rem; height: 2.5rem; border-radius: var(--radius-control); overflow: hidden; border: 1px solid var(--border-color); }
+
+/* One three-dot menu per row instead of several buttons (global UX rule: minimize buttons/badges). */
+.actions-cell { overflow: visible; }
+.actions-menu { position: relative; display: inline-block; }
+.btn-icon { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; background: transparent; border: 1px solid transparent; border-radius: var(--radius-control); font-size: 1.1rem; line-height: 1; cursor: pointer; color: var(--text-muted); }
+.btn-icon:hover, .btn-icon[aria-expanded="true"] { background: var(--selected-bg); border-color: var(--border-color); color: var(--text); }
+.dropdown { position: absolute; z-index: 20; inset-inline-end: 0; top: 100%; margin: var(--space-1) 0 0; padding: var(--space-1); min-width: 10rem; list-style: none; background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--radius-control); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+.dropdown li button { display: block; width: 100%; padding: var(--space-2) var(--space-3); text-align: start; background: transparent; border: 0; border-radius: var(--radius-control); cursor: pointer; }
+.dropdown li button:hover:not(:disabled) { background: var(--selected-bg); }
+.dropdown li button:disabled { opacity: 0.5; cursor: not-allowed; }
+.dropdown li button.danger { color: var(--danger); }
+
+/* The product shown inside a delete/archive/restore confirmation. */
+.dialog-product { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.dialog-product strong { font-weight: 600; }

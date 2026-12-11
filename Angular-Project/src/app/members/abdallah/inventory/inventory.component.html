@@ -57,6 +57,7 @@
               <span class="status-confirmed" *ngIf="hasStock(p) && !isLow(p)">{{ 'ui.in-stock' | t }}</span>
               <span class="stock-flag" *ngFor="let c of conflictsOf(p)" [ngClass]="c.level === 'error' || c.code === 'sale-over-waiting' ? 'status-error' : 'status-pending'" role="status">{{ c.message | tr }}</span>
               <span class="status-pending stock-flag" *ngIf="countsReady && p.sale && waiting(p) && !conflictsOf(p).length" role="status">{{ waiting(p) }} {{ 'ui.waiting-to-be-confirmed' | t }}</span>
+              <span class="status-pending stock-flag" *ngFor="let flag of identityFlagsOf(p)" role="status" [title]="'ui.identity-needs-review-hint' | t">{{ 'ui.identity-needs-review' | t }}: "{{ flag.recordedName }}"</span>
               <ng-container *ngIf="conditionOf(p) as c">
                 <span class="status-pending stock-flag" role="status">{{ 'ui.returned' | t }} {{ label(c.found).toLowerCase() | tr }} {{ 'ui.on' | t }} {{ c.returnedOn }}{{ 'ui.the-listing-says' | t }} {{ label(c.current).toLowerCase() | tr }}.</span>
                 <button type="button" class="btn btn-link" (click)="updateCondition(p)" [disabled]="!!conditionBusy" [attr.aria-label]="('Set the condition of ' | tr) + p.name + ' to ' + label(c.proposed)">{{ (conditionBusy === p.id ? 'Saving…' : 'Set the listing to ' + label(c.proposed).toLowerCase()) | tr }}</button>

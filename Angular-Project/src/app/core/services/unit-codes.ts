@@ -11,6 +11,26 @@ export type Tracking = NonNullable<Product['tracking']>;
 export const MAX_TRACKED_UNITS = 500;
 const PREFIX = /^[A-Z0-9]{2,6}$/;
 
+/**
+ * A ready-to-use code prefix from a product's name, so the company is never required to invent one by hand (global
+ * UX rule: generate defaults automatically). Multi-word names use each word's first letter ("Banquet Chair" → "BC",
+ * "LED Video Wall Panel" → "LVWP"); a single word uses its first three letters. Never produces fewer than 2 or more
+ * than 6 characters (the same bounds `trackingError` already enforces). An empty or symbol-only name suggests nothing.
+ */
+export function suggestTrackingPrefix(name: string): string {
+  const words = name.trim().toUpperCase().replace(/[^A-Z0-9\s]/g, '').split(/\s+/).filter(Boolean);
+  if (!words.length) return '';
+  const raw = words.length > 1 ? words.map((w) => w[0]).join('') : words[0];
+  const letters = raw.replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  return letters.length >= 2 ? letters : '';
+}
+
+/** How many units to suggest tracking, from the product's own current stock: every unit, up to the platform limit. */
+export function suggestTrackingCount(stockForSale: number, stockForRent: number): number | null {
+  const total = Math.max(0, Math.floor(stockForSale) || 0) + Math.max(0, Math.floor(stockForRent) || 0);
+  return total > 0 ? Math.min(total, MAX_TRACKED_UNITS) : null;
+}
+
 export function trackingError(tracking: Tracking | null, units: number): string {
   if (!tracking) return '';
   if (!PREFIX.test(tracking.prefix)) return 'The code prefix is 2 to 6 capital letters or digits, for example CH.';
