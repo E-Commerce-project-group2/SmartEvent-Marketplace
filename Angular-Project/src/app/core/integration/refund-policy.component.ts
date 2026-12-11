@@ -1,3 +1,4 @@
+import { newestRequests } from '../../features/customer/cart/newest-requests';
 import { Component, OnInit, inject } from '@angular/core';
 import { SharedModule } from '../../shared/shared.module';
 import { AuthService } from '../auth/auth.service';
@@ -112,29 +113,90 @@ export class CompanyRefundsComponent implements OnInit {
   standalone: true,
   imports: [SharedModule],
   template: `
-    <app-page-header [title]="'ui.deposit-title' | t" [description]="'ui.deposit-subtitle' | t"></app-page-header>
-    <p *ngIf="loading" role="status">{{ 'common.loading' | t }}</p>
-    <p class="status-block status-pending" *ngIf="error" role="alert">{{ error | tr }}</p>
-    <p class="text-muted" *ngIf="!loading && !error && !rows.length">{{ 'ui.deposit-none' | t }}</p>
-    <article class="card card-body" *ngFor="let row of rows">
-      <h2>{{ row.rental.rentalNumber || row.rental.id }} · {{ row.rental.productSnapshot.name }}</h2>
-      <p>{{ row.rental.period.startDate }} → {{ row.rental.period.endDate }} · {{ $any(row.rental.status) | tr }}</p>
-      <p><strong>{{ 'ui.refund-deposit' | t }}</strong> {{ row.st.deposit | money }} · {{ ('ui.deposit-stage-' + row.st.stage) | t }}</p>
-      <ul *ngIf="row.st.deducted || row.st.refunded || row.st.balanceDue">
-        <li *ngIf="row.st.lateFee">{{ 'ui.deposit-late' | t }} {{ row.st.lateDays }} · {{ row.st.lateFee | money }}</li>
-        <li *ngIf="row.st.damageCharge">{{ 'ui.deposit-damage' | t }} {{ row.st.damageCharge | money }}</li>
-        <li>{{ 'ui.deposit-deducted' | t }} {{ row.st.deducted | money }}</li>
-        <li>{{ 'ui.deposit-refunded-amount' | t }} {{ row.st.refunded | money }}</li>
-        <li *ngIf="row.st.balanceDue">{{ 'ui.deposit-balance' | t }} {{ row.st.balanceDue | money }}</li>
-      </ul>
-      <p class="text-muted">{{ row.st.next | tr }}</p>
-      <p *ngIf="row.rental.returnCheck?.notes"><strong>{{ 'ui.deposit-company-note' | t }}</strong> {{ row.rental.returnCheck?.notes }}</p>
-    </article>
-    <section>
-      <h2>{{ 'ui.refund-policy' | t }}</h2>
-      <ul><li *ngFor="let p of policy">{{ p.text | tr }}</li></ul>
+    <section class="page-container deposits-page">
+      <app-page-header [title]="'ui.deposit-title' | t" [description]="'ui.deposit-subtitle' | t"></app-page-header>
+      <p *ngIf="loading" role="status">{{ 'common.loading' | t }}</p>
+      <p class="status-block status-pending" *ngIf="error" role="alert">{{ error | tr }}</p>
+      <p class="text-muted" *ngIf="!loading && !error && !rows.length">{{ 'ui.deposit-none' | t }}</p>
+
+      <div *ngIf="rows.length" class="table-container" role="region" [attr.aria-label]="'ui.deposit-title' | t" tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'ui.rental-number' | t }}</th>
+              <th scope="col">{{ 'ui.status' | t }}</th>
+              <th scope="col">{{ 'ui.refund-deposit' | t }}</th>
+              <th scope="col">{{ 'Taken from deposit' | tr }}</th>
+              <th scope="col">{{ 'Refunded' | tr }}</th>
+              <th scope="col">{{ 'ui.actions' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngFor="let row of rows">
+              <tr>
+                <th scope="row">
+                  <a [routerLink]="['/rentals/order', row.rental.id]">{{ row.rental.rentalNumber || row.rental.id }}</a>
+                  <span class="equipment-name">{{ row.rental.productSnapshot.name }}</span>
+                </th>
+                <td><span class="badge deposit-status" [attr.data-stage]="row.st.stage">{{ ('ui.deposit-stage-' + row.st.stage) | t }}</span></td>
+                <td class="deposit-money">{{ row.st.deposit | money }}</td>
+                <td class="deposit-money">{{ row.st.deducted | money }}</td>
+                <td class="deposit-money refunded-amount">{{ row.st.refunded | money }}</td>
+                <td><button type="button" class="btn btn-link" [attr.aria-expanded]="expandedId === row.rental.id"
+                  (click)="expandedId = expandedId === row.rental.id ? '' : row.rental.id">
+                  {{ (expandedId === row.rental.id ? 'Hide details' : 'Show details') | tr }}
+                </button></td>
+              </tr>
+              <tr *ngIf="expandedId === row.rental.id" class="inspection-row">
+                <td colspan="6">
+                  <p>{{ row.rental.period.startDate | date:'mediumDate' }} &ndash; {{ row.rental.period.endDate | date:'mediumDate' }}</p>
+                  <p>{{ row.st.next | tr }}</p>
+                  <dl *ngIf="row.st.lateFee || row.st.damageCharge || row.st.balanceDue || row.rental.returnCheck?.notes">
+                    <ng-container *ngIf="row.st.lateFee">
+                      <dt>{{ 'ui.deposit-late' | t }}</dt><dd>{{ row.st.lateDays }} &middot; {{ row.st.lateFee | money }}</dd>
+                    </ng-container>
+                    <ng-container *ngIf="row.st.damageCharge">
+                      <dt>{{ 'ui.deposit-damage' | t }}</dt><dd>{{ row.st.damageCharge | money }}</dd>
+                    </ng-container>
+                    <ng-container *ngIf="row.st.balanceDue">
+                      <dt>{{ 'ui.deposit-balance' | t }}</dt><dd>{{ row.st.balanceDue | money }}</dd>
+                    </ng-container>
+                    <ng-container *ngIf="row.rental.returnCheck?.notes as note">
+                      <dt>{{ 'ui.deposit-company-note' | t }}</dt><dd>{{ note }}</dd>
+                    </ng-container>
+                  </dl>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="card card-body deposit-policy">
+        <summary>{{ 'ui.refund-policy' | t }}</summary>
+        <ul><li *ngFor="let p of policy">{{ p.text | tr }}</li></ul>
+      </details>
     </section>
   `,
+  styles: [`
+    .equipment-name { display: block; margin-block-start: .25rem; color: var(--text-muted); font-weight: 400; }
+    .deposit-money { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .refunded-amount { font-weight: 700; }
+    .deposit-status { white-space: nowrap; }
+    .deposit-status[data-stage='held'], .deposit-status[data-stage='partly_refunded'] {
+      background: var(--warning-bg); color: var(--warning);
+    }
+    .deposit-status[data-stage='refunded'] { background: var(--success-bg); color: var(--success); }
+    .deposit-status[data-stage='kept'] { background: var(--danger-bg); color: var(--danger); }
+    .inspection-row td { background: var(--info-bg); }
+    .inspection-row p { margin: 0 0 .5rem; }
+    .inspection-row dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem 1rem; margin: 0; }
+    .inspection-row dt { font-weight: 600; }
+    .inspection-row dd { margin: 0; overflow-wrap: anywhere; }
+    .deposit-policy { margin-block-start: 1rem; }
+    .deposit-policy summary { cursor: pointer; font-weight: 600; }
+    .deposit-policy li + li { margin-block-start: .4rem; }
+  `],
 })
 export class MyDepositsComponent implements OnInit {
   private readonly auth = inject(AuthService);
@@ -143,6 +205,7 @@ export class MyDepositsComponent implements OnInit {
   readonly policy = REFUND_POLICY;
   loading = false;
   error = '';
+  expandedId = '';
   rows: { rental: RentalRecord; st: DepositStatement }[] = [];
 
   ngOnInit(): void {
@@ -158,10 +221,9 @@ export class MyDepositsComponent implements OnInit {
     this.loading = true;
     try {
       const mine = await this.rentals.getByCustomer(String(user.id));
-      this.rows = mine
+      this.rows = newestRequests(mine)
         .map((rental) => ({ rental, st: depositStatement(rental) }))
-        .filter((r) => r.st.stage !== 'none')
-        .sort((a, b) => String(b.rental.period.startDate).localeCompare(String(a.rental.period.startDate)));
+        .filter((r) => r.st.stage !== 'none');
     } catch {
       this.error = 'Your deposits could not be loaded. Please try again.';
     } finally {

@@ -8,7 +8,7 @@ import ts from 'typescript';
 const customer = new URL('../', import.meta.url);
 class HttpErrorResponse extends Error {}
 const decorators = { Injectable: () => () => {}, Component: () => () => {} };
-const localDependencies = new Set(['rental-estimate', 'rental-return-settlement', 'checkout-events', 'master-order.service', 'equipment-calendar', 'availability-periods', 'rental-lifecycle']);
+const localDependencies = new Set(['rental-estimate', 'rental-return-settlement', 'checkout-events', 'master-order.service', 'equipment-calendar', 'availability-periods', 'rental-lifecycle', 'rental-agreement', 'quote-fulfillment']);
 
 function load(sourceUrl) {
   const filename = fileURLToPath(sourceUrl);
@@ -65,10 +65,57 @@ test('charges the approved rental and holds the deposit once', async () => {
   await assert.rejects(rentalService.payApprovedRental(rental.id, 'customer-1', 'wallet'), /not awaiting payment/);
   assert.equal(writes, 0);
   rental.status = 'approved';
+  await assert.rejects(rentalService.payApprovedRental(rental.id, 'customer-1', 'wallet'), /Sign the rental agreement/);
+  assert.equal(writes, 0);
+  rental.agreement = { signedByUserId: 'customer-1', consent: true };
   const saved = await rentalService.payApprovedRental(rental.id, 'customer-1', 'wallet');
   assert.equal(saved.payment.amount, 47);
   assert.equal(saved.pricing.depositStatus, 'held');
   assert.equal((await rentalService.payApprovedRental(rental.id, 'customer-1', 'wallet')).payment.transactionRef, saved.payment.transactionRef);
+  assert.equal(writes, 1);
+});
+
+test('carrier delivery updates a paid rental once and leaves return inspection to the supplier', async () => {
+  const service = Object.create(RentalService.prototype);
+  service.auth = { user: () => ({ id: 'carrier-user', companyId: 'carrier-1', role: 'service_provider' }) };
+  service.url = 'test-rentals';
+  service.alerts = { rentalChanged: () => {} };
+  let rental = { id: 'r1', companyId: 'supplier-1', customerId: 'c1', status: 'approved',
+    payment: { status: 'paid' }, delivery: { method: 'delivery' }, statusHistory: [] };
+  let writes = 0;
+  service.http = {
+    get: async () => rental,
+    put: async (_url, patch) => { writes++; return rental = { ...rental, ...patch }; },
+  };
+  const shipment = { rentalId: 'r1', sourceType: 'rental', customerId: 'c1', supplierCompanyId: 'supplier-1',
+    deliveryProviderCompanyId: 'carrier-1', legType: 'delivery', status: 'delivered', deliveredAt: '2026-12-13T09:00:00Z' };
+  await service.syncCarrierDelivery({ ...shipment, legType: 'return' });
+  await service.syncCarrierDelivery({ ...shipment, deliveryProviderCompanyId: 'another-carrier' });
+  assert.equal(writes, 0);
+  await service.syncCarrierDelivery(shipment);
+  await service.syncCarrierDelivery(shipment);
+  assert.equal(rental.status, 'delivered');
+  assert.equal(rental.statusHistory[0].at, shipment.deliveredAt);
+  assert.equal(writes, 1);
+});
+
+test('expires approved unpaid rentals and keeps paid rentals', async () => {
+  const service = Object.create(RentalService.prototype);
+  service.auth = { user: () => ({ id: 'customer-1', role: 'customer' }) };
+  service.url = 'test-rentals';
+  let record = { id: 'r1', customerId: 'customer-1', companyId: 'c1', productId: 'p1',
+    status: 'approved', statusHistory: [{ status: 'approved', at: '2020-01-01T00:00:00Z' }] };
+  let writes = 0;
+  service.http = {
+    get: async (url, options) => options ? [record] : record,
+    put: async (_url, patch) => { writes++; return record = { ...record, ...patch }; },
+  };
+  assert.deepEqual(await service.getByProduct('p1'), []);
+  assert.equal((await service.getById('r1', 'customer-1')).status, 'cancelled');
+  assert.equal((await service.getById('r1', 'customer-1')).status, 'cancelled');
+  assert.equal(writes, 1);
+  record = { ...record, status: 'approved', payment: { status: 'paid' } };
+  assert.equal((await service.getById('r1', 'customer-1')).status, 'approved');
   assert.equal(writes, 1);
 });
 
@@ -97,6 +144,17 @@ test('deducts late and damage charges from the held deposit', () => {
   assert.equal(result.lateFee, 8);
   assert.equal(result.depositDeducted, 18);
   assert.equal(result.depositRefund, 12);
+});
+
+test('charges the agreed daily price for each late day and rented unit', () => {
+  const template = rentalRecord();
+  for (const unitPricePerDay of [30, 70]) {
+    const rental = { ...template, quantity: 1, agreement: { version: 'rental-agreement-v3' },
+      pricing: { ...template.pricing, unitPricePerDay } };
+    assert.equal(calculateReturnSettlement(rental, '2099-01-05', 0).lateFee, unitPricePerDay);
+    assert.equal(calculateReturnSettlement(rental, '2099-01-06', 0).lateFee, unitPricePerDay * 2);
+    assert.equal(calculateReturnSettlement({ ...rental, quantity: 2 }, '2099-01-06', 0).lateFee, unitPricePerDay * 4);
+  }
 });
 
 test('quotes only the extra days and clears the quote when stock is unavailable', async () => {
@@ -240,6 +298,85 @@ async function verifyCheckoutRetries(purchaseIds) {
     else delete globalThis.sessionStorage;
   }
 }
+
+test('accepted quote checkout preserves purchase and rental prices and retries without duplicates', async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  const storage = new Map();
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value),
+  } });
+  try {
+    for (const kind of ['purchase', 'rental']) {
+      const customerId = 'quote-customer';
+      const eventId = 'event-1';
+      const rfqId = 'rfq-' + kind;
+      const acceptedQuoteId = 'quote-' + kind;
+      const ref = { eventId, rfqId, acceptedQuoteId };
+      const orderRows = [], rentalRows = [];
+      const address = { id: 'address-1' };
+      const isRental = kind === 'rental';
+      const dates = { startDate: '2099-03-01', endDate: '2099-03-03' };
+      const line = { kind, itemId: 'line-1', productId: 'product-1', offeredQuantity: 2,
+        offerMode: isRental ? 'rent' : 'sale', unitPrice: 34, subtotal: 68,
+        ...(isRental ? { rentalPeriod: dates } : {}) };
+      const offer = { id: acceptedQuoteId, rfqId, companyId: 'supplier-1', version: 2, currency: 'JOD',
+        items: [line], deliveryFee: 5, deposit: isRental ? 20 : 0, createdAt: '2026-12-01T00:00:00Z' };
+      const request = { id: rfqId, customerId, eventId, status: 'awarded', acceptedQuoteId,
+        supplierIds: ['supplier-1'], quotes: [offer] };
+      let loseResponse = true;
+      const failAfterWrite = saved => {
+        if (loseResponse) { loseResponse = false; throw new Error('Lost response'); }
+        return saved;
+      };
+      const checkout = new CartCheckoutService({
+        open: () => assert.fail('Quote checkout must not open the cart'),
+        get: () => assert.fail('Quote checkout must not clear the cart'),
+      }, {
+        getById: async () => ({ id: 'product-1', name: 'Chair', companyId: 'supplier-1',
+          isActive: true, status: 'published', offerType: isRental ? 'rent' : 'sale', images: [],
+          sale: { price: 100 }, rental: { dailyPrice: 99, minDays: 1, maxDays: 10 },
+          stock: { forSale: 3, forRent: 3 } }),
+      }, { getById: async () => ({ addresses: [address] }) }, {
+        getByCustomer: async () => orderRows,
+        create: async data => { const saved = { ...data, id: 'order-1' }; orderRows.push(saved); return failAfterWrite(saved); },
+        confirmPaidPurchase: async order => { order.status = 'confirmed'; },
+      }, {
+        getByProduct: async () => rentalRows, getByCustomer: async () => rentalRows,
+        create: async data => { const saved = { ...data, id: 'rental-1' }; rentalRows.push(saved); return failAfterWrite(saved); },
+      }, { getAccessibleEvents: async () => [{ id: eventId }] },
+      { saveConfirmed: async () => {} }, {},
+      { user: () => ({ id: customerId, role: 'customer' }) },
+      { listPublic: async () => [{ id: 'supplier-1' }] }, { list: async () => [request] });
+      await assert.rejects(checkout.quote(customerId, undefined, { ...ref, acceptedQuoteId: 'wrong' }), /could not be verified/);
+      const quote = await checkout.quote(customerId, undefined, ref);
+      assert.equal(quote.total, isRental ? 93 : 73);
+      const id = checkout.start(customerId, address, quote);
+      await assert.rejects(checkout.pay(checkout.get(id, customerId), 'wallet'), /Lost response/);
+      assert.equal(checkout.start(customerId, address, quote), id);
+      await Promise.all([checkout.pay(checkout.get(id, customerId), 'wallet'), checkout.pay(checkout.get(id, customerId), 'wallet')]);
+      const rows = isRental ? rentalRows : orderRows;
+      assert.equal(rows.length, 1);
+      const [record] = rows;
+      assert.equal(record.eventId, eventId);
+      assert.equal(record.rfqId, rfqId);
+      assert.equal(record.acceptedQuoteId, acceptedQuoteId);
+      assert.equal(record.pricing.deliveryFee, 5);
+      assert.equal(record.pricing.subtotal, 68);
+      if (isRental) {
+        assert.equal(record.status, 'pending');
+        assert.equal(record.pricing.deposit, 20);
+        assert.equal(record.pricing.unitPricePerDay, 17);
+        assert.equal(record.payment, undefined);
+      } else {
+        assert.equal(record.payment.amount, 73);
+        assert.equal(record.items[0].unitPrice, 34);
+      }
+    }
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'sessionStorage', previous);
+    else delete globalThis.sessionStorage;
+  }
+});
 
 test('links purchase and rental records to one master order across checkout retries', async () => {
   await verifyCheckoutRetries(['1', '2']);

@@ -8,14 +8,11 @@
  * Early return follows decision 7 (approved by Tariq, 2026-12-09): earlyReturnRefund in rental-lifecycle.ts. All refunds are mock: no money moves.
  */
 
-/** Hours before handover until which a customer may still cancel a rental online (RentalService.canCancelRental). */
-export const RENTAL_FREE_CANCEL_HOURS = 72;
-
 export const REFUND_POLICY: readonly { id: string; text: string }[] = [
   { id: 'order-placed', text: 'Orders: you can cancel an order yourself while the supplier has not confirmed it yet. The full mock payment is refunded.' },
   { id: 'order-company', text: 'Orders: after confirmation only the supplier can cancel. When the supplier cancels, the remaining mock payment is refunded.' },
   { id: 'order-delivered', text: 'Orders: delivered orders are not refunded online. Contact the supplier about a problem.' },
-  { id: 'rental-cancel', text: 'Rentals: you can cancel a pending or approved rental yourself until 72 hours before handover. The full mock payment is refunded.' },
+  { id: 'rental-cancel', text: 'Rentals: you can cancel before the supplier approves your request. After approval, sign the rental agreement and pay within 24 hours, or the rental will be cancelled.' },
   { id: 'rental-reject', text: 'Rentals: when the company rejects a rental request, the full mock payment is refunded.' },
   { id: 'rental-deposit', text: 'Deposit: held until the company inspects the returned equipment. Late fees (only when a daily late fee was recorded) and damage charges are taken from the deposit; the rest is refunded.' },
   { id: 'rental-balance', text: 'Deposit: if the late fee and damage are more than the deposit, the difference is shown as a balance due.' },

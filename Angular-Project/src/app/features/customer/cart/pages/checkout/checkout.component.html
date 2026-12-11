@@ -24,13 +24,21 @@
               </th>
               <td>{{ line.item.quantity }}</td>
               <td>{{ line.subtotal | money }}</td>
-              <td>{{ line.deliveryFee + line.deposit | money }}</td>
+              <td>
+                <ng-container *ngIf="summary.acceptedQuote; else combinedFees">
+                  <div>{{ 'ui.delivery-fee' | t }} {{ line.deliveryFee | money }}</div>
+                  <div *ngIf="line.item.mode === 'rent'">{{ 'ui.refund-deposit' | t }} {{ line.deposit | money }}</div>
+                </ng-container>
+                <ng-template #combinedFees>{{ line.deliveryFee + line.deposit | money }}</ng-template>
+              </td>
               <td>{{ line.total | money }}</td>
               <td>
                 <p *ngIf="eventIds[line.item.lineId] as eventId" class="text-muted">{{ 'ui.linked-to-event' | t }}{{ eventId }}</p>
+                <ng-container *ngIf="!summary.acceptedQuote">
                 <ng-container *ngComponentOutlet="eventSelector; inputs: {
                   selectedEventId: eventIds[line.item.lineId], onSelection: eventSelections[line.item.lineId]
                 }"></ng-container>
+                </ng-container>
               </td>
             </tr>
           </tbody>
