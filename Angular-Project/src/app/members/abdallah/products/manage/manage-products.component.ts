@@ -20,6 +20,7 @@ import { applySuggestion, SuggestionPanel } from '../../ai/ai-suggestions';
 import { suggestListing } from '../../ai/seller-assistant';
 import { checkStale, staleMessage } from '../stale-update';
 import { PackageEditor } from '../package-editor';
+import type { PackageItem } from '../package-rules';
 import { browserEnhanceIo } from '../../ai/image-canvas';
 import { enhanceImage, LIGHTING_CHOICES } from '../../ai/image-enhancer';
 import type { Enhanced, Lighting } from '../../ai/image-enhancer';
@@ -28,6 +29,8 @@ import { checkCondition, conditionSuggestions, MAX_PHOTOS } from '../../ai/condi
 import type { ConditionReview } from '../../ai/condition-checker';
 import type { Suggestion } from '../../ai/ai-suggestions';
 import { comparableRows, priceAdvice, priceSuggestions } from '../../ai/price-advice';
+import { EVENT_TYPES, packageableProducts, PackageBuilderPanel, suggestPackage } from '../../ai/package-builder';
+import type { PackageItemSuggestion } from '../../ai/package-builder';
 import { offerChangeError } from '../../../../core/services/inventory-conflicts';
 import { trustedOrders, trustedRentals } from '../../../../core/services/record-identity';
 import { suggestTrackingCount, suggestTrackingPrefix } from '../../../../core/services/unit-codes';
@@ -117,6 +120,14 @@ export class ManageProductsComponent implements OnInit {
   conditionReview: ConditionReview | null = null;
   readonly confirmedFindings = new Set<number>();
   conditionReviewed = false;
+  /** AIF-12: AI Package Builder. Suggests a whole package (name, description, items) from the event type and guest count,
+   * grounded only in this company's own published, priced products. The company reviews it, then uses it to prefill the
+   * normal Add/Edit Package form below -- nothing is saved until the company presses the existing Save button. */
+  readonly packageBuilderPanel = new PackageBuilderPanel();
+  readonly eventTypes = EVENT_TYPES;
+  packageBuilderEventType: string = EVENT_TYPES[0];
+  packageBuilderGuests: number | null = null;
+  packageBuilderRequirements = '';
   /** AI-PROD-02: a brighter, larger, sharper copy of a photo, offered as a download only (photos on a product are links; IMG-01 is open). */
   readonly lightingChoices = LIGHTING_CHOICES;
   readonly enhancer: { busy: boolean; status: string; error: string; light: Lighting; file: File | null; result: Enhanced | null } = { busy: false, status: '', error: '', light: 'brighter', file: null, result: null };
@@ -443,6 +454,41 @@ export class ManageProductsComponent implements OnInit {
       });
       return { items: priceSuggestions(draft, advice), facts: advice.facts, rows: comparableRows(advice) };
     });
+  }
+
+  /** AIF-12: builds a package suggestion from the event type, guest count and this company's own real, published products. */
+  async buildPackageWithAi(): Promise<void> {
+    const status = await checkAvailability(this.ai, 'agent');
+    this.packageBuilderPanel.unavailable = status.ok ? '' : status.reason;
+    if (!status.ok) { this.packageBuilderPanel.clear(); return; }
+    if (!this.packageBuilderEventType || !this.packageBuilderGuests) {
+      this.packageBuilderPanel.clear();
+      this.packageBuilderPanel.error = 'Choose an event type and enter the number of guests.';
+      return;
+    }
+    const eventType = this.packageBuilderEventType;
+    const guests = this.packageBuilderGuests;
+    const requirements = this.packageBuilderRequirements;
+    await this.packageBuilderPanel.run(async (signal, setStatus) => {
+      setStatus('Reading your catalog…');
+      const products = packageableProducts(this.products, this.companyId);
+      return suggestPackage(this.ai, { eventType, guests, requirements }, products, (id) => this.categoryName(id), signal);
+    });
+  }
+
+  /** The company clicks "Use this package": prefills the normal Add Package form below. Nothing is saved yet -- the company
+   * still reviews the lines, can edit or remove any of them with the form's own controls, and presses Save, exactly like
+   * every other AI suggestion in this module. */
+  useAiPackage(): void {
+    const draft = this.packageBuilderPanel.draft;
+    if (!draft) return;
+    this.packages.draft = {
+      ...this.packages.draft,
+      name: draft.name || this.packages.draft.name,
+      description: draft.description || this.packages.draft.description,
+      items: draft.items.map((i): PackageItem => ({ productId: i.product.id, quantity: i.quantity })),
+    };
+    this.packages.revalidate();
   }
 
   /** The seller clicks Use: the suggestion goes into a copy of the form only if it passes the product rules. */

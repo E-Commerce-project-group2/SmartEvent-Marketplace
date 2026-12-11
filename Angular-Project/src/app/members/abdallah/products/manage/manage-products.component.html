@@ -481,6 +481,39 @@
   <form id="package-form" class="product-form" (ngSubmit)="packages.save()" (input)="packages.revalidate()" (change)="packages.revalidate()" novalidate>
     <fieldset class="form-section">
       <legend>{{ 'ui.package-3' | t }}</legend>
+      <details class="ai-block optional-tool">
+        <summary>{{ 'ui.ai-package-builder' | t }}</summary>
+        <p class="text-caption text-muted">{{ 'ui.suggests-a-package-from-your-real-catalog' | t }}</p>
+        <div class="two-cols">
+          <label class="form-group form-label" for="pkai-event">{{ 'ui.event-type' | t }}
+            <select id="pkai-event" name="pkaiEvent" class="form-select" [(ngModel)]="packageBuilderEventType">
+              <option *ngFor="let t of eventTypes" [value]="t">{{ ('ui.event-' + t) | t }}</option>
+            </select>
+          </label>
+          <label class="form-group form-label" for="pkai-guests">{{ 'ui.number-of-guests' | t }}
+            <input id="pkai-guests" name="pkaiGuests" class="form-control" type="number" min="1" [(ngModel)]="packageBuilderGuests" />
+          </label>
+        </div>
+        <label class="form-group form-label" for="pkai-requirements">{{ 'ui.requirements-optional' | t }}
+          <textarea id="pkai-requirements" name="pkaiRequirements" class="form-control" rows="2" maxlength="500" [(ngModel)]="packageBuilderRequirements"></textarea>
+        </label>
+        <div class="ai-row">
+          <button type="button" class="btn btn-secondary" (click)="buildPackageWithAi()" [disabled]="packageBuilderPanel.busy">{{ 'ui.build-package' | t }}</button>
+        </div>
+        <p class="text-caption" *ngIf="packageBuilderPanel.unavailable" role="status">{{ packageBuilderPanel.unavailable | tr }} {{ 'ui.you-can-still-fill-in-the-form' | t }}</p>
+        <p class="text-caption" *ngIf="packageBuilderPanel.busy" role="status">{{ packageBuilderPanel.status | tr }}</p>
+        <p class="form-error" *ngIf="packageBuilderPanel.error" role="alert">{{ packageBuilderPanel.error | tr }}</p>
+        <div *ngIf="packageBuilderPanel.draft as pkg">
+          <p><strong dir="auto">{{ pkg.name }}</strong></p>
+          <p class="text-caption" dir="auto">{{ pkg.description }}</p>
+          <ul class="ai-facts text-caption text-muted">
+            <li *ngFor="let it of pkg.items">{{ it.product.name }} × {{ it.quantity }} — {{ it.lineTotal | money }}</li>
+          </ul>
+          <p class="text-caption"><strong>{{ 'ui.total' | t }}</strong> {{ pkg.total | money }}</p>
+          <p class="text-caption text-muted" *ngIf="pkg.dropped.length">{{ 'ui.some-items-were-not-usable' | t }} {{ pkg.dropped.join(', ') }}</p>
+          <button type="button" class="btn btn-secondary" (click)="useAiPackage()">{{ 'ui.use-this-package' | t }}</button>
+        </div>
+      </details>
       <label class="form-group form-label" for="pk-name">{{ 'reg.name' | t }}
         <input id="pk-name" name="pkName" class="form-control" maxlength="80" [(ngModel)]="packages.draft.name" />
       </label>
