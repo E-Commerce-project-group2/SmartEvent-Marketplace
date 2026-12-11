@@ -2,20 +2,27 @@ import { Component, inject } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import type { NgForm } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { NotificationService } from '../../../../../core/data/notification.service';
 import { EVENT_BUDGET_CATEGORIES, exceedsPlannedBudget, formatEventTime, getEventRole, isValidEventDate, isValidEventTimeRange } from '../../event.helpers';
-import type { EventBudget, EventModel, EventScheduleItem } from '../../models/event.model';
+import type { EventBudget, EventModel, EventRequirement, EventRequirementLink, EventScheduleItem } from '../../models/event.model';
 import type { ScheduleProposal } from '../../components/event-schedule-generator/event-schedule-generator.component';
 import { EVENT_LINKS_SOURCE } from '../../services/event-links';
 import type { EventLinks } from '../../services/event-links';
 import { EventService } from '../../services/event.service';
 
+interface ChecklistOption {
+  key: string;
+  link: EventRequirementLink;
+  label: string;
+}
+
 @Component({
   selector: 'app-event-details',
   standalone: false,
   templateUrl: './event-details.component.html',
-  styleUrls: ['./event-details.component.css', './event-records.css', '../event-page-theme.css'],
+  styleUrls: ['./event-details.component.css', './event-schedule.css', './event-checklist.css', './event-records.css', '../event-page-theme.css'],
 })
 export class EventDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -49,6 +56,106 @@ export class EventDetailsComponent implements OnInit {
   readonly recordsPerPage = 3;
   productPage = 0;
   servicePage = 0;
+  checklistDraft: EventRequirement | null = null;
+  checklistLink = '';
+  checklistSaving = false;
+  checklistError = '';
+
+  get requirements(): EventRequirement[] {
+    return this.event?.requirements ?? [];
+  }
+
+  get checklistOptions(): ChecklistOption[] {
+    const groups = [
+      { type: 'order', records: this.links?.orders ?? [] },
+      { type: 'rental', records: this.links?.rentals ?? [] },
+      { type: 'booking', records: this.links?.bookings ?? [] },
+    ] as const;
+    return groups.flatMap(({ type, records }) => records
+      .filter(record => !['cancelled', 'canceled', 'rejected', 'declined'].includes(record.status.toLowerCase()))
+      .map(record => ({
+        key: type + ':' + record.id,
+        link: { type, refId: record.id },
+        label: [record.name, record.items?.map(item => item.name).join(', ')].filter(Boolean).join(' · '),
+      })));
+  }
+
+  get linkedRequirementCount(): number {
+    const validKeys = new Set(this.checklistOptions.map(option => option.key));
+    return this.requirements.filter(item => item.linked && validKeys.has(this.requirementLinkKey(item.linked))).length;
+  }
+
+  requirementLinkKey(link?: EventRequirementLink | null): string {
+    return link ? link.type + ':' + link.refId : '';
+  }
+
+  checklistRecord(link: EventRequirementLink | null | undefined, options: ChecklistOption[]): ChecklistOption | undefined {
+    return options.find(option => option.key === this.requirementLinkKey(link));
+  }
+
+  editRequirement(item?: EventRequirement): void {
+    if (this.eventRole !== 'owner' || this.savingEvent) return;
+    this.checklistError = '';
+    this.checklistLink = this.requirementLinkKey(item?.linked);
+    this.checklistDraft = item ? { ...item } : {
+      id: '', label: '', quantity: 1, category: '', notes: '', status: 'open',
+    };
+  }
+
+  async saveRequirement(remove = false): Promise<void> {
+    const draft = this.checklistDraft;
+    const eventId = this.event?.id;
+    const user = this.auth.user();
+    if (!draft || !eventId || user?.role !== 'customer' || this.eventRole !== 'owner' || this.savingEvent) return;
+    const label = draft.label.trim();
+    if (!remove && (!label || label.length > 120 || !Number.isSafeInteger(draft.quantity) || draft.quantity < 1)) {
+      this.checklistError = 'Enter an item name and a whole quantity of at least 1.';
+      return;
+    }
+
+    this.checklistError = '';
+    this.checklistSaving = true;
+    try {
+      const latest = await firstValueFrom(this.eventService.getEvent(eventId));
+      if (latest.id !== eventId || getEventRole(latest, user.id) !== 'owner' || this.auth.user()?.id !== user.id) {
+        this.checklistError = 'Only the event owner can change this checklist.';
+        return;
+      }
+      const requirements = latest.requirements ?? [];
+      const existing = requirements.find(item => item.id === draft.id);
+      if (draft.id && !existing) {
+        this.checklistError = 'This checklist item was removed. Refresh the event and try again.';
+        return;
+      }
+      let next = requirements.filter(item => item.id !== draft.id);
+      if (!remove) {
+        let linked: EventRequirementLink | null = null;
+        if (this.checklistLink) {
+          const records = this.linksSource ? await firstValueFrom(this.linksSource.getByEvent(eventId)) : null;
+          this.links = records;
+          const choice = this.checklistOptions.find(option => option.key === this.checklistLink);
+          if (!choice) {
+            this.checklistError = 'Choose an available purchase, rental or booking from this event.';
+            return;
+          }
+          linked = choice.link;
+        }
+        const item: EventRequirement = {
+          ...draft, id: draft.id || crypto.randomUUID(), label, linked,
+          status: existing?.status === 'done' && this.requirementLinkKey(existing.linked) === this.requirementLinkKey(linked)
+            ? 'done' : linked ? 'linked' : 'open',
+        };
+        next = existing ? requirements.map(row => row.id === item.id ? item : row) : [...requirements, item];
+      }
+      if (this.auth.user()?.id !== user.id || this.event?.id !== eventId) return;
+      this.event = await firstValueFrom(this.eventService.updateEvent({ ...latest, requirements: next }));
+      this.checklistDraft = null;
+    } catch {
+      this.checklistError = 'Could not save the checklist. Please try again.';
+    } finally {
+      this.checklistSaving = false;
+    }
+  }
 
   get bookedVenueAddress(): string | undefined {
     const venues = this.links?.bookings.filter(booking => booking.venueAddress) ?? [];
@@ -73,7 +180,7 @@ export class EventDetailsComponent implements OnInit {
   canRetry = false;
 
   get savingEvent(): boolean {
-    return this.budgetSaving || this.scheduleSaving;
+    return this.budgetSaving || this.scheduleSaving || this.checklistSaving;
   }
 
   /** In-page section links: Router navigation keeps the app loaded (no full reload) and the section is scrolled into view. */
@@ -92,6 +199,8 @@ export class EventDetailsComponent implements OnInit {
     const id = this.route.snapshot.paramMap.get('id');
     this.event = null;
     this.eventRole = null;
+    this.checklistDraft = null;
+    this.checklistError = '';
     this.budgetDraft = null;
     this.budgetPlannerOpen = false;
     this.scheduleDraft = null;

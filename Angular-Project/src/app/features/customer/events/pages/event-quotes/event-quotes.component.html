@@ -23,11 +23,20 @@
       <div class="request-grid">
         <fieldset [disabled]="loading || saving">
           <legend>{{ 'ui.requirements-to-price' | t }}</legend>
-          <p class="field-hint">{{ 'Describe a product or service you want priced.' | tr }}</p>
+          <p class="field-hint">{{ 'Choose a type for each item to see the right suppliers.' | tr }}</p>
           @for (item of draftItems; track item; let index = $index) {
             <div class="item-row">
+              <label class="item-type">{{ 'Item type' | tr }}
+                <select [name]="'item-type-' + index" [(ngModel)]="item.type" (ngModelChange)="updateSupplierSelection()" required>
+                  <option value="" disabled>{{ 'Choose Product or Service' | tr }}</option>
+                  <option value="product">{{ 'Product' | tr }}</option>
+                  <option value="service">{{ 'Service' | tr }}</option>
+                </select>
+              </label>
               <label>{{ 'ui.item-name' | t }}
-                <input [name]="'name-' + index" [(ngModel)]="item.name" [placeholder]="'e.g. 3-hour event photography' | tr" maxlength="120" required />
+                <input [name]="'name-' + index" [(ngModel)]="item.name"
+                  [placeholder]="(item.type === 'product' ? 'e.g. Banquet Chair' : 'e.g. Event photography') | tr"
+                  [disabled]="!item.type" maxlength="120" required />
               </label>
               <label>{{ 'ui.quantity' | t }}
                 <input type="number" [name]="'quantity-' + index" [(ngModel)]="item.quantity" min="1" step="1" required />
@@ -42,7 +51,7 @@
 
         <fieldset [disabled]="loading || saving">
           <legend>{{ 'ui.suppliers' | t }}</legend>
-          @if (suppliers.length) {
+          @if (eligibleSuppliers.length) {
             <label class="supplier-search">
               {{ 'Search suppliers' | tr }}
               <input type="search" name="supplierSearch" [(ngModel)]="supplierSearch" [placeholder]="'Company, product or service' | tr" />
@@ -51,12 +60,13 @@
           @if (catalogError) {
             <p role="status">{{ catalogError | tr }}</p>
           }
-          @let matches = matchedSuppliers;
+          @let matches = catalogMatches;
           @let visible = visibleSuppliers(matches);
-          @if (matches.size) {
-            <button class="btn btn-secondary" type="button" (click)="showAllSuppliers = !showAllSuppliers">
-              {{ (showAllSuppliers ? 'Show matching suppliers' : 'Show all suppliers') | tr }}
-            </button>
+          @if (eligibleSuppliers.length) {
+            <p class="field-hint">{{ 'Catalog matches are shown first. The supplier confirms quantity and availability in their offer.' | tr }}</p>
+            @if (!matches.size && hasNamedItem) {
+              <p class="field-hint" role="status">{{ 'No catalog match found. You can still request a quote from the suppliers shown.' | tr }}</p>
+            }
           }
           @let selectedVisible = visible.filter(supplierSelected).length;
           <label class="rfq-option">
@@ -64,7 +74,7 @@
               [checked]="visible.length > 0 && selectedVisible === visible.length"
               [indeterminate]="selectedVisible > 0 && selectedVisible < visible.length"
               (change)="selectSuppliers(visible, allSuppliers.checked)" />
-            <span>{{ (visible.length === suppliers.length ? 'Select all suppliers' : 'Select all shown suppliers') | tr }}</span>
+            <span>{{ 'Select all shown suppliers' | tr }}</span>
           </label>
           <div class="supplier-list">
             @for (group of supplierGroups(visible); track group.label) {
@@ -72,14 +82,14 @@
               @for (supplier of group.suppliers; track supplier.id) {
                 <label class="rfq-option supplier-name-row">
                   <input type="checkbox" [name]="'supplier-' + supplier.id" [(ngModel)]="selectedSuppliers[supplier.id]" />
-                  <span>{{ supplier.name }}</span>
-                  @if (matches.has(supplier.id)) {
-                    <span class="match">{{ 'ui.catalog-match' | t }}</span>
+                  <strong>{{ supplier.name }}</strong>
+                  @if (matches.get(supplier.id); as names) {
+                    <span class="match">{{ 'ui.catalog-match' | t }} · {{ names.slice(0, 2).join(', ') }}</span>
                   }
                 </label>
               }
             } @empty {
-              <p>{{ (suppliers.length ? 'No suppliers match your search.' : 'No approved suppliers available.') | tr }}</p>
+              <p>{{ (!requestedTypes.size ? 'Choose an item type to see suppliers.' : eligibleSuppliers.length ? 'No suppliers match your search.' : 'No approved suppliers for the selected item types.') | tr }}</p>
             }
           </div>
         </fieldset>
