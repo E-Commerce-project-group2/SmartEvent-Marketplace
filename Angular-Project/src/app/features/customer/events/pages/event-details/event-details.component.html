@@ -263,6 +263,71 @@
         }
       </section>
 
+      <details class="panel schedule-panel event-checklist">
+        <summary>
+          {{ 'Event checklist' | tr }}
+          <span class="checklist-count">{{ linkedRequirementCount }}/{{ requirements.length }} {{ 'linked' | tr }}</span>
+        </summary>
+        @let options = checklistOptions;
+        @if (requirements.length) {
+          <ul class="checklist-items">
+            @for (item of requirements; track item.id) {
+              @let linked = checklistRecord(item.linked, options);
+              <li>
+                <div>
+                  <strong>{{ item.label }}</strong>
+                  <span class="checklist-quantity">× {{ item.quantity }}</span>
+                  <span class="checklist-state">{{ (linked ? 'Linked' : item.linked ? 'Link unavailable' : item.status === 'done' ? 'Done' : 'Needs sourcing') | tr }}</span>
+                  @if (linked) { <small>{{ linked.label }}</small> }
+                </div>
+                @if (eventRole === 'owner') {
+                  <div class="checklist-actions">
+                    <a class="btn btn-secondary" routerLink="/products" [queryParams]="{ eventId: event.id, q: item.label }">{{ 'Find products' | tr }}</a>
+                    <a class="btn btn-secondary" routerLink="/services" [queryParams]="{ eventId: event.id }">{{ 'Browse services' | tr }}</a>
+                    <button type="button" [disabled]="savingEvent" (click)="editRequirement(item)">{{ 'Edit item' | tr }}</button>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p>{{ 'Add the products or services you need for this event.' | tr }}</p>
+        }
+        @if (eventRole === 'owner') {
+          @if (checklistDraft; as draft) {
+            <form class="checklist-editor" (ngSubmit)="saveRequirement()">
+              <label>{{ 'Item name' | tr }}
+                <input name="checklistName" [(ngModel)]="draft.label" maxlength="120" required [disabled]="checklistSaving" />
+              </label>
+              <label>{{ 'Quantity' | tr }}
+                <input name="checklistQuantity" type="number" min="1" step="1" [(ngModel)]="draft.quantity" required [disabled]="checklistSaving" />
+              </label>
+              <label>{{ 'Linked purchase, rental or booking' | tr }}
+                <select name="checklistLink" [(ngModel)]="checklistLink" [disabled]="linksLoading || checklistSaving">
+                  <option value="">{{ 'No linked record' | tr }}</option>
+                  @if (checklistLink && !checklistRecord(draft.linked, options) && checklistLink === requirementLinkKey(draft.linked)) {
+                    <option [value]="checklistLink">{{ 'Current link unavailable' | tr }}</option>
+                  }
+                  @for (option of options; track option.key) {
+                    <option [value]="option.key">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+              <div class="checklist-actions">
+                <button type="submit" [disabled]="savingEvent">{{ (checklistSaving ? 'Saving…' : 'Save item') | tr }}</button>
+                <button type="button" [disabled]="checklistSaving" (click)="checklistDraft = null; checklistError = ''">{{ 'common.cancel' | t }}</button>
+                @if (draft.id) {
+                  <button type="button" [disabled]="savingEvent" (click)="saveRequirement(true)">{{ 'Remove item' | tr }}</button>
+                }
+              </div>
+            </form>
+            @if (checklistError) { <p class="message" role="alert">{{ checklistError | tr }}</p> }
+          } @else {
+            <button type="button" [disabled]="savingEvent" (click)="editRequirement()">{{ 'Add checklist item' | tr }}</button>
+          }
+        }
+      </details>
+
       <div class="details-grid records-grid">
         @if (linksLoading) {
           <p role="status">{{ 'ui.loading-linked-records' | t }}</p>
