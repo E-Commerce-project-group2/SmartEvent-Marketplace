@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { catchError, map, of, switchMap, throwError } from 'rxjs';
+import { quoteFulfillmentProblem } from '../../../../core/integration/quote-fulfillment';
 import type { QuoteRequest, SupplierQuote } from '../models/quote-request.model';
 
 @Injectable({ providedIn: 'root' })
@@ -34,6 +35,11 @@ export class QuoteRequestService {
       other.companyId === quote.companyId && other.id !== quote.id && other.version >= quote.version);
   }
 
+  /** '' when this offer can be accepted, otherwise why not (used to explain a disabled Accept). */
+  acceptProblem(quote: SupplierQuote): string {
+    return quoteFulfillmentProblem(quote);
+  }
+
   respond(eventId: string, customerId: string, requestId: string, quoteId: string, message: string | null) {
     const url = this.apiUrl + '/' + encodeURIComponent(requestId);
     return this.http.get<QuoteRequest>(url).pipe(switchMap(request => {
@@ -44,6 +50,9 @@ export class QuoteRequestService {
       }
 
       if (message === null) {
+        // a text-only (legacy) offer is readable but cannot be accepted: the supplier must send a fulfillable new version first
+        const problem = quoteFulfillmentProblem(quote);
+        if (problem) return throwError(() => new Error(problem));
         const items = quote.items.map(item => ({
           ...item,
           subtotal: Math.round(item.offeredQuantity * item.unitPrice * 1000) / 1000,
