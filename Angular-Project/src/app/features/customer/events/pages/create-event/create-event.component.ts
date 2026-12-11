@@ -1,3 +1,4 @@
+import { imageFileToDataUrl } from '../../../../../core/auth/image-upload';
 import { Component, inject } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import type { NgForm } from '@angular/forms';
@@ -43,6 +44,24 @@ export class CreateEventComponent implements OnInit {
   saving = false;
   errorMessage = '';
   successMessage = '';
+
+  photoLoading = false;
+  photoError = '';
+
+  async chooseVenuePhoto(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    if (!file || this.photoLoading) return;
+    this.photoLoading = true;
+    this.photoError = '';
+    try {
+      this.eventForm.photoUrl = await imageFileToDataUrl(file, 'cover');
+    } catch (error) {
+      this.photoError = error instanceof Error ? error.message : 'Could not read the venue photo.';
+    } finally {
+      this.photoLoading = false;
+      input.value = '';
+    }
+  }
 
   ngOnInit(): void {
     if (this.sourceId) this.loadSource();
@@ -101,7 +120,7 @@ export class CreateEventComponent implements OnInit {
 
     if (form.invalid || !type || !EVENT_TYPES.includes(type) || !name.trim() || !address.trim() ||
         !description.trim() || !isValidVenuePhotoUrl(photoUrl)) {
-      this.errorMessage = 'Complete the required fields and check the venue photo URL.';
+      this.errorMessage = 'Complete the required event fields.';
       return;
     }
 

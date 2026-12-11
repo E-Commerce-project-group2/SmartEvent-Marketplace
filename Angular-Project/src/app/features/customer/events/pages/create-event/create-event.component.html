@@ -59,9 +59,14 @@
               {{ 'reg.description' | t }}
               <textarea id="event-description" name="description" [(ngModel)]="eventForm.description" rows="4" required></textarea>
             </label>
-            <label for="event-photo" class="full-width">
-              {{ 'ui.venue-photo-url-optional' | t }}
-              <input id="event-photo" name="photoUrl" type="url" [(ngModel)]="eventForm.photoUrl" pattern="https?://[^\s]+" />
+            <label class="full-width">
+              {{ 'Venue photo (optional)' | tr }}
+              <input #venuePhoto type="file" accept="image/jpeg,image/png,image/webp" (change)="chooseVenuePhoto(venuePhoto)" />
+              @if (eventForm.photoUrl) {
+                <img [src]="eventForm.photoUrl" [alt]="'Venue photo' | tr" width="160" />
+                <button type="button" class="btn btn-secondary" [disabled]="photoLoading" (click)="eventForm.photoUrl = ''; photoError = ''">{{ 'Remove photo' | tr }}</button>
+              }
+              @if (photoError) { <p class="message" role="alert">{{ photoError | tr }}</p> }
             </label>
           </div>
 
@@ -83,7 +88,7 @@
           <p class="form-message success" role="status">{{ successMessage | tr }}</p>
         }
 
-        <button type="submit" [disabled]="saving">{{ (saving ? 'Saving…' : sourceId ? 'Create event copy' : 'Create event') | tr }}</button>
+        <button type="submit" [disabled]="photoLoading || saving">{{ (saving ? 'Saving…' : sourceId ? 'Create event copy' : 'Create event') | tr }}</button>
       </form>
     } @else {
       <p class="form-message error" role="alert">{{ 'ui.a-customer-account-is-required-to-create' | t }}</p>

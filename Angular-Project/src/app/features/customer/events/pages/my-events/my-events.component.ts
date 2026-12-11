@@ -1,3 +1,4 @@
+import { imageFileToDataUrl } from '../../../../../core/auth/image-upload';
 import { Component, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import type { NgForm } from '@angular/forms';
@@ -43,6 +44,24 @@ export class MyEventsComponent implements OnInit {
   editError = '';
   successMessage = '';
 
+  photoLoading = false;
+  photoError = '';
+
+  async chooseVenuePhoto(input: HTMLInputElement, event: EventModel): Promise<void> {
+    const file = input.files?.[0];
+    if (!file || this.photoLoading) return;
+    this.photoLoading = true;
+    this.photoError = '';
+    try {
+      event.venue.photoUrl = await imageFileToDataUrl(file, 'cover');
+    } catch (error) {
+      this.photoError = error instanceof Error ? error.message : 'Could not read the venue photo.';
+    } finally {
+      this.photoLoading = false;
+      input.value = '';
+    }
+  }
+
   ngOnInit(): void {
     this.loadEvents();
   }
@@ -79,6 +98,7 @@ export class MyEventsComponent implements OnInit {
     this.editError = '';
     this.successMessage = '';
     this.replanReview = null;
+    this.photoError = '';
     this.editingEvent = {
       ...event,
       venue: { ...event.venue },
@@ -87,7 +107,7 @@ export class MyEventsComponent implements OnInit {
   }
 
   async saveEvent(form: NgForm, event: EventModel): Promise<void> {
-    if (this.busy || this.replanReview) return;
+    if (this.busy || this.replanReview || this.photoLoading) return;
 
     this.editError = '';
     const original = this.events().find((item) => item.id === event.id);
@@ -100,7 +120,7 @@ export class MyEventsComponent implements OnInit {
     if (form.invalid || !EVENT_TYPES.includes(event.type) || !event.name.trim() ||
         !event.venue.address.trim() || !event.description.trim() ||
         !isValidVenuePhotoUrl(event.venue.photoUrl)) {
-      this.editError = 'Complete the required fields and check the venue photo URL.';
+      this.editError = 'Complete the required event fields.';
       return;
     }
 

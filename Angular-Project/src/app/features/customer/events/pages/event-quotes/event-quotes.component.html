@@ -54,15 +54,25 @@
           @if (matches.length) {
             <p>{{ 'ui.matches-from-the-published-catalog-suppliers-confirm' | t }}</p>
           }
+          <label class="rfq-option">
+            <input #allSuppliers type="checkbox" [disabled]="!suppliers.length" [checked]="allSuppliersSelected"
+              [indeterminate]="selectedSupplierCount > 0 && !allSuppliersSelected" (change)="selectAllSuppliers(allSuppliers.checked)" />
+            <span>{{ 'Select all suppliers' | tr }}</span>
+          </label>
           <div class="supplier-list">
-            @for (supplier of visibleSuppliers; track supplier.id) {
+            @for (group of supplierGroups; track group.label) {
+              <h3>{{ group.label | tr }}</h3>
+              @for (supplier of group.suppliers; track supplier.id) {
               <label class="rfq-option">
                 <input type="checkbox" [name]="'supplier-' + supplier.id" [(ngModel)]="selectedSuppliers[supplier.id]" />
-                <span>{{ supplier.name }}</span>
+                <span>{{ supplier.name }}
+                  @if (supplierCategories(supplier); as categories) { <small class="supplier-categories">{{ categories }}</small> }
+                </span>
                 @if (matches.includes(supplier)) {
                   <span class="match">{{ 'ui.catalog-match' | t }}</span>
                 }
               </label>
+              }
             } @empty {
               <p>{{ (suppliers.length ? 'No suppliers match your search.' : 'No approved suppliers available.') | tr }}</p>
             }
@@ -107,8 +117,13 @@
             </ul>
             <p><strong>{{ 'ui.total' | t }} {{ quoteTotal(quote) | number }} {{ quote.currency }}</strong></p>
             <p>{{ quote.terms }}</p>
+            @if (responseError?.quoteId === quote.id) {
+              <p class="notice error" role="alert">{{ (responseError?.message ?? '') | tr }}</p>
+            }
             @if (request.acceptedQuoteId === quote.id) {
               <p class="notice success">{{ 'ui.accepted-offer' | t }}</p>
+              <p>{{ 'This event’s budget ledger shows the accepted quotation. The supplier can see the selection in Quote requests.' | tr }}</p>
+              <a class="btn btn-secondary" [routerLink]="['/events', eventId]" fragment="event-budget-ledger">{{ 'View event budget ledger' | tr }}</a>
             } @else if (quote.revisionRequest) {
               <p>{{ 'ui.revision-requested' | t }} {{ quote.revisionRequest.message | tr }}</p>
             } @else if (canRespond(request, quote)) {

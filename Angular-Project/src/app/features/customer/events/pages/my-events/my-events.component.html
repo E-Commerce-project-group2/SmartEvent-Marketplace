@@ -72,7 +72,12 @@
               <label>{{ 'ui.event-location' | t }} <input name="address" [(ngModel)]="event.venue.address" required /></label>
               <label>{{ 'ui.budget-jod' | t }} <input name="budget" type="number" [(ngModel)]="event.budget.total" min="0" step="0.01" required /></label>
               <label class="full-width">{{ 'reg.description' | t }} <textarea name="description" [(ngModel)]="event.description" rows="3" required></textarea></label>
-              <label class="full-width">{{ 'ui.venue-photo-url-optional' | t }} <input name="photoUrl" type="url" [(ngModel)]="event.venue.photoUrl" pattern="https?://[^\s]+" /></label>
+              <label class="full-width">{{ 'Venue photo (optional)' | tr }} <input #venuePhoto type="file" accept="image/jpeg,image/png,image/webp" (change)="chooseVenuePhoto(venuePhoto, event)" />
+              @if (event.venue.photoUrl) {
+                <img [src]="event.venue.photoUrl" [alt]="'Venue photo' | tr" width="160" />
+                <button type="button" class="btn btn-secondary" [disabled]="photoLoading" (click)="event.venue.photoUrl = ''; photoError = ''">{{ 'Remove photo' | tr }}</button>
+              }
+              @if (photoError) { <p class="message" role="alert">{{ photoError | tr }}</p> }</label>
             </div>
           </fieldset>
           @if (replanReview; as review) {
@@ -120,7 +125,7 @@
               </button>
               <button class="button" type="button" [disabled]="busy" (click)="backToEdit()">{{ 'ui.back-to-editing' | t }}</button>
             } @else {
-              <button class="button primary" type="submit" [disabled]="busy">
+              <button class="button primary" type="submit" [disabled]="busy || photoLoading">
                 {{ (busy ? 'Working…' : 'Save changes') | tr }}
               </button>
             }

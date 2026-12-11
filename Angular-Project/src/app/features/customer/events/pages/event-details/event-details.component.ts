@@ -122,6 +122,7 @@ export class EventDetailsComponent implements OnInit {
         this.event = event;
         this.eventRole = role;
         this.loadLinks(event.id);
+        if (this.activeSection === 'event-budget-ledger') this.scrollToSection('event-budget-ledger');
       },
       error: (error) => {
         this.loading = false;
