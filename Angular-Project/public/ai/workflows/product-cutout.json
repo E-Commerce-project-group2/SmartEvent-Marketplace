@@ -1,0 +1,8 @@
+{
+  "load": { "class_type": "LoadImage", "inputs": { "image": "%IMAGE%" } },
+  "model": { "class_type": "LoadBackgroundRemovalModel", "inputs": { "bg_removal_name": "%BGMODEL%" } },
+  "mask": { "class_type": "RemoveBackground", "inputs": { "bg_removal_model": ["model", 0], "image": ["load", 0] } },
+  "background": { "class_type": "InvertMask", "inputs": { "mask": ["mask", 0] } },
+  "cutout": { "class_type": "JoinImageWithAlpha", "inputs": { "image": ["load", 0], "alpha": ["background", 0] } },
+  "save": { "class_type": "SaveImage", "inputs": { "images": ["cutout", 0], "filename_prefix": "%PREFIX%" } }
+}
