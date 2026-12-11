@@ -8,10 +8,16 @@ import type { CompanyRecord } from '../../../../../core/data/user-company.models
 import { CategoryService } from '../../../../../core/services/category.service';
 import { ProductService } from '../../../../../core/services/product.service';
 import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
+import { isValidEventDate } from '../../event.helpers';
 import type { EventModel } from '../../models/event.model';
 import type { QuoteRequest, SupplierQuote } from '../../models/quote-request.model';
 import { EventService } from '../../services/event.service';
 import { QuoteRequestService } from '../../services/quote-request.service';
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const GENERIC_ITEM_WORDS = new Set(['event', 'service', 'product', 'hour', 'hours', 'for', 'the', 'need', 'with']);
+const JORDAN_OFFSET_MS = 3 * HOUR_MS;
 
 @Component({
   selector: 'app-event-quotes',
@@ -36,6 +42,7 @@ export class EventQuotesComponent implements OnInit {
   draftItems: { name: string; quantity: number | null }[] = [{ name: '', quantity: 1 }];
   selectedSuppliers: Record<string, boolean> = {};
   supplierSearch = '';
+  showAllSuppliers = false;
   requestError = '';
   responseError: { quoteId: string; message: string } | null = null;
   expiresAt = '';
@@ -102,38 +109,45 @@ export class EventQuotesComponent implements OnInit {
     if (this.draftItems.length > 1) this.draftItems.splice(index, 1);
   }
 
-  get matchedSuppliers(): CompanyRecord[] {
-    const names = this.draftItems.map(item => item.name.trim().toLowerCase()).filter(Boolean);
-    if (!names.length) return [];
+  get matchedSuppliers(): Set<string> {
+    const itemTerms = this.draftItems.map(item => this.searchWords(item.name).filter(word => !GENERIC_ITEM_WORDS.has(word)))
+      .filter(terms => terms.length);
+    if (!itemTerms.length) return new Set();
 
-    return this.suppliers.filter(company => this.listings.some(listing =>
-      listing.companyId === company.id && names.some(name =>
-        listing.name.trim().toLowerCase().includes(name) || listing.category.toLowerCase() === name),
-    ));
+    const publicSupplierIds = new Set(this.suppliers.map(supplier => supplier.id));
+    return new Set(this.listings.filter(listing => {
+      if (!publicSupplierIds.has(listing.companyId)) return false;
+      const words = this.searchWords(listing.name + ' ' + listing.category);
+      return itemTerms.some(terms => terms.every(term => words.some(word => word.startsWith(term) || term === word + 's')));
+    }).map(listing => listing.companyId));
   }
-  get visibleSuppliers(): CompanyRecord[] {
+
+  private searchWords(value: string): string[] {
+    return value.toLowerCase().match(/\p{L}{3,}/gu) ?? [];
+  }
+
+  visibleSuppliers(matches: Set<string>): CompanyRecord[] {
     const query = this.supplierSearch.trim().toLowerCase();
-    return this.suppliers.filter(supplier => supplier.name.toLowerCase().includes(query));
+    const matchingCompanies = query ? new Set(this.listings.filter(listing =>
+      listing.name.toLowerCase().includes(query) || listing.category.toLowerCase().includes(query),
+    ).map(listing => listing.companyId)) : null;
+    return this.suppliers.filter(supplier =>
+      (!matches.size || this.showAllSuppliers || matches.has(supplier.id)) &&
+      (!query || supplier.name.toLowerCase().includes(query) || matchingCompanies?.has(supplier.id)),
+    );
   }
 
-  get supplierGroups() {
+  supplierGroups(suppliers: CompanyRecord[]) {
     return [
-      { label: 'Equipment suppliers', suppliers: this.visibleSuppliers.filter(company => company.companyType === 'equipment_company') },
-      { label: 'Service providers', suppliers: this.visibleSuppliers.filter(company => company.companyType === 'service_provider') },
+      { label: 'Equipment suppliers', suppliers: suppliers.filter(company => company.companyType === 'equipment_company') },
+      { label: 'Service providers', suppliers: suppliers.filter(company => company.companyType === 'service_provider') },
     ].filter(group => group.suppliers.length);
   }
 
-  get allSuppliersSelected(): boolean {
-    return this.suppliers.length > 0 && this.selectedSupplierCount === this.suppliers.length;
-  }
+  readonly supplierSelected = (supplier: CompanyRecord): boolean => !!this.selectedSuppliers[supplier.id];
 
-  selectAllSuppliers(selected: boolean): void {
-    this.selectedSuppliers = selected ? Object.fromEntries(this.suppliers.map(supplier => [supplier.id, true])) : {};
-  }
-
-  supplierCategories(supplier: CompanyRecord): string {
-    return [...new Set(this.listings.filter(listing => listing.companyId === supplier.id)
-      .map(listing => listing.category).filter(Boolean))].join(', ');
+  selectSuppliers(suppliers: CompanyRecord[], selected: boolean): void {
+    for (const supplier of suppliers) this.selectedSuppliers[supplier.id] = selected;
   }
 
   get selectedSupplierCount(): number {
@@ -142,6 +156,38 @@ export class EventQuotesComponent implements OnInit {
 
   supplierName(id: string): string {
     return this.suppliers.find(supplier => supplier.id === id)?.name ?? 'Supplier #' + id;
+  }
+
+  get earliestExpiry(): string {
+    const nextMinute = (Math.floor(Date.now() / MINUTE_MS) + 1) * MINUTE_MS;
+    return new Date(nextMinute + JORDAN_OFFSET_MS).toISOString().slice(0, 16);
+  }
+
+  get latestExpiry(): string | null {
+    const event = this.event;
+    if (!event) return null;
+    const start = this.eventStart(event);
+    return Number.isFinite(start)
+      ? new Date(start + JORDAN_OFFSET_MS - HOUR_MS).toISOString().slice(0, 16) : null;
+  }
+
+  get canSetExpiry(): boolean {
+    const latest = this.latestExpiry;
+    return latest !== null && latest >= this.earliestExpiry;
+  }
+
+  private eventStart(event: EventModel): number {
+    return Date.parse(event.date + 'T' + event.startTime + ':00+03:00');
+  }
+
+  private expiryProblem(expiry: number, event: EventModel): string {
+    const start = this.eventStart(event);
+    if (!Number.isFinite(start) || start <= Date.now()) {
+      return 'Quote requests must be sent before the event begins. Check the event date and time.';
+    }
+    if (!(expiry > Date.now())) return 'Enter a future expiry for the quote request.';
+    if (expiry > start - HOUR_MS) return 'Request expiry must be at least one hour before the event starts.';
+    return '';
   }
 
   async sendRequest(): Promise<void> {
@@ -158,18 +204,26 @@ export class EventQuotesComponent implements OnInit {
       return;
     }
     const supplierIds = this.suppliers.filter(supplier => this.selectedSuppliers[supplier.id]).map(supplier => supplier.id);
-    const expiry = new Date(this.expiresAt);
+    const [expiryDay] = this.expiresAt.split('T');
+    const expiry = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(this.expiresAt) && isValidEventDate(expiryDay)
+      ? Date.parse(this.expiresAt + ':00+03:00') : NaN;
     if (!supplierIds.length) {
       this.requestError = 'Select at least one supplier.';
       return;
     }
-    if (!(expiry.getTime() > Date.now())) {
-      this.requestError = 'Enter a future expiry for the quote request.';
-      return;
-    }
+    this.requestError = this.expiryProblem(expiry, event);
+    if (this.requestError) return;
 
     this.saving = true;
     try {
+      const currentEvent = await firstValueFrom(this.events.getEvent(event.id));
+      if (currentEvent.id !== event.id || currentEvent.userId !== user.id || this.auth.user()?.id !== user.id) {
+        this.requestError = 'Could not verify the event owner. Refresh the page before sending.';
+        return;
+      }
+      this.event = currentEvent;
+      this.requestError = this.expiryProblem(expiry, currentEvent);
+      if (this.requestError) return;
       const request = await firstValueFrom(this.quoteService.create({
         eventId: event.id,
         customerId: user.id,
@@ -180,13 +234,14 @@ export class EventQuotesComponent implements OnInit {
         status: 'open',
         acceptedQuoteId: null,
         createdAt: new Date().toISOString(),
-        expiresAt: expiry.toISOString(),
+        expiresAt: new Date(expiry).toISOString(),
         quotes: [],
       }));
       this.requests = [request, ...this.requests];
       this.draftItems = [{ name: '', quantity: 1 }];
       this.selectedSuppliers = {};
       this.supplierSearch = '';
+      this.showAllSuppliers = false;
       this.expiresAt = '';
       this.message = 'Quote request saved.';
     } catch {
