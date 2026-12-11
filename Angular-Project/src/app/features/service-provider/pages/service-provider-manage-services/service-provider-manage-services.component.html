@@ -19,6 +19,13 @@
       <div class="form-grid">
         <label>{{ 'reg.city' | t }}<input name="city" [(ngModel)]="draft.city" required maxlength="80" /></label>
         <label *ngIf="draft.serviceType === 'venue'">{{ 'ui.venue-address' | t }}<input name="address" [(ngModel)]="draft.address" required maxlength="160" /></label>
+        <div *ngIf="draft.serviceType === 'venue'" class="map-coordinate-fields wide">
+          <div><h4>{{ 'Map location' | tr }}</h4><p>{{ 'Enter verified coordinates or add a clearly marked demo pin for preview.' | tr }}</p></div>
+          <label>{{ 'Latitude' | tr }}<input name="venueLatitude" type="number" step="any" [(ngModel)]="draft.latitude" placeholder="31.9539" /></label>
+          <label>{{ 'Longitude' | tr }}<input name="venueLongitude" type="number" step="any" [(ngModel)]="draft.longitude" placeholder="35.9106" /></label>
+          <div class="row-actions"><button type="button" class="secondary-button" (click)="useDemoVenueLocation()">{{ 'Use approximate city-center pin' | tr }}</button></div>
+          <label class="check-field wide"><input name="locationIsApproximate" type="checkbox" [(ngModel)]="draft.locationIsApproximate" />{{ 'These coordinates are approximate or for demo only.' | tr }}</label>
+        </div>
         <label class="wide">{{ 'Coverage notes' | tr }}<textarea name="coverageNotes" [(ngModel)]="draft.coverageNotes" rows="2" maxlength="400" [placeholder]="'Cities, travel limits, or delivery area' | tr"></textarea></label>
         <ng-container *ngIf="draft.serviceType !== 'service'">
           <label>{{ 'ui.minimum-guests' | t }}<input name="minCapacity" type="number" min="1" [(ngModel)]="draft.minCapacity" required /></label>

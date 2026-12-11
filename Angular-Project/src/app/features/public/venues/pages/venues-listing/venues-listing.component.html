@@ -1,29 +1,57 @@
 <main class="catalog-page" lang="en">
-  <header class="page-heading"><p class="eyebrow">{{ 'ui.smartevent-venues' | t }}</p><h1>{{ 'ui.event-venues' | t }}</h1><p>{{ 'ui.compare-capacity-location-and-price-before-choosing' | t }}</p></header>
-  <section class="catalog-filters" [attr.aria-label]="'ui.filter-venues' | t">
-    <label>{{ 'ui.city-or-amenities' | t }}<input type="search" [(ngModel)]="search" [placeholder]="'ui.e-g-amman-or-parking' | t" /></label>
-    <label>{{ 'ui.required-capacity' | t }}<input type="number" min="0" [(ngModel)]="capacity" [placeholder]="'ui.guest-count' | t" /></label>
-    <label>{{ 'ui.maximum-hourly-price' | t }}<input type="number" min="0" [(ngModel)]="maxPrice" placeholder="JOD" /></label>
-    <label>Event type<select [(ngModel)]="eventType"><option value="">All event types</option><option *ngFor="let type of venueEventTypes" [value]="type">{{ type }}</option></select></label>
-    <label>Available date<input type="date" [(ngModel)]="availableDate" /><small>A pending or confirmed booking blocks that venue for the full day.</small></label>
+  <section class="listing-hero venue-hero" aria-labelledby="venues-title">
+    <img class="hero-image" src="/ensemble-public/venues-hero.png" alt="" aria-hidden="true" />
+    <div class="hero-shade"></div>
+    <div class="hero-inner">
+      <p class="breadcrumb"><a routerLink="/">{{ 'Home' | tr }}</a><span aria-hidden="true">›</span>{{ 'Venues' | tr }}</p>
+      <p class="eyebrow">{{ 'ui.smartevent-venues' | t }}</p>
+      <h1 id="venues-title">{{ 'ui.event-venues' | t }}</h1>
+      <p class="hero-copy">{{ 'ui.compare-capacity-location-and-price-before-choosing' | t }}</p>
+      <span class="gold-rule" aria-hidden="true"></span>
+    </div>
   </section>
-  <p *ngIf="isLoading" class="empty-state" role="status">Loading venues…</p>
-  <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">Venues could not be loaded. Please try again later.</p>
-  <p *ngIf="!isLoading && !loadError && availableDate && bookingLoadError" class="empty-state" role="alert">Availability could not be checked. Clear the date filter and try again later.</p>
-  <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.available-venues' | t">
-    <article class="catalog-card" *ngFor="let venue of filtered">
-      <div class="catalog-cover">
-        <img [src]="venue.images.length ? venue.images[0].url : '/ensemble-public/venue.webp'" [alt]="venue.images.length ? (venue.images[0].alt || venue.name) : venue.name" (error)="useFallback($event)" loading="lazy" />
-        <span>{{ 'ui.venue' | t }}</span>
+
+  <div class="catalog-content">
+    <section class="filter-panel" [attr.aria-label]="'ui.filter-venues' | t">
+      <header class="filter-panel__heading">
+        <span class="filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6"></path></svg></span>
+        <div><h2>{{ 'Refine your venue search' | tr }}</h2><p>{{ 'Adjust location, capacity, price and availability.' | tr }}</p></div>
+      </header>
+      <div class="catalog-filters">
+        <label class="filter-field search-field"><span>{{ 'ui.city-or-amenities' | t }}</span><input type="search" [(ngModel)]="search" [placeholder]="'ui.e-g-amman-or-parking' | t" /></label>
+        <label class="filter-field"><span>{{ 'ui.required-capacity' | t }}</span><input type="number" min="1" [(ngModel)]="capacity" [placeholder]="'ui.guest-count' | t" /></label>
+        <label class="filter-field"><span>{{ 'ui.maximum-price-in-jod' | t }}</span><input type="number" min="0" [(ngModel)]="maxPrice" placeholder="JOD" /></label>
+        <label class="filter-field"><span>{{ 'Event type' | tr }}</span><select [(ngModel)]="eventType"><option value="">{{ 'All event types' | tr }}</option><option *ngFor="let type of venueEventTypes" [value]="type">{{ type }}</option></select></label>
+        <label class="filter-field"><span>{{ 'Amenity' | tr }}</span><select [(ngModel)]="amenity"><option value="">{{ 'All amenities' | tr }}</option><option *ngFor="let item of venueAmenities" [value]="item">{{ item }}</option></select></label>
+        <label class="filter-field date-field"><span>{{ 'Available date' | tr }}</span><input type="date" [(ngModel)]="availableDate" /><small>{{ 'A pending or confirmed booking blocks that venue for the full day.' | tr }}</small></label>
       </div>
-      <div class="catalog-card__body">
-        <div class="meta"><span>{{ venue.venue?.city }}</span><span *ngIf="venue.rating.count">★ {{ venue.rating.avg }} ({{ venue.rating.count }})</span></div>
-        <h2>{{ venue.name }}</h2><p>{{ venue.venue?.address }} {{ 'ui.up-to' | t }} {{ venue.venue?.capacity?.max }} {{ 'ui.guests-2' | t }}</p>
-        <p class="amenities">{{ venue.venue?.amenities?.slice(0, 3)?.join(' · ') }}</p>
-        <strong>{{ venue.pricing.amount }} {{ venue.pricing.currency }} {{ 'ui.per-hour' | t }}</strong>
-        <a [routerLink]="['/venues', venue.id]">{{ 'ui.venue-details' | t }} <span aria-hidden="true">←</span></a>
-      </div>
-    </article>
-  </section>
-  <ng-template #empty><section *ngIf="!isLoading && !loadError" class="empty-state" role="status"><h2>{{ 'ui.no-matching-venues' | t }}</h2><p>{{ 'ui.adjust-the-filters-and-try-again' | t }}</p></section></ng-template>
+    </section>
+
+    <div class="results-heading"><h2>{{ 'Available venues' | tr }}</h2><span *ngIf="!isLoading && !loadError">{{ filtered.length }} {{ 'venues found' | tr }}</span></div>
+    <p *ngIf="isLoading" class="empty-state" role="status">Loading venues…</p>
+    <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">Venues could not be loaded. Please try again later.</p>
+    <p *ngIf="!isLoading && !loadError && availableDate && bookingLoadError" class="empty-state" role="alert">Availability could not be checked. Clear the date filter and try again later.</p>
+    <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.available-venues' | t">
+      <article class="catalog-card" *ngFor="let venue of filtered">
+        <div class="catalog-cover">
+          <img [src]="venue.images.length ? venue.images[0].url : '/ensemble-public/venue.webp'" [alt]="venue.images.length ? (venue.images[0].alt || venue.name) : venue.name" (error)="useFallback($event)" loading="lazy" />
+          <ensemble-wishlist-toggle class="favorite-toggle" type="service" [refId]="venue.id" [iconOnly]="true"></ensemble-wishlist-toggle>
+        </div>
+        <div class="catalog-card__body">
+          <h3>{{ venue.name }}</h3>
+          <p class="description">{{ venue.venue?.address }} · {{ 'ui.up-to' | t }} {{ venue.venue?.capacity?.max }} {{ 'ui.guests-2' | t }}</p>
+          <ul class="amenities" *ngIf="venue.venue?.amenities?.length"><li *ngFor="let item of venue.venue?.amenities?.slice(0, 3)">{{ item }}</li></ul>
+          <strong class="card-price">{{ priceLabel(venue) | tr }}</strong>
+          <div class="card-footer">
+            <div class="meta">
+              <span class="meta-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>{{ venue.venue?.city }}</span>
+              <span class="meta-item rating" *ngIf="venue.rating.count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"></path></svg>{{ venue.rating.avg }} ({{ venue.rating.count }})</span>
+            </div>
+            <a [routerLink]="['/venues', venue.id]">{{ 'ui.venue-details' | t }}<span aria-hidden="true">›</span></a>
+          </div>
+        </div>
+      </article>
+    </section>
+    <ng-template #empty><section *ngIf="!isLoading && !loadError" class="empty-state" role="status"><h2>{{ 'ui.no-matching-venues' | t }}</h2><p>{{ 'ui.adjust-the-filters-and-try-again' | t }}</p></section></ng-template>
+  </div>
 </main>

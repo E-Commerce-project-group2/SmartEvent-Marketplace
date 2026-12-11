@@ -17,9 +17,10 @@ export class VenuesListingComponent implements OnInit {
   venues: ServiceRecord[] = [];
   bookings: BookingRecord[] = [];
   search = '';
-  capacity = 0;
-  maxPrice = 0;
+  capacity: number | null = null;
+  maxPrice: number | null = null;
   eventType = '';
+  amenity = '';
   availableDate = '';
   isLoading = true;
   loadError = false;
@@ -41,6 +42,10 @@ export class VenuesListingComponent implements OnInit {
     return [...new Set(this.venues.flatMap((venue) => this.providerList(venue, 'eventTypes')))];
   }
 
+  get venueAmenities(): string[] {
+    return [...new Set(this.venues.flatMap((venue) => this.providerList(venue, 'amenities')))].sort((a, b) => a.localeCompare(b));
+  }
+
   get filtered(): ServiceRecord[] {
     if (this.availableDate && this.bookingLoadError) return [];
     const query = this.search.trim().toLowerCase();
@@ -50,6 +55,7 @@ export class VenuesListingComponent implements OnInit {
         && (!this.capacity || (venue.venue?.capacity.max ?? 0) >= this.capacity)
         && (!this.maxPrice || venue.pricing.amount <= this.maxPrice)
         && (!this.eventType || this.providerList(venue, 'eventTypes').includes(this.eventType))
+        && (!this.amenity || this.providerList(venue, 'amenities').includes(this.amenity))
         && (!this.availableDate || (!venue.availability.blockedDates.includes(this.availableDate)
           && this.availableDate >= this.minimumDate(venue.availability.leadTimeDays)
           && !hasBlockingBooking(venue.id, this.availableDate, this.bookings)));
@@ -75,5 +81,11 @@ export class VenuesListingComponent implements OnInit {
     const image = event.currentTarget as HTMLImageElement;
     image.onerror = null;
     image.src = '/ensemble-public/venue.webp';
+  }
+
+  priceLabel(venue: ServiceRecord): string {
+    const unit = venue.pricing.model === 'per_hour' ? 'per hour'
+      : venue.pricing.model === 'per_person' ? 'per person' : 'per booking';
+    return `${venue.pricing.amount} ${venue.pricing.currency} ${unit}`;
   }
 }

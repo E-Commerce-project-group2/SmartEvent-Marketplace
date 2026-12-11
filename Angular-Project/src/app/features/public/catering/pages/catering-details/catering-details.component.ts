@@ -4,6 +4,7 @@ import { CompanyService } from '../../../../../core/data/company.service';
 import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
 import type { ServiceRecord } from '../../../../../core/models/service.model';
 import type { CompanyRecord } from '../../../../../core/data/user-company.models';
+import { LanguageService } from '../../../../../core/i18n/language.service';
 
 @Component({
   selector: 'app-catering-details',
@@ -15,6 +16,7 @@ export class CateringDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly catalog = inject(ServiceCatalogService);
   private readonly companies = inject(CompanyService);
+  private readonly language = inject(LanguageService);
   catering: ServiceRecord | null = null;
   provider: CompanyRecord | null = null;
 
@@ -34,5 +36,10 @@ export class CateringDetailsComponent implements OnInit {
     const image = event.currentTarget as HTMLImageElement;
     image.onerror = null;
     image.src = '/ensemble-public/catering.webp';
+  }
+
+  ratingCountLabel(count: number): string {
+    if (this.language.lang() === 'ar') return `${count} ${count === 1 ? 'تقييم' : 'تقييمات'}`;
+    return `${count} ${count === 1 ? 'rating' : 'ratings'}`;
   }
 }
