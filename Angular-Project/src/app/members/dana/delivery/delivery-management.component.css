@@ -32,3 +32,31 @@
 .error { background: var(--danger-bg); color: var(--danger); }
 .exception { border-color: var(--danger); }
 @media (max-width: 650px) { .manage-page { padding: var(--space-5) var(--space-4); } .route-grid, .form-grid { grid-template-columns: 1fr; } .card-heading { display: block; } }
+
+.update-panel .form-grid {
+  align-items: start;
+}
+
+.form-grid input,
+.form-grid textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.form-grid .field-wide {
+  grid-column: 1 / -1;
+}
+
+.required-mark {
+  color: var(--danger);
+}
+
+.update-panel > .text-muted {
+  margin: 0;
+}
+
+.update-panel .actions {
+  padding-block-start: .75rem;
+  border-block-start: 1px solid var(--border-color);
+}

@@ -1,3 +1,4 @@
+import { downloadAgreementPdf } from './e-signature/agreement-pdf';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -65,6 +66,7 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
 
       <app-modal [open]="!!detailContract" [title]="'Contract details' | tr" size="lg" (closed)="detailContract = null">
         <ng-container *ngIf="detailContract as c">
+      <p *ngIf="contractDownloadError" class="status-block status-pending" role="alert">{{ contractDownloadError | tr }}</p>
           <h3>{{ providerName(c.deliveryProviderCompanyId) }}</h3>
           <p>{{ ('del.status.' + c.status) | t }} &middot; {{ c.createdAt | date:'medium' }}</p>
           <pre class="contract-text">{{ terms(c) }}</pre>
@@ -77,6 +79,8 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
           </div>
           <ng-template #noSignatures><p>{{ 'No signatures recorded.' | tr }}</p></ng-template>
         </ng-container>
+      <button modal-footer *ngIf="detailContract as c" type="button" class="btn btn-primary"
+        [disabled]="downloadingContract" (click)="downloadContract(c)">{{ 'Download PDF' | tr }}</button>
         <button modal-footer type="button" class="btn btn-secondary" (click)="detailContract = null">{{ 'ui.close' | t }}</button>
       </app-modal>
 
@@ -187,6 +191,25 @@ import { SignaturePadComponent } from './e-signature/signature-pad.component';
   `],
 })
 export class DeliveryContractsComponent implements OnInit {
+  downloadingContract = false;
+  contractDownloadError = '';
+
+  async downloadContract(c: DeliveryContract): Promise<void> {
+    if (this.downloadingContract) return;
+    this.downloadingContract = true;
+    this.contractDownloadError = '';
+    try {
+      const signatures = [];
+      if (c.supplierSignature) signatures.push({ ...c.supplierSignature, label: 'Supplier signature' });
+      if (c.providerSignature) signatures.push({ ...c.providerSignature, label: 'Delivery provider signature' });
+      await downloadAgreementPdf('Delivery-contract-' + c.id, deliveryContractText(c), signatures);
+    } catch {
+      this.contractDownloadError = 'Could not download the delivery contract PDF.';
+    } finally {
+      this.downloadingContract = false;
+    }
+  }
+
   private readonly cycle = inject(DeliveryCycleService);
   contracts: DeliveryContract[] = [];
   providers: CompanyRecord[] = [];

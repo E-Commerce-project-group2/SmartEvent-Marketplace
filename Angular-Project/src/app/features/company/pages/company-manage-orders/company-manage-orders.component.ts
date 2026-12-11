@@ -1,3 +1,4 @@
+import { newestRequests } from '../../../customer/cart/newest-requests';
 import { Component, OnInit } from '@angular/core';
 import { DeliveryCycleService } from '../../../../core/integration/delivery-cycle.service';
 import type { ShippableRow } from '../../../../core/integration/delivery-cycle.service';
@@ -36,7 +37,7 @@ export class CompanyManageOrdersComponent implements OnInit {
   actionError = '';
   readonly labels: Record<OrderAction, string> = {
     confirmed: 'Confirm order', shipped: 'Mark as shipped', delivered: 'Record handover',
-    completed: 'Complete order', cancelled: 'Cancel order',
+    cancelled: 'Cancel order',
   };
 
   constructor(
@@ -58,7 +59,7 @@ export class CompanyManageOrdersComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
     try {
-      this.orders = await this.orderService.getByCompany(companyId);
+      this.orders = newestRequests(await this.orderService.getByCompany(companyId));
       const ids = [...new Set(this.orders.map(order => order.customerId))];
       this.customerNames = {};
       await Promise.all(ids.map(async id => {

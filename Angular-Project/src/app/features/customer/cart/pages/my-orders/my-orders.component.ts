@@ -1,3 +1,4 @@
+import { newestRequests } from '../../newest-requests';
 import { Component, OnInit } from '@angular/core';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { OrderService } from '../../order.service';
@@ -36,7 +37,7 @@ export class MyOrdersComponent implements OnInit {
     this.errorMessage = '';
 
     try {
-      this.orders = await this.orderService.getByCustomer(customerId);
+      this.orders = newestRequests(await this.orderService.getByCustomer(customerId));
       this.statuses = [...new Set(this.orders.map(order => order.status))].sort();
     } catch {
       this.errorMessage = 'Could not load your orders. Please try again.';

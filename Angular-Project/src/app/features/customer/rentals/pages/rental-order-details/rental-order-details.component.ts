@@ -1,3 +1,4 @@
+import { drawnSignatureProblem, type SignatureDrawing } from '../../../../../core/integration/e-signature/drawn-signature';
 import { earlyReturnText } from '../../../../../core/integration/rental-lifecycle';
 import { bufferOfProduct } from '../../../../../core/integration/equipment-calendar';
 import { agreementText, buildSignature, signatureMatches, signatureProblem } from '../../../../../core/integration/e-signature/rental-agreement';
@@ -6,7 +7,7 @@ import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../../core/data/company.service';
 import type { CompanyRecord } from '../../../../../core/data/user-company.models';
-import { RentalService, canCancelRental } from '../../rental.service';
+import { RentalService, canCancelRental, earlyReturnWindow, rentalApprovalDeadline } from '../../rental.service';
 import type { RentalRecord } from '../../rental.service';
 import { availableQuantity, rentalCost, rentalDays } from '../../rental-estimate';
 import { returnDateInJordan } from '../../rental-return-settlement';
@@ -31,9 +32,12 @@ export class RentalOrderDetailsComponent implements OnInit {
   extensionPrice: number | null = null;
   agreementOpen = false;
   agreementTextShown = '';
-  signName = '';
+  drawing: SignatureDrawing = { image: '', points: 0 };
   signConsent = false;
   signing = false;
+  earlyPickup = '';
+  earlyReturnError = '';
+  requestingEarlyReturn = false;
   signError = '';
   signatureValid: boolean | null = null;
 
@@ -52,26 +56,55 @@ export class RentalOrderDetailsComponent implements OnInit {
   async openAgreement(): Promise<void> {
     const rental = this.rental;
     if (!rental) return;
-    this.agreementTextShown = agreementText(rental, this.company?.name ?? 'the supplier');
+    const signature = rental.agreement;
+    const supplier = signature?.supplierName ?? this.company?.name ?? 'the supplier';
+    const customer = signature?.supplierName ? signature.signedName : !signature ? this.auth.user()?.name?.trim().replace(/\s+/g, ' ') : undefined;
+    const currentText = agreementText(rental, supplier, customer, signature?.version);
+    this.agreementTextShown = signature?.signedText ?? currentText;
     this.agreementOpen = true;
-    this.signatureValid = rental.agreement ? await signatureMatches(rental.agreement, this.agreementTextShown) : null;
+    this.signatureValid = rental.agreement ? await signatureMatches(rental.agreement, currentText) : null;
   }
 
   async signAgreement(): Promise<void> {
     const rental = this.rental;
     const user = this.auth.user();
     if (!rental || !user || this.signing) return;
-    this.signError = signatureProblem(this.signName, user.name ?? '', this.signConsent, rental.agreement, rental.status);
+    if (!this.company?.name) {
+      this.signError = 'The supplier name is unavailable. Refresh before signing.';
+      return;
+    }
+    this.signError = drawnSignatureProblem(this.drawing.image, this.drawing.points, this.signConsent) ||
+      signatureProblem(user.name ?? '', user.name ?? '', this.signConsent, rental.agreement, rental.status);
     if (this.signError) return;
     this.signing = true;
     try {
-      const signature = await buildSignature(this.agreementTextShown, this.signName, user.id, new Date().toISOString());
+      const customerName = user.name!.trim().replace(/\s+/g, ' ');
+      const text = agreementText(rental, this.company.name, customerName);
+      if (text !== this.agreementTextShown) throw new Error('Review the current agreement before signing.');
+      const signature = await buildSignature(text, customerName, user.id, new Date().toISOString(), this.company.name, this.drawing.image);
       this.rental = await this.rentalService.signAgreement(rental.id, user.id, signature);
       this.signatureValid = true;
     } catch (e) {
       this.signError = e instanceof Error ? e.message : 'The agreement could not be signed.';
     } finally {
       this.signing = false;
+    }
+  }
+
+  get earlyPickupWindow(): { min: string; max: string } | null {
+    return this.rental ? earlyReturnWindow(this.rental) : null;
+  }
+
+  async requestEarlyReturn(): Promise<void> {
+    if (!this.rental || this.requestingEarlyReturn) return;
+    this.requestingEarlyReturn = true;
+    this.earlyReturnError = '';
+    try {
+      this.rental = await this.rentalService.requestEarlyReturn(this.rental.id, this.earlyPickup);
+    } catch (error) {
+      this.earlyReturnError = error instanceof Error ? error.message : 'Could not request early return.';
+    } finally {
+      this.requestingEarlyReturn = false;
     }
   }
 
@@ -133,6 +166,10 @@ export class RentalOrderDetailsComponent implements OnInit {
     } finally {
       this.changeBusy = false;
     }
+  }
+
+  get approvalDeadline(): number | null {
+    return this.rental ? rentalApprovalDeadline(this.rental) : null;
   }
 
   get cancellationAvailable(): boolean {

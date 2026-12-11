@@ -57,7 +57,16 @@ export class CheckoutComponent implements OnInit {
     this.loading = true;
     this.errorMessage = '';
     try {
-      const [quote, profile] = await Promise.all([this.checkout.quote(customer.id), this.users.getById(customer.id)]);
+      const params = this.route.snapshot.queryParamMap;
+      const eventId = params.get('eventId');
+      const rfqId = params.get('rfqId');
+      const acceptedQuoteId = params.get('acceptedQuoteId');
+      let acceptedQuote;
+      if (rfqId !== null || acceptedQuoteId !== null) {
+        if (!eventId || !rfqId || !acceptedQuoteId) throw new Error('Missing accepted quote details.');
+        acceptedQuote = { eventId, rfqId, acceptedQuoteId };
+      }
+      const [quote, profile] = await Promise.all([this.checkout.quote(customer.id, undefined, acceptedQuote), this.users.getById(customer.id)]);
       this.quote = quote;
       const previousId = this.route.snapshot.queryParamMap.get('cartCheckout');
       const previous = previousId ? this.checkout.get(previousId, customer.id) : null;

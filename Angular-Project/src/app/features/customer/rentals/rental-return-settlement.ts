@@ -1,3 +1,4 @@
+import { DAILY_RATE_AGREEMENT_VERSION, DRAWN_RENTAL_AGREEMENT_VERSION } from '../../../core/integration/e-signature/rental-agreement';
 import { rentalDays } from './rental-estimate';
 import type { RentalRecord } from './rental.service';
 
@@ -11,7 +12,10 @@ export function calculateReturnSettlement(rental: RentalRecord, actualReturnDate
   const due = rental.delivery.returnDate ?? rental.period.endDate;
   const difference = rentalDays(due, actualReturnDate);
   const lateDays = Number.isFinite(difference) ? Math.max(0, difference) : 0;
-  const rate = rental.pricing?.lateFeePerDay;
+  const dailyRate = rental.pricing?.unitPricePerDay;
+  const rate = (rental.agreement?.version === DAILY_RATE_AGREEMENT_VERSION || rental.agreement?.version === DRAWN_RENTAL_AGREEMENT_VERSION) && typeof dailyRate === 'number'
+    ? dailyRate * rental.quantity
+    : rental.pricing?.lateFeePerDay;
   const rateRecorded = typeof rate === 'number' && Number.isFinite(rate) && rate >= 0;
   const lateFee = rateRecorded ? money(lateDays * rate) : 0;
   const damage = Number.isFinite(damageCharge) && damageCharge > 0 ? money(damageCharge) : 0;
