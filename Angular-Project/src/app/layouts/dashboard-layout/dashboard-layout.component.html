@@ -15,7 +15,13 @@
     </div>
   </div>
   <main [class.admin-workspace]="user()?.role === 'admin'"
-    [class.admin-tools-workspace]="page.activatedRouteData['adminTool'] === true">
+    [class.company-workspace]="user()?.role === 'company'"
+    [class.admin-tools-workspace]="page.activatedRouteData['adminTool'] === true"
+    [class.admin-transaction-workspace]="page.activatedRouteData['transactionOversight'] === true">
+    <a *ngIf="page.activatedRouteData['transactionOversight']"
+      class="btn btn-secondary admin-transaction-back" routerLink="/dashboard/admin/orders-rentals">
+      {{ 'ui.manage-orders-and-rentals' | t }}
+    </a>
     <router-outlet #page="outlet"></router-outlet>
   </main>
 </div>

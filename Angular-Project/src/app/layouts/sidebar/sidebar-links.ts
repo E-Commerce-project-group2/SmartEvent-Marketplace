@@ -6,6 +6,7 @@ export interface SidebarLink {
   path: string;
   /** true when only the exact path should be highlighted (the dashboard home). */
   exact?: boolean;
+  sectionStart?: boolean;
   /** Shown only once the signed-in service provider's category is confirmed to be Delivery (never while unresolved). */
   deliveryOnly?: boolean;
   /** Hidden once the signed-in service provider's category is confirmed to be Delivery; shown to every other category, and while unresolved. */
@@ -36,13 +37,14 @@ export const LINKS: Partial<Record<UserRole, {
     title: 'Administration',
     links: [
       { label: 'ui.admin-dashboard-home', path: '/dashboard/admin', exact: true },
-      { label: 'ui.manage-users', path: '/dashboard/admin/users' },
+      { label: 'ui.manage-users', path: '/dashboard/admin/users', sectionStart: true },
       { label: 'ui.manage-companies', path: '/dashboard/admin/companies' },
       { label: 'ui.manage-products', path: '/dashboard/admin/products' },
       { label: 'ui.manage-services-and-venues', path: '/dashboard/admin/services-venues' },
       { label: 'ui.manage-categories', path: '/dashboard/admin/categories' },
-      { label: 'ui.manage-orders-and-rentals', path: '/dashboard/admin/orders-rentals' },
+      { label: 'ui.manage-orders-and-rentals', path: '/dashboard/admin/orders-rentals', sectionStart: true },
       { label: 'ui.manage-bookings', path: '/dashboard/admin/bookings' },
+      { label: 'ui.admin-events', path: '/dashboard/admin/events' },
       { label: 'dash.reports', path: '/dashboard/admin/reports' },
     ],
     support: { label: 'dash.contactMessages', path: '/dashboard/admin/contact' },

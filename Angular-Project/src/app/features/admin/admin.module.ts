@@ -16,9 +16,11 @@ import { AdminManageOrdersRentalsComponent } from './pages/admin-manage-orders-r
 import { AdminManageBookingsComponent } from './pages/admin-manage-bookings/admin-manage-bookings.component';
 import { AdminReportsAnalyticsComponent } from './pages/admin-reports-analytics/admin-reports-analytics.component';
 import { AdminContactInboxComponent } from './pages/admin-contact-inbox/admin-contact-inbox.component';
+import { AdminEventsComponent } from './pages/admin-events/admin-events.component';
 import { NotificationCenterComponent } from '../../members/sara/notifications/notification-center.component';
 import { ReportSummaryComponent } from '../../members/sara/reports/report-summary.component';
 import { ReportToolsComponent } from '../../members/sara/reports/report-tools.component';
+import { DashboardIconComponent } from '../../members/sara/reports/dashboard-icon.component';
 import { AdminOperationsComponent } from './admin-operations.component';
 import { AdminAiReviewComponent } from './admin-ai-review.component';
 import { AdminMasterOrdersComponent } from './admin-master-orders.component';
@@ -40,15 +42,17 @@ const routes: Routes = [
   { path: 'provider-categories', component: AdminProviderCategoriesComponent, data: { adminTool: true } },
   { path: 'orders-rentals', component: AdminManageOrdersRentalsComponent },
   { path: 'bookings', component: AdminManageBookingsComponent },
+  { path: 'events', component: AdminEventsComponent },
+  { path: 'events/:id', component: AdminEventsComponent },
   { path: 'reports', component: AdminReportsAnalyticsComponent },
   { path: 'contact', component: AdminContactInboxComponent, data: { adminTool: true } },
   { path: 'notifications', component: NotificationCenterComponent, data: { adminTool: true } },
   { path: 'ai-status', component: AdminAiStatusComponent, data: { adminTool: true } },
   { path: 'ai-audit', component: AdminAiAuditComponent, data: { adminTool: true } },
-  { path: 'master-orders', component: AdminMasterOrdersComponent, data: { adminTool: true } },
+  { path: 'master-orders', component: AdminMasterOrdersComponent, data: { adminTool: true, transactionOversight: true } },
   { path: 'rfqs', component: AdminRfqComponent, data: { adminTool: true } },
-  { path: 'delivery', component: AdminDeliveryComponent, data: { adminTool: true } },
-  { path: 'risks', component: AdminRisksComponent, data: { adminTool: true } },
+  { path: 'delivery', component: AdminDeliveryComponent, data: { adminTool: true, transactionOversight: true } },
+  { path: 'risks', component: AdminRisksComponent, data: { adminTool: true, transactionOversight: true } },
   { path: 'access', component: AdminAccessLogComponent },
 ];
 
@@ -65,6 +69,7 @@ const routes: Routes = [
     AdminReportsAnalyticsComponent,
     AdminContactInboxComponent,
   ],
-  imports: [SharedModule, ReportSummaryComponent, ReportToolsComponent, AdminOperationsComponent, AdminAiReviewComponent, RouterModule.forChild(routes)],
+  imports: [SharedModule, ReportSummaryComponent, ReportToolsComponent, AdminOperationsComponent, AdminAiReviewComponent,
+    AdminEventsComponent, DashboardIconComponent, RouterModule.forChild(routes)],
 })
 export class AdminModule {}

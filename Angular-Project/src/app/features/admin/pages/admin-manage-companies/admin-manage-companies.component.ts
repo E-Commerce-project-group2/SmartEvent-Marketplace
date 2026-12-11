@@ -28,7 +28,7 @@ interface DecisionPrompt {
   selector: 'app-admin-manage-companies',
   standalone: false,
   templateUrl: './admin-manage-companies.component.html',
-  styleUrls: ['../../admin-page.css', './admin-manage-companies.component.css'],
+  styleUrls: ['../../admin-page.css', '../../admin-record-details.css', './admin-manage-companies.component.css'],
 })
 export class AdminManageCompaniesComponent {
   private readonly companies = inject(CompanyService);

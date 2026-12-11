@@ -1,0 +1,88 @@
+:host ::ng-deep .company-workspace {
+  & :is(.data-table, .table) {
+    font-variant-numeric: tabular-nums;
+
+    & > thead > tr > th {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-block-end: 2px solid var(--gold);
+    }
+
+    & > tbody > tr:nth-child(even):not(:hover, .table-warning) {
+      background: color-mix(in srgb, var(--company-cream) 52%, var(--surface));
+    }
+
+    & > tbody > tr:hover:not(.table-warning),
+    & > tbody > tr:focus-within:not(.table-warning) {
+      background: var(--warning-bg);
+    }
+  }
+
+  & .data-table > tbody > tr > :is(td, th) {
+    vertical-align: middle;
+    border-color: color-mix(in srgb, var(--company-edge) 65%, var(--surface));
+  }
+
+  & .data-table > tbody > tr > :first-child > a {
+    color: var(--primary);
+    font-weight: 700;
+    text-decoration-color: var(--gold);
+    text-underline-offset: .2em;
+  }
+
+  & .data-table > tbody .btn-link {
+    min-block-size: 2rem;
+    margin-inline: 0 var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    text-decoration: none;
+
+    &:not(:disabled, .disabled) {
+      border-color: var(--company-edge);
+      background: var(--surface);
+    }
+
+    &:hover:not(:disabled, .disabled) {
+      border-color: var(--gold);
+      background: var(--warning-bg);
+    }
+  }
+
+  & .data-table :is(.badge, .status-confirmed, .status-pending, .status-error) { border-radius: var(--radius-pill); }
+  & .data-table > tbody > tr > :first-child > a + .badge { margin-inline-start: var(--space-1); }
+
+  & :is(app-equipment-calendar, app-company-refunds, app-supplier-rfq) .table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    font-size: var(--label-size);
+
+    & :is(th, td) {
+      padding: var(--space-2);
+      border-block-end: 1px solid var(--company-edge);
+      text-align: start;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  @media (max-width: 1199px) {
+    & :is(app-manage-products, app-inventory) .table-container { box-shadow: none; }
+
+    & :is(app-manage-products, app-inventory) .data-table > tbody > tr {
+      border-color: var(--company-edge);
+      border-block-start: 2px solid var(--gold);
+      border-radius: 1rem;
+      box-shadow: var(--company-shadow);
+    }
+
+    & :is(app-manage-products, app-inventory) .data-table td {
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  @media (max-width: 760px) {
+    & :is(app-equipment-calendar, app-company-refunds, app-supplier-rfq) .table { table-layout: fixed; }
+  }
+}

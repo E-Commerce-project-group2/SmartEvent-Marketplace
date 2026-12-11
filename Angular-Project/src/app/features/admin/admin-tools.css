@@ -1,29 +1,4 @@
 :host ::ng-deep .admin-tools-workspace {
-  & > * > app-page-header > .page-header {
-    align-items: center;
-    padding: clamp(1.125rem, 3.5vw, 2.25rem);
-    border-inline-start: var(--space-1) solid var(--gold);
-    border-radius: var(--radius-card);
-    background: linear-gradient(115deg, var(--primary), var(--primary-hover));
-  }
-
-  & > * > app-page-header :is(.page-title, .page-description) {
-    color: var(--on-primary);
-    overflow-wrap: anywhere;
-  }
-
-  & > * > app-page-header .page-description { max-width: 65ch; }
-
-  & > * > app-page-header .page-actions .btn {
-    background: var(--gold);
-    color: var(--primary);
-    border-color: var(--gold);
-  }
-
-  & > * > app-page-header .page-actions .btn:hover:enabled {
-    background: var(--warning-bg);
-  }
-
   & > :not(router-outlet) {
     display: block;
     min-width: 0;

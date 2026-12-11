@@ -26,21 +26,52 @@ import type { AccessRow } from './access-log';
           <option value="refused">{{ 'ui.access-refused-only' | t }}</option>
         </select>
       </label>
-      <table class="table">
+      <table class="table access-accounts">
         <thead><tr><th scope="col">{{ 'ui.access-account' | t }}</th><th scope="col">{{ 'ui.access-role' | t }}</th><th scope="col">{{ 'ui.access-last' | t }}</th><th scope="col">{{ 'ui.access-success' | t }}</th><th scope="col">{{ 'ui.access-refused' | t }}</th><th scope="col">{{ 'ui.access-history' | t }}</th></tr></thead>
         <tbody>
-          <tr *ngFor="let r of shown()">
-            <td>{{ r.name }}<br /><span class="text-muted">{{ r.email }} · {{ $any(r.status) | tr }}</span></td>
-            <td>{{ $any(r.role) | tr }}</td>
-            <td>{{ r.lastSuccess ? (r.lastSuccess | date:'medium') : ('ui.access-never' | t) }}</td>
-            <td>{{ r.successCount }}</td>
-            <td [class.text-danger]="r.refusedCount">{{ r.refusedCount }}</td>
-            <td>
-              <details *ngIf="r.entries.length"><summary>{{ r.entries.length }}</summary>
-                <ul><li *ngFor="let e of r.entries">{{ e.at | date:'medium' }} · {{ ('ui.access-method-' + e.method) | t }} · {{ ('ui.access-outcome-' + e.outcome) | t }}<span *ngIf="e.reason"> · {{ e.reason }}</span></li></ul>
-              </details>
-            </td>
-          </tr>
+          <ng-container *ngFor="let r of shown()">
+            <tr class="access-account-row">
+              <td>{{ r.name }}<br /><span class="text-muted">{{ r.email }} · {{ $any(r.status) | tr }}</span></td>
+              <td>{{ $any(r.role) | tr }}</td>
+              <td>{{ r.lastSuccess ? (r.lastSuccess | date:'medium') : ('ui.access-never' | t) }}</td>
+              <td>{{ r.successCount }}</td>
+              <td [class.text-danger]="r.refusedCount">{{ r.refusedCount }}</td>
+              <td>
+                <button *ngIf="r.entries.length" type="button" class="access-history-toggle"
+                  [attr.aria-label]="('ui.access-history' | t) + ' · ' + (r.name || r.email)"
+                  [attr.aria-expanded]="expanded.has(r.id)"
+                  [attr.aria-controls]="expanded.has(r.id) ? 'access-history-' + r.id : null"
+                  (click)="toggleHistory(r.id)">
+                  <span aria-hidden="true" class="access-history-arrow">▾</span>{{ r.entries.length | number }}
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="expanded.has(r.id)" class="access-history-row" [id]="'access-history-' + r.id">
+              <td colspan="6">
+                <div class="table-container access-history-panel" tabindex="0" role="region"
+                  [attr.aria-label]="('ui.access-history' | t) + ' · ' + (r.name || r.email)">
+                  <table class="data-table">
+                    <thead><tr>
+                      <th scope="col">{{ 'ui.time' | t }}</th>
+                      <th scope="col">{{ 'ui.method' | t }}</th>
+                      <th scope="col">{{ 'ui.status' | t }}</th>
+                      <th scope="col">{{ 'ui.reason' | t }}</th>
+                    </tr></thead>
+                    <tbody>
+                      <tr *ngFor="let e of r.entries">
+                        <td><time [attr.datetime]="e.at">{{ e.at | date:'medium' }}</time></td>
+                        <td>{{ ('ui.access-method-' + e.method) | t }}</td>
+                        <td><span class="access-outcome" [class.access-outcome-refused]="e.outcome === 'refused'">
+                          {{ ('ui.access-outcome-' + e.outcome) | t }}
+                        </span></td>
+                        <td>{{ e.reason || '—' }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </td>
+            </tr>
+          </ng-container>
         </tbody>
       </table>
     </ng-container>
@@ -53,6 +84,7 @@ export class AdminAccessLogComponent implements OnInit {
   loading = false;
   error = '';
   rows: AccessRow[] = [];
+  readonly expanded = new Set<string>();
   filter: 'all' | 'refused' = 'all';
 
   ngOnInit(): void {
@@ -61,6 +93,11 @@ export class AdminAccessLogComponent implements OnInit {
 
   shown(): AccessRow[] {
     return this.filter === 'refused' ? this.rows.filter((r) => r.refusedCount > 0) : this.rows;
+  }
+
+  toggleHistory(id: string): void {
+    if (this.expanded.has(id)) this.expanded.delete(id);
+    else this.expanded.add(id);
   }
 
   async load(): Promise<void> {

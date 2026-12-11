@@ -8,6 +8,7 @@ import { TransactionReportDataService } from './transaction-report-data.service'
 import { DeliveryApiService } from '../../members/dana/delivery/delivery-api.service';
 import { DeliveryCycleService } from '../integration/delivery-cycle.service';
 import { deliveryReport } from '../integration/delivery-report';
+import type { Product } from '../models/product.model';
 
 export interface ReportMetric {
   label: string;
@@ -19,7 +20,7 @@ export interface DashboardReport {
   metrics: ReportMetric[];
   breakdown: ReportMetric[];
   unavailable: string[];
-  topProducts: { label: string; quantity: number }[] | null;
+  topProducts: { label: string; quantity: number; productId?: string; imageUrl?: string }[] | null;
   topProductsTitle: string;
   revenueByMonth: { month: string; sales: number | null; rentals: number | null }[];
 }
@@ -81,7 +82,7 @@ export class ReportService {
         { label: 'Suspended products', value: productRows?.filter((product) => product.status === 'suspended').length ?? null },
       ],
       unavailable: metrics.filter(({ value }) => value === null).map(({ label }) => label),
-      topProducts: activityReport.topProducts,
+      topProducts: withProductImages(activityReport.topProducts, productRows),
       topProductsTitle: activityReport.topProductsTitle,
       revenueByMonth: activityReport.revenueByMonth,
     };
@@ -103,7 +104,7 @@ export class ReportService {
         { label: 'Sale and rental', value: productResult?.filter((product) => product.offerType === 'both').length ?? null },
       ],
       unavailable: activity.unavailable,
-      topProducts: activity.topProducts,
+      topProducts: withProductImages(activity.topProducts, productResult),
       topProductsTitle: activity.topProductsTitle,
       revenueByMonth: activity.revenueByMonth,
     };
@@ -189,16 +190,22 @@ function summarizeActivity(services: number | null, orders: ReportSale[] | null,
   return { metrics, topProducts, topProductsTitle, revenueByMonth, unavailable: metrics.filter(({ value }) => value === null).map(({ label }) => label) };
 }
 
+function withProductImages(ranking: DashboardReport['topProducts'], products: Product[] | null): DashboardReport['topProducts'] {
+  if (!ranking || !products) return ranking;
+  const images = new Map(products.map(product => [product.id, product.images?.[0]?.url]));
+  return ranking.map(item => ({ ...item, imageUrl: item.productId ? images.get(item.productId) : undefined }));
+}
+
 function mostRequestedProducts(orders: ReportSale[] | null, rentals: ReportRental[] | null): DashboardReport['topProducts'] {
   if ((!orders && !rentals) || rentals?.some((rental) => !rental.requestedItems)) return null;
   const items = [...(orders ?? []).flatMap((order) => order.items), ...(rentals ?? []).flatMap((rental) => rental.requestedItems ?? [])];
-  const products = new Map<string, { label: string; quantity: number }>();
+  const products = new Map<string, { productId: string; label: string; quantity: number }>();
   for (const { productId, name, requestedQuantity } of items) {
     if (requestedQuantity === undefined || !Number.isSafeInteger(requestedQuantity) || requestedQuantity < 0) return null;
     if (requestedQuantity === 0) continue;
     if (!productId) return null;
     const previous = products.get(productId);
-    products.set(productId, { label: name, quantity: (previous?.quantity ?? 0) + requestedQuantity });
+    products.set(productId, { productId, label: name, quantity: (previous?.quantity ?? 0) + requestedQuantity });
   }
   return [...products.values()].sort((a, b) => b.quantity - a.quantity || a.label.localeCompare(b.label)).slice(0, 5);
 }

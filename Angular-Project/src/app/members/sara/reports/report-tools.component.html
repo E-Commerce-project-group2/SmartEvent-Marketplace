@@ -1,3 +1,5 @@
+<ng-content select="[dashboard-content]"></ng-content>
+
 <section *ngIf="canView" class="report-tools" [attr.aria-label]="'ui.report-actions' | t">
   <div class="report-actions">
     <div>
@@ -10,6 +12,10 @@
       </button>
       <button *ngIf="busy" type="button" class="btn btn-secondary" (click)="cancel()">{{ 'common.cancel' | t }}</button>
     </div>
+  </div>
+  <div *ngIf="!analysisRows && !busy && !analysisError" class="dashboard-ai-art" aria-hidden="true">
+    <span class="dashboard-ai-sheet"><i></i><i></i><i></i></span>
+    <span class="dashboard-ai-mascot"><i></i></span>
   </div>
   <p *ngIf="busy" class="report-feedback" role="status">{{ 'ui.report-ai-generating' | t }}</p>
   <p *ngIf="analysisError" class="report-feedback" role="alert">{{ 'ui.report-ai-error' | t }}</p>
@@ -42,7 +48,7 @@
 
 <ng-content></ng-content>
 
-<ng-container *ngIf="!inlineDownloads">
+<ng-container *ngIf="showReportDownloads && !inlineDownloads">
   <ng-container *ngTemplateOutlet="downloads"></ng-container>
 </ng-container>
 

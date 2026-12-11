@@ -16,7 +16,9 @@ import { BookingService } from '../../core/services/booking.service';
   template: `
     <app-page-header [title]="'dash.masterOrders' | t"></app-page-header>
     <form class="tool-form" (ngSubmit)="find()">
-      <label>{{ 'ui.checkout-id' | t }} <input class="form-control" name="checkoutId" [(ngModel)]="checkoutId" required maxlength="80"></label>
+      <label>{{ 'ui.checkout-id' | t }}
+        <input class="form-control" name="checkoutId" [(ngModel)]="checkoutId" dir="auto" required maxlength="80">
+      </label>
       <button class="btn btn-primary" type="submit" [disabled]="loading">{{ 'ui.find' | t }}</button>
     </form>
     <p *ngIf="loading" role="status">{{ 'ui.reading-the-master-order-and-its-transactions' | t }}</p>
@@ -27,15 +29,18 @@ import { BookingService } from '../../core/services/booking.service';
       <p class="notice" role="status">{{ 'ui.legacy-standalone-transactions' | t }}</p>
       <div class="records">
         <article class="record" *ngFor="let c of children">
-          <header class="record-heading"><h3>{{ c.label | tr }} ({{ c.kind | tr }})</h3><span class="record-status">{{ c.status | tr }}</span></header>
+          <header class="record-heading"><h3>{{ c.label | tr }} ({{ c.kind | tr }})</h3><span class="record-status" [attr.data-status]="c.status">{{ c.status | tr }}</span></header>
           <p class="record-meta">{{ c.company }} {{ 'ui.payment' | t }} {{ c.paymentStatus || 'not recorded' }} · {{ c.total === undefined ? 'no JOD total' : (c.total | money) }}</p>
         </article>
       </div>
     </ng-container>
     <ng-container *ngIf="master as m">
       <article class="record">
-        <header class="record-heading"><h2>{{ m.orderNumber }}</h2><span class="record-status">{{ m.status | tr }}</span></header>
-        <p class="record-meta">{{ 'ui.customer-2' | t }} {{ m.customerId }} {{ 'ui.checkout' | t }} {{ m.checkoutId }}</p>
+        <header class="record-heading"><h2>{{ m.orderNumber }}</h2><span class="record-status" [attr.data-status]="m.status">{{ m.status | tr }}</span></header>
+        <dl class="record-facts">
+          <div><dt>{{ 'ui.customer-2' | t }}</dt><dd><bdi>{{ m.customerId }}</bdi></dd></div>
+          <div><dt>{{ 'ui.checkout-id' | t }}</dt><dd><bdi>{{ m.checkoutId }}</bdi></dd></div>
+        </dl>
         <dl class="tool-stats" *ngIf="m.totals as t">
           <div><dt>{{ 'ui.subtotal' | t }}</dt><dd>{{ t.subtotal | money }}</dd></div>
           <div><dt>{{ 'ui.delivery-fees' | t }}</dt><dd>{{ t.deliveryFees | money }}</dd></div>
@@ -44,7 +49,7 @@ import { BookingService } from '../../core/services/booking.service';
         </dl>
         <p *ngIf="!m.totals" class="notice">{{ 'ui.this-master-order-has-no-totals' | t }}</p>
       </article>
-      <p *ngIf="check" [class.error]="check.state === 'mismatch'" [class.notice]="check.state === 'unknown'">
+      <p *ngIf="check" class="reconciliation-result" [attr.data-state]="check.state" role="status">
         <ng-container [ngSwitch]="check.state">
           <span *ngSwitchCase="'match'">{{ 'ui.reconciled-the-paid-child-transactions-add-up' | t }} {{ $any(check).children | money }} {{ 'ui.total-plus-deposit-unpaid-service-requests' | t }} {{ $any(check).requests }}.</span>
           <span *ngSwitchCase="'mismatch'">{{ 'ui.does-not-reconcile-children' | t }} {{ $any(check).children | money }}{{ 'ui.expected' | t }} {{ $any(check).expected | money }}.</span>
@@ -53,7 +58,7 @@ import { BookingService } from '../../core/services/booking.service';
       </p>
       <div class="records">
         <article class="record" *ngFor="let c of children">
-          <header class="record-heading"><h3>{{ c.label | tr }} ({{ c.kind | tr }})</h3><span class="record-status">{{ c.status | tr }}</span></header>
+          <header class="record-heading"><h3>{{ c.label | tr }} ({{ c.kind | tr }})</h3><span class="record-status" [attr.data-status]="c.status">{{ c.status | tr }}</span></header>
           <p class="record-meta">{{ c.company }} {{ 'ui.payment' | t }} {{ c.paymentStatus || 'not recorded' }} · {{ c.total === undefined ? 'no JOD total' : (c.total | money) }}</p>
         </article>
       </div>
