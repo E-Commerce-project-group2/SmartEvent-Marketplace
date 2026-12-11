@@ -439,3 +439,105 @@ Build verified before and after (`npm run build`; also `npx tsc -p tsconfig.app.
 ---
 
 **Before any push:** will fetch `origin/main` and check for merge conflicts first, and will not push without your separate go-ahead even then, per your instruction. Nothing has been pushed or merged in this pass.
+
+---
+
+## Part 7 — Inventory ID-reuse fix, global UX rules, and related work (2026-12-11, second pass)
+
+Build verified: `npx tsc -p tsconfig.app.json --noEmit` clean (zero errors) after every change below; `npm run build` still fails only on the same two pre-existing, out-of-scope CSS-budget files already reported in the project-wide audit (`service-provider-manage-services.component.css`, `service-details.component.css`) — confirmed neither warning list nor error list contains anything touched today. No new automated tests added. No live MockAPI data was touched in this pass (the one earlier live-data write, LED Video Wall Panel's conversion, was Part 6's approved action, not repeated here). Not pushed, not merged.
+
+### 7.1 Inventory ID-reuse fix — implemented, as approved
+
+**New file:** `core/services/record-identity.ts` — the two-signal `recordIdentity()` (name snapshot + record vs. product creation timing) and two list-level helpers, `trustedOrders()`/`trustedRentals()`, that drop only high-confidence **stale** matches (name differs *and* the product postdates the record — provably a reused id) while always keeping **match** and **ambiguous** ones (a name difference the timing can't explain either way), returning the ambiguous ones separately as `IdentityFlag[]` for a human to review. Nothing is ever silently excluded on name alone, satisfying "do not rely exclusively on product name snapshots" and "flag ambiguous records... instead of automatically excluding them."
+
+**Wired into, for consistency across Inventory and Product Availability (no other file's logic changed):**
+- `members/abdallah/inventory/inventory.component.ts` — `loadCounts()` now filters `orders`/`rentals` through `trustedOrders`/`trustedRentals` against the company's own products before anything reads them. Every downstream figure on this page (`sold`, `waiting`, `rentedOut`, `reserved`, `inventoryConflicts`, the "Most requested" panel via `buildProductStats`, and the per-unit QR lookup/history) automatically benefits from one filtering step — none of those functions themselves were changed. New `identityFlagsOf(product)` surfaces ambiguous matches per row.
+- `members/abdallah/inventory/inventory.component.html` — one new line per flagged product: a "Check this match" badge (reusing the existing `stock-flag`/`status-pending` style, no new CSS) with a tooltip explaining why, and the recorded name shown directly so the company can judge it themselves.
+- `features/admin/admin-inventory-review.component.ts`/`.html` — the same filtering applied before `inventoryConflicts()`, across every company's products at once; ambiguous flags listed per product alongside the existing findings.
+- `members/abdallah/products/details/product-details.component.ts` — **Product Availability**: both places that fetch a product's rentals (`addRent()` and `loadAvailability()`) now filter them through `trustedRentals()` before they ever reach `checkRent()`. This is the consistency the task asked for: the exact same rule that protects Inventory's figures now protects what a customer is told is actually available to rent.
+- `members/abdallah/products/manage/manage-products.component.ts` — the `offerChangeError` check (blocks/allows an offer-type change) now runs against the same filtered orders/rentals, so a reused id can never wrongly block (or wrongly allow) a legitimate offer-type change.
+
+**Verified: products 5 and 12, before and after (live, read-only before any UI change was loaded, then live in the browser after):**
+
+| | Reception Desk (id 5) — before | Reception Desk (id 5) — after |
+|---|---|---|
+| Sold | 10 | 0 |
+| Rental conflict | "not offered for rent, but 5 rentals (224 units) are still active" | "not offered for rent, but 1 rental (14 units) is still active" |
+| Sale conflict | "20 units are waiting to be confirmed, but sale stock is 0" | *(gone — the orders behind it were all stale)* |
+| Ambiguous flags shown | none (feature didn't exist) | 2 — "Check this match: 'Chiavari Gold Chair'" (rentals 9 and 10) |
+| Most requested | 9 requests, 324 units | 1 request, 14 units |
+
+The one rental still counted (14 units, rental 10, `pending`) is the correct, intended outcome, not a bug: its timing cannot rule out a legitimate rename (the product already existed when it was created), so it's **kept and flagged**, exactly as "preserve valid historical transactions when a product has been renamed" and "flag ambiguous... instead of auto-excluding" require — even though, on closer inspection, this specific one looks like leftover seed-data rather than a genuine rename (its snapshot name doesn't match what the product was already called at that point either). The system doesn't guess either way; it surfaces it.
+
+| | LED Video Wall Panel (id 12) |
+|---|---|
+| Stale order references | 3 historical orders (`delivered`/`completed`/`shipped`, snapshot "Wireless Handheld Microphone") — confirmed excluded from every count by the same logic proven on Reception Desk; this product shows **zero** conflicts or flags on either the company or admin inventory pages, and its Product Details page loads a clean "Out of stock" with no stale interference |
+
+**Known, reported, not fixed in this pass:** the identical raw-id-matching pattern also exists in `core/services/product-archive.ts` (used to decide whether a product can be archived or hard-deleted) and in the Home page's cached "most requested" panel (Nada's module, likely `product-stats.service.ts` — a different, cached computation from the live one just fixed; confirmed live it still shows Reception Desk's stale "324 units requested" figure). Neither was in the two named domains for this task (Inventory, Product Availability), so neither was touched — flagging both for a separate decision.
+
+### 7.2 Global UI/UX rules — documented
+
+New file: [`docs/UX-GUIDELINES.md`](UX-GUIDELINES.md) — all 9 rules recorded, app-wide, with an explicit note that documenting them here doesn't authorize changing another member's pages. Implementation stayed inside Abdallah's own modules, as instructed.
+
+**Investigated and reported, not implemented — rule 6 (local file uploads):** the entire app, not just Equipment Packages, has no real upload-and-store mechanism anywhere; every image field (Products, Packages, Company profiles, the AI photo tools) is either a pasted URL or a local-only, ephemeral file read used only for an AI request. This matches the project's own recorded foundational decision (`docs/BUSINESS-RULES.md`, open decision 13: external URLs only, because MockAPI stores text, not files). Per your safeguard, this was **stopped and reported rather than worked around** — there is no existing mechanism to "reuse" for Packages or anywhere else; building one would be real file-hosting infrastructure, a team-level decision (most likely the Starter owner's, since it touches `IMG-01` and every member's image fields), not a one-page swap. **Not implemented.**
+
+**Implemented (small, safe, within Abdallah's own files):**
+- **Rule 3, newest-first:** Manage Products' list and the Packages list (`package-editor.ts`) now sort by `createdAt` descending (new `newestFirst()` in `product-record.ts`), falling back to id for ties. Live-verified: the product order reversed as expected. Essential sorting elsewhere (Advanced Search's price/rating/popularity options, the public Listing's own sort dropdown) is untouched — this only changes the *default* for the seller's own management view.
+- **Rule 4, no raw ids:** Admin Inventory Review showed "Product 5 · Company 1" — fixed to show the owning company's real name (a new `CompanyService.listAll()` read, mapped to names; no change to `CompanyService` itself). Live-verified: now shows "Royal Events Equipment".
+- **Rule 5, auto-generate codes/defaults (your item 6):** `unit-codes.ts` gained two new, additive pure functions — `suggestTrackingPrefix(name)` (initials of each word, e.g. "Banquet Chair" → "BC"; first 3 letters of a single-word name) and `suggestTrackingCount(stockForSale, stockForRent)` (current total stock, capped at the existing 500-unit limit). A new "Suggest codes" button in Manage Products fills both fields from the product's own name and stock in one click — the company can still edit or clear them before saving; nothing is forced, and **the stored contract is unchanged** (`products.tracking: {prefix, first, count}` — identical shape, identical validation). Live-verified on Banquet Chair: one click correctly filled "BC" and "28" (its real current stock).
+
+### 7.3 Brief research — Background Removal and AI Equipment Package Builder (documentation only, no AI code touched)
+
+Re-read the extracted brief text directly, per your item 4:
+
+- **Background Removal (part of brief feature #10, AI Product Image Enhancer):** the brief states the feature "helps companies improve equipment photos by **removing distracting backgrounds**, enhancing clarity and lighting, and preparing clean commercial-ready images" — named directly, not hedged as optional the way QR explicitly says "can integrate." The feature description's own closing clause, "depending on the capabilities of the AI service used," is a feasibility acknowledgment, not a statement that background removal itself is optional. **Verdict: explicitly required, with an acknowledged feasibility caveat** — not a parallel case to QR (#23), which genuinely says "can."
+- **AI Equipment Package Builder (brief feature #12):** "The company specifies the event type and attendee count, and the system suggests a package containing **suitable equipment and services** along with an initial total price." No hedge language at all. **Verdict: explicitly, directly required for equipment, not just services.** The existing gap (equipment packages have no AI suggestion step; only Dana's service packages do) is therefore a real, unambiguous missing-feature finding, not a borderline scope question.
+
+Both verdicts are documentation only — no AI code was written, no Ollama model installed or downloaded, no shared AI configuration touched, per your explicit restriction.
+
+### 7.4 Ollama model investigation — deferred, as instructed
+
+Not investigated in this pass. "Do not work on AI features yet" and "do not install or download Ollama models, or change shared AI configurations, without my approval" both apply directly. The missing model was already identified and reported in Part 6 (`qwen3.5:9b not installed in Ollama`); resolving it is explicitly held for your separate go-ahead.
+
+### 7.5 Equipment package examples — prepared for review, not created
+
+Per your item 7, three realistic package ideas using real, currently-published products from the live catalog (Royal Events Equipment, company 1) — **not created as live records**, listed here for your review only:
+
+| Package name | Components (real product, quantity) | Mode | Notes |
+|---|---|---|---|
+| "Conference Essentials" | Banquet Chair ×50, Round Dining Table ×5, Professional PA Speaker ×1, 4K Projector ×1 | Rent (all 4 components are rental-offering) | A plausible 50-guest conference bundle from products that already exist and are published |
+| "Wedding Reception Basics" | Lounge Sofa Set ×2, Table Centerpiece Set ×10, Wedding Arch ×1, Decorative Lighting Set ×1 | Rent | All four components already published and rental-only today |
+| "Small Event Photo Kit" | DSLR Camera Kit ×1, Photo Booth ×1, Live Streaming Equipment Kit ×1 | Rent | All three already published; a natural bundle for the Photography & Documentation category |
+
+Each of these passes `packageProblems()`'s real validation rules (2–20 distinct products, same company, all published) as far as can be checked from the live catalog read here — pricing and exact availability for specific dates were not computed, since nothing was created. **Waiting for your pick before any package is actually saved**, consistent with "do not create live records."
+
+### 7.6 Audit against the new global UX rules — Products, Manage Products, Inventory, Packages
+
+| Rule | Products (public) | Manage Products | Inventory | Packages |
+|---|---|---|---|---|
+| 1. Simplicity | Good — clean grid/filters | Dense: 4 AI panels + cargo + QR + archive all on one page (already flagged as scope creep in Part 1) | Good | Good (one tab inside Manage Products) |
+| 2. Selection before typing | Category/company/offer are all dropdowns | Category is a dropdown; package components are a dropdown (`choices` = company's own published products); QR prefix/count were free-typed — **now have a one-click suggestion (7.2)** | n/a | Component picker is selection-based already |
+| 3. Newest first | Already was (public listing defaults to "Newest" sort) | **Was oldest-first; fixed (7.2)** | Not changed — this view is organized by product, not by recency, and wasn't asked for | **Was oldest-first; fixed (7.2)** |
+| 4. No raw ids | Clean | Clean | Clean | Clean |
+| 5. Auto-generate defaults | n/a | QR prefix/count — **fixed (7.2)** | n/a | No package-specific defaults requested |
+| 6. Local file upload | Blocked app-wide (7.2) | Blocked app-wide (7.2) | n/a | Blocked app-wide (7.2) — same root cause |
+| 7. Minimize clutter | Good | The "No cargo info" badge was already removed (Part 6); the page's overall density is a bigger, not-yet-decided question (Part 1/3) | Good | Good |
+| 8. RTL/responsive | Consistent with the rest of the app's i18n-dictionary pattern (every new string added today has both `en`/`ar` entries, same as existing ones) | same | same | same |
+
+This is not an exhaustive, line-by-line redesign audit — it's the gaps found and actionable within today's scope. The admin inventory-review id fix (rule 4) and Manage Products' remaining density (rule 1) were the only findings outside the three items explicitly implemented.
+
+### 7.7 Cross-module dependency check (performed before each change above)
+
+- **Orders/Rentals (Yaqeen):** read-only throughout (`getByCompany`, `getByProduct`, the existing `nameSnapshot`/`productSnapshot.name`/`createdAt` fields) — no field added, no write, no contract change. His `rental.service.ts`/`order.service.ts` files were not opened for edit.
+- **Cart (Nada), Events (Marwa), Delivery (Dana/Tariq), Services:** not touched; none of today's changes read or write any of their resources.
+- **Admin (Sara):** `admin-inventory-review.component.ts` is Abdallah's own file (per `docs/ARCHITECTURE.md`, admin pages are owned by the member whose feature they review — this one is explicitly `INV-04`); the only new cross-read is `CompanyService.listAll()` (Tareq's service, read-only, already a public method).
+- **Companies (Tareq):** read-only (`listAll()`), no change to `CompanyService` or the `companies` resource.
+
+### 7.8 Items requiring your approval
+
+- Whether to also fix the same reused-id pattern in `product-archive.ts` (archive/delete blocking) — found, not fixed, out of today's two named domains.
+- Whether to ask Nada to check the Home page's cached "most requested" panel for the same stale-data symptom.
+- Whether/how to pursue real local-file image upload (a team-level infrastructure decision, not something this pass could implement).
+- Which (if any) of the three prepared package examples (7.5) to actually create as live records, and by whom.
+- The Ollama model installation (held, per your explicit instruction) and the broader AI feature work (items 2–4 of your task list) — still deferred.
+- Whether Manage Products' overall density (rule 1) should be addressed now or left for a later, larger pass.
