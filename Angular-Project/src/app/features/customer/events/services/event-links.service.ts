@@ -4,7 +4,7 @@ import { CompanyService } from '../../../../core/data/company.service';
 import { BookingService } from '../../../../core/services/booking.service';
 import { OrderService } from '../../cart/order.service';
 import { RentalService } from '../../rentals/rental.service';
-import { paidAmount } from '../../../../core/integration/event-budget-ledger';
+import { paidAmount, rentalMoney } from '../../../../core/integration/event-budget-ledger';
 import type { PaymentLike } from '../../../../core/integration/event-budget-ledger';
 import { isValidEventDate } from '../event.helpers';
 import type { EventLinks, EventLinksSource } from './event-links';
@@ -57,7 +57,7 @@ export class EventLinksService implements EventLinksSource {
         quantity: Number.isInteger(rental.quantity) && rental.quantity > 0 ? rental.quantity : undefined,
         spendJod: !rental.payment && (rental.status === 'pending' || rental.status === 'approved')
           ? 0
-          : this.paidAmount(rental.payment),
+          : rentalMoney(rental)?.spent,
         delivery: rental.delivery?.method ? {
           method: rental.delivery.method,
           scheduledOn: this.deliveryDay(rental.delivery.deliveryDate),

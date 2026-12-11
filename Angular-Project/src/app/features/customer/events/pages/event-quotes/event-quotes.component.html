@@ -123,12 +123,20 @@
             @if (request.acceptedQuoteId === quote.id) {
               <p class="notice success">{{ 'ui.accepted-offer' | t }}</p>
               <p>{{ 'This event’s budget ledger shows the accepted quotation. The supplier can see the selection in Quote requests.' | tr }}</p>
-              @let fulfillment = quote.fulfillment;
-              @if (serviceBookingProblem(quote); as problem) {
-                <p>{{ problem | tr }}</p>
-              } @else if (fulfillment && request.status === 'awarded') {
-                <a class="btn btn-primary" [routerLink]="['/services', fulfillment.serviceId, 'book']"
-                  [queryParams]="{ eventId: request.eventId, rfqId: request.id, acceptedQuoteId: quote.id }">{{ 'Continue to booking' | tr }}</a>
+              @if (request.status === 'awarded') {
+                @let refs = { eventId: request.eventId, rfqId: request.id, acceptedQuoteId: quote.id };
+                @let fulfillment = quote.fulfillment;
+                @let kind = quote.items[0]?.kind;
+                @if (continuationProblem(quote); as problem) {
+                  <p>{{ problem | tr }}</p>
+                } @else if (kind === 'service' && fulfillment) {
+                  <a class="btn btn-primary" [routerLink]="['/services', fulfillment.serviceId, 'book']"
+                    [queryParams]="refs">{{ 'Continue to booking' | tr }}</a>
+                } @else {
+                  <a class="btn btn-primary" routerLink="/cart/checkout" [queryParams]="refs">
+                    {{ (kind === 'rental' ? 'Continue to rental checkout' : 'Continue to checkout') | tr }}
+                  </a>
+                }
               }
               <a class="btn btn-secondary" [routerLink]="['/events', eventId]" fragment="event-budget-ledger">{{ 'View event budget ledger' | tr }}</a>
             } @else if (quote.revisionRequest) {
