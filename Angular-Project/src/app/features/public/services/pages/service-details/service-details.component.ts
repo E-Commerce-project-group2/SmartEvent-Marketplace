@@ -8,6 +8,7 @@ import { ServiceCatalogService } from '../../../../../core/services/service-cata
 import type { ServiceRecord } from '../../../../../core/models/service.model';
 import type { CompanyRecord } from '../../../../../core/data/user-company.models';
 import { optionalEventQueryParams, readOptionalEventId } from '../../services-event-links';
+import { categoryServiceImage, serviceGalleryImages } from '../../service-images';
 
 @Component({
   selector: 'app-service-details',
@@ -28,7 +29,11 @@ export class ServiceDetailsComponent implements OnInit {
   selectedPhotoIndex = 0;
 
   get currentPhoto(): { url: string; alt?: string } | null {
-    return this.service?.images[this.selectedPhotoIndex] ?? this.service?.images[0] ?? null;
+    return this.galleryImages[this.selectedPhotoIndex] ?? this.galleryImages[0] ?? null;
+  }
+
+  get galleryImages(): { url: string; alt: string }[] {
+    return serviceGalleryImages(this.service, this.category?.slug ?? '');
   }
 
   async ngOnInit(): Promise<void> {
@@ -64,7 +69,7 @@ export class ServiceDetailsComponent implements OnInit {
   }
 
   selectPhoto(index: number): void {
-    if (index >= 0 && index < (this.service?.images.length ?? 0)) this.selectedPhotoIndex = index;
+    if (index >= 0 && index < this.galleryImages.length) this.selectedPhotoIndex = index;
   }
 
   providerFactLabel(key: string): string {
@@ -78,7 +83,7 @@ export class ServiceDetailsComponent implements OnInit {
   }
 
   imageFallback(): string {
-    return this.service?.serviceType === 'venue' ? '/ensemble-public/venue.webp' : this.service?.serviceType === 'catering' ? '/ensemble-public/catering.webp' : '/ensemble-public/production.webp';
+    return this.service ? categoryServiceImage(this.service, this.category?.slug ?? '') : '/ensemble-public/production.webp';
   }
 
   useFallback(event: Event): void {

@@ -4,6 +4,7 @@ import { ServiceCatalogService } from '../../../../../core/services/service-cata
 import type { ServiceRecord } from '../../../../../core/models/service.model';
 import type { BookingRecord } from '../../../../../core/models/booking.model';
 import { hasBlockingBooking } from './venue-date-availability';
+import { serviceCardImage } from '../../../services/service-images';
 
 @Component({
   selector: 'app-venues-listing',
@@ -82,6 +83,8 @@ export class VenuesListingComponent implements OnInit {
     image.onerror = null;
     image.src = '/ensemble-public/venue.webp';
   }
+
+  imageFor(venue: ServiceRecord): { url: string; alt: string } { return serviceCardImage(venue, 'venue-space-booking'); }
 
   priceLabel(venue: ServiceRecord): string {
     const unit = venue.pricing.model === 'per_hour' ? 'per hour'

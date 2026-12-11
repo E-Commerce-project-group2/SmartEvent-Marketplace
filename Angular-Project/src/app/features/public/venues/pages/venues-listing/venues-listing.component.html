@@ -34,7 +34,7 @@
     <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.available-venues' | t">
       <article class="catalog-card" *ngFor="let venue of filtered">
         <div class="catalog-cover">
-          <img [src]="venue.images.length ? venue.images[0].url : '/ensemble-public/venue.webp'" [alt]="venue.images.length ? (venue.images[0].alt || venue.name) : venue.name" (error)="useFallback($event)" loading="lazy" />
+          <img [src]="imageFor(venue).url" [alt]="imageFor(venue).alt" (error)="useFallback($event)" loading="lazy" />
           <ensemble-wishlist-toggle class="favorite-toggle" type="service" [refId]="venue.id" [iconOnly]="true"></ensemble-wishlist-toggle>
         </div>
         <div class="catalog-card__body">

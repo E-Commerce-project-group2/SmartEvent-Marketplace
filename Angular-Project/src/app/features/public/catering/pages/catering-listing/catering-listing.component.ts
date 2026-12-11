@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
 import type { ServiceRecord } from '../../../../../core/models/service.model';
+import { categoryServiceImage, serviceCardImage } from '../../../services/service-images';
 
 @Component({
   selector: 'app-catering-listing',
@@ -65,9 +66,11 @@ export class CateringListingComponent implements OnInit {
     return item.catering?.menu.slice(0, 3).map((menuItem) => menuItem.name).join(' · ') ?? '';
   }
 
+  imageFor(item: ServiceRecord): { url: string; alt: string } { return serviceCardImage(item, 'food-catering'); }
+
   useFallback(event: Event): void {
     const image = event.currentTarget as HTMLImageElement;
     image.onerror = null;
-    image.src = '/ensemble-public/catering.webp';
+    image.src = categoryServiceImage({ serviceType: 'catering', categoryId: '2' }, 'food-catering');
   }
 }
