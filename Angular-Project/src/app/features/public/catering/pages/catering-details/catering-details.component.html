@@ -7,15 +7,55 @@
     </div>
     <div class="details-content">
       <div *ngIf="catering && catering.images.length > 1" class="gallery" aria-label="Catering photos"><img *ngFor="let photo of catering.images" [src]="photo.url" [alt]="photo.alt || catering.name" loading="lazy" (error)="useFallback($event)" /></div>
-      <p class="eyebrow">{{ catering?.coverage?.cities?.join(',  ') }} <span *ngIf="provider">· {{ provider.name }}</span></p><h1>{{ catering?.name }}</h1>
-      <p class="description">{{ catering?.description }}</p>
-      <p class="price">{{ details.pricePerPerson }} {{ catering?.pricing?.currency }} {{ 'ui.per-person' | t }}<span *ngIf="catering?.pricing?.minOrder != null"> · {{ 'Minimum order' | tr }}: {{ catering?.pricing?.minOrder }} {{ catering?.pricing?.currency }}</span></p>
-      <p class="guest-range">{{ 'ui.minimum-guests' | t }} {{ details.minGuests }} · {{ 'ui.maximum-guests' | t }} {{ details.maxGuests }}</p>
-      <section class="info-section"><h2>{{ 'ui.menu' | t }}</h2><div class="menu-list"><article class="menu-item" *ngFor="let item of details.menu"><div><h3>{{ item.name }}</h3><p>{{ item.section }} · {{ item.dietary.join(',  ') }}</p></div><strong>{{ item.pricePerPerson }} JOD</strong></article></div></section>
-      <section *ngIf="catering?.packages?.length" class="info-section"><h2>{{ 'ui.packages' | t }}</h2><article class="package" *ngFor="let item of catering?.packages"><h3>{{ item.name }}</h3><p>{{ item.price }} {{ catering?.pricing?.currency }}</p><span>{{ item.includes.join(' · ') }}</span></article></section>
-      <section class="info-section reviews-section"><p class="rating-summary" *ngIf="catering?.rating?.count">★ {{ catering?.rating?.avg }} · {{ ratingCountLabel(catering?.rating?.count ?? 0) }}</p><ensemble-review-panel *ngIf="catering" [target]="{ targetType: 'service', targetId: catering.id, companyId: catering.companyId }"></ensemble-review-panel></section>
-      <section class="info-section"><h2>{{ 'ui.delivery-and-terms' | t }}</h2><p>{{ catering?.coverage?.notes }}</p><p>{{ 'ui.this-service' | t }} {{ details.staffIncluded ? 'includes serving staff' : 'does not include serving staff' }}.</p><p>{{ 'ui.book-at-least' | t }} {{ catering?.availability?.leadTimeDays }} {{ 'ui.days-in-advance' | t }}</p><p *ngIf="catering?.availability?.blockedDates?.length">{{ 'ui.unavailable-dates' | t }} {{ catering?.availability?.blockedDates?.join(',  ') }}</p><ul><li *ngFor="let term of catering?.bookingTerms">{{ term }}</li></ul></section>
-      <a class="primary-action" [routerLink]="['/catering', catering?.id, 'book']">{{ 'ui.request-catering' | t }}</a>
+      <header class="catering-summary">
+        <p class="eyebrow">{{ catering?.coverage?.cities?.join(',  ') }} <span *ngIf="provider">· {{ provider.name }}</span></p>
+        <h1>{{ catering?.name }}</h1>
+        <p class="description">{{ catering?.description }}</p>
+        <div class="catering-facts">
+          <p class="price"><span>{{ 'ui.price-per-person-jod' | t }}</span><strong>{{ details.pricePerPerson }} {{ catering?.pricing?.currency }}</strong></p>
+          <p class="price" *ngIf="catering?.pricing?.minOrder != null"><span>{{ 'Minimum order' | tr }}</span><strong>{{ catering?.pricing?.minOrder }} {{ catering?.pricing?.currency }}</strong></p>
+          <p class="guest-range"><span>{{ 'Guest range' | tr }}</span><strong>{{ details.minGuests }}–{{ details.maxGuests }} {{ 'ui.guests' | t }}</strong></p>
+        </div>
+        <a class="primary-action" [routerLink]="['/catering', catering?.id, 'book']">{{ 'ui.request-catering' | t }}</a>
+      </header>
+
+      <div class="catering-details-grid">
+        <section class="info-section menu-section">
+          <h2>{{ 'ui.menu' | t }}</h2>
+          <div class="menu-list">
+            <article class="menu-item" *ngFor="let item of details.menu">
+              <div><h3>{{ item.name }}</h3><p>{{ item.section }} <span *ngIf="item.dietary.length">· {{ item.dietary.join(',  ') }}</span></p></div>
+              <strong>{{ item.pricePerPerson }} {{ catering?.pricing?.currency }} <small>/ {{ 'person' | tr }}</small></strong>
+            </article>
+          </div>
+        </section>
+
+        <section *ngIf="catering?.packages?.length" class="info-section package-section">
+          <h2>{{ 'ui.packages' | t }}</h2>
+          <article class="package" *ngFor="let item of catering?.packages">
+            <div class="package-heading"><h3>{{ item.name }}</h3><strong>{{ item.price }} {{ catering?.pricing?.currency }}</strong></div>
+            <p>{{ item.includes.join(' · ') }}</p>
+          </article>
+        </section>
+
+        <section class="info-section reviews-section">
+          <h2>{{ 'Reviews' | tr }}</h2>
+          <p class="rating-summary" *ngIf="catering?.rating?.count">★ {{ catering?.rating?.avg }} · {{ ratingCountLabel(catering?.rating?.count ?? 0) }}</p>
+          <ensemble-review-panel *ngIf="catering" [target]="{ targetType: 'service', targetId: catering.id, companyId: catering.companyId }"></ensemble-review-panel>
+        </section>
+
+        <section class="info-section delivery-section">
+          <h2>{{ 'ui.delivery-and-terms' | t }}</h2>
+          <dl class="catering-term-facts">
+            <div><dt>{{ 'Coverage' | tr }}</dt><dd>{{ catering?.coverage?.cities?.join(', ') }}</dd></div>
+            <div><dt>{{ 'Serving staff' | tr }}</dt><dd>{{ details.staffIncluded ? ('Included' | tr) : ('Not included' | tr) }}</dd></div>
+            <div><dt>{{ 'Booking lead time' | tr }}</dt><dd>{{ catering?.availability?.leadTimeDays }} {{ 'ui.days-in-advance' | t }}</dd></div>
+            <div *ngIf="catering?.availability?.blockedDates?.length"><dt>{{ 'ui.unavailable-dates' | t }}</dt><dd>{{ catering?.availability?.blockedDates?.join(',  ') }}</dd></div>
+          </dl>
+          <p *ngIf="catering?.coverage?.notes" class="coverage-notes">{{ catering?.coverage?.notes }}</p>
+          <ul class="terms-list"><li *ngFor="let term of catering?.bookingTerms">{{ term }}</li></ul>
+        </section>
+      </div>
     </div>
   </article>
 </main>
