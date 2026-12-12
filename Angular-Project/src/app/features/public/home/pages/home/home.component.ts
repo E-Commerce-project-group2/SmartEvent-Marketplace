@@ -1,3 +1,4 @@
+import { catalogIllustration } from '../../../../../members/abdallah/products/catalog-photo';
 import { AfterViewInit, Component, DestroyRef, ElementRef, NgZone, OnInit, inject, signal } from '@angular/core';
 import { CompanyService } from '../../../../../core/data/company.service';
 import type { CompanyRecord } from '../../../../../core/data/user-company.models';
@@ -222,6 +223,8 @@ export class HomeComponent implements OnInit, AfterViewInit {
   }
 
   editorialImage(product: Product): string | null {
+    const illustration = catalogIllustration(product);
+    if (illustration) return illustration;
     if (product.name === 'Banquet Chair') return '/ensemble-public/chair-editorial.webp';
     if (product.name === 'Conference Table') return '/ensemble-public/table-editorial.webp';
     return null;

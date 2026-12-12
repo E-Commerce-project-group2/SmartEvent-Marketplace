@@ -1,3 +1,4 @@
+import { catalogPhoto } from '../catalog-photo';
 import { hasUnits } from '../../../../core/services/offer-stock';
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -410,7 +411,7 @@ export class ProductsListingComponent implements OnInit {
   }
 
   imageOf(p: Product): string {
-    return p.images?.[0]?.url ?? '';
+    return catalogPhoto(p);
   }
 
   offerLabel(p: Product): string {
@@ -426,15 +427,15 @@ export class ProductsListingComponent implements OnInit {
   /** A real product's own first photo as the category shortcut's thumbnail -- never a fabricated image. '' (no
    * product yet in that category) falls back to the category's icon in the template. */
   categoryThumbnail(categoryId: string): string {
-    return this.products.find((p) => p.categoryId === categoryId)?.images?.[0]?.url ?? '';
+    return catalogPhoto(this.products.find(p => p.categoryId === categoryId));
   }
 
   get allProductsThumbnail(): string {
-    return this.products[0]?.images?.[0]?.url ?? '';
+    return catalogPhoto(this.products[0]);
   }
 
   get packagesThumbnail(): string {
-    return this.packages[0]?.images?.[0]?.url ?? '';
+    return catalogPhoto(this.packages[0]);
   }
 
   /** A compact label for the shortcut/sidebar tiles, derived from the category's own name -- filtering and the API

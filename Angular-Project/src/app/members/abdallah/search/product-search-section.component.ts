@@ -1,3 +1,4 @@
+import { catalogPhoto } from '../products/catalog-photo';
 import { hasUnits } from '../../../core/services/offer-stock';
 import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, inject } from '@angular/core';
 import { AiService } from '../../../core/ai/services/ai.service';
@@ -202,7 +203,7 @@ export class ProductSearchSectionComponent implements OnInit, OnChanges, OnDestr
   }
 
   imageOf(p: Product): string {
-    return p.images?.[0]?.url ?? '';
+    return catalogPhoto(p);
   }
 
   inStock(p: Product): boolean {
