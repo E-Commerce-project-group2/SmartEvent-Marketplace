@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { DeliveryProgressInput, DeliveryShipment } from './delivery-rules';
-import { listProviderDeliveries, listShipmentsForOrder, listShipmentsForRental, normalizeDeliveryShipment, prepareDeliveryProgressUpdate } from './delivery-rules';
+import { listProviderDeliveries, listShipmentsForBooking, listShipmentsForOrder, listShipmentsForRental, normalizeDeliveryShipment, prepareDeliveryProgressUpdate } from './delivery-rules';
 import { DELIVERIES_URL } from '../../../core/integration/delivery-api.config';
 
 /** Dana's provider-side access to the single deliveries resource. */
@@ -43,6 +43,18 @@ export class DeliveryApiService {
     }
   }
 
+  async hasDeliveredBookingDelivery(bookingId: string, supplierCompanyId: string): Promise<boolean> {
+    if (!bookingId.trim() || !supplierCompanyId.trim()) return false;
+    try {
+      const rows = await firstValueFrom(this.http.get<unknown[]>(DELIVERIES_URL, { params: { bookingId, sourceType: 'booking' } }));
+      return listShipmentsForBooking(rows ?? [], bookingId).some((item) =>
+        String(item.supplierCompanyId) === supplierCompanyId.trim() && item.legType === 'delivery' && item.status === 'delivered');
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return false;
+      throw error;
+    }
+  }
+
   /** Re-reads the record and checks provider ownership/current status before saving. */
   async updateProgress(current: DeliveryShipment, companyId: string, input: DeliveryProgressInput, recordedAt = new Date().toISOString()): Promise<DeliveryShipment | null> {
     if (!companyId.trim()) return null;
@@ -50,6 +62,8 @@ export class DeliveryApiService {
     try {
       const latest = normalizeDeliveryShipment(await firstValueFrom(this.http.get<unknown>(url)));
       if (!latest || String(latest.deliveryProviderCompanyId) !== companyId || latest.status !== current.status) return null;
+      if (latest.sourceType === 'booking' && latest.legType === 'return'
+          && !await this.hasDeliveredBookingDelivery(String(latest.bookingId ?? ''), String(latest.supplierCompanyId))) return null;
       const changes = prepareDeliveryProgressUpdate(latest, input, recordedAt);
       if (!changes) return null;
       const saved = normalizeDeliveryShipment(await firstValueFrom(this.http.put<unknown>(url, changes)));
