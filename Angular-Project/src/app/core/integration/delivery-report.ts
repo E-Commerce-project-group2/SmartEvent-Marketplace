@@ -2,7 +2,8 @@ import type { DeliveryContract } from './delivery-cycle';
 
 /**
  * Delivery reports (DFD SP69 for a provider, AD41 / AD30–AD36 for the admin). Pure counts over /deliveries shipment records.
- * Fees are only summed when the leg was quoted; unquoted legs are counted separately, never as 0. No GPS or timing data is invented.
+ * Fees are only summed when the leg was quoted; unquoted legs are counted separately, never as 0. Failed and cancelled
+ * legs are left out of both, so a re-requested shipment is not counted twice. No GPS or timing data is invented.
  */
 export interface DeliveryReport {
   shipments: number;
@@ -31,8 +32,12 @@ export function deliveryReport(rows: readonly Record<string, unknown>[]): Delive
     const status = String(s['status'] ?? 'unknown');
     byStatus[status] = (byStatus[status] ?? 0) + 1;
     const fee = s['deliveryFee'];
-    if (s['quoteStatus'] !== 'pending' && typeof fee === 'number' && Number.isFinite(fee)) quoted += Math.round(fee * 1000);
-    else unquoted += 1;
+    // a failed or cancelled leg is not owed: its fee is not summed and it is not an unquoted leg either (approved by Tariq)
+    const stopped = status === 'failed' || status === 'cancelled';
+    if (!stopped) {
+      if (s['quoteStatus'] !== 'pending' && typeof fee === 'number' && Number.isFinite(fee)) quoted += Math.round(fee * 1000);
+      else unquoted += 1;
+    }
     const ex = s['exception'] as Record<string, unknown> | null | undefined;
     if (ex && typeof ex === 'object') ex['resolved'] === true ? doneEx++ : openEx++;
   }

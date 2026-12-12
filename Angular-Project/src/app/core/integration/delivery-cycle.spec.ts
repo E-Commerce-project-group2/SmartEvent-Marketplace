@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { normalizeDeliveryShipment, prepareDeliveryProgressUpdate } from '../../members/dana/delivery/delivery-rules';
 import type { DeliveryShipment } from '../../members/dana/delivery/delivery-rules';
-import { buildShipment, contractFor, contractProblem, customerDeliveryCharge, normalizeContract, quoteLeg, shipmentProblem } from './delivery-cycle';
+import { buildShipment, contractFor, contractProblem, customerDeliveryCharge, nextShipmentNumber, normalizeContract, quoteLeg, shipmentProblem } from './delivery-cycle';
 import type { ShipmentSource } from './delivery-cycle';
 import { qualifyingDeliveryShipment } from './delivery-review';
 
@@ -120,4 +120,14 @@ test('Delivery fee payer: carrier cost stays apart from the customer charge; leg
   const serviceReturnPending = quoteLeg({ ...contract, feePerLeg: null }, { sourceType: 'booking', legType: 'return' });
   assert.equal(serviceReturnPending.feePayer, 'supplier');
   assert.equal(customerDeliveryCharge([outbound, serviceReturnPending]), 5, 'unknown supplier-paid service return fee does not block customer payment');
+});
+
+test('a shipment requested again after a failed or cancelled one gets its own number', () => {
+  assert.equal(nextShipmentNumber('SH-O12-D', []), 'SH-O12-D', 'the first shipment keeps the plain number');
+  const failed = { recordType: 'shipment', shipmentNumber: 'SH-O12-D', status: 'failed' };
+  assert.equal(nextShipmentNumber('SH-O12-D', [failed]), 'SH-O12-D2');
+  const cancelled = { recordType: 'shipment', shipmentNumber: 'SH-O12-D2', status: 'cancelled' };
+  assert.equal(nextShipmentNumber('SH-O12-D', [failed, cancelled]), 'SH-O12-D3');
+  const otherLeg = { recordType: 'shipment', shipmentNumber: 'SH-O12-R', status: 'failed' };
+  assert.equal(nextShipmentNumber('SH-O12-D', [otherLeg]), 'SH-O12-D', 'another leg does not change the number');
 });

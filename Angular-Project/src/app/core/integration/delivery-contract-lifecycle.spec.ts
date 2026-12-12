@@ -40,7 +40,7 @@ test('DEL-C4: no second proposal while one is waiting; old active-only records s
   assert.equal(normalizeContract({ ...active, status: 'weird' }), null);
 });
 
-test('DEL-R1: report counts legs, statuses, exceptions; unquoted fees are not 0', () => {
+test('DEL-R1: report counts legs, statuses, exceptions; unquoted fees are not 0; failed and cancelled fees are not owed', () => {
   const rows = [
     { recordType: 'contract', id: 'K1' },
     { recordType: 'shipment', id: '1', contractId: 'K1', legType: 'delivery', status: 'delivered', deliveryFee: 3, quoteStatus: 'quoted', exception: null },
@@ -54,8 +54,11 @@ test('DEL-R1: report counts legs, statuses, exceptions; unquoted fees are not 0'
   assert.equal(r.open, 1);
   assert.equal(r.delivered, 1);
   assert.equal(r.failed, 1);
-  assert.equal(r.quotedFees, 5.5);
+  assert.equal(r.quotedFees, 3, 'the failed leg (2.5) is not summed');
   assert.equal(r.unquotedLegs, 1);
+  const cancelled = deliveryReport([...rows, { recordType: 'shipment', id: '4', legType: 'delivery', status: 'cancelled', deliveryFee: null, quoteStatus: 'pending', exception: null }]);
+  assert.equal(cancelled.quotedFees, 3);
+  assert.equal(cancelled.unquotedLegs, 1, 'a cancelled leg without a fee is not waiting for a quote');
   assert.equal(r.openExceptions, 1);
   assert.equal(r.resolvedExceptions, 1);
   assert.deepEqual(openExceptions(rows).map((s) => s['id']), ['2']);

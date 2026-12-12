@@ -16,7 +16,7 @@ import { CategoryService } from '../services/category.service';
 import { UserService } from '../data/user.service';
 import { GOVERNORATES } from '../data/user-company.models';
 import { cargoProblem } from './delivery-trips';
-import { buildShipment, cityGovernorateIndex, contractFor, contractProblem, contractTransition, isEligibleDeliveryProvider, normalizeContract, quoteLeg, resolveGovernorate, shipmentProblem } from './delivery-cycle';
+import { buildShipment, cityGovernorateIndex, contractFor, contractProblem, contractTransition, isEligibleDeliveryProvider, nextShipmentNumber, normalizeContract, quoteLeg, resolveGovernorate, shipmentProblem } from './delivery-cycle';
 import type { ContractAction, DeliveryContract, LegQuote, ShipmentSource } from './delivery-cycle';
 import { normalizeDeliveryShipment } from '../../members/dana/delivery/delivery-rules';
 import type { DeliveryShipment } from '../../members/dana/delivery/delivery-rules';
@@ -367,10 +367,14 @@ export class DeliveryCycleService {
         throw new Error('A return pickup is already scheduled for this booking. Refresh the shipment list to review it.');
       }
       const createdLegs: string[] = [];
+      // a re-request after a failed or cancelled leg gets its own number (SH-B7-D2)
+      let deliveryNumber = `SH-B${row.source.id}-D`;
+      let returnNumber = `SH-B${row.source.id}-R`;
       if (!existingDelivery) {
         const problem = shipmentProblem(source, 'delivery', deliveryContract, shipments);
         if (problem) throw new Error(problem);
-        const number = `SH-B${row.source.id}-D`;
+        deliveryNumber = nextShipmentNumber(deliveryNumber, shipments);
+        const number = deliveryNumber;
         const saved = await firstValueFrom(this.http.post<Record<string, unknown>>(DELIVERIES_URL, buildShipment(source, 'delivery', deliveryContract!, pickup, deliveryQuote, new Date().toISOString(), number, weightKg !== null && volumeM3 !== null ? { weightKg, volumeM3 } : null)));
         if (!saved?.['id']) throw new Error('The service delivery shipment was not saved. Refresh and retry safely.');
         createdLegs.push('delivery');
@@ -378,7 +382,8 @@ export class DeliveryCycleService {
       if (returnPickupAt && !existingReturn) {
         const problem = shipmentProblem(source, 'return', returnContract, shipments);
         if (problem) throw new Error(problem);
-        const number = `SH-B${row.source.id}-R`;
+        returnNumber = nextShipmentNumber(returnNumber, shipments);
+        const number = returnNumber;
         const saved = await firstValueFrom(this.http.post<Record<string, unknown>>(DELIVERIES_URL, buildShipment(source, 'return', returnContract!, pickup, returnQuote, new Date().toISOString(), number, weightKg !== null && volumeM3 !== null ? { weightKg, volumeM3 } : null, returnPickupAt)));
         if (!saved?.['id']) throw new Error('Delivery was requested, but the return shipment was not saved. Refresh and retry to finish the return request.');
         createdLegs.push('return');
@@ -396,7 +401,7 @@ export class DeliveryCycleService {
         const returnOnlyRequest = createdLegs.length === 1 && createdLegs[0] === 'return';
         await this.notifications.notifyUser(source.customerId, 'delivery_due', returnOnlyRequest ? 'Service return collection requested' : 'Service delivery requested', `${row.label}: the supplier requested ${requested}.`, '/services/my-bookings').catch(() => false);
       }
-      return createdLegs.includes('delivery') ? `SH-B${row.source.id}-D` : `SH-B${row.source.id}-R`;
+      return createdLegs.includes('delivery') ? deliveryNumber : returnNumber;
     }
     if (row.source.type === 'rental' && row.legType === 'delivery' &&
         (!('payment' in fresh) || fresh.payment?.status !== 'paid')) {
@@ -405,7 +410,8 @@ export class DeliveryCycleService {
     const problem = shipmentProblem(source, row.legType, contract, shipments);
     if (problem) throw new Error(problem);
     const pickup = { name: me.name, phone: me.contact?.phone ?? '', address: me.address?.line1 ?? '', city: me.address?.city ?? '' };
-    const number = `SH-${{ order: 'O', rental: 'R', booking: 'B' }[row.source.type]}${row.source.id}-${row.legType === 'delivery' ? 'D' : 'R'}`;
+    // a re-request after a failed or cancelled leg gets its own number (SH-O12-D2)
+    const number = nextShipmentNumber(`SH-${{ order: 'O', rental: 'R', booking: 'B' }[row.source.type]}${row.source.id}-${row.legType === 'delivery' ? 'D' : 'R'}`, shipments);
     const saved = await firstValueFrom(this.http.post<Record<string, unknown>>(DELIVERIES_URL, buildShipment(source, row.legType, contract!, pickup, quoteLeg(contract), new Date().toISOString(), number, weightKg !== null && volumeM3 !== null ? { weightKg, volumeM3 } : null)));
     if (!saved?.['id']) throw new Error('The shipment was not saved.');
     const provider = await this.companies.getById(contract!.deliveryProviderCompanyId);
