@@ -1285,7 +1285,7 @@ export const MESSAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "input.41": { en: "Published products from approved companies will appear here.", ar: "ستظهر هنا المنتجات المنشورة من الشركات المعتمدة." },
   "input.42": { en: "Restore as draft", ar: "استعادة كمسودة" },
   "input.43": { en: "See how many units of each product you have and correct the numbers when you count your stock.", ar: "اعرف عدد وحدات كل منتج لديك وصحّح الأرقام عند جرد مخزونك." },
-  "input.44": { en: "Start from checkout to make a test payment.", ar: "ابدأ من صفحة الدفع لإجراء دفع تجريبي." },
+  "input.44": { en: "Start from checkout to make a payment.", ar: "ابدأ من صفحة الدفع لإتمام الدفع." },
   "input.45": { en: "This cannot be undone.", ar: "لا يمكن التراجع عن هذا." },
   "input.46": { en: "This company does not exist or is not public right now.", ar: "هذه الشركة غير موجودة أو ليست عامة حاليًا." },
   "input.47": { en: "This product is unavailable or no longer published.", ar: "هذا المنتج غير متاح أو لم يعد منشورًا." },

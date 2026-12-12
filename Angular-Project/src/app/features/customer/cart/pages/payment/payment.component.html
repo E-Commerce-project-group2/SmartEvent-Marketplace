@@ -2,7 +2,7 @@
   <app-page-header [title]="requestOnly ? ('Submit rental requests' | tr) : ('ui.payment-2' | t)"></app-page-header>
 
   <app-empty-state *ngIf="!params['bookingId'] && !params['productId'] && !params['rentalId'] && !cartDraft" [title]="'ui.checkout-required' | t"
-    [message]="'Start from checkout to make a test payment.' | tr"></app-empty-state>
+    [message]="'Start from checkout to make a payment.' | tr"></app-empty-state>
 
     <ng-container *ngIf="params['bookingId']">
     <app-loading *ngIf="bookingLoading" [label]="'Checking booking payment...' | tr"></app-loading>
@@ -17,7 +17,6 @@
         {{ 'I confirm the final booking amount.' | tr }}
       </label>
       <ng-container *ngIf="bookingAccepted && !paypalRef">
-        <p class="text-muted">{{ 'PayPal Sandbox: test money only.' | tr }}</p>
         <p *ngIf="usdAmount !== null" class="payment-total"><span>{{ 'PayPal charges' | tr }}</span><strong>{{ usdAmount | number:'1.2-2' }} USD</strong></p>
         <p *ngIf="usdAmount === null" role="status">{{ 'The USD amount is unavailable. Reload and try again.' | tr }}</p>
         <p *ngIf="paypalLoadError" class="form-error" role="alert">{{ paypalLoadError | tr }}</p>
@@ -34,7 +33,7 @@
   </ng-container>
 
   <ng-container *ngIf="!params['bookingId'] && cartPaid">
-    <p class="status-confirmed status-block" role="status">{{ requestOnly ? ('Your requests were submitted.' | tr) : ('ui.test-payment-complete-your-requests-were-submitted' | t) }}</p>
+    <p class="status-confirmed status-block" role="status">{{ requestOnly ? ('Your requests were submitted.' | tr) : ('ui.payment-complete-your-requests-were-submitted' | t) }}</p>
     <div class="form-actions">
       <a class="btn btn-primary" routerLink="/cart/orders">{{ 'ui.my-orders' | t }}</a>
       <a class="btn btn-secondary" routerLink="/rentals">{{ 'ui.my-rentals' | t }}</a>
@@ -51,7 +50,7 @@
         </p>
       </div>
 
-      <!-- PAY-02: PayPal Sandbox (test money only) -->
+      <!-- PAY-02: the PayPal buttons -->
       <div class="paypal-box" *ngIf="needsPayment">
         <p class="text-muted" *ngIf="usdAmount === null">{{ 'The amount in US dollars is not available yet. Reload the page if this message stays.' | tr }}</p>
         <p *ngIf="paypalLoadError" class="form-error" role="alert">{{ paypalLoadError | tr }}</p>
