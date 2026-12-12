@@ -66,6 +66,7 @@ export class NavbarComponent {
           { label: 'My Orders', url: '/cart/orders' },
           { label: 'My Rentals', url: '/rentals' },
           { label: 'My Bookings', url: '/services/my-bookings' },
+          { label: 'Notifications', url: '/account/notifications' },
         ];
       case 'admin':
         return [

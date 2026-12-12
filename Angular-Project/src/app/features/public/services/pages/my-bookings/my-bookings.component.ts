@@ -28,6 +28,10 @@ export class MyBookingsComponent implements OnInit {
   private readonly companies = inject(CompanyService);
   private readonly notifications = inject(NotificationService);
   bookings: BookingRecord[] = [];
+  searchTerm = '';
+  statusFilter = 'all';
+  dateFrom = '';
+  dateTo = '';
   loading = true;
   error = '';
   cancellingId = '';
@@ -48,10 +52,42 @@ export class MyBookingsComponent implements OnInit {
     if (!customerId) { this.error = 'Sign in to view your bookings.'; this.loading = false; return; }
     try {
       this.bookings = await this.bookingsService.listByCustomer(customerId);
-      this.bookings.sort((a, b) => b.schedule.date.localeCompare(a.schedule.date));
+      this.bookings.sort((a, b) => this.bookingCreatedTime(b) - this.bookingCreatedTime(a));
     } catch {
       this.error = 'Could not load bookings. Please try again.';
     } finally { this.loading = false; }
+  }
+
+  get filteredBookings(): BookingRecord[] {
+    const query = this.searchTerm.trim().toLocaleLowerCase();
+    return this.bookings.filter((booking) => {
+      if (this.statusFilter !== 'all' && booking.status !== this.statusFilter) return false;
+      if (this.dateFrom && booking.schedule.date < this.dateFrom) return false;
+      if (this.dateTo && booking.schedule.date > this.dateTo) return false;
+      if (!query) return true;
+      const searchable = [
+        booking.bookingNumber,
+        booking.serviceSnapshot.name,
+        booking.eventType,
+        booking.location.address,
+        booking.location.city,
+      ].filter(Boolean).join(' ').toLocaleLowerCase();
+      return searchable.includes(query);
+    });
+  }
+
+  private bookingCreatedTime(booking: BookingRecord): number {
+    const created = Date.parse(booking.createdAt ?? '');
+    if (Number.isFinite(created)) return created;
+    const scheduled = Date.parse(`${booking.schedule.date}T00:00:00`);
+    return Number.isFinite(scheduled) ? scheduled : 0;
+  }
+
+  clearFilters(): void {
+    this.searchTerm = '';
+    this.statusFilter = 'all';
+    this.dateFrom = '';
+    this.dateTo = '';
   }
 
   // ---- Decision 10: pay an accepted booking (mock payment), after accepting the booking terms ----

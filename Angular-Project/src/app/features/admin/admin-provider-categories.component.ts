@@ -5,6 +5,7 @@ import type { CategoryOption } from '../../core/data/company-directory';
 import type { CompanyRecord } from '../../core/data/user-company.models';
 import { BookingService } from '../../core/services/booking.service';
 import { SharedModule } from '../../shared/shared.module';
+import { compareNewest } from './admin-records';
 
 interface ProviderGroup extends CategoryOption {
   providers: CompanyRecord[];
@@ -45,7 +46,8 @@ export class AdminProviderCategoriesComponent {
         this.companies.listAll(),
         this.bookings.list().catch(() => null),
       ]);
-      const providers = companies.filter(({ companyType }) => companyType === 'service_provider');
+      const providers = companies.filter(({ companyType }) => companyType === 'service_provider')
+        .sort((a, b) => compareNewest(a.createdAt, b.createdAt));
       const activeCategoryIds = new Set(categories.map(({ id }) => id));
       this.unassigned = providers.filter(({ serviceCategoryId }) => !serviceCategoryId || !activeCategoryIds.has(serviceCategoryId));
       this.bookingsUnavailable = bookings === null;

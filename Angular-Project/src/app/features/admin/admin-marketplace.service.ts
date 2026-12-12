@@ -7,6 +7,7 @@ import type { ServiceRecord } from '../../core/models/service.model';
 import { BookingService } from '../../core/services/booking.service';
 import { ServiceCatalogService } from '../../core/services/service-catalog.service';
 import type { AdminOperationRow } from './admin-operations.component';
+import { compareNewest } from './admin-records';
 
 @Injectable({ providedIn: 'root' })
 export class AdminMarketplaceService {
@@ -19,7 +20,8 @@ export class AdminMarketplaceService {
   async listServices(): Promise<AdminOperationRow[]> {
     this.requireAdmin();
     const [services, companies] = await Promise.all([this.catalog.listAll(), this.companyNames()]);
-    return services.map((record) => toCatalogRow(record, companies.get(record.companyId)));
+    return services.map((record) => toCatalogRow(record, companies.get(record.companyId)))
+      .sort((a, b) => compareNewest(a.createdAt, b.createdAt));
   }
 
   async setServiceStatus(id: string, status: 'suspended' | 'published'): Promise<AdminOperationRow> {
@@ -45,6 +47,7 @@ export class AdminMarketplaceService {
       status: booking.status,
       company: companies.get(booking.companyId) ?? booking.companyId,
       customer: customerNames.get(booking.customerId) ?? booking.customerId,
+      createdAt: booking.createdAt,
       date: booking.schedule?.date,
       time: [booking.schedule?.startTime, booking.schedule?.endTime].filter(Boolean).join('–'),
       quantity: booking.guests,
@@ -52,7 +55,7 @@ export class AdminMarketplaceService {
       total: booking.pricing?.currency === 'JOD' ? booking.pricing.total : undefined,
       location: [booking.location?.address, booking.location?.city].filter(Boolean).join(', '),
       notes: booking.notes,
-    })).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+    })).sort((a, b) => compareNewest(a.createdAt, b.createdAt));
   }
 
   private async companyNames(): Promise<Map<string, string>> {
@@ -81,6 +84,7 @@ function catalogForAdmin(): ServiceCatalogService {
 function toCatalogRow(service: ServiceRecord, companyName?: string): AdminOperationRow {
   return {
     id: service.id,
+    createdAt: service.createdAt,
     label: service.name,
     kind: service.serviceType,
     status: service.status,

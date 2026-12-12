@@ -1,3 +1,4 @@
+import type { AdminReviewSource } from './admin-ai-review.component';
 import { Component, inject } from '@angular/core';
 import type { Product } from '../../core/models/product.model';
 import { inventoryConflicts } from '../../core/services/inventory-conflicts';
@@ -11,6 +12,7 @@ import { trustedOrders, trustedRentals } from '../../core/services/record-identi
 import type { IdentityFlag } from '../../core/services/record-identity';
 import { SharedModule } from '../../shared/shared.module';
 import { AdminAiReviewComponent } from './admin-ai-review.component';
+import { compareNewest } from './admin-records';
 
 interface StockIssue {
   product: Product;
@@ -40,6 +42,13 @@ export class AdminInventoryReviewComponent {
   private companyNames = new Map<string, string>();
 
   ngOnInit(): void { void this.load(); }
+
+  get reviewSources(): AdminReviewSource[] {
+    return this.visible.map((row) => ({
+      ref: row.product.id, label: row.product.name,
+      facts: { saleStock: row.product.stock.forSale, rentalStock: row.product.stock.forRent, findings: this.findingText(row.findings) },
+    }));
+  }
 
   get visible(): StockIssue[] {
     const query = this.query.trim().toLowerCase();
@@ -78,7 +87,8 @@ export class AdminInventoryReviewComponent {
           findings: inventoryConflicts(product, orderIdentity.orders, rentalIdentity.rentals, today),
           identityFlags: [...orderIdentity.flags, ...rentalIdentity.flags].filter((flag) => flag.confidence === 'ambiguous' && flag.productId === product.id),
         }))
-        .filter(({ findings, identityFlags }) => findings.length > 0 || identityFlags.length > 0);
+        .filter(({ findings, identityFlags }) => findings.length > 0 || identityFlags.length > 0)
+        .sort((a, b) => compareNewest(a.product.createdAt, b.product.createdAt));
       this.productCount = products.length;
     } catch {
       this.error = 'Products, orders or rentals could not be loaded. Stock conflicts could not be verified.';

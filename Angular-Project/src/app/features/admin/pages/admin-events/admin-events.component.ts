@@ -9,6 +9,7 @@ import { SharedModule } from '../../../../shared/shared.module';
 import { isValidVenuePhotoUrl } from '../../../customer/events/event.helpers';
 import type { EventModel } from '../../../customer/events/models/event.model';
 import { EventService } from '../../../customer/events/services/event.service';
+import { compareNewest } from '../../admin-records';
 
 // The read-only collection URL documented in docs/MOCKAPI-EVENTS.md and used by customer EventService.
 const EVENTS_RESOURCE = 'https://6b184cd7024dcaf4a4c13d1d.mockapi.io/api/events';
@@ -77,7 +78,7 @@ export class AdminEventsComponent {
     const users = await this.users.list().catch(() => []);
     const names = new Map(users.map(user => [user.id, user.name]));
     const rows = events.map(event => ({ event, owner: names.get(event.userId) || event.userId }));
-    rows.sort((a, b) => (b.event.date || '').localeCompare(a.event.date || ''));
+    rows.sort((a, b) => compareNewest(a.event.createdAt, b.event.createdAt));
     return { id, status: 'ready', rows };
   }
 }

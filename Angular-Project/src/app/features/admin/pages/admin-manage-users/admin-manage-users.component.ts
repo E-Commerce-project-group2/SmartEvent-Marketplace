@@ -1,3 +1,4 @@
+import type { AdminReviewSource } from '../../admin-ai-review.component';
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { UserService } from '../../../../core/data/user.service';
@@ -38,12 +39,19 @@ export class AdminManageUsersComponent {
     return this.records.load(() => this.users.list());
   }
 
+  get reviewSources(): AdminReviewSource[] {
+    return this.visible.map((user) => ({
+      ref: user.id, label: user.name,
+      facts: { role: user.role, status: user.status, emailVerified: user.emailVerified, hasLinkedCompany: !!user.companyId },
+    }));
+  }
+
   get visible(): UserRecord[] {
     const query = this.query.trim().toLowerCase();
     return this.records.rows.filter((user) =>
       (!this.role || user.role === this.role) && (!this.status || user.status === this.status)
         && `${user.name} ${user.email}`.toLowerCase().includes(query),
-    ).sort((a, b) => a.name.localeCompare(b.name));
+    );
   }
 
   async change(user: UserRecord, status: AccountStatus): Promise<void> {

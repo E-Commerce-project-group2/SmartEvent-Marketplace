@@ -27,16 +27,18 @@ export class DanaDeliveryManagementComponent implements OnInit {
   private readonly bookings = inject(BookingService);
   shipments: DeliveryShipment[] = [];
   bookingDetails: Record<string, BookingRecord | null> = {};
+  returnAvailability: Record<string, 'checking' | 'waiting' | 'ready' | 'unknown'> = {};
   selectedShipmentId = '';
   loadingBookingId = '';
   rentalPickupDay = '';
   preferredPickup = '';
   loadingPickupDay = false;
   filter: DeliveryStatus | 'all' = 'all';
-  /** Shipment type filter: a product sale, a rental or a service booking (approved by Dana). */
-  typeFilter: 'all' | 'order' | 'rental' | 'booking' = 'all';
-  /** Text typed in the search box (shipment number). */
-  searchText = '';
+  legFilter: 'all' | 'delivery' | 'return' = 'all';
+  sourceFilter: 'all' | 'order' | 'rental' | 'booking' = 'all';
+  search = '';
+  dateFrom = '';
+  dateTo = '';
   loading = false;
   busyId = '';
   error = '';
@@ -50,44 +52,46 @@ export class DanaDeliveryManagementComponent implements OnInit {
 
   ngOnInit(): void { void this.load(); }
 
-  /** The shipments that match the status, the type AND the search text. */
   get filtered(): DeliveryShipment[] {
-    const search = this.searchText.trim().toLowerCase();
-
+    const query = this.search.trim().toLocaleLowerCase();
     return this.shipments.filter((item) => {
       if (this.filter !== 'all' && item.status !== this.filter) return false;
-      if (this.typeFilter !== 'all' && this.shipmentType(item) !== this.typeFilter) return false;
-      if (!search) return true;
-      return item.shipmentNumber.toLowerCase().includes(search);
-    });
+      if (this.legFilter !== 'all' && item.legType !== this.legFilter) return false;
+      if (this.sourceFilter !== 'all' && this.sourceType(item) !== this.sourceFilter) return false;
+      const date = this.requestDate(item).slice(0, 10);
+      if (this.dateFrom && (!date || date < this.dateFrom)) return false;
+      if (this.dateTo && (!date || date > this.dateTo)) return false;
+      if (!query) return true;
+      const sourceId = item.bookingId ?? item.rentalId ?? item.orderId ?? '';
+      return [item.shipmentNumber, this.legLabel(item), this.sourceType(item), sourceId,
+        this.customerName(item), item.pickup.name, item.dropoff.name, item.pickup.city,
+        item.dropoff.city, item.pickup.address, item.dropoff.address]
+        .filter(Boolean).join(' ').toLocaleLowerCase().includes(query);
+    }).sort((a, b) => Date.parse(this.requestDate(b)) - Date.parse(this.requestDate(a)));
   }
 
-  /** What the shipment carries: 'order' (product sale), 'rental' or 'booking' (service). '' when it cannot be told. */
-  shipmentType(shipment: DeliveryShipment): 'order' | 'rental' | 'booking' | '' {
-    if (shipment.sourceType) return shipment.sourceType;
-    // older shipments have no sourceType: use the id they are linked to
-    if (shipment.bookingId) return 'booking';
-    if (this.hasAmbiguousSource(shipment)) return '';
-    if (shipment.rentalId) return 'rental';
-    if (shipment.orderId) return 'order';
-    return '';
+  sourceType(shipment: DeliveryShipment): 'order' | 'rental' | 'booking' {
+    if (shipment.bookingId != null || shipment.sourceType === 'booking') return 'booking';
+    if (shipment.rentalId != null || shipment.sourceType === 'rental') return 'rental';
+    return 'order';
   }
 
-  /** True when the search box or one of the filters is in use. */
-  get hasFilters(): boolean {
-    return this.searchText.trim() !== '' || this.filter !== 'all' || this.typeFilter !== 'all';
+  customerName(shipment: DeliveryShipment): string {
+    const name = shipment.legType === 'return' ? shipment.pickup.name : shipment.dropoff.name;
+    return name?.trim() || 'Name not provided';
+  }
+
+  requestDate(shipment: DeliveryShipment): string {
+    return shipment.createdAt || shipment.trackingHistory[0]?.at || shipment.updatedAt || '';
   }
 
   clearFilters(): void {
-    this.searchText = '';
+    this.search = '';
     this.filter = 'all';
-    this.typeFilter = 'all';
-  }
-
-  /** When the shipment was created: createdAt, or the first tracking entry for older shipments. */
-  private createdTime(shipment: DeliveryShipment): number {
-    const time = Date.parse(shipment.createdAt ?? shipment.trackingHistory[0]?.at ?? '');
-    return Number.isFinite(time) ? time : 0;
+    this.legFilter = 'all';
+    this.sourceFilter = 'all';
+    this.dateFrom = '';
+    this.dateTo = '';
   }
 
   get selectedShipment(): DeliveryShipment | undefined {
@@ -102,6 +106,7 @@ export class DanaDeliveryManagementComponent implements OnInit {
     this.preferredPickup = '';
     this.loadingPickupDay = false;
     if (shipment.sourceType === 'booking' && shipment.bookingId) void this.loadBookingDetails(shipment);
+    if (shipment.sourceType === 'booking' && shipment.legType === 'return' && shipment.bookingId) void this.checkReturnAvailability(shipment);
     if (shipment.status === 'pending' && shipment.rentalId) void this.loadPickupDay(shipment);
     if (shipment.status === 'delivered' && shipment.rentalId && shipment.legType === 'delivery') {
       void this.syncRentalDelivery(shipment);
@@ -131,6 +136,32 @@ export class DanaDeliveryManagementComponent implements OnInit {
 
   bookingFor(shipment: DeliveryShipment): BookingRecord | null {
     return this.bookingDetails[shipment.id] ?? null;
+  }
+
+  private async checkReturnAvailability(shipment: DeliveryShipment): Promise<boolean> {
+    this.returnAvailability[shipment.id] = 'checking';
+    try {
+      const ready = await this.deliveriesApi.hasDeliveredBookingDelivery(String(shipment.bookingId ?? ''), String(shipment.supplierCompanyId));
+      if (this.selectedShipmentId === shipment.id) this.returnAvailability[shipment.id] = ready ? 'ready' : 'waiting';
+      return ready;
+    } catch {
+      if (this.selectedShipmentId === shipment.id) this.returnAvailability[shipment.id] = 'unknown';
+      return false;
+    }
+  }
+
+  returnIsBlocked(shipment: DeliveryShipment): boolean {
+    return shipment.sourceType === 'booking' && shipment.legType === 'return' && this.returnAvailability[shipment.id] !== 'ready';
+  }
+
+  servicePickupMinimum(shipment: DeliveryShipment): string {
+    const minute = Math.ceil((this.currentTimeFor(shipment) + 1) / 60_000) * 60_000;
+    return new Date(minute + 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
+  }
+
+  servicePickupLatest(eventDate: string, eventStart: string): string | null {
+    const start = Date.parse(`${eventDate}T${eventStart}:00+03:00`);
+    return Number.isFinite(start) ? new Date(start - 60_000 + 3 * 60 * 60 * 1000).toISOString().slice(0, 16) : null;
   }
 
   formatTime(value: string): string {
@@ -173,11 +204,7 @@ export class DanaDeliveryManagementComponent implements OnInit {
     const companyId = this.auth.user()?.companyId;
     if (!companyId) { this.shipments = []; this.error = 'Your delivery-provider account is not linked to a company.'; return; }
     this.loading = true; this.error = '';
-    try {
-      const list = await this.deliveriesApi.listForProvider(companyId);
-      // newest shipment first
-      this.shipments = [...list].sort((a, b) => this.createdTime(b) - this.createdTime(a));
-    }
+    try { this.shipments = await this.deliveriesApi.listForProvider(companyId); }
     catch { this.error = 'Could not load delivery requests. Check the deliveries API and try again.'; }
     finally { this.loading = false; }
   }
@@ -224,9 +251,9 @@ export class DanaDeliveryManagementComponent implements OnInit {
 
   canSimulateScheduledPickup(shipment: DeliveryShipment): boolean {
     const scheduled = Date.parse(shipment.scheduledPickupAt ?? '');
-    const serviceReturn = shipment.sourceType === 'booking' && shipment.legType === 'return';
+    const serviceReturn = shipment.sourceType === 'booking' && shipment.legType === 'return' && !this.returnIsBlocked(shipment);
     // Rental shipments (delivery and return) wait for a fixed pickup day, so they can be simulated too (approved by Dana)
-    const rentalLeg = this.shipmentType(shipment) === 'rental';
+    const rentalLeg = this.sourceType(shipment) === 'rental';
     return this.presentationSimulationAvailable && (serviceReturn || rentalLeg) && shipment.status === 'assigned'
       && Number.isFinite(scheduled) && scheduled > Date.now() && this.simulatedClock[shipment.id] === undefined;
   }
@@ -260,6 +287,12 @@ export class DanaDeliveryManagementComponent implements OnInit {
   async progress(shipment: DeliveryShipment, status: DeliveryStatus): Promise<void> {
     const companyId = this.auth.user()?.companyId;
     if (!companyId || this.busyId) return;
+    if (shipment.sourceType === 'booking' && shipment.legType === 'return' && !await this.checkReturnAvailability(shipment)) {
+      this.error = this.returnAvailability[shipment.id] === 'unknown'
+        ? 'Could not verify the outbound delivery. Refresh before updating this return shipment.'
+        : 'Return collection becomes available only after the delivery to the event is marked delivered.';
+      return;
+    }
     const note = (this.note[shipment.id] ?? '').trim();
     if (!note) { this.error = 'Add an update note before confirming this step.'; return; }
     const input: DeliveryProgressInput = { status, note, location: (this.location[shipment.id] ?? '').trim() };

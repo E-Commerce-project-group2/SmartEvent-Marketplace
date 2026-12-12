@@ -16,6 +16,7 @@
   {{ language.lang() === 'ar' ? 'حُفظت حالة الحساب، لكن تعذّر إرسال الإشعار.' : 'The account status was saved, but the notification could not be sent.' }}
 </p>
 <p *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-users-match-these-filters' | t }}</p>
+<app-admin-ai-review *ngIf="!records.loading && !records.error && visible.length" review="account" [sources]="reviewSources"></app-admin-ai-review>
 <div class="records">
   <article class="record" *ngFor="let user of visible">
     <header class="record-heading">
@@ -27,9 +28,6 @@
       <bdi>{{ user.email }}</bdi>
     </p>
     <p *ngIf="user.statusReason">{{ user.statusReason }}</p>
-    <app-admin-ai-review review="account" [ref]="user.id"
-      [facts]="{ role: user.role, status: user.status, emailVerified: user.emailVerified, hasLinkedCompany: !!user.companyId }">
-    </app-admin-ai-review>
     <ng-container *ngIf="user.role !== 'admin'">
       <div class="actions" *ngIf="user.status === 'active'">
         <label>{{ 'ui.reason-for-suspension' | t }} <input [(ngModel)]="reasons[user.id]" maxlength="250"></label>

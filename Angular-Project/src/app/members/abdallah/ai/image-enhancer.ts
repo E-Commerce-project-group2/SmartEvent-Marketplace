@@ -1,5 +1,6 @@
 import { AI_CONFIG } from '../../../core/ai/config/ai.config';
 import { AiError } from '../../../core/ai/models/ai.models';
+import { aiErrorMessage } from './ai-suggestions';
 import type { AiLike } from './ai-types';
 
 /**
@@ -61,7 +62,7 @@ export async function enhanceImage(
   } catch (error) {
     if (signal?.aborted || (error instanceof AiError && error.code === 'cancelled')) throw error;
     if (percent === 100) throw error; // nothing to offer: no lighting change was asked for
-    const why = error instanceof AiError ? error.message : 'The image step failed.';
+    const why = aiErrorMessage(error);
     return { originalUrl, enhancedUrl: io.url(lit), mode: 'lighting-only', filename, note: `Only the lighting was changed. The sharpen and enlarge step was skipped: ${why}` };
   }
 }

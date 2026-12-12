@@ -5,9 +5,26 @@
 .page-heading p:last-of-type, .shipment-meta, .fee, .vehicle { color: var(--text-muted); }
 .eyebrow { margin: 0; color: var(--gold); font-weight: 700; }
 .filter-field, .form-grid label { display: grid; gap: var(--space-2); color: var(--text-primary); font-weight: 600; }
-.filter-field { max-width: 260px; margin-bottom: var(--space-5); }
-.filter-field select, .form-grid input, .form-grid textarea { min-height: var(--control-height); padding: var(--space-3); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; }
-.shipment-table .status { display: inline-block; white-space: nowrap; }
+.shipment-filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(5, minmax(0, 1fr)) minmax(0, 1.2fr); align-items: end; gap: var(--space-3); margin-bottom: var(--space-5); padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); }
+.shipment-filters label { display: grid; min-width: 0; gap: var(--space-2); color: var(--text-muted); font-size: .86rem; font-weight: 650; }
+.shipment-filters input, .shipment-filters select, .filter-field select, .form-grid input, .form-grid textarea { box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--control-height); padding: var(--space-3); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; }
+.clear-filters { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; padding-inline: .55rem; white-space: normal; overflow-wrap: anywhere; }
+.filter-count { grid-column: 1 / -1; margin: 0; color: var(--text-muted); font-size: .86rem; }
+.shipment-table { width: 100%; max-width: 100%; table-layout: fixed; }
+.shipment-table th:nth-child(1) { width: 14%; }
+.shipment-table th:nth-child(2) { width: 18%; }
+.shipment-table th:nth-child(3) { width: 14%; }
+.shipment-table th:nth-child(4) { width: 14%; }
+.shipment-table th:nth-child(5) { width: 19%; }
+.shipment-table th:nth-child(6) { width: 9%; }
+.shipment-table th:nth-child(7) { width: 12%; }
+.shipment-table th, .shipment-table td { padding: .8rem .6rem; overflow-wrap: anywhere; }
+.shipment-table td:nth-of-type(1) strong { display: block; max-width: 14rem; white-space: normal; overflow-wrap: normal; line-height: 1.35; }
+.shipment-table .status { display: inline-block; padding: .3rem .5rem; font-size: .8rem; white-space: nowrap; }
+.shipment-table .btn { min-height: 36px; padding: .4rem .6rem; font-size: .82rem; white-space: normal; }
+.shipment-table th small, .shipment-table td small { display: block; margin-top: .25rem; color: var(--text-muted); font-size: .8rem; font-weight: 450; white-space: nowrap; }
+.shipment-table td { vertical-align: middle; }
+.shipment-table tbody tr:hover { background: var(--surface-muted, #f7f6f3); }
 .shipment-details { display: grid; gap: var(--space-4); overflow-wrap: anywhere; }
 .empty-state { display: grid; gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); }
 .card-heading { display: flex; align-items: start; justify-content: space-between; gap: var(--space-4); }
@@ -32,6 +49,26 @@
 .error { background: var(--danger-bg); color: var(--danger); }
 .exception { border-color: var(--danger); }
 @media (max-width: 650px) { .manage-page { padding: var(--space-5) var(--space-4); } .route-grid, .form-grid { grid-template-columns: 1fr; } .card-heading { display: block; } }
+@media (max-width: 1100px) { .shipment-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .shipment-table { font-size: .84rem; } .shipment-table th, .shipment-table td { padding: .55rem .4rem; } .shipment-table .btn { padding: .35rem .45rem; font-size: .78rem; } }
+@media (max-width: 650px) {
+  .shipment-filters { grid-template-columns: 1fr; padding: var(--space-3); }
+  .filter-count { grid-column: auto; }
+  .table-container { width: 100%; max-width: 100%; overflow: hidden; }
+  .shipment-table, .shipment-table tbody { display: block; width: 100%; }
+  .shipment-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .shipment-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; min-height: 6rem; margin-bottom: .75rem; padding: .8rem; border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); }
+  .shipment-table tbody th, .shipment-table tbody td { display: grid; grid-template-columns: minmax(6.5rem, .7fr) minmax(0, 1.3fr); align-items: start; gap: .4rem; min-width: 0; padding: .5rem .25rem; border: 0; text-align: start; }
+  .shipment-table tbody th { grid-template-columns: 1fr; border-bottom: 1px solid var(--border-color); }
+  .shipment-table tbody td::before { content: attr(data-label); grid-column: 1; color: var(--text-muted); font-size: .73rem; font-weight: 650; overflow-wrap: anywhere; }
+  .shipment-table tbody th + td { display: block; }
+  .shipment-table tbody th + td::before { display: block; margin-bottom: .2rem; }
+  .shipment-table tbody th + td strong, .shipment-table tbody th + td small { display: block; }
+  .shipment-table tbody th + td strong { max-width: 14rem; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+  .shipment-table tbody .shipment-action { grid-template-columns: 1fr; justify-items: end; }
+  .shipment-table tbody .shipment-action::before { display: none; }
+  .shipment-table .btn { min-height: 32px; padding: .3rem .55rem; }
+}
 
 .update-panel .form-grid {
   align-items: start;
@@ -50,56 +87,6 @@
 
 .required-mark {
   color: var(--danger);
-}
-
-/* Search + status + type filters side by side in one light panel (same look as the orders pages).
-   No .filter-bar class here: provider-pages-theme.css turns .filter-bar into a 2-column grid. */
-.list-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: flex-end;
-  margin: 0 0 var(--space-3);
-  padding: var(--space-4);
-  background: color-mix(in srgb, var(--background) 42%, var(--surface));
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-card);
-}
-
-/* inside the panel the fields share the row instead of the 260px single field */
-.list-filters .filter-field {
-  flex: 1 1 12rem;
-  min-width: 0;
-  max-width: none;
-  margin-bottom: 0;
-}
-
-/* the search box takes the most space */
-.list-filters .filter-search {
-  flex: 2 1 16rem;
-}
-
-/* the search box and the two selects: same size as the global .form-control, so all three are the same height */
-.list-filters input,
-.list-filters select {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--control-height);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--input-border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--body-size);
-  line-height: var(--body-line);
-}
-
-/* "Showing 3 / 10" under the panel */
-.list-count {
-  margin: 0 0 var(--space-3);
-  color: var(--text-muted);
-  font-size: var(--label-size);
 }
 
 .update-panel > .text-muted {

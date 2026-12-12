@@ -11,7 +11,7 @@
     <button type="button" class="col-3 card card-body stat-tile" [class.active]="filter === 'completed'" (click)="filter = 'completed'"><p class="text-muted">{{ 'ui.completed' | t }}</p><p class="stat-value">{{ countOf('completed') }}</p></button>
   </div>
 
-  <form class="filter-bar" role="search">
+  <form class="filter-bar" role="search" (ngSubmit)="$event.preventDefault()">
     <input type="search" class="form-control" [(ngModel)]="searchQuery" name="q" [placeholder]="'Search by customer, service, or booking #' | tr" [attr.aria-label]="'Search bookings' | tr" />
     <select class="form-select" [(ngModel)]="filter" name="statusFilterField" [attr.aria-label]="'ui.status' | t">
       <option value="all">{{ 'ui.all-statuses' | t }}</option>
@@ -21,7 +21,17 @@
       <option value="rejected">{{ 'ui.rejected' | t }}</option>
       <option value="cancelled">{{ 'ui.cancelled' | t }}</option>
     </select>
+    <select class="form-select" [(ngModel)]="serviceTypeFilter" name="serviceTypeFilter" [attr.aria-label]="'Service type' | tr">
+      <option value="all">{{ 'All service types' | tr }}</option>
+      <option value="venue">{{ 'Venue' | tr }}</option>
+      <option value="catering">{{ 'Catering' | tr }}</option>
+      <option value="service">{{ 'Service' | tr }}</option>
+    </select>
+    <label class="date-filter"><span>{{ 'Event date from' | tr }}</span><input type="date" [(ngModel)]="dateFrom" name="dateFrom" [max]="dateTo || null" /></label>
+    <label class="date-filter"><span>{{ 'Event date to' | tr }}</span><input type="date" [(ngModel)]="dateTo" name="dateTo" [min]="dateFrom || null" /></label>
+    <button class="btn btn-secondary clear-filters" type="button" (click)="clearFilters()" [disabled]="!searchQuery && filter === 'all' && serviceTypeFilter === 'all' && !dateFrom && !dateTo">{{ 'Clear filters' | tr }}</button>
   </form>
+  <p class="result-count" aria-live="polite">{{ 'Showing' | tr }} {{ filtered.length }} {{ 'of' | tr }} {{ bookings.length }} {{ 'booking requests' | tr }} · {{ 'Newest first' | tr }}</p>
 
   <section *ngIf="filtered.length; else empty" class="card-grid" [attr.aria-label]="'ui.booking-requests-2' | t">
     <article class="card booking-card" *ngFor="let booking of filtered">
@@ -34,6 +44,7 @@
           <span>{{ formatTime(booking.schedule.startTime) }}–{{ formatTime(booking.schedule.endTime) }}</span>
           <span>{{ booking.guests }} {{ 'ui.guests-2' | t }}</span>
         </div>
+        <p class="customer-name"><span>{{ 'Booked by' | tr }}</span><strong>{{ customerName(booking) }}</strong></p>
         <p class="location text-muted">{{ booking.location.address }}, {{ booking.location.city }}</p>
         <div class="card-footer">
           <ng-container *ngIf="booking.status === 'pending'">
@@ -45,7 +56,13 @@
       </div>
     </article>
   </section>
-  <ng-template #empty><section class="empty-state" role="status"><h2>{{ 'ui.no-requests-in-this-status' | t }}</h2><p>{{ 'ui.new-booking-requests-will-appear-here' | t }}</p></section></ng-template>
+  <ng-template #empty>
+    <section class="empty-state" role="status">
+      <h2>{{ bookings.length ? ('No matching booking requests' | tr) : ('ui.no-requests-in-this-status' | t) }}</h2>
+      <p>{{ bookings.length ? ('Change or clear the filters to see more requests.' | tr) : ('ui.new-booking-requests-will-appear-here' | t) }}</p>
+      <button *ngIf="bookings.length" type="button" class="btn btn-secondary" (click)="clearFilters()">{{ 'Clear filters' | tr }}</button>
+    </section>
+  </ng-template>
 
   <app-modal [open]="!!selected" [title]="'Booking Details' | tr" size="lg" (closed)="closeDetails()">
     <ng-container *ngIf="selected as booking">
@@ -53,6 +70,7 @@
         <div><p class="eyebrow">{{ booking.bookingNumber }}</p><h3>{{ booking.serviceSnapshot.name }}</h3></div>
         <span [class]="booking.status === 'confirmed' || booking.status === 'completed' ? 'status-confirmed' : booking.status === 'pending' ? 'status-pending' : 'status-error'">{{ (booking.status === 'pending' ? 'Pending' : booking.status === 'confirmed' ? 'Confirmed' : booking.status === 'completed' ? 'Completed' : booking.status === 'rejected' ? 'Rejected' : booking.status) | tr }}</span>
       </div>
+      <p class="customer-name"><span>{{ 'Booked by' | tr }}</span><strong>{{ customerName(booking) }}</strong></p>
       <div class="tabs" role="tablist">
         <button type="button" role="tab" [attr.aria-selected]="detailsTab === 'tracking'" (click)="detailsTab = 'tracking'">{{ 'Tracking' | tr }}</button>
         <button type="button" role="tab" [attr.aria-selected]="detailsTab === 'details'" (click)="detailsTab = 'details'">{{ 'Details' | tr }}</button>

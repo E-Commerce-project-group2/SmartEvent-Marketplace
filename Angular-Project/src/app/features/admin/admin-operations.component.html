@@ -22,9 +22,9 @@
   <p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
   <p *ngIf="invalidDates" class="error" role="alert">{{ 'ui.the-start-date-must-be-on-or' | t }}</p>
   <p class="notice" *ngIf="!invalidDates && !records.loading && !records.error && !visible.length">{{ 'ui.no-records-match-these-filters' | t }}</p>
-  <app-admin-ai-review *ngIf="view !== 'catalog' && !records.loading && !records.error && visible.length > 1"
-    review="risk" [sources]="riskSources">
-    <p class="record-meta">{{ 'ui.timing-and-status-review-for-up-to' | t }}</p>
+  <app-admin-ai-review *ngIf="!records.loading && !records.error && visible.length"
+    [review]="view === 'catalog' ? 'catalog' : view === 'bookings' ? 'booking' : 'transaction'"
+    [sources]="reviewSources" [allowImage]="visible.length === 1 && (view === 'catalog' || visible[0].kind === 'rental')">
   </app-admin-ai-review>
   <div class="records">
     <article class="record" *ngFor="let row of visible">
@@ -56,10 +56,6 @@
           </dl>
         </div>
       </details>
-      <app-admin-ai-review
-        [review]="view === 'catalog' ? 'catalog' : view === 'bookings' ? 'booking' : 'transaction'"
-        [ref]="row.id" [allowImage]="view === 'catalog' || row.kind === 'rental'" [facts]="aiFacts(row)">
-      </app-admin-ai-review>
       <button *ngIf="view === 'catalog' && (row.status === 'published' || row.status === 'suspended')"
         class="btn" [class.btn-danger]="row.status === 'published'" [class.btn-success]="row.status === 'suspended'"
         [disabled]="records.saving" (click)="change(row)">

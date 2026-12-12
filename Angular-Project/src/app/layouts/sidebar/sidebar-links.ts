@@ -25,7 +25,7 @@ export function sidebarLinkVisible(link: SidebarLink, isDeliveryProvider: boolea
   return true;
 }
 
-/** Links per role. They point to routes that already exist in each dashboard module. */
+/** Links per role in the dashboard. */
 export const LINKS: Partial<Record<UserRole, {
   title: string;
   links: SidebarLink[];
@@ -46,6 +46,7 @@ export const LINKS: Partial<Record<UserRole, {
       { label: 'ui.manage-bookings', path: '/dashboard/admin/bookings' },
       { label: 'ui.admin-events', path: '/dashboard/admin/events' },
       { label: 'dash.reports', path: '/dashboard/admin/reports' },
+      { label: 'notification.title', path: '/dashboard/admin/notifications' },
     ],
     support: { label: 'dash.contactMessages', path: '/dashboard/admin/contact' },
     oversight: { label: 'dash.reviewModeration', path: '/dashboard/admin/reviews' },
@@ -68,6 +69,7 @@ export const LINKS: Partial<Record<UserRole, {
       { label: 'Quote requests', path: '/dashboard/company/quote-requests' },
       { label: 'Refunds and policy', path: '/dashboard/company/refunds' },
       { label: 'Reports', path: '/dashboard/company/reports' },
+      { label: 'Notifications', path: '/dashboard/company/notifications' },
       { label: 'Profile', path: '/dashboard/company/profile' },
     ],
   },
@@ -83,6 +85,7 @@ export const LINKS: Partial<Record<UserRole, {
       { label: 'Hire delivery', path: '/dashboard/service-provider/delivery', hiddenFromDelivery: true },
       { label: 'Reports', path: '/dashboard/service-provider/reports' },
       { label: 'Quote requests', path: '/dashboard/service-provider/quote-requests', hiddenFromDelivery: true },
+      { label: 'Notifications', path: '/dashboard/service-provider/notifications' },
     ],
   },
 };
