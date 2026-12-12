@@ -1,3 +1,4 @@
+import { catalogPhoto } from '../catalog-photo';
 import { Component, Input, OnChanges, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import type { CartLine } from '../../../../core/models/cart.model';
@@ -32,6 +33,7 @@ export class PackageDetailsComponent implements OnChanges {
 
   @Input({ required: true }) pack!: Product;
 
+  readonly photo = catalogPhoto;
   readonly today = todayInAmman();
   components: Product[] = [];
   /** Rentals of every component by product id; null when they could not be read. */

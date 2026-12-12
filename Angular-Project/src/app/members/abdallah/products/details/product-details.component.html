@@ -41,7 +41,7 @@
         </div>
         <div class="thumbnails" *ngIf="product.images.length > 1">
           <button type="button" *ngFor="let image of product.images; let i = index" [class.selected]="i === selectedImage" [attr.aria-label]="('Show photo ' | tr) + (i + 1)" [attr.aria-pressed]="i === selectedImage" (click)="selectImage(i)">
-            <app-safe-image [src]="image.url" [alt]="image.alt" fallbackText=""></app-safe-image>
+            <app-safe-image [src]="photo(product, i)" [alt]="product.name" fallbackText=""></app-safe-image>
           </button>
         </div>
       </section>

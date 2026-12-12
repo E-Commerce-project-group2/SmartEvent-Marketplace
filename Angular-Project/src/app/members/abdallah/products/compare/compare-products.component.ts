@@ -1,3 +1,4 @@
+import { catalogPhoto } from '../catalog-photo';
 import { rentUnits, saleUnits, stockSummary } from '../../../../core/services/offer-stock';
 import { Component, DestroyRef, HostListener, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -167,7 +168,7 @@ export class CompareProductsComponent {
     return this.columns.get(p.id) ?? null;
   }
 
-  image(p: Product): string { return p.images[0]?.url ?? ''; }
+  image(p: Product): string { return catalogPhoto(p); }
   company(p: Product): string { return this.companies.get(p.companyId) ?? 'Company unavailable'; }
   size(p: Product): string {
     const d = p.specs?.dimensions;

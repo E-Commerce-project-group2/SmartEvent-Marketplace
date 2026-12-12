@@ -1,3 +1,4 @@
+import { catalogPhoto } from '../products/catalog-photo';
 import { PRODUCT_CATEGORIES } from '../../../core/ai/models/domain.models';
 import type { Product as AiProduct, Reservation as AiReservation } from '../../../core/ai/models/domain.models';
 import type { Product } from '../../../core/models/product.model';
@@ -54,7 +55,7 @@ export function toAiProduct(p: Product): AiProduct {
     name: p.name,
     description: p.description,
     category: aiCategoryOf(p),
-    image: p.images[0]?.url ?? '',
+    image: catalogPhoto(p),
     offerType: p.offerType,
     salePrice: p.sale?.price ?? 0,
     rentPricePerDay: p.rental?.dailyPrice ?? 0,

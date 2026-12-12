@@ -1,3 +1,4 @@
+import { catalogIllustration } from '../../../../../members/abdallah/products/catalog-photo';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import type { SavedItem } from '../../../../../core/models/cart.model';
@@ -45,7 +46,12 @@ export class WishlistComponent implements OnInit {
         const listing = catalog
           ? await (item.type === 'product' ? catalog.product(item.refId) : catalog.service(item.refId))
           : await this.publicListing(item, approved);
-        if (listing) this.listings.set(this.key(item), listing);
+        if (listing) {
+          const imageUrl = item.type === 'product'
+            ? catalogIllustration({ id: item.refId, name: listing.name }) ?? listing.imageUrl
+            : listing.imageUrl;
+          this.listings.set(this.key(item), { ...listing, imageUrl });
+        }
       } catch {
         this.error = 'Some saved listings could not be refreshed.';
       }
