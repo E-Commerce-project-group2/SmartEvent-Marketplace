@@ -14,7 +14,7 @@ import type { ShippableRow } from './delivery-cycle.service';
 import { shipmentTrackingSteps } from '../services/tracking-steps';
 import type { TrackingStep } from '../services/tracking-steps';
 import type { DeliveryShipment } from '../../members/dana/delivery/delivery-rules';
-import { TWO_DECIMAL_CONTRACT_VERSION, deliveryContractText } from './e-signature/drawn-signature';
+import { SETTLEMENT_CONTRACT_VERSION, deliveryContractText } from './e-signature/drawn-signature';
 import type { SignatureDrawing } from './e-signature/drawn-signature';
 import { SignaturePadComponent } from './e-signature/signature-pad.component';
 
@@ -587,7 +587,7 @@ export class DeliveryContractsComponent implements OnInit {
   /** The exact text the supplier signs (same function the service hashes). */
   previewText(): string {
     const supplier = String(this.auth.user()?.companyId ?? '');
-    return deliveryContractText({ supplierCompanyId: supplier, deliveryProviderCompanyId: this.providerId, serviceAreas: [...this.areas], feePerLeg: this.feeValue(), feePayer: this.contractPayer() }, TWO_DECIMAL_CONTRACT_VERSION);
+    return deliveryContractText({ supplierCompanyId: supplier, deliveryProviderCompanyId: this.providerId, serviceAreas: [...this.areas], feePerLeg: this.feeValue(), feePayer: this.contractPayer() }, SETTLEMENT_CONTRACT_VERSION);
   }
   add(): Promise<void> {
     return this.run(async () => {

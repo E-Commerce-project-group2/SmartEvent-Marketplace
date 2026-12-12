@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { listProviderDeliveries, normalizeDeliveryShipment, listShipmentsForOrder, listShipmentsForRental, prepareDeliveryProgressUpdate, serviceBookingPickupProblem } from './delivery-rules';
+import { listProviderDeliveries, normalizeDeliveryShipment, listShipmentsForOrder, listShipmentsForRental, prepareDeliveryProgressUpdate, productPickupProblem, serviceBookingPickupProblem } from './delivery-rules';
 
 const shipment = (overrides: Record<string, unknown> = {}) => ({
   recordType: 'shipment', id: '1', shipmentNumber: 'SHP-1', orderId: 100, rentalId: null, legType: 'delivery',
@@ -78,6 +78,33 @@ test('service delivery pickup must be future and before event start; return pick
   assert.equal(serviceBookingPickupProblem(afterEvent as never, event, '', 'assigned', Date.parse('2026-12-20T18:00:00Z')), '');
   assert.match(serviceBookingPickupProblem(afterEvent as never, event, '', 'picked_up', Date.parse('2026-12-20T18:00:00Z')), /too early/);
   assert.equal(serviceBookingPickupProblem(afterEvent as never, event, '', 'picked_up', Date.parse('2026-12-21T00:30:00Z')), '');
+});
+
+test('product pickup waits for the planned time on both legs; an early return may start sooner; services are not affected', () => {
+  // shipment() is planned for pickup at 2026-12-10T10:00:00Z
+  const before = Date.parse('2026-12-10T09:59:00Z');
+  const atTime = Date.parse('2026-12-10T10:00:00Z');
+
+  const sale = shipment({ sourceType: 'order', status: 'assigned' });
+  assert.match(productPickupProblem(sale as never, 'picked_up', before), /too early to confirm pickup/);
+  assert.equal(productPickupProblem(sale as never, 'picked_up', atTime), '');
+  assert.equal(productPickupProblem(sale as never, 'failed', before), '', 'an exception can still be reported');
+
+  const rentalOut = shipment({ sourceType: 'rental', orderId: null, rentalId: 700, status: 'assigned' });
+  assert.match(productPickupProblem(rentalOut as never, 'picked_up', before), /too early to confirm pickup/);
+
+  const rentalBack = shipment({ sourceType: 'rental', orderId: null, rentalId: 700, legType: 'return', status: 'assigned' });
+  assert.match(productPickupProblem(rentalBack as never, 'picked_up', before), /too early to collect the rental/);
+  assert.equal(productPickupProblem(rentalBack as never, 'picked_up', atTime), '');
+  // early return at 11:30 Jordan time = 08:30Z, before the planned 10:00Z
+  assert.equal(productPickupProblem(rentalBack as never, 'picked_up', Date.parse('2026-12-10T08:30:00Z'), '2026-12-10T11:30'), '');
+  assert.match(productPickupProblem(rentalBack as never, 'picked_up', Date.parse('2026-12-10T08:29:00Z'), '2026-12-10T11:30'), /too early/);
+  // an early return time later than the plan does not delay the plan
+  assert.equal(productPickupProblem(rentalBack as never, 'picked_up', atTime, '2026-12-10T15:00'), '');
+
+  assert.equal(productPickupProblem(shipment({ scheduledPickupAt: null }) as never, 'picked_up', before), '', 'no planned time saved');
+  const service = shipment({ sourceType: 'booking', orderId: null, bookingId: 'B7', legType: 'return', status: 'assigned' });
+  assert.equal(productPickupProblem(service as never, 'picked_up', before), '', 'service bookings keep their own rule');
 });
 
 test('rejects skipped and repeated transitions and records failed trips as exceptions', () => {

@@ -504,7 +504,7 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.payment-details-are-unavailable": { en: "Payment details are unavailable.", ar: "تفاصيل الدفع غير متاحة." },
   "ui.test-payment": { en: "Test Payment", ar: "دفع تجريبي" },
   "ui.checkout-required": { en: "Checkout required", ar: "يلزم إتمام الطلب أولًا" },
-  "ui.test-payment-complete-your-requests-were-submitted": { en: "Test payment complete. Your requests were submitted.", ar: "اكتمل الدفع التجريبي. تم إرسال طلباتك." },
+  "ui.payment-complete-your-requests-were-submitted": { en: "Payment complete. Your requests were submitted.", ar: "اكتمل الدفع. تم إرسال طلباتك." },
   "ui.use-demo-details-only-no-money-will": { en: "Use demo details only. No money will be charged.", ar: "استخدم بيانات تجريبية فقط. لن يُخصم أي مال." },
   "ui.payment-method": { en: "Payment method", ar: "طريقة الدفع" },
   "ui.test-card": { en: "Test card", ar: "بطاقة تجريبية" },

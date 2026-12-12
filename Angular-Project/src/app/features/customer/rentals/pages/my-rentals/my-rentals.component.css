@@ -1,0 +1,89 @@
+/* RENT-08: the search and the status filter sit together in one light panel (same look as My Orders) */
+.rentals-filters {
+  align-items: flex-end;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--background) 42%, var(--surface));
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+}
+
+/* each field: the label above its input */
+.filter-field {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+/* the search box takes the most space */
+.filter-search {
+  flex: 2 1 16rem;
+}
+
+/* inside the panel the inputs fill their field (the global .filter-bar makes them auto width) */
+.rentals-filters .form-control,
+.rentals-filters .form-select {
+  width: 100%;
+}
+
+.rentals-filters .form-label {
+  margin: 0;
+}
+
+/* "Showing 3 / 10" under the panel */
+.rentals-count {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--label-size);
+}
+
+/* RENT-08: status colours, the same as the company Manage Rentals page */
+/* yellow: waiting for the company */
+.rental-status[data-status='pending'] {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+/* green: approved or finished */
+.rental-status[data-status='approved'],
+.rental-status[data-status='returned'],
+.rental-status[data-status='completed'] {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+/* blue: in progress */
+.rental-status[data-status='paid'],
+.rental-status[data-status='delivered'] {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+/* red: stopped or late */
+.rental-status[data-status='rejected'],
+.rental-status[data-status='cancelled'],
+.rental-status[data-status='overdue'] {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* the Return column ("No return required" keeps the plain grey badge) */
+.return-status[data-status='Returned'] {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.return-status[data-status='Awaiting return'] {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.return-status[data-status='Awaiting handover'] {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.return-status[data-status='Overdue'] {
+  background: var(--danger-bg);
+  color: var(--danger);
+}

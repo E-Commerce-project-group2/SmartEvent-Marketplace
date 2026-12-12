@@ -240,3 +240,15 @@ export function buildShipment(source: ShipmentSource, legType: 'delivery' | 'ret
     ...(scheduledPickupAt ? { scheduledPickupAt } : {}),
   };
 }
+
+/**
+ * The first shipment of a leg keeps the plain number (SH-O12-D). A new request after a failed or cancelled one gets the
+ * next free number (SH-O12-D2, SH-O12-D3, ...), so two shipments never share a number (approved by Tariq).
+ */
+export function nextShipmentNumber(base: string, existing: readonly Record<string, unknown>[]): string {
+  const taken = new Set(existing.map((s) => String(s['shipmentNumber'] ?? '')));
+  if (!taken.has(base)) return base;
+  let attempt = 2;
+  while (taken.has(`${base}${attempt}`)) attempt++;
+  return `${base}${attempt}`;
+}

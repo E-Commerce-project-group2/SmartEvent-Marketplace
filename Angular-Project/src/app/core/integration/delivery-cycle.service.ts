@@ -16,11 +16,11 @@ import { CategoryService } from '../services/category.service';
 import { UserService } from '../data/user.service';
 import { GOVERNORATES } from '../data/user-company.models';
 import { cargoProblem } from './delivery-trips';
-import { buildShipment, cityGovernorateIndex, contractFor, contractProblem, contractTransition, isEligibleDeliveryProvider, normalizeContract, quoteLeg, resolveGovernorate, shipmentProblem } from './delivery-cycle';
+import { buildShipment, cityGovernorateIndex, contractFor, contractProblem, contractTransition, isEligibleDeliveryProvider, nextShipmentNumber, normalizeContract, quoteLeg, resolveGovernorate, shipmentProblem } from './delivery-cycle';
 import type { ContractAction, DeliveryContract, LegQuote, ShipmentSource } from './delivery-cycle';
 import { normalizeDeliveryShipment } from '../../members/dana/delivery/delivery-rules';
 import type { DeliveryShipment } from '../../members/dana/delivery/delivery-rules';
-import { TWO_DECIMAL_CONTRACT_VERSION, buildDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem } from './e-signature/drawn-signature';
+import { SETTLEMENT_CONTRACT_VERSION, buildDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem } from './e-signature/drawn-signature';
 import type { SignatureDrawing } from './e-signature/drawn-signature';
 import { DELIVERIES_URL } from './delivery-api.config';
 
@@ -129,7 +129,8 @@ export class DeliveryCycleService {
     const user = this.auth.user()!;
     const terms = { supplierCompanyId: supplier, deliveryProviderCompanyId: String(provider!.id), serviceAreas, feePerLeg, feePayer };
     const at = new Date().toISOString();
-    const supplierSignature = await buildDrawnSignature(deliveryContractText(terms, TWO_DECIMAL_CONTRACT_VERSION), drawing.image, user.name ?? '', String(user.id), at);
+    // new contracts are signed on v3 (it says the delivery fee is settled outside the application)
+    const supplierSignature = await buildDrawnSignature(deliveryContractText(terms, SETTLEMENT_CONTRACT_VERSION), drawing.image, user.name ?? '', String(user.id), at);
     const saved = normalizeContract(await firstValueFrom(this.http.post<unknown>(DELIVERIES_URL, {
       recordType: 'contract', ...terms, status: 'proposed', createdAt: at, supplierSignature,
     })));
@@ -368,7 +369,8 @@ export class DeliveryCycleService {
       const legType = row.returnOnly ? 'return' : 'delivery';
       const problem = shipmentProblem(source, legType, contract, shipments);
       if (problem) throw new Error(problem);
-      const number = `SH-B${row.source.id}-${row.returnOnly ? 'R' : 'D'}`;
+      // a re-request after a failed or cancelled leg gets its own number (SH-B7-D2)
+      const number = nextShipmentNumber(`SH-B${row.source.id}-${row.returnOnly ? 'R' : 'D'}`, shipments);
       const quote = quoteLeg(contract, { sourceType: 'booking', legType });
       const saved = await firstValueFrom(this.http.post<Record<string, unknown>>(DELIVERIES_URL, buildShipment(source, legType, contract, pickup, quote, new Date().toISOString(), number, weightKg !== null && volumeM3 !== null ? { weightKg, volumeM3 } : null, scheduledPickupAt)));
       if (!saved?.['id']) throw new Error(`The service ${legType} shipment was not saved. Refresh and retry safely.`);
@@ -384,7 +386,8 @@ export class DeliveryCycleService {
     const problem = shipmentProblem(source, row.legType, contract, shipments);
     if (problem) throw new Error(problem);
     const pickup = { name: me.name, phone: me.contact?.phone ?? '', address: me.address?.line1 ?? '', city: me.address?.city ?? '' };
-    const number = `SH-${{ order: 'O', rental: 'R', booking: 'B' }[row.source.type]}${row.source.id}-${row.legType === 'delivery' ? 'D' : 'R'}`;
+    // a re-request after a failed or cancelled leg gets its own number (SH-O12-D2)
+    const number = nextShipmentNumber(`SH-${{ order: 'O', rental: 'R', booking: 'B' }[row.source.type]}${row.source.id}-${row.legType === 'delivery' ? 'D' : 'R'}`, shipments);
     const saved = await firstValueFrom(this.http.post<Record<string, unknown>>(DELIVERIES_URL, buildShipment(source, row.legType, contract!, pickup, quoteLeg(contract), new Date().toISOString(), number, weightKg !== null && volumeM3 !== null ? { weightKg, volumeM3 } : null)));
     if (!saved?.['id']) throw new Error('The shipment was not saved.');
     const provider = await this.companies.getById(contract!.deliveryProviderCompanyId);

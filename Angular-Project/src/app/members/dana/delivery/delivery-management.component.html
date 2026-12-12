@@ -124,7 +124,7 @@
           <span>{{ 'This shipment is using simulated time from' | tr }} {{ simulatedAt | date:'medium':'+0300' }} (Jordan time). The appointment and event dates remain unchanged.</span>
         </section>
         <section *ngIf="canSimulateScheduledPickup(shipment)" class="demo-control">
-          <div><strong>{{ 'Need to demonstrate the return before its scheduled day?' | tr }}</strong>
+          <div><strong>{{ (shipment.legType === 'return' ? 'Need to demonstrate the return before its scheduled day?' : 'Need to demonstrate the pickup before its scheduled day?') | tr }}</strong>
             <p>{{ 'Simulate the scheduled time for this shipment only. This control is available in development mode.' | tr }}</p></div>
           <button type="button" class="secondary-button" [disabled]="busyId === shipment.id" (click)="simulateScheduledPickup(shipment)">{{ 'Simulate scheduled pickup time' | tr }}</button>
         </section>

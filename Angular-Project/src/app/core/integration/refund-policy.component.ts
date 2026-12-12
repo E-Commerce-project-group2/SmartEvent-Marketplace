@@ -119,7 +119,31 @@ export class CompanyRefundsComponent implements OnInit {
       <p class="status-block status-pending" *ngIf="error" role="alert">{{ error | tr }}</p>
       <p class="text-muted" *ngIf="!loading && !error && !rows.length">{{ 'ui.deposit-none' | t }}</p>
 
-      <div *ngIf="rows.length" class="table-container" role="region" [attr.aria-label]="'ui.deposit-title' | t" tabindex="0">
+      <!-- Search box + deposit stage filter, the same look as My Orders and My Rentals -->
+      <ng-container *ngIf="rows.length">
+        <div class="filter-bar deposits-filters">
+          <label class="filter-field filter-search">
+            <span class="form-label">{{ 'Search deposits' | tr }}</span>
+            <input type="search" class="form-control" [(ngModel)]="searchText"
+              [placeholder]="'Rental number or equipment name' | tr">
+          </label>
+
+          <label class="filter-field">
+            <span class="form-label">{{ 'ui.filter-by-status' | t }}</span>
+            <select class="form-select" [(ngModel)]="selectedStage">
+              <option value="">{{ 'ui.all-statuses' | t }}</option>
+              <option *ngFor="let stage of stages" [value]="stage">{{ ('ui.deposit-stage-' + stage) | t }}</option>
+            </select>
+          </label>
+
+          <button *ngIf="hasFilters" type="button" class="btn btn-secondary" (click)="clearFilters()">{{ 'ui.clear-filters' | t }}</button>
+        </div>
+
+        <p class="deposits-count" role="status">{{ 'ui.showing' | t }} {{ visibleRows.length }} / {{ rows.length }}</p>
+        <p *ngIf="!visibleRows.length" class="text-muted">{{ 'No deposits match your search. Try a different search or status.' | tr }}</p>
+      </ng-container>
+
+      <div *ngIf="visibleRows.length" class="table-container" role="region" [attr.aria-label]="'ui.deposit-title' | t" tabindex="0">
         <table class="data-table">
           <thead>
             <tr>
@@ -132,7 +156,7 @@ export class CompanyRefundsComponent implements OnInit {
             </tr>
           </thead>
           <tbody>
-            <ng-container *ngFor="let row of rows">
+            <ng-container *ngFor="let row of visibleRows">
               <tr>
                 <th scope="row">
                   <a [routerLink]="['/rentals/order', row.rental.id]">{{ row.rental.rentalNumber || row.rental.id }}</a>
@@ -193,6 +217,19 @@ export class CompanyRefundsComponent implements OnInit {
     .inspection-row dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem 1rem; margin: 0; }
     .inspection-row dt { font-weight: 600; }
     .inspection-row dd { margin: 0; overflow-wrap: anywhere; }
+    /* the search and the stage filter sit together in one light panel */
+    .deposits-filters {
+      align-items: flex-end;
+      padding: var(--space-4);
+      background: color-mix(in srgb, var(--background) 42%, var(--surface));
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-card);
+    }
+    .filter-field { display: grid; gap: var(--space-1); flex: 1 1 12rem; min-width: 0; }
+    .filter-search { flex: 2 1 16rem; }
+    .deposits-filters .form-control, .deposits-filters .form-select { width: 100%; }
+    .deposits-filters .form-label { margin: 0; }
+    .deposits-count { margin: 0 0 var(--space-3); color: var(--text-muted); font-size: var(--label-size); }
     .deposit-policy { margin-block-start: 1rem; }
     .deposit-policy summary { cursor: pointer; font-weight: 600; }
     .deposit-policy li + li { margin-block-start: .4rem; }
@@ -207,9 +244,39 @@ export class MyDepositsComponent implements OnInit {
   error = '';
   expandedId = '';
   rows: { rental: RentalRecord; st: DepositStatement }[] = [];
+  /** The deposit stages found in the rows, for the filter list. */
+  stages: string[] = [];
+  selectedStage = '';
+  /** Text typed in the search box (rental number or equipment name). */
+  searchText = '';
 
   ngOnInit(): void {
     void this.load();
+  }
+
+  /** The rows that match the chosen stage AND the search text. */
+  get visibleRows(): { rental: RentalRecord; st: DepositStatement }[] {
+    const search = this.searchText.trim().toLowerCase();
+
+    return this.rows.filter(row => {
+      // 1. the stage filter
+      if (this.selectedStage && row.st.stage !== this.selectedStage) return false;
+
+      // 2. the search: look in the rental number and in the equipment name
+      if (!search) return true;
+      const text = ((row.rental.rentalNumber || row.rental.id) + ' ' + row.rental.productSnapshot.name).toLowerCase();
+      return text.includes(search);
+    });
+  }
+
+  /** True when the search box or the stage filter is in use. */
+  get hasFilters(): boolean {
+    return this.searchText.trim() !== '' || this.selectedStage !== '';
+  }
+
+  clearFilters(): void {
+    this.searchText = '';
+    this.selectedStage = '';
   }
 
   async load(): Promise<void> {
@@ -224,6 +291,7 @@ export class MyDepositsComponent implements OnInit {
       this.rows = newestRequests(mine)
         .map((rental) => ({ rental, st: depositStatement(rental) }))
         .filter((r) => r.st.stage !== 'none');
+      this.stages = [...new Set(this.rows.map(row => row.st.stage))].sort();
     } catch {
       this.error = 'Your deposits could not be loaded. Please try again.';
     } finally {

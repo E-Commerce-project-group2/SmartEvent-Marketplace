@@ -24,6 +24,8 @@ export interface LinkedShipment {
   rentalId?: string | number | null;
   bookingId?: string | number | null;
   supplierCompanyId: string | number;
+  /** The delivery company that carries this shipment (used to mark a company that failed before). */
+  deliveryProviderCompanyId?: string | number;
   legType: 'delivery' | 'return';
   status: string;
   deliveredAt?: string | null;

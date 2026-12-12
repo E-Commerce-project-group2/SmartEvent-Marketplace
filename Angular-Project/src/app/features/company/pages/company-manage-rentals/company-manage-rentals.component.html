@@ -11,7 +11,33 @@
     <app-empty-state *ngIf="rentalsList.length === 0" [title]="'ui.no-rental-requests' | t"
       [message]="'New rental requests for your company will appear here.' | tr"></app-empty-state>
 
-    <div class="table-container" *ngIf="rentalsList.length" role="region" [attr.aria-label]="'ui.rental-requests' | t" tabindex="0">
+    <!-- RENT-10: search box + status filter in one panel -->
+    <ng-container *ngIf="rentalsList.length">
+      <div class="filter-bar list-filters">
+        <label class="filter-field filter-search">
+          <span class="form-label">{{ 'Search rentals' | tr }}</span>
+          <input type="search" class="form-control" [(ngModel)]="searchText"
+            [placeholder]="'Rental number, customer or equipment' | tr">
+        </label>
+
+        <label class="filter-field">
+          <span class="form-label">{{ 'ui.filter-by-status' | t }}</span>
+          <select class="form-select" [(ngModel)]="selectedStatus">
+            <option value="">{{ 'ui.all-statuses' | t }}</option>
+            <option *ngFor="let status of statuses" [value]="status">{{ status | titlecase }}</option>
+          </select>
+        </label>
+
+        <button *ngIf="hasFilters" type="button" class="btn btn-secondary" (click)="clearFilters()">{{ 'ui.clear-filters' | t }}</button>
+      </div>
+
+      <p class="list-count" role="status">{{ 'ui.showing' | t }} {{ visibleRentals.length }} / {{ rentalsList.length }}</p>
+
+      <app-empty-state *ngIf="!visibleRentals.length" [title]="'No matching rentals' | tr"
+        [message]="'Try a different search or status.' | tr"></app-empty-state>
+    </ng-container>
+
+    <div class="table-container" *ngIf="visibleRentals.length" role="region" [attr.aria-label]="'ui.rental-requests' | t" tabindex="0">
       <table class="data-table">
         <thead>
           <tr>
@@ -24,7 +50,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let rental of rentalsList">
+          <tr *ngFor="let rental of visibleRentals">
             <th scope="row">{{ rental.rentalNumber }}</th>
             <td>{{ (customerNames[rental.customerId] || ('Customer #' + rental.customerId)) | tr }}</td>
             <td>{{ rental.productSnapshot.name }} &times; {{ rental.quantity }}</td>
@@ -97,7 +123,7 @@
             [disabled]="requestingShipment || !!savingId">
             <option value="">{{ 'reg.choose' | t }}</option>
             <option *ngFor="let option of carrierOptions" [value]="option.contract.id">
-              {{ option.name }} &middot; {{ option.contract.feePerLeg === null ? ('del.feeQuoted' | t) : (option.contract.feePerLeg | currency:'JOD':'code':'1.2-2') }}
+              {{ option.name }}<ng-container *ngIf="option.failedBefore"> ({{ 'failed before' | tr }})</ng-container> &middot; {{ option.contract.feePerLeg === null ? ('del.feeQuoted' | t) : (option.contract.feePerLeg | currency:'JOD':'code':'1.2-2') }}
             </option>
           </select>
           <ng-container *ngIf="selectedQuote as quote">
