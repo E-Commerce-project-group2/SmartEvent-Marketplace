@@ -15,8 +15,9 @@ import { RentalService } from '../../../../features/customer/rentals/rental.serv
 import { AiService } from '../../../../core/ai/services/ai.service';
 import { prepareImage } from '../../../../core/ai/utils/media';
 import { checkAvailability } from '../../ai/ai-availability';
-import { aiErrorMessage } from '../../ai/ai-suggestions';
+import { aiSearchFailureNotice } from '../../ai/ai-suggestions';
 import { searchByMeaning, searchByPhoto } from '../../ai/semantic-search';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { buyLineId, checkBuy, rentableOnDate } from '../product-rules';
 import { todayInAmman } from '../../../../core/services/stock-rules';
 import type { RentalReservation } from '../product-rules';
@@ -42,6 +43,7 @@ export class ProductsListingComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly rentalsApi = inject(RentalService);
   private readonly ai = inject(AiService);
+  private readonly language = inject(LanguageService);
   private readonly cartApi = inject(CartService);
   private readonly toast = inject(ToastService);
   /** Signed-in shoppers get Nada's wishlist toggle on every card. */
@@ -320,7 +322,7 @@ export class ProductsListingComponent implements OnInit {
       if (abort.signal.aborted) return;
       this.aiScores = null;
       this.aiSeen = '';
-      this.aiNotice = `${aiErrorMessage(error)} Showing the normal search instead.`;
+      this.aiNotice = aiSearchFailureNotice(error, this.language.lang());
     } finally {
       if (this.aiAbort === abort) { this.aiBusy = false; this.aiAbort = null; }
       this.apply();

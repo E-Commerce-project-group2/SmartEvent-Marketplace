@@ -29,6 +29,15 @@
     <button type="button" class="btn btn-secondary" (click)="reset()">{{ 'ui.reset-filters' | t }}</button>
   </div>
 
+  <div class="filter-bar" role="group">
+    <label class="form-check">
+      <input type="checkbox" [checked]="aiOn" (change)="toggleAi($event)" [attr.aria-label]="'ui.search-by-meaning-ai' | t" />
+      {{ 'ui.search-by-meaning-ai' | t }}
+    </label>
+    <p class="text-caption text-muted" *ngIf="aiBusy" role="status">{{ 'Thinking\u2026' | tr }}</p>
+    <p class="text-caption" *ngIf="aiNotice" role="status">{{ aiNotice | tr }}</p>
+  </div>
+
   <app-loading *ngIf="loading" [label]="'Loading products\u2026' | tr"></app-loading>
   <div class="card card-body" *ngIf="!loading && error">
     <p class="form-error" role="alert">{{ error | tr }}</p>
