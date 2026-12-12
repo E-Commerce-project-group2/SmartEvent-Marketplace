@@ -87,6 +87,10 @@ export class CompareProductsComponent {
   }
 
   get choices(): Product[] { return this.products.filter((p) => !this.selected.some((item) => item.id === p.id)); }
+  /** Always exactly maxCompare slots, so the comparison grid keeps equally-sized columns: a selected product, or null for an empty "Add product" card. */
+  get slots(): (Product | null)[] {
+    return Array.from({ length: this.maxCompare }, (_, i) => this.selected[i] ?? null);
+  }
   /** Up to 8 matches for the picker's search box, newest/most-relevant first (filterProducts' own default order). */
   get pickerResults(): Product[] {
     if (this.selected.length >= this.maxCompare) return [];
@@ -108,7 +112,15 @@ export class CompareProductsComponent {
   /** Closes the picker dropdown on a click outside it, so it behaves like a normal searchable select. */
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (this.pickerOpen && !(event.target as HTMLElement).closest('.picker')) this.pickerOpen = false;
+    const target = event.target as HTMLElement;
+    if (this.pickerOpen && !target.closest('.picker') && !target.closest('.empty-card')) this.pickerOpen = false;
+  }
+  /** An empty slot's "Add product" card opens the picker and brings the search box into view, since the slot can be far below it. */
+  openPickerFromEmptySlot(): void {
+    this.pickerOpen = true;
+    const input = document.getElementById('compare-search') as HTMLInputElement | null;
+    input?.scrollIntoView({ block: 'center' });
+    setTimeout(() => input?.focus(), 0);
   }
   remove(id: string): void { this.update(this.selected.filter((p) => p.id !== id)); }
   private update(products: Product[]): void {
