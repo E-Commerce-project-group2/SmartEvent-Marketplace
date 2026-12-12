@@ -9,6 +9,7 @@ import { NotificationCenterComponent } from '../../members/sara/notifications/no
   templateUrl: './dashboard-layout.component.html',
   styleUrls: [
     './dashboard-layout.component.css',
+    './dashboard-access-log.css',
     './company-workspace.css',
     './company-tables.css',
     './company-calendar.css',

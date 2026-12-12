@@ -17,6 +17,7 @@
 </p>
 <p *ngIf="companyNotice" class="notice" role="status">{{ companyNotice | tr }}</p>
 <p *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-companies-match-these-filters' | t }}</p>
+<app-admin-ai-review *ngIf="!records.loading && !records.error && visible.length" review="company" [sources]="reviewSources" notes="optional"></app-admin-ai-review>
 <div class="records">
   <article class="record" *ngFor="let company of visible; trackBy: trackCompany">
     <header class="record-heading">
@@ -126,12 +127,6 @@
             </ul>
           </ng-container>
         </section>
-        <app-admin-ai-review review="company" [ref]="company.id" notes="optional"
-          [facts]="{ status: company.status, businessTypes: company.businessTypes.join(', '),
-            hasLegalName: !!company.legalName, hasDescription: !!company.description,
-            hasLocation: !!company.address.city, hasEmail: !!company.contact.email, hasPhone: !!company.contact.phone,
-            hasRegistrationNumber: !!company.commercialRegistrationNo, offersDelivery: company.offersDelivery }">
-        </app-admin-ai-review>
       </div>
     </details>
   </article>

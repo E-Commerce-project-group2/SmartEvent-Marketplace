@@ -15,6 +15,7 @@
 <p *ngIf="records.loading" role="status">{{ 'ui.loading-products' | t }}</p>
 <p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
 <p *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-products-match-these-filters' | t }}</p>
+<app-admin-ai-review *ngIf="!records.loading && !records.error && visible.length" review="product" [sources]="reviewSources" [allowImage]="visible.length === 1"></app-admin-ai-review>
 <div class="records">
   <article class="record" *ngFor="let product of visible">
     <header class="record-heading">
@@ -28,10 +29,6 @@
       <div *ngIf="product.sale as sale"><dt>{{ 'ui.sale' | t }}</dt><dd>{{ sale.price | money }}</dd></div>
       <div *ngIf="product.rental as rental"><dt>{{ 'ui.daily-rental' | t }}</dt><dd>{{ rental.dailyPrice | money }}</dd></div>
     </dl>
-    <app-admin-ai-review review="product" [ref]="product.id" [allowImage]="true"
-      [facts]="{ title: product.name, offerType: product.offerType, status: product.status,
-        hasDescription: !!product.description, salePriceJod: product.sale?.price, dailyRentalJod: product.rental?.dailyPrice }">
-    </app-admin-ai-review>
     <div class="actions listing-actions" *ngIf="product.status === 'published' || product.status === 'suspended'">
       <a class="btn btn-primary" *ngIf="product.status === 'published'" [routerLink]="['/products', product.id]">
         <app-dashboard-icon name="eye"></app-dashboard-icon>{{ 'ui.view-listing' | t }}

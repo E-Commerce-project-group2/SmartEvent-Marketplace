@@ -1,3 +1,4 @@
+import type { AdminReviewSource } from './admin-ai-review.component';
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserService } from '../../core/data/user.service';
@@ -29,13 +30,19 @@ export class AdminReviewModerationComponent {
 
   ngOnInit(): void { void this.load(); }
 
+  get reviewSources(): AdminReviewSource[] {
+    return this.visible.map((review) => ({
+      ref: review.id, facts: { targetType: review.targetType, rating: review.rating, status: review.status },
+    }));
+  }
+
   get visible(): ReviewRecord[] {
     const query = this.query.trim().toLowerCase();
     return this.records.rows.filter((review) =>
       (!this.status || review.status === this.status) &&
       (!this.targetType || review.targetType === this.targetType) &&
       [review.id, review.targetId, review.title, review.body].some((field) => field?.toLowerCase().includes(query)),
-    ).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+    );
   }
 
   load(): Promise<void> {

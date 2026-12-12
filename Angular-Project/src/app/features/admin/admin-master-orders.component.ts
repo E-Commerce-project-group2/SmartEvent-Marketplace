@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { reconcileMaster } from '../../core/integration/master-order-reconcile';
 import type { Reconciliation } from '../../core/integration/master-order-reconcile';
+import { compareNewest } from './admin-records';
 import { SharedModule } from '../../shared/shared.module';
 import { MasterOrderService } from '../customer/cart/master-order.service';
 import type { MasterOrderRecord } from '../customer/cart/master-order.service';
@@ -94,12 +95,12 @@ export class AdminMasterOrdersComponent {
         ...rows.filter((r) => r.checkoutId === id),
         ...bookings.filter((b) => b.checkoutId === id).map((b) => ({
           id: b.id, checkoutId: id, eventId: b.eventId ?? undefined, label: b.bookingNumber || b.id, kind: 'booking', status: b.status,
-          company: b.companyId, customer: b.customerId, date: b.createdAt,
+          company: b.companyId, customer: b.customerId, date: b.createdAt, createdAt: b.createdAt,
           // A paid booking counts with the amount actually paid (service + customer delivery charge, decision 10).
           total: b.payment?.currency === 'JOD' ? b.payment.amount : b.pricing?.currency === 'JOD' ? b.pricing.total : undefined,
           paymentStatus: b.payment || b.paymentId ? 'paid' : 'request, not paid',
         } as AdminOperationRow)),
-      ];
+      ].sort((a, b) => compareNewest(a.createdAt, b.createdAt));
       if (master) this.check = reconcileMaster(master.totals, this.children);
     } catch (e) {
       this.error = e instanceof Error ? e.message : 'The master order could not be read.';

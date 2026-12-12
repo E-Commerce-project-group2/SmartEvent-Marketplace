@@ -1,3 +1,4 @@
+import type { AdminReviewSource } from '../../admin-ai-review.component';
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import type { ContactMessage } from '../../../../core/models/contact-message.model';
@@ -31,11 +32,16 @@ export class AdminContactInboxComponent {
     return triage(row.subject, row.message);
   }
 
+  get reviewSources(): AdminReviewSource[] {
+    return this.visible.map((message) => ({
+      ref: message.id, facts: { createdAt: message.createdAt, handled: !!message.handledByUserId },
+    }));
+  }
+
   get visible(): ContactMessage[] {
     return this.records.rows
       .filter((row) => this.filter === 'all' || Boolean(row.handledByUserId) === (this.filter === 'handled'))
-      .filter((row) => this.topic === 'all' || this.triageOf(row).topic === this.topic)
-      .sort((a, b) => Number(this.triageOf(b).priority === 'high') - Number(this.triageOf(a).priority === 'high'));
+      .filter((row) => this.topic === 'all' || this.triageOf(row).topic === this.topic);
   }
 
   markHandled(row: ContactMessage): void {

@@ -6,6 +6,7 @@ import { ProductService } from '../../../../core/services/product.service';
 import { AdminMarketplaceService } from '../../admin-marketplace.service';
 import type { AdminOperationRow } from '../../admin-operations.component';
 import { AdminTransactionsService } from '../../admin-transactions.service';
+import { compareNewest } from '../../admin-records';
 
 export interface ReportColumn {
   title: string;
@@ -113,12 +114,12 @@ export class AdminRecordsReportsService {
           row.kind, row.company, row.status, day(row.date) || null, row.quantity ?? null, row.total ?? null,
         ]));
       case 'inventory':
-        return (await this.products.list()).map((p) => ({
+        return (await this.products.list()).sort((a, b) => compareNewest(a.createdAt, b.createdAt)).map((p) => ({
           label: p.name, status: p.status, kind: p.offerType, aliases: [p.id, p.nameAr, p.companyId],
           values: [p.companyId, p.status, p.offerType, p.stock.forSale, p.stock.forRent],
         }));
       case 'categories':
-        return (await this.categories.list()).sort((a, b) => a.sortOrder - b.sortOrder).map((category) => {
+        return (await this.categories.list()).sort((a, b) => compareNewest(a.createdAt, b.createdAt)).map((category) => {
           const status = category.isActive ? 'active' : 'inactive';
           return {
             label: category.name, status, kind: category.kind, aliases: [category.id, category.nameAr],
@@ -126,12 +127,13 @@ export class AdminRecordsReportsService {
           };
         });
       case 'companies':
-        return (await this.companies.listAll()).map(({ id, name, companyType, status, createdAt }) => ({
+        return (await this.companies.listAll()).sort((a, b) => compareNewest(a.createdAt, b.createdAt)).map(({ id, name, companyType, status, createdAt }) => ({
           label: name, status, kind: companyType, aliases: [id], date: day(createdAt),
           values: [companyType, status, day(createdAt) || null],
         }));
       case 'customers':
         return (await this.users.list()).filter(({ role }) => role === 'customer')
+          .sort((a, b) => compareNewest(a.createdAt, b.createdAt))
           .map(({ id, name, status, createdAt }) => ({
             label: name, status, aliases: [id], date: day(createdAt),
             values: [status, day(createdAt) || null],

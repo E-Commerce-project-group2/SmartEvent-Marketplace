@@ -43,10 +43,8 @@
     <button class="btn btn-secondary" type="button" (click)="editing = false" [disabled]="records.saving">{{ 'common.cancel' | t }}</button>
   </div>
 </form>
-<app-admin-ai-review *ngIf="!records.loading && !records.error && visible.length > 1" review="categories"
-  [sources]="categorySources">
-  <p class="record-meta">{{ 'ui.checks-up-to-24-categories-matching-your' | t }}</p>
-</app-admin-ai-review>
+<app-admin-ai-review *ngIf="!records.loading && !records.error && visible.length" review="categories"
+  [sources]="categorySources"></app-admin-ai-review>
 <p *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-categories-match-this-search' | t }}</p>
 <div class="records category-grid">
   <article class="record category-card" *ngFor="let category of visible">

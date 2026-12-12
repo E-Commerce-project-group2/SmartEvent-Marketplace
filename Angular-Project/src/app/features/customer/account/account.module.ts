@@ -2,7 +2,7 @@ import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Routes } from '@angular/router';
 import { SharedModule } from '../../../shared/shared.module';
-import { authGuard } from '../../../core/auth/auth.guards';
+import { authGuard, roleGuard } from '../../../core/auth/auth.guards';
 import { BiometricSettingsComponent } from '../../../shared/ui/biometric-settings/biometric-settings.component';
 import { MyProfileComponent } from './pages/my-profile/my-profile.component';
 import { MyAddressesComponent } from './pages/my-addresses/my-addresses.component';
@@ -14,6 +14,11 @@ const routes: Routes = [
   { path: 'addresses', component: MyAddressesComponent, canActivate: [authGuard] },
   { path: 'reviews', component: MyReviewsComponent, canActivate: [authGuard] },
   { path: 'deposits', component: MyDepositsComponent, canActivate: [authGuard] },
+  {
+    path: 'notifications',
+    canActivate: [roleGuard(['customer'])],
+    loadComponent: () => import('../../../members/sara/notifications/notification-center.component').then((m) => m.NotificationCenterComponent),
+  },
 ];
 
 @NgModule({
