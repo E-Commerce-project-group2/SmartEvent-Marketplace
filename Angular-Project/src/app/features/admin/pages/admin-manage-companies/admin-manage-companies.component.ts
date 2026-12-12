@@ -1,3 +1,4 @@
+import type { AdminReviewSource } from '../../admin-ai-review.component';
 import { NotificationService } from '../../../../core/data/notification.service';
 import { toggleHidden } from '../../../../core/integration/gallery-moderation';
 import { Component, inject } from '@angular/core';
@@ -73,13 +74,22 @@ export class AdminManageCompaniesComponent {
     return this.records.load(() => this.companies.listAll());
   }
 
+  get reviewSources(): AdminReviewSource[] {
+    return this.visible.map((company) => ({
+      ref: company.id, label: company.name,
+      facts: { status: company.status, businessTypes: company.businessTypes.join(', '), hasLegalName: !!company.legalName,
+        hasDescription: !!company.description, hasLocation: !!company.address.city, hasEmail: !!company.contact.email,
+        hasPhone: !!company.contact.phone, hasRegistrationNumber: !!company.commercialRegistrationNo, offersDelivery: company.offersDelivery },
+    }));
+  }
+
   get visible(): CompanyRecord[] {
     const text = this.query.trim().toLowerCase();
     const categoryId = this.categoryId();
     return this.records.rows.filter((company) =>
       (!categoryId || (company.companyType === 'service_provider' && company.serviceCategoryId === categoryId)) &&
       (!this.status || company.status === this.status) && company.name.toLowerCase().includes(text),
-    ).sort((a, b) => a.name.localeCompare(b.name));
+    );
   }
 
   /** Loaded on request (one company at a time) so the list does not read every supplier's transactions. */

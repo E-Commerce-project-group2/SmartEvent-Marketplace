@@ -4,6 +4,11 @@ import { AuthService } from '../auth/auth.service';
 import { UserService } from '../data/user.service';
 import { accessReview } from './access-log';
 import type { AccessRow } from './access-log';
+import { compareNewest } from '../../features/admin/admin-records';
+
+function lastActivity(row: AccessRow): string {
+  return compareNewest(row.lastSuccess, row.lastRefused) <= 0 ? row.lastSuccess : row.lastRefused;
+}
 
 /**
  * /dashboard/admin/access (AD10): sign-in history per account (successful and refused sign-ins), kept apart from the AI
@@ -104,7 +109,8 @@ export class AdminAccessLogComponent implements OnInit {
     if (!this.auth.hasRole(['admin'])) { this.error = 'Only an administrator can see the access log.'; return; }
     this.loading = true;
     try {
-      this.rows = accessReview(await this.users.list());
+      this.rows = accessReview(await this.users.list())
+        .sort((a, b) => compareNewest(lastActivity(a), lastActivity(b)));
     } catch {
       this.error = 'The access log could not be loaded. Please try again.';
     } finally {

@@ -12,6 +12,7 @@ const ICONS: Record<string, string> = {
   service: 'M12 3v4m0 10v4m9-9h-4M7 12H3m15-6-3 3m-6 6-3 3m12 0-3-3m-6-6L6 6m9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   delivery: 'M2 5h13v12H2zM15 9h4l3 3v5h-7m-8 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0m13 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
+  notifications: 'M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 21h4',
   shield: 'm12 21 6-4 2-5V5l-8-3-8 3v7l2 5zM8 11l3 3 5-5',
   edit: 'm4 16-1 5 5-1L21 7l-4-4ZM14 6l4 4',
   power: 'M12 2v10M6.3 5.6a8 8 0 1 0 11.4 0',
