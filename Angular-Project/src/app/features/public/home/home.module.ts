@@ -5,6 +5,7 @@ import { SharedModule } from '../../../shared/shared.module';
 import { HomeComponent } from './pages/home/home.component';
 import { AboutComponent } from './pages/about/about.component';
 import { ContactComponent } from './pages/contact/contact.component';
+import { WeddingHeroComponent } from './components/wedding-hero/wedding-hero.component';
 
 const routes: Routes = [
   { path: '', component: HomeComponent },
@@ -17,6 +18,7 @@ const routes: Routes = [
     HomeComponent,
     AboutComponent,
     ContactComponent,
+    WeddingHeroComponent,
   ],
   imports: [SharedModule, RouterModule.forChild(routes)],
 })

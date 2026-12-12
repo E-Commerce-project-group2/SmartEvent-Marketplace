@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Added for the SmartEvent home page: only active when this page is shown inside it. -->
+    <script>
+      (() => {
+        if (window.parent === window) return;
+        document.documentElement.classList.add("embedded");
+        const frame = window.requestAnimationFrame.bind(window);
+        let held = null;
+        window.requestAnimationFrame = callback => held ? (held.push(callback), 0) : frame(callback);
+        // The home page stops the drawing while the hero is off screen.
+        window.ensemblePause = paused => {
+          if (paused) { held ??= []; document.getElementById("soundtrack")?.pause(); }
+          else if (held) { const waiting = held; held = null; waiting.forEach(callback => frame(callback)); }
+        };
+        addEventListener("DOMContentLoaded", () => {
+          const ticks = document.getElementById("progress-ticks");
+          document.getElementById("progress").removeAttribute("aria-hidden");
+          const choose = event => {
+            const index = [...ticks.children].indexOf(event.target.closest("li"));
+            if (index < 0 || (event.type === "keydown" && event.key !== "Enter" && event.key !== " ")) return;
+            event.preventDefault();
+            window.parent.postMessage({ ensembleStage: index }, location.origin);
+          };
+          ticks.addEventListener("click", choose);
+          ticks.addEventListener("keydown", choose);
+          new MutationObserver(() => [...ticks.children].forEach((tick, index) => {
+            tick.tabIndex = 0;
+            tick.setAttribute("role", "button");
+            tick.setAttribute("aria-label", "المرحلة " + (index + 1));
+          })).observe(ticks, { childList: true });
+        });
+      })();
+    </script>
+    <style>
+      html.embedded, html.embedded body { overflow: hidden; scrollbar-width: none; scrollbar-gutter: auto; }
+      html.embedded .progress-ticks li { pointer-events: auto; cursor: pointer; }
+      html.embedded .progress-ticks li::before { content: ""; position: absolute; inset: -14px; }
+      html.embedded .progress-ticks li:focus-visible { outline: 2px solid #ffe1a4; outline-offset: 6px; }
+    </style>
+    <meta name="theme-color" content="#0b1124" />
+    <title>Ensemble — من صالة فارغة إلى حفل زفاف</title>
+    <meta name="claude:search" content="Cinematic 3D wedding hall scroll experience: an empty luxury venue is set up as you scroll — tables and chairs, lighting and flowers, photography, buffet, and a full celebration with animated guests, the bride and groom and dancing. صالة أفراح ثلاثية الأبعاد تتجهّز بالتمرير." />
+    <meta name="description" content="تجربة ثلاثية الأبعاد سينمائية تُبنى بالتمرير: صالة أفراح فارغة تتحوّل خطوة بخطوة إلى حفل زفاف حيّ." />
+    <script type="module" crossorigin src="./assets/index-CvZlVOBc.js?v=D810381873"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BHAFvSKr.css">
+    <meta name="ens-model-ext" content=".gltf.json" />
+  </head>
+  <body>
+    <main id="scroller" class="scroller">
+      <section id="stage" class="stage" aria-label="Wedding hall 3D experience">
+        <div id="canvas-host" class="canvas-host"></div>
+        <div class="grade" aria-hidden="true"></div>
+        <audio id="soundtrack" src="./assets/evening-piano.mp3?v=337AFD856D" preload="none" loop></audio>
+        <button id="music" type="button" aria-label="موسيقى الصالة" aria-pressed="false"><span aria-hidden="true">♫</span> <span id="music-label">شغّل الموسيقى</span></button>
+        <script>
+          const soundtrack = document.getElementById("soundtrack");
+          const music = document.getElementById("music");
+          const label = document.getElementById("music-label");
+          soundtrack.volume = 0.38;
+          music.addEventListener("click", async () => {
+            if (soundtrack.paused) {
+              try { await soundtrack.play(); }
+              catch { label.textContent = "أعد تشغيل الموسيقى"; }
+            } else {
+              soundtrack.pause();
+            }
+          });
+          for (const event of ["playing", "pause"]) {
+            soundtrack.addEventListener(event, () => {
+              music.setAttribute("aria-pressed", String(!soundtrack.paused));
+              label.textContent = soundtrack.paused ? "شغّل الموسيقى" : "أوقف الموسيقى";
+            });
+          }
+        </script>
+        <style>
+          #music {
+            position: absolute;
+            top: clamp(16px, 3vh, 30px);
+            left: clamp(18px, 3.4vw, 46px);
+            display: flex;
+            align-items: center;
+            gap: .55em;
+            min-height: 44px;
+            padding: 0 1em;
+            border: 1px solid #deccab66;
+            border-radius: 24px;
+            background: #101523db;
+            color: #f5e8cf;
+            font: inherit;
+            font-size: 13px;
+            cursor: pointer;
+          }
+          #music[aria-pressed="true"] { border-color: #e5c993; }
+          #music:focus-visible { outline: 2px solid #ffe1a4; outline-offset: 3px; }
+        </style>
+
+        <header class="brand" aria-hidden="true">
+          <span class="brand-mark">ENSEMBLE</span>
+          <span class="brand-sub">Wedding Experience</span>
+        </header>
+
+        <div id="chapters" class="chapters" aria-live="polite"></div>
+
+        <nav id="progress" class="progress" aria-hidden="true">
+          <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+          <ol id="progress-ticks" class="progress-ticks"></ol>
+        </nav>
+
+        <div id="hint" class="hint" aria-hidden="true"><span>مرّر لتبدأ التجهيز</span><i></i></div>
+
+        <div id="loader" class="loader" role="status">
+          <div class="loader-inner">
+            <span class="loader-mark">ENSEMBLE</span>
+            <span class="loader-title">نجهّز الصالة…</span>
+            <div class="loader-bar"><div id="loader-fill"></div></div>
+            <span id="loader-pct" class="loader-pct">0%</span>
+          </div>
+        </div>
+        <div id="fallback" class="fallback" hidden>
+          <p>هذه التجربة تحتاج متصفحاً يدعم WebGL 2.</p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

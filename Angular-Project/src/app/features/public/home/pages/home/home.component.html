@@ -1,3 +1,4 @@
+<app-wedding-hero />
 <section class="home-hero" aria-labelledby="home-title">
   <div class="public-wrap hero-layout">
     <div class="hero-inner">
@@ -6,17 +7,6 @@
       <div class="hero-actions">
         <a class="public-action gold" routerLink="/events/create">{{ 'home.planEvent' | t }} <span aria-hidden="true">↗</span></a>
       </div>
-    </div>
-    <button type="button" class="hero-film-toggle" (click)="toggleHeroFilm(heroFilm)">
-      {{ heroFilmPlaying() ? 'Pause film' : 'Play film' }}
-    </button>
-    <div class="hero-portrait" aria-hidden="true">
-      <video #heroFilm class="hero-film" poster="/ensemble-public/ensemble-hero-six-scenes-poster.webp"
-        muted loop playsinline preload="none" tabindex="-1"
-        (playing)="heroFilmPlaying.set(true)" (pause)="heroFilmPlaying.set(false)"
-        (error)="heroFilmPlaying.set(false)">
-        <source src="/ensemble-public/ensemble-hero-six-scenes.mp4" type="video/mp4">
-      </video>
     </div>
   </div>
 </section>

@@ -30,8 +30,6 @@ const TABLE_COMPLETED_AT = .56;
 })
 export class HomeComponent implements OnInit, AfterViewInit {
   readonly language = inject(LanguageService);
-  readonly heroFilmPlaying = signal(false);
-  private filmPausedByUser = false;
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroy = inject(DestroyRef);
   private readonly zone = inject(NgZone);
@@ -202,38 +200,12 @@ export class HomeComponent implements OnInit, AfterViewInit {
     return null;
   }
 
-  toggleHeroFilm(video: HTMLVideoElement): void {
-    this.filmPausedByUser = !video.paused;
-    if (this.filmPausedByUser) {
-      video.pause();
-    } else {
-      video.muted = true;
-      void video.play().catch(() => this.heroFilmPlaying.set(false));
-    }
-  }
-
   ngAfterViewInit(): void {
     const root: HTMLElement = this.host.nativeElement;
     const win = root.ownerDocument.defaultView;
     if (!win || !('IntersectionObserver' in win) || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     this.zone.runOutsideAngular(() => {
-      const film = root.querySelector<HTMLVideoElement>('.hero-film');
-      if (film) {
-        film.muted = true;
-        const filmObserver = new IntersectionObserver(([entry]) => {
-          if (entry.intersectionRatio < 0.25) {
-            film.pause();
-          } else if (!this.filmPausedByUser) {
-            void film.play().catch(() => undefined);
-          }
-        }, { threshold: 0.25 });
-        filmObserver.observe(film);
-        this.destroy.onDestroy(() => {
-          filmObserver.disconnect();
-          film.pause();
-        });
-      }
       this.initializeTableStory(root, win);
       this.initializeExploreRotation(root, win);
       const observer = new IntersectionObserver((entries) => {
