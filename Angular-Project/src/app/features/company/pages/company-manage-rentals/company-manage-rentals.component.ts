@@ -28,6 +28,10 @@ export class CompanyManageRentalsComponent implements OnInit {
   readonly approvalDeadline = rentalApprovalDeadline;
   rentalsList: RentalRecord[] = [];
   customerNames: Record<string, string> = {};
+  /** RENT-10: the chosen status in the filter ('' = all). */
+  selectedStatus = '';
+  /** RENT-10: text typed in the search box (rental number, customer or equipment). */
+  searchText = '';
   selectedRental: RentalRecord | null = null;
   signedAgreementText = '';
   downloadingAgreement = false;
@@ -36,7 +40,7 @@ export class CompanyManageRentalsComponent implements OnInit {
   loadingShipments = false;
   shipmentError = '';
   shipmentRow: ShippableRow | null = null;
-  carrierOptions: { contract: DeliveryContract; name: string }[] = [];
+  carrierOptions: { contract: DeliveryContract; name: string; failedBefore: boolean }[] = [];
   selectedContractId = '';
   requestingShipment = false;
   shipmentRequestError = '';
@@ -63,6 +67,37 @@ export class CompanyManageRentalsComponent implements OnInit {
 
   ngOnInit(): void {
     void this.loadRentals();
+  }
+
+  /** The statuses found in the rentals. A getter, so a status set on this page (approve, reject...) shows up at once. */
+  get statuses(): string[] {
+    return [...new Set(this.rentalsList.map(rental => rental.status))].sort();
+  }
+
+  /** The rentals that match the chosen status AND the search text. */
+  get visibleRentals(): RentalRecord[] {
+    const search = this.searchText.trim().toLowerCase();
+
+    return this.rentalsList.filter(rental => {
+      // 1. the status filter
+      if (this.selectedStatus && rental.status !== this.selectedStatus) return false;
+
+      // 2. the search: look in the rental number, the customer name and the equipment name
+      if (!search) return true;
+      const customerName = this.customerNames[rental.customerId] || '';
+      const text = (rental.rentalNumber + ' ' + customerName + ' ' + rental.productSnapshot.name).toLowerCase();
+      return text.includes(search);
+    });
+  }
+
+  /** True when the search box or the status filter is in use. */
+  get hasFilters(): boolean {
+    return this.searchText.trim() !== '' || this.selectedStatus !== '';
+  }
+
+  clearFilters(): void {
+    this.searchText = '';
+    this.selectedStatus = '';
   }
 
   async loadRentals(): Promise<void> {
@@ -136,6 +171,9 @@ export class CompanyManageRentalsComponent implements OnInit {
             contract,
             name: providers.find(provider => provider.id === contract.deliveryProviderCompanyId)?.name ??
               '#' + contract.deliveryProviderCompanyId,
+            // this delivery company already failed a shipment of this rental (shown next to its name)
+            failedBefore: shipments.some(shipment => shipment.status === 'failed' &&
+              String(shipment.deliveryProviderCompanyId) === String(contract.deliveryProviderCompanyId)),
           }));
       } catch {
         if (request === this.shipmentRequest) this.shipmentRequestError = 'Could not load carrier options. Refresh shipments to try again.';

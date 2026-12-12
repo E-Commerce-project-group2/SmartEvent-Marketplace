@@ -1,3 +1,42 @@
+/* RENT-10: the search and the status filter sit together in one light panel (same look as My Rentals) */
+.list-filters {
+  align-items: flex-end;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--background) 42%, var(--surface));
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+}
+
+/* each field: the label above its input */
+.filter-field {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+/* the search box takes the most space */
+.filter-search {
+  flex: 2 1 16rem;
+}
+
+/* inside the panel the inputs fill their field (the global .filter-bar makes them auto width) */
+.list-filters .form-control,
+.list-filters .form-select {
+  width: 100%;
+}
+
+.list-filters .form-label {
+  margin: 0;
+}
+
+/* "Showing 3 / 10" under the panel */
+.list-count {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--label-size);
+}
+
 .rental-details {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
