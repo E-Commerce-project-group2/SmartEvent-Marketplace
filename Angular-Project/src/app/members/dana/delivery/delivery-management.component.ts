@@ -252,9 +252,9 @@ export class DanaDeliveryManagementComponent implements OnInit {
   canSimulateScheduledPickup(shipment: DeliveryShipment): boolean {
     const scheduled = Date.parse(shipment.scheduledPickupAt ?? '');
     const serviceReturn = shipment.sourceType === 'booking' && shipment.legType === 'return' && !this.returnIsBlocked(shipment);
-    // Rental shipments (delivery and return) wait for a fixed pickup day, so they can be simulated too (approved by Dana)
-    const rentalLeg = this.sourceType(shipment) === 'rental';
-    return this.presentationSimulationAvailable && (serviceReturn || rentalLeg) && shipment.status === 'assigned'
+    // Product shipments (sale or rental, both legs) wait for their pickup time, so they can be simulated too (approved by Dana)
+    const productLeg = this.sourceType(shipment) !== 'booking';
+    return this.presentationSimulationAvailable && (serviceReturn || productLeg) && shipment.status === 'assigned'
       && Number.isFinite(scheduled) && scheduled > Date.now() && this.simulatedClock[shipment.id] === undefined;
   }
 

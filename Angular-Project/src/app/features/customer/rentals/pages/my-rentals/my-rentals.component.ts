@@ -11,8 +11,8 @@ import { RentalRecord, RentalService } from '../../rental.service';
 })
 export class MyRentalsComponent implements OnInit {
   rentals: RentalRecord[] = [];
-  /** RENT-08: the statuses found in the customer's rentals, for the filter list. */
-  statuses: string[] = [];
+  /** RENT-08: the statuses a rental can have now, in the order they happen. */
+  readonly statuses: string[] = ['pending', 'approved', 'delivered', 'returned', 'rejected', 'cancelled'];
   selectedStatus = '';
   /** RENT-08: text typed in the search box (rental number or equipment name). */
   searchText = '';
@@ -83,7 +83,6 @@ export class MyRentalsComponent implements OnInit {
 
     try {
       this.rentals = newestRequests(await this.rentalService.getByCustomer(customerId));
-      this.statuses = [...new Set(this.rentals.map(rental => rental.status))].sort();
     } catch {
       this.errorMessage = 'Could not load your rentals. Please try again.';
     } finally {

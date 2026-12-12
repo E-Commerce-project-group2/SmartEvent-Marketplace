@@ -69,10 +69,8 @@ export class CompanyManageRentalsComponent implements OnInit {
     void this.loadRentals();
   }
 
-  /** The statuses found in the rentals. A getter, so a status set on this page (approve, reject...) shows up at once. */
-  get statuses(): string[] {
-    return [...new Set(this.rentalsList.map(rental => rental.status))].sort();
-  }
+  /** RENT-10: the statuses a rental can have now, in the order they happen. */
+  readonly statuses: string[] = ['pending', 'approved', 'delivered', 'returned', 'rejected', 'cancelled'];
 
   /** The rentals that match the chosen status AND the search text. */
   get visibleRentals(): RentalRecord[] {
