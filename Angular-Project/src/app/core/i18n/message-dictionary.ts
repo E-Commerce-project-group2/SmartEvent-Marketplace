@@ -1453,7 +1453,7 @@ export const MESSAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "msg2.153": { en: "This delivery does not belong to your account.", ar: "هذا التوصيل لا يخص حسابك." },
   "msg2.154": { en: "There is no delivery change waiting for your answer.", ar: "لا يوجد تغيير توصيل بانتظار ردك." },
   "msg2.155": { en: "Orders: you can cancel an order yourself while the supplier has not confirmed it yet. The full mock payment is refunded.", ar: "الطلبات: يمكنك إلغاء الطلب بنفسك ما دام المورّد لم يؤكده بعد. ويُسترد كامل الدفع التجريبي." },
-  "msg2.156": { en: "Orders: after confirmation only the supplier can cancel. When the supplier cancels, the remaining mock payment is refunded.", ar: "الطلبات: بعد التأكيد لا يستطيع الإلغاء إلا المورّد. وعند إلغائه يُسترد المتبقي من الدفع التجريبي." },
+  "msg2.156": { en: "Orders: after confirmation an order cannot be cancelled online. Contact the supplier about a problem.", ar: "الطلبات: بعد التأكيد لا يمكن إلغاء الطلب عبر الإنترنت. تواصل مع المورّد بشأن أي مشكلة." },
   "msg2.157": { en: "Orders: delivered orders are not refunded online. Contact the supplier about a problem.", ar: "الطلبات: لا تُسترد الطلبات المُسلَّمة عبر الإنترنت. تواصل مع المورّد بشأن أي مشكلة." },
   "msg2.158": { en: "Rentals: you can cancel before the supplier approves your request. After approval, sign the rental agreement and pay within 24 hours, or the rental will be cancelled.", ar: "الإيجارات: يمكنك إلغاء طلب الإيجار قبل موافقة المورّد. بعد الموافقة، وقّع عقد الإيجار وادفع خلال 24 ساعة، وإلا سيُلغى الطلب." },
   "msg2.159": { en: "Rentals: when the company rejects a rental request, the full mock payment is refunded.", ar: "الإيجارات: عندما ترفض الشركة طلب الإيجار يُسترد كامل الدفع التجريبي." },

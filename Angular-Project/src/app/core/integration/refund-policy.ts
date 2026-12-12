@@ -10,7 +10,7 @@
 
 export const REFUND_POLICY: readonly { id: string; text: string }[] = [
   { id: 'order-placed', text: 'Orders: you can cancel an order yourself while the supplier has not confirmed it yet. The full mock payment is refunded.' },
-  { id: 'order-company', text: 'Orders: after confirmation only the supplier can cancel. When the supplier cancels, the remaining mock payment is refunded.' },
+  { id: 'order-company', text: 'Orders: after confirmation an order cannot be cancelled online. Contact the supplier about a problem.' },
   { id: 'order-delivered', text: 'Orders: delivered orders are not refunded online. Contact the supplier about a problem.' },
   { id: 'rental-cancel', text: 'Rentals: you can cancel before the supplier approves your request. After approval, sign the rental agreement and pay within 24 hours, or the rental will be cancelled.' },
   { id: 'rental-reject', text: 'Rentals: when the company rejects a rental request, the full mock payment is refunded.' },

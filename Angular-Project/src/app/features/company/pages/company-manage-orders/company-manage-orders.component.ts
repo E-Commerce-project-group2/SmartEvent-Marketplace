@@ -41,7 +41,6 @@ export class CompanyManageOrdersComponent implements OnInit {
   actionError = '';
   readonly labels: Record<OrderAction, string> = {
     confirmed: 'Confirm order', shipped: 'Mark as shipped', delivered: 'Record handover',
-    cancelled: 'Cancel order',
   };
 
   constructor(
