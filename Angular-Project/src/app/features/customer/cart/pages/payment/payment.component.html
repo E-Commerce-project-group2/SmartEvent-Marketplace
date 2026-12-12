@@ -1,5 +1,5 @@
 <section class="page-container payment">
-  <app-page-header [title]="requestOnly ? ('Submit rental requests' | tr) : ('ui.test-payment' | t)"></app-page-header>
+  <app-page-header [title]="requestOnly ? ('Submit rental requests' | tr) : ('ui.payment-2' | t)"></app-page-header>
 
   <app-empty-state *ngIf="!params['bookingId'] && !params['productId'] && !params['rentalId'] && !cartDraft" [title]="'ui.checkout-required' | t"
     [message]="'Start from checkout to make a test payment.' | tr"></app-empty-state>
@@ -42,17 +42,17 @@
   </ng-container>
 
   <ng-container *ngIf="!params['bookingId'] && !cartPaid && (params['productId'] || params['rentalId'] || cartDraft)">
-    <p *ngIf="!requestOnly" class="status-info status-block">{{ 'ui.use-demo-details-only-no-money-will' | t }}</p>
-
-    <form class="card card-body" (ngSubmit)="pay()" autocomplete="off" novalidate>
-      <p *ngIf="!requestOnly" class="payment-total"><span>{{ 'ui.total' | t }}</span><strong>{{ amount | money }}</strong></p>
+    <form class="card card-body payment-card" (ngSubmit)="pay()" autocomplete="off" novalidate>
+      <!-- PAY-02: the total in big text, the PayPal amount in USD small under it -->
+      <div *ngIf="!requestOnly" class="payment-summary">
+        <p class="payment-total"><span>{{ 'ui.total' | t }}</span><strong>{{ amount | money }}</strong></p>
+        <p *ngIf="needsPayment && usdAmount !== null" class="payment-usd">
+          <span>{{ 'PayPal charges' | tr }}</span><span>{{ usdAmount | number: '1.2-2' }} USD</span>
+        </p>
+      </div>
 
       <!-- PAY-02: PayPal Sandbox (test money only) -->
       <div class="paypal-box" *ngIf="needsPayment">
-        <p class="text-muted">{{ 'PayPal Sandbox: test money only. Log in with a PayPal Sandbox buyer account, or choose Debit or Credit Card and use a test card.' | tr }}</p>
-        <p class="payment-total" *ngIf="usdAmount !== null">
-          <span>{{ 'PayPal charges' | tr }}</span><strong>{{ usdAmount | number: '1.2-2' }} USD</strong>
-        </p>
         <p class="text-muted" *ngIf="usdAmount === null">{{ 'The amount in US dollars is not available yet. Reload the page if this message stays.' | tr }}</p>
         <p *ngIf="paypalLoadError" class="form-error" role="alert">{{ paypalLoadError | tr }}</p>
         <div #paypalButtons class="paypal-buttons" [class.is-busy]="busy"></div>
@@ -67,7 +67,7 @@
       </button>
     </form>
 
-    <p *ngIf="params['productId']"><a class="btn btn-link" routerLink="/rentals/checkout" [queryParams]="params">{{ 'ui.back-to-rental-checkout' | t }}</a></p>
-    <p *ngIf="cartDraft && !cartDraft.paymentMethod"><a class="btn btn-link" routerLink="/cart/checkout" [queryParams]="{ cartCheckout: params['cartCheckout'] }">{{ 'ui.back-to-checkout' | t }}</a></p>
+    <p *ngIf="params['productId']" class="payment-back"><a class="btn btn-link" routerLink="/rentals/checkout" [queryParams]="params">{{ 'ui.back-to-rental-checkout' | t }}</a></p>
+    <p *ngIf="cartDraft && !cartDraft.paymentMethod" class="payment-back"><a class="btn btn-link" routerLink="/cart/checkout" [queryParams]="{ cartCheckout: params['cartCheckout'] }">{{ 'ui.back-to-checkout' | t }}</a></p>
   </ng-container>
 </section>
