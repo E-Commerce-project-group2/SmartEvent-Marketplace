@@ -61,7 +61,7 @@ interface TrackingShipmentGroup {
         </p>
         <div class="contract-grid" *ngIf="contracts.length">
           <article *ngFor="let c of visibleContracts" class="contract-card">
-            <div class="contract-card-top">
+            <div class="contract-identity">
               <div class="partner-icon" aria-hidden="true">▣</div>
               <span class="badge contract-status" [attr.data-status]="c.status">{{ ('del.status.' + c.status) | t }}</span>
             </div>
@@ -124,12 +124,7 @@ interface TrackingShipmentGroup {
         </fieldset>
         <label>{{ 'del.fee' | t }} <input class="form-control" type="number" min="0" step="0.01" name="fee" [(ngModel)]="fee" /></label>
         <p *ngIf="!isProvider">{{ 'del.payer' | t }} &middot; {{ 'del.payer.supplier' | t }}</p>
-        <label *ngIf="isProvider">{{ 'del.payer' | t }}
-          <select class="form-control" name="payer" [(ngModel)]="payer">
-            <option value="customer">{{ 'del.payer.customer' | t }}</option>
-            <option value="supplier">{{ 'del.payer.supplier' | t }}</option>
-          </select>
-        </label>
+        <p *ngIf="isProvider" class="inline-note">{{ 'For service bookings, the customer pays delivery to the event and the service provider pays for return collection.' | tr }}</p>
         <fieldset *ngIf="providerId && areas.size">
           <legend>{{ 'ui.sig-title' | t }}</legend>
           <pre class="contract-text">{{ previewText() }}</pre>
@@ -148,25 +143,40 @@ interface TrackingShipmentGroup {
         <div class="section-heading"><div><p class="section-kicker">{{ 'Ready to arrange' | tr }}</p><h2 id="requests-title">{{ 'del.shipments' | t }}</h2>
           <p class="section-description">{{ 'Choose a contracted delivery company for each eligible service booking.' | tr }}</p></div></div>
         <p class="text-muted empty-note" *ngIf="!loading && !rows.length">{{ (isProvider ? 'del.noShippableBooking' : 'del.noShippable') | t }}</p>
+        <div class="shipment-filters" *ngIf="rows.length" role="search" [attr.aria-label]="'Filter shipment requests' | tr">
+          <label class="shipment-search"><span>{{ 'Search requests' | tr }}</span><input type="search" class="form-control" [(ngModel)]="shipmentSearch" (ngModelChange)="shipmentPage = 1" [placeholder]="'Customer, service, booking number or city' | tr" /></label>
+          <label><span>{{ 'Shipment leg' | tr }}</span><select class="form-control" [(ngModel)]="shipmentLegFilter" (ngModelChange)="shipmentPage = 1"><option value="all">{{ 'All shipment legs' | tr }}</option><option value="delivery">{{ 'Delivery to event' | tr }}</option><option value="return">{{ 'Return collection' | tr }}</option></select></label>
+          <label><span>{{ 'Request readiness' | tr }}</span><select class="form-control" [(ngModel)]="shipmentReadinessFilter" (ngModelChange)="shipmentPage = 1"><option value="all">{{ 'All requests' | tr }}</option><option value="ready">{{ 'Ready to assign' | tr }}</option><option value="attention">{{ 'Needs attention' | tr }}</option></select></label>
+          <label><span>{{ 'Event date from' | tr }}</span><input type="date" class="form-control" [(ngModel)]="shipmentDateFrom" (ngModelChange)="shipmentPage = 1" [max]="shipmentDateTo || null" /></label>
+          <label><span>{{ 'Event date to' | tr }}</span><input type="date" class="form-control" [(ngModel)]="shipmentDateTo" (ngModelChange)="shipmentPage = 1" [min]="shipmentDateFrom || null" /></label>
+          <button type="button" class="btn btn-secondary clear-shipment-filters" (click)="clearShipmentFilters()" [disabled]="!shipmentSearch && shipmentLegFilter === 'all' && shipmentReadinessFilter === 'all' && !shipmentDateFrom && !shipmentDateTo">{{ 'Clear filters' | tr }}</button>
+          <p class="shipment-result-count" aria-live="polite">{{ 'Showing' | tr }} {{ filteredRows.length }} {{ 'of' | tr }} {{ rows.length }} {{ 'shipment requests' | tr }} · {{ 'Newest first' | tr }}</p>
+        </div>
+        <p *ngIf="rows.length && !filteredRows.length" class="shipment-empty-filter" role="status">{{ 'No shipment requests match these filters.' | tr }}</p>
         <div class="shipment-grid">
-          <article *ngFor="let r of pagedRows" class="shipment-card">
-            <div class="shipment-card-heading">
-              <div><p class="section-kicker">{{ ('del.leg.' + r.legType) | t }} <span aria-hidden="true">·</span> {{ r.governorate || '?' }}</p><h3>{{ r.label }}</h3></div>
-              <span class="shipment-icon" aria-hidden="true">↗</span>
-            </div>
-            <p *ngIf="r.returnOnly" class="inline-note">{{ 'A delivery already exists. You can add an optional return collection if reusable items must come back.' | tr }}</p>
-            <section *ngIf="r.booking as booking" class="booking-shipment-context" [attr.aria-label]="'Service booking details' | tr">
-              <div class="booking-context-heading"><span class="context-icon" aria-hidden="true">✦</span><div><p class="section-kicker">{{ 'Service booking' | tr }}</p><h4>{{ booking.serviceSnapshot.name }}</h4></div></div>
-              <div class="booking-facts">
-                <p><span>{{ 'Event type' | tr }}</span><strong>{{ booking.eventType }}</strong></p>
-                <p><span>{{ 'Event date' | tr }}</span><strong>{{ booking.schedule.date | date:'mediumDate':'+0300' }}</strong></p>
-                <p><span>{{ 'Event time' | tr }}</span><strong>{{ formatTime(booking.schedule.startTime) }}–{{ formatTime(booking.schedule.endTime) }}</strong></p>
-                <p><span>{{ 'Guests' | tr }}</span><strong>{{ booking.guests }}</strong></p>
-                <p class="booking-address"><span>{{ 'Delivery address' | tr }}</span><strong>{{ booking.location.address }}, {{ booking.location.city }}</strong></p>
+          <article *ngFor="let r of pagedRows" class="shipment-card" [class.has-controls]="!r.problem && !r.blockedUntilDelivery && !r.alreadyRequested">
+            <div class="shipment-summary">
+              <div class="shipment-card-heading">
+                <div><p class="section-kicker">{{ ('del.leg.' + r.legType) | t }} <span aria-hidden="true">·</span> {{ r.governorate || '?' }}</p><h3>{{ r.label }}</h3></div>
+                <span class="request-readiness" [attr.data-state]="isExistingShipment(r) || r.alreadyRequested ? 'requested' : r.blockedUntilDelivery ? 'waiting' : r.problem ? 'attention' : 'ready'">{{ (isExistingShipment(r) || r.alreadyRequested ? 'Already requested' : r.blockedUntilDelivery ? 'Waiting for delivery' : r.problem ? 'Needs attention' : 'Ready to assign') | tr }}</span>
               </div>
-            </section>
-            <p class="inline-error" *ngIf="r.problem" role="alert">{{ r.problem | tr }}</p>
-            <div class="request-controls" *ngIf="!r.problem">
+              <p *ngIf="r.blockedUntilDelivery" class="inline-note" role="status">{{ 'Return collection is visible but unavailable until delivery to the event is marked delivered.' | tr }}</p>
+              <p *ngIf="r.returnOnly && !r.blockedUntilDelivery && !r.alreadyRequested" class="inline-note">{{ 'Delivery to the event is complete. Arrange return collection now if reusable items must come back.' | tr }}</p>
+              <p *ngIf="r.alreadyRequested" class="inline-note" role="status">{{ 'A return collection request already exists. Track it under Follow progress.' | tr }}</p>
+              <section *ngIf="r.booking as booking" class="booking-shipment-context" [attr.aria-label]="'Service booking details' | tr">
+                <div class="booking-context-heading"><span class="context-icon" aria-hidden="true">✦</span><div><p class="section-kicker">{{ 'Service booking' | tr }}</p><h4>{{ booking.serviceSnapshot.name }}</h4></div></div>
+                <p class="shipment-customer"><span>{{ 'Customer' | tr }}</span><strong>{{ r.source.dropoff.name || ('Customer name unavailable' | tr) }}</strong></p>
+                <div class="booking-facts">
+                  <p><span>{{ 'Event type' | tr }}</span><strong>{{ booking.eventType }}</strong></p>
+                  <p><span>{{ 'Event date' | tr }}</span><strong>{{ booking.schedule.date | date:'mediumDate':'+0300' }}</strong></p>
+                  <p><span>{{ 'Event time' | tr }}</span><strong>{{ formatTime(booking.schedule.startTime) }}–{{ formatTime(booking.schedule.endTime) }}</strong></p>
+                  <p><span>{{ 'Guests' | tr }}</span><strong>{{ booking.guests }}</strong></p>
+                  <p class="booking-address"><span>{{ 'Delivery address' | tr }}</span><strong>{{ booking.location.address }}, {{ booking.location.city }}</strong></p>
+                </div>
+              </section>
+              <p class="inline-error" [class.existing-shipment-note]="isExistingShipment(r)" *ngIf="r.problem" [attr.role]="isExistingShipment(r) ? 'status' : 'alert'">{{ (isExistingShipment(r) ? 'A delivery shipment already exists for this booking. Track its status under Follow progress.' : r.problem) | tr }}</p>
+            </div>
+            <div class="request-controls" *ngIf="!r.problem && !r.blockedUntilDelivery && !r.alreadyRequested">
               <label class="control-label" [for]="'carrier-' + key(r)">{{ (r.returnOnly ? 'Delivery company for return collection' : 'Delivery company for delivery to the event') | tr }}
                 <select class="form-control" [id]="'carrier-' + key(r)" [ngModel]="selectedContracts[key(r)] || ''" (ngModelChange)="selectedContracts[key(r)] = $event" [disabled]="busy">
                   <option value="">{{ 'reg.choose' | t }}</option>
@@ -175,32 +185,17 @@ interface TrackingShipmentGroup {
               </label>
               <ng-container *ngIf="selectedQuote(r) as quote">
                 <div class="fee-summary"><span>{{ 'Delivery fee' | tr }}</span><strong *ngIf="quote.quoteStatus === 'quoted'; else pendingFee">{{ quote.carrierCost | money }}</strong><ng-template #pendingFee><strong>{{ 'del.feePending' | t }}</strong></ng-template><small>{{ ('del.payer.' + quote.feePayer) | t }}</small></div>
-                <p *ngIf="r.booking && r.legType === 'delivery'" class="inline-note">{{ 'The customer pays this delivery leg to the event.' | tr }}</p>
+                <p *ngIf="r.booking && r.legType === 'delivery'" class="inline-note">{{ 'The customer pays this delivery leg to the event. Return collection becomes available after this delivery is completed.' | tr }}</p>
                 <p *ngIf="r.booking && r.legType === 'return'" class="inline-note">{{ 'The service provider pays this return collection. The customer is not charged for this leg.' | tr }}</p>
                 <div class="cargo-fields">
                   <label>{{ 'ui.trip-cargo-kg' | t }} <input class="form-control" type="number" min="0" step="any" [(ngModel)]="cargo[key(r)].kg" /></label>
                   <label>{{ 'ui.trip-cargo-m3' | t }} <input class="form-control" type="number" min="0" step="any" [(ngModel)]="cargo[key(r)].m3" /></label>
                 </div>
-                <fieldset *ngIf="r.booking && !r.returnOnly" class="return-pickup-fields">
-                  <legend>{{ 'Reusable items' | tr }}</legend>
-                  <label class="return-toggle"><input type="checkbox" [(ngModel)]="returnRequired[key(r)]" /> <span>{{ 'Arrange collection after the event for items that must be returned' | tr }}</span></label>
-                  <label *ngIf="returnRequired[key(r)]" class="control-label">{{ 'Return collection time (Jordan time)' | tr }} <span aria-hidden="true">*</span>
-                    <input class="form-control" type="datetime-local" [(ngModel)]="returnPickup[key(r)]" required />
-                    <small>{{ 'Choose a time after' | tr }} {{ formatTime(r.booking!.schedule.endTime) }} {{ 'on' | tr }} {{ r.booking!.schedule.date }}.</small>
-                    <small *ngIf="returnPickup[key(r)]">{{ 'Selected time' | tr }} · {{ formatTime(returnPickup[key(r)].slice(11, 16)) }}</small>
-                  </label>
-                  <label *ngIf="returnRequired[key(r)]" class="control-label" [for]="'return-carrier-' + key(r)">{{ 'Delivery company for return collection' | tr }} <span aria-hidden="true">*</span>
-                    <select class="form-control" [id]="'return-carrier-' + key(r)" [(ngModel)]="returnContracts[key(r)]" [disabled]="busy" required>
-                      <option value="">{{ 'reg.choose' | t }}</option>
-                      <option *ngFor="let c of eligibleContracts(r)" [value]="c.id">{{ providerName(c.deliveryProviderCompanyId) }} · {{ c.feePerLeg === null ? ('del.feeQuoted' | t) : (c.feePerLeg | money) }}</option>
-                    </select>
-                  </label>
-                </fieldset>
                 <fieldset *ngIf="r.booking && r.returnOnly" class="return-pickup-fields">
                   <legend>{{ 'Return collection' | tr }}</legend>
                   <p class="inline-note">{{ 'Choose a delivery company to collect reusable items from the customer and return them to your service provider.' | tr }}</p>
                   <label class="control-label">{{ 'Return collection time (Jordan time)' | tr }} <span aria-hidden="true">*</span>
-                    <input class="form-control" type="datetime-local" [(ngModel)]="returnPickup[key(r)]" required />
+                    <input class="form-control" type="datetime-local" [(ngModel)]="returnPickup[key(r)]" [attr.min]="returnPickupMinimum(r)" required />
                     <small>{{ 'Choose a time after' | tr }} {{ formatTime(r.booking.schedule.endTime) }} {{ 'on' | tr }} {{ r.booking.schedule.date }}.</small>
                   </label>
                 </fieldset>
@@ -261,38 +256,57 @@ interface TrackingShipmentGroup {
     .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
     .section-heading h2 { margin: .3rem 0 .25rem; color: var(--primary, #111d35); font-size: clamp(1.4rem, 2.2vw, 1.85rem); }
     .section-description { margin: 0; color: var(--text-muted, #626d7d); line-height: 1.55; }
-    .contract-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-    .contract-card, .shipment-card, .tracking-card { min-width: 0; padding: 1.15rem; border: 1px solid var(--border-color, #dfd9ce); border-radius: var(--radius-card, 14px); background: var(--surface, #fff); box-shadow: 0 6px 18px rgb(17 29 53 / 5%); }
-    .contract-card { display: grid; align-content: start; gap: 1rem; border-top: 3px solid var(--gold, #c6a366); }
-    .contract-card-top, .shipment-card-heading, .tracking-card-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+    .contract-grid { display: grid; grid-template-columns: 1fr; gap: .65rem; }
+    .contract-card, .shipment-card, .tracking-card { min-width: 0; border: 1px solid var(--border-color, #dfd9ce); border-radius: var(--radius-card, 14px); background: var(--surface, #fff); box-shadow: 0 4px 12px rgb(17 29 53 / 4%); }
+    .contract-card { display: grid; grid-template-columns: auto minmax(10rem, 1fr) minmax(18rem, 2fr) auto; align-items: center; gap: .8rem 1rem; padding: .75rem .9rem; border-inline-start: 3px solid var(--gold, #c6a366); }
+    .contract-identity, .shipment-card-heading, .tracking-card-heading { display: flex; align-items: center; gap: .65rem; }
+    .contract-identity { flex-wrap: wrap; }
     .partner-icon, .shipment-icon, .context-icon { display: grid; flex: 0 0 auto; place-items: center; color: var(--primary, #111d35); background: var(--surface-muted, #f3f2ef); }
     .partner-icon, .shipment-icon { width: 2.5rem; height: 2.5rem; border-radius: .8rem; font-size: 1.3rem; }
-    .contract-card h3, .shipment-card h3, .tracking-card h3 { margin: 0; color: var(--primary, #111d35); font-size: 1.15rem; line-height: 1.35; overflow-wrap: anywhere; }
-    .contract-facts { display: grid; gap: .75rem; margin: 0; }
-    .contract-facts > div { display: grid; grid-template-columns: minmax(5.5rem, .7fr) minmax(0, 1.3fr); gap: .5rem; padding-bottom: .65rem; border-bottom: 1px solid var(--border-color, #dfd9ce); }
-    .contract-facts dt { color: var(--text-muted, #626d7d); }
+    .contract-card h3, .shipment-card h3, .tracking-card h3 { margin: 0; color: var(--primary, #111d35); font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
+    .contract-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem .8rem; margin: 0; }
+    .contract-facts > div { display: grid; gap: .15rem; min-width: 0; }
+    .contract-facts dt { color: var(--text-muted, #626d7d); font-size: .78rem; }
     .contract-facts dd { margin: 0; color: var(--text-primary, #182033); font-weight: 650; overflow-wrap: anywhere; }
-    .row-actions, .cargo-fields { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
-    .row-actions .btn { flex: 1 1 auto; white-space: nowrap; }
+    .row-actions, .cargo-fields { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+    .row-actions { justify-content: flex-end; }
+    .row-actions .btn { white-space: nowrap; }
     .contract-status { white-space: nowrap; padding: .35rem .65rem; border-radius: 999px; font-size: .82rem; }
     .contract-status[data-status='active'] { color: var(--success, #166c4b); background: var(--success-bg, #e7f2ec); }
     .contract-status[data-status='proposed'] { color: var(--warning, #94610d); background: var(--warning-bg, #fff2d3); }
     .contract-status[data-status='ended'], .contract-status[data-status='declined'], .contract-status[data-status='withdrawn'] { color: var(--text-muted, #626d7d); background: var(--surface-muted, #f3f2ef); }
-    .shipment-grid, .tracking-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    .shipment-card { display: grid; align-content: start; gap: 1rem; }
-    .shipment-card-heading { align-items: flex-start; padding-bottom: .85rem; border-bottom: 1px solid var(--border-color, #dfd9ce); }
+    .shipment-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    .tracking-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .shipment-filters { display: grid; grid-template-columns: minmax(15rem, 2fr) repeat(2, minmax(10rem, 1fr)) repeat(2, minmax(9rem, 1fr)) auto; align-items: end; gap: .8rem; padding: 1rem; border: 1px solid var(--border-color, #dfd9ce); border-radius: var(--radius-card, 14px); background: var(--surface, #fff); box-shadow: 0 6px 18px rgb(17 29 53 / 4%); }
+    .shipment-filters label { display: grid; min-width: 0; gap: .4rem; color: var(--text-muted, #626d7d); font-size: .82rem; font-weight: 700; }
+    .shipment-filters .form-control { min-width: 0; }
+    .clear-shipment-filters { min-height: var(--control-height, 44px); white-space: nowrap; }
+    .shipment-result-count { grid-column: 1 / -1; margin: 0; color: var(--text-muted, #626d7d); font-size: .86rem; }
+    .shipment-empty-filter { margin: 0; padding: 1rem; border: 1px dashed var(--border-color, #dfd9ce); border-radius: var(--radius-control, 10px); color: var(--text-muted, #626d7d); background: var(--surface, #fff); }
+    .shipment-card { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(17rem, .9fr); align-items: start; gap: .75rem 1rem; padding: .85rem; border-inline-start: 3px solid var(--gold, #c6a366); }
+    .shipment-card:not(.has-controls) .shipment-summary { grid-column: 1 / -1; }
+    .shipment-summary { display: grid; min-width: 0; align-content: start; gap: .55rem; }
+    .shipment-card-heading { justify-content: space-between; align-items: center; padding-bottom: .5rem; border-bottom: 1px solid var(--border-color, #dfd9ce); }
     .shipment-card-heading .section-kicker { margin-bottom: .35rem; }
     .shipment-card-heading h3 { font-size: 1.05rem; }
-    .booking-shipment-context, .return-pickup-fields { display: grid; gap: .85rem; margin: 0; padding: 1rem; border: 1px solid var(--border-color, #dfd9ce); border-radius: var(--radius-control, 10px); background: var(--surface-muted, #f7f6f3); }
+    .request-readiness { flex: 0 0 auto; padding: .38rem .65rem; border-radius: 999px; font-size: .78rem; font-weight: 750; }
+    .request-readiness[data-state='ready'] { color: var(--success, #166c4b); background: var(--success-bg, #e7f2ec); }
+    .request-readiness[data-state='attention'] { color: var(--danger, #ae3238); background: var(--danger-bg, #fae9e9); }
+    .request-readiness[data-state='requested'] { color: var(--text-primary, #182033); background: var(--surface-muted, #f3f2ef); }
+    .request-readiness[data-state='waiting'] { color: var(--warning, #94610d); background: var(--warning-bg, #fff2d3); }
+    .booking-shipment-context, .return-pickup-fields { display: grid; gap: .5rem; margin: 0; padding: .7rem .8rem; border: 1px solid var(--border-color, #dfd9ce); border-radius: var(--radius-control, 10px); background: var(--surface-muted, #f7f6f3); }
     .booking-context-heading { display: flex; align-items: center; gap: .7rem; }
     .booking-context-heading h4 { margin: .15rem 0 0; color: var(--primary, #111d35); font-size: 1.02rem; }
+    .shipment-customer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; margin: 0; padding-bottom: .7rem; border-bottom: 1px solid var(--border-color, #dfd9ce); }
+    .shipment-customer span { color: var(--text-muted, #626d7d); font-size: .86rem; }
+    .shipment-customer strong { color: var(--text-primary, #182033); }
     .context-icon { width: 2rem; height: 2rem; border-radius: .65rem; color: var(--gold, #c6a366); font-size: 1.1rem; }
-    .booking-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+    .booking-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem .7rem; }
     .booking-facts p { display: grid; gap: .2rem; margin: 0; }
-    .booking-facts span { color: var(--text-muted, #626d7d); font-size: .84rem; }
-    .booking-facts strong { color: var(--text-primary, #182033); font-size: .94rem; overflow-wrap: anywhere; }
+    .booking-facts span { color: var(--text-muted, #626d7d); font-size: .77rem; }
+    .booking-facts strong { color: var(--text-primary, #182033); font-size: .86rem; overflow-wrap: anywhere; }
     .booking-facts .booking-address { grid-column: 1 / -1; }
-    .request-controls { display: grid; gap: .9rem; }
+    .request-controls { display: grid; align-content: start; gap: .6rem; min-width: 0; padding: .15rem 0; }
     .control-label, .cargo-fields label { display: grid; gap: .45rem; color: var(--text-primary, #182033); font-weight: 650; }
     .form-control { box-sizing: border-box; width: 100%; min-height: var(--control-height, 44px); padding: .65rem .8rem; border: 1px solid var(--input-border, #a5adbb); border-radius: var(--radius-control, 10px); background: var(--surface, #fff); color: var(--text-primary, #182033); font: inherit; }
     .fee-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem .75rem; padding: .75rem .9rem; border-inline-start: 3px solid var(--gold, #c6a366); border-radius: 0 .65rem .65rem 0; background: var(--surface-muted, #f7f6f3); }
@@ -306,11 +320,12 @@ interface TrackingShipmentGroup {
     .return-toggle input { margin-top: .25rem; accent-color: var(--primary, #111d35); }
     .request-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .85rem; border-top: 1px solid var(--border-color, #dfd9ce); }
     .request-actions p { margin: 0; color: var(--text-muted, #626d7d); font-size: .88rem; line-height: 1.45; }
-    .tracking-card { display: grid; align-content: start; gap: 1rem; }
-    .tracking-card-heading { justify-content: flex-start; }
+    .tracking-card { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: .7rem 1rem; padding: .75rem .9rem; }
+    .tracking-card-heading { min-width: 0; }
     .tracking-card-heading .section-kicker { margin-bottom: .2rem; }
     .tracking-leg { display: grid; gap: .75rem; padding-top: .85rem; border-top: 1px solid var(--border-color, #dfd9ce); }
     .tracking-leg h4 { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0; color: var(--primary, #111d35); }
+    .tracking-leg-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
     .contract-form, .contract-form fieldset { display: grid; gap: 1rem; }
     .contract-form fieldset label { display: inline-flex; align-items: center; gap: .4rem; margin: .25rem .75rem .25rem 0; }
     .contract-text { white-space: pre-wrap; font-size: .85rem; background: var(--surface-muted, #f3f2ef); padding: .9rem; border-radius: var(--radius-control, 10px); }
@@ -322,8 +337,10 @@ interface TrackingShipmentGroup {
     .inline-note, .inline-error { margin: 0; padding: .75rem .9rem; border-radius: var(--radius-control, 10px); line-height: 1.5; }
     .inline-note { color: var(--text-muted, #626d7d); background: var(--surface-muted, #f3f2ef); }
     .inline-error { color: var(--danger, #ae3238); background: var(--danger-bg, #fae9e9); }
-    @media (max-width: 900px) { .contract-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 680px) { .page { padding: var(--space-5, 1.5rem) var(--space-4, 1rem); gap: 1.15rem; } .page-hero { padding: 1.35rem; } .hero-mark { width: 3rem; height: 3rem; } .section-heading { align-items: flex-start; } .contract-grid, .shipment-grid, .tracking-grid { grid-template-columns: 1fr; } .booking-facts { grid-template-columns: 1fr; } .booking-facts .booking-address { grid-column: auto; } .request-actions { align-items: stretch; flex-direction: column; } .request-actions .btn { width: 100%; } }
+    .inline-error.existing-shipment-note { border-inline-start: 3px solid var(--gold, #c6a366); color: var(--text-muted, #626d7d); background: var(--surface-muted, #f3f2ef); }
+    @media (max-width: 1100px) { .shipment-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } .shipment-search { grid-column: span 2; } .shipment-card { grid-template-columns: 1fr; } .contract-card { grid-template-columns: auto minmax(0, 1fr) auto; } .contract-facts, .row-actions { grid-column: 1 / -1; } }
+    @media (max-width: 900px) { .partner-icon, .shipment-icon { width: 2.2rem; height: 2.2rem; } }
+    @media (max-width: 680px) { .page { padding: var(--space-5, 1.5rem) var(--space-4, 1rem); gap: 1.15rem; } .page-hero { padding: 1.35rem; } .hero-mark { width: 3rem; height: 3rem; } .section-heading { align-items: flex-start; } .contract-grid, .shipment-grid, .tracking-grid { grid-template-columns: 1fr; } .contract-card, .tracking-card { grid-template-columns: 1fr; } .contract-facts, .booking-facts { grid-template-columns: 1fr 1fr; } .row-actions { justify-content: flex-start; } .shipment-filters { grid-template-columns: 1fr; padding: .85rem; } .shipment-search, .shipment-result-count { grid-column: auto; } .booking-facts .booking-address { grid-column: 1 / -1; } .request-actions { align-items: stretch; flex-direction: column; } .request-actions .btn { width: 100%; } }
   `],
 })
 export class DeliveryContractsComponent implements OnInit {
@@ -357,6 +374,12 @@ export class DeliveryContractsComponent implements OnInit {
   readonly trackingPageSize = 5;
   shipments: DeliveryShipment[] = [];
   bookingNames: Record<string, string> = {};
+  bookingCreatedAt: Record<string, string> = {};
+  shipmentSearch = '';
+  shipmentLegFilter: 'all' | 'delivery' | 'return' = 'all';
+  shipmentReadinessFilter: 'all' | 'ready' | 'attention' = 'all';
+  shipmentDateFrom = '';
+  shipmentDateTo = '';
   selectedShipmentGroup: TrackingShipmentGroup | null = null;
   providerId = '';
   areas = new Set<string>();
@@ -386,6 +409,8 @@ export class DeliveryContractsComponent implements OnInit {
       if (this.isProvider) {
         const bookings = await this.bookings.listByCompany(String(this.auth.user()?.companyId ?? '')).catch(() => [] as BookingRecord[]);
         this.bookingNames = Object.fromEntries(bookings.map((booking) => [String(booking.id), booking.serviceSnapshot?.name || 'Service booking']));
+        this.bookingCreatedAt = Object.fromEntries(bookings.map((booking) => [String(booking.id), booking.createdAt]));
+        this.rows = [...this.rows].sort((a, b) => this.rowCreatedAt(b) - this.rowCreatedAt(a));
       }
       this.shipmentPage = Math.min(this.shipmentPage, this.shipmentPageCount || 1);
       this.trackingPage = Math.min(this.trackingPage, this.trackingPageCount || 1);
@@ -398,11 +423,47 @@ export class DeliveryContractsComponent implements OnInit {
 
   providerName(id: string): string { return this.providers.find((p) => p.id === id)?.name ?? `#${id}`; }
 
-  get shipmentPageCount(): number { return Math.ceil(this.rows.length / this.shipmentPageSize); }
+  isExistingShipment(row: ShippableRow): boolean {
+    return row.problem === 'A delivery shipment already exists for this booking.';
+  }
+
+  get filteredRows(): ShippableRow[] {
+    const query = this.shipmentSearch.trim().toLocaleLowerCase();
+    return this.rows.filter((row) => {
+      if (this.shipmentLegFilter !== 'all' && row.legType !== this.shipmentLegFilter) return false;
+      if (this.shipmentReadinessFilter === 'ready' && row.problem) return false;
+      if (this.shipmentReadinessFilter === 'attention' && !row.problem) return false;
+      const eventDate = row.booking?.schedule.date ?? '';
+      if (this.shipmentDateFrom && (!eventDate || eventDate < this.shipmentDateFrom)) return false;
+      if (this.shipmentDateTo && (!eventDate || eventDate > this.shipmentDateTo)) return false;
+      if (!query) return true;
+      return [row.label, row.source.dropoff.name, row.source.dropoff.city, row.source.dropoff.address,
+        row.booking?.serviceSnapshot.name, row.booking?.eventType, row.governorate]
+        .filter(Boolean).join(' ').toLocaleLowerCase().includes(query);
+    }).sort((a, b) => this.rowCreatedAt(b) - this.rowCreatedAt(a));
+  }
+
+  private rowCreatedAt(row: ShippableRow): number {
+    const created = Date.parse(this.bookingCreatedAt[row.source.id] ?? '');
+    if (Number.isFinite(created)) return created;
+    const eventDate = Date.parse(`${row.booking?.schedule.date ?? ''}T00:00:00`);
+    return Number.isFinite(eventDate) ? eventDate : 0;
+  }
+
+  clearShipmentFilters(): void {
+    this.shipmentSearch = '';
+    this.shipmentLegFilter = 'all';
+    this.shipmentReadinessFilter = 'all';
+    this.shipmentDateFrom = '';
+    this.shipmentDateTo = '';
+    this.shipmentPage = 1;
+  }
+
+  get shipmentPageCount(): number { return Math.ceil(this.filteredRows.length / this.shipmentPageSize); }
   get shipmentPageNumbers(): number[] { return Array.from({ length: this.shipmentPageCount }, (_, index) => index + 1); }
   get pagedRows(): ShippableRow[] {
     const start = (this.shipmentPage - 1) * this.shipmentPageSize;
-    return this.rows.slice(start, start + this.shipmentPageSize);
+    return this.filteredRows.slice(start, start + this.shipmentPageSize);
   }
 
   get trackingPageCount(): number { return Math.ceil(this.shipmentGroups.length / this.trackingPageSize); }
@@ -545,14 +606,19 @@ export class DeliveryContractsComponent implements OnInit {
   }
   /** Optional cargo size per row (DFD SP61): helps the provider match a vehicle; empty means "not given", never guessed. */
   cargo: Record<string, { kg: number | null; m3: number | null }> = {};
-  returnRequired: Record<string, boolean> = {};
   returnPickup: Record<string, string> = {};
-  returnContracts: Record<string, string> = {};
   formatTime(value: string): string {
     const [hoursText, minutes] = value.split(':');
     const hours = Number(hoursText);
     if (!Number.isInteger(hours) || hours < 0 || hours > 23 || !minutes) return value;
     return `${hours % 12 || 12}:${minutes} ${hours >= 12 ? 'PM' : 'AM'}`;
+  }
+  returnPickupMinimum(row: ShippableRow): string | null {
+    if (!row.booking) return null;
+    const eventEnd = Date.parse(`${row.booking.schedule.date}T${row.booking.schedule.endTime}:00+03:00`);
+    if (!Number.isFinite(eventEnd)) return null;
+    const minute = Math.ceil((Math.max(eventEnd + 60_000, Date.now() + 60_000)) / 60_000) * 60_000;
+    return new Date(minute + 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
   }
   key(r: ShippableRow): string {
     const k = `${r.source.type}-${r.source.id}-${r.legType}`;
@@ -565,25 +631,13 @@ export class DeliveryContractsComponent implements OnInit {
     if (!contractId || !this.selectedQuote(r)) return Promise.resolve();
     const c = this.cargo[key];
     const num = (v: number | null) => (v === null || (v as unknown) === '' ? null : Number(v));
-    const returnPickupAt = r.booking && (r.returnOnly || this.returnRequired[key]) ? this.returnPickup[key]?.trim() : undefined;
+    const returnPickupAt = r.returnOnly ? this.returnPickup[key]?.trim() : undefined;
     if (r.returnOnly && !returnPickupAt) {
       this.error = 'A delivery already exists. Select return collection and its time, or refresh the page to leave this shipment unchanged.';
       return Promise.resolve();
     }
-    if (r.booking && this.returnRequired[key] && !returnPickupAt) {
-      this.error = 'Choose a return collection time after the event ends, or leave collection unchecked.';
-      return Promise.resolve();
-    }
-    const returnContractId = r.booking && returnPickupAt
-      ? r.returnOnly ? contractId : this.returnContracts[key]
-      : undefined;
-    if (r.booking && returnPickupAt && !returnContractId) {
-      this.error = 'Choose a delivery company for the return collection.';
-      return Promise.resolve();
-    }
     const done = r.returnOnly ? 'Return collection requested. The provider was notified.'
-      : returnPickupAt ? 'Service delivery and return collection requested. The provider was notified.'
-        : 'Service delivery requested. The provider was notified.';
-    return this.run(() => this.cycle.requestShipment(r, num(c.kg), num(c.m3), contractId, returnPickupAt, returnContractId), done);
+      : 'Service delivery requested. The provider was notified.';
+    return this.run(() => this.cycle.requestShipment(r, num(c.kg), num(c.m3), contractId, returnPickupAt), done);
   }
 }
