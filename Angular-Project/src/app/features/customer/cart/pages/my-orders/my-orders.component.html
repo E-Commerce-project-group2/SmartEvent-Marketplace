@@ -12,16 +12,29 @@
       [message]="'Your purchases will appear here.' | tr"></app-empty-state>
 
     <ng-container *ngIf="orders.length">
-      <div class="filter-bar">
-        <label for="order-status" class="form-label">{{ 'ui.filter-by-status' | t }}</label>
-        <select id="order-status" class="form-select" [(ngModel)]="selectedStatus">
-          <option value="">{{ 'ui.all-statuses' | t }}</option>
-          <option *ngFor="let status of statuses" [value]="status">{{ (status === 'confirmed' ? 'preparing' : status) | titlecase }}</option>
-        </select>
+      <!-- ORD-05: search box + status filter in one panel -->
+      <div class="filter-bar orders-filters">
+        <label class="filter-field filter-search">
+          <span class="form-label">{{ 'Search orders' | tr }}</span>
+          <input type="search" class="form-control" [(ngModel)]="searchText"
+            [placeholder]="'Order number or product name' | tr">
+        </label>
+
+        <label class="filter-field">
+          <span class="form-label">{{ 'ui.filter-by-status' | t }}</span>
+          <select class="form-select" [(ngModel)]="selectedStatus">
+            <option value="">{{ 'ui.all-statuses' | t }}</option>
+            <option *ngFor="let status of statuses" [value]="status">{{ (status === 'confirmed' ? 'preparing' : status) | titlecase }}</option>
+          </select>
+        </label>
+
+        <button *ngIf="hasFilters" type="button" class="btn btn-secondary" (click)="clearFilters()">{{ 'ui.clear-filters' | t }}</button>
       </div>
 
+      <p class="orders-count" role="status">{{ 'ui.showing' | t }} {{ visibleOrders.length }} / {{ orders.length }}</p>
+
       <app-empty-state *ngIf="!visibleOrders.length" [title]="'ui.no-matching-orders' | t"
-        [message]="'Choose a different status to view more orders.' | tr"></app-empty-state>
+        [message]="'Try a different search or status.' | tr"></app-empty-state>
 
       <div *ngIf="visibleOrders.length" class="table-container" role="region" [attr.aria-label]="'ui.your-orders' | t" tabindex="0">
         <table class="data-table">
