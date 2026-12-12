@@ -25,9 +25,40 @@ type SearchHit = { key: string; name: string; detail: string; route: string[] };
   styleUrls: ['../../../../../members/nada/public-pages.css', './home.component.css', './home-motion.css', './home-journey.css', './home-catalog.css', './home-hero.css', './home-discovery.css', './home-bands.css', './home-offers.css'],
 })
 export class HomeComponent implements OnInit, AfterViewInit {
+  readonly chapterIndex = signal(0);
+  readonly chapters = [
+    {
+      start: 0,
+      ar: ["Ensemble · القاعات", "مناسبتك تبدأ من المكان", "يجمع Ensemble القاعات والتجهيزات وخدمات الحفل في سوق واحد. ابدئي من القاعة، فهي التي ترسم شكل اليوم من لحظة الاستقبال إلى آخر رقصة.", "تصفّحي القاعات وافتحي تفاصيل الأماكن التي لفتتك. فكّري أين سيجلس ضيوفك، وأين ستتركين مساحة للبوفيه والتصوير."],
+      en: ["Ensemble · Venues", "Start with the space", "Ensemble brings venues, equipment and event services into one marketplace. Begin with the room that will hold everything from the welcome drinks to the last dance.", "Explore the venue listings with your guest list in mind. Where will everyone sit, and where will you leave room for the buffet and photographer?"],
+    },
+    {
+      start: 12,
+      ar: ["Ensemble · التجهيزات", "من القاعة إلى مقعد كل ضيف", "بعد اختيار المكان، افتحي قسم المنتجات لتجهيز القاعة قطعةً قطعة. ستجدين فيه أثاث المناسبات ومعدّاتها، مع خيارات للشراء أو الإيجار.", "إذا كنتِ تجهّزين لعشاء واحد، ابدئي بالكراسي المعروضة للإيجار وحدّدي الكمية والتواريخ. أمّا القطع التي تحتاجينها لمناسبات متكررة، فتصفّحي خيارات شرائها."],
+      en: ["Ensemble · Equipment", "Give every guest a seat", "Once you have a room in mind, use the product catalogue to furnish it piece by piece. Browse event furniture and equipment available to buy or rent.", "For a single dinner, start with rental chairs and choose your quantity and dates. For pieces you will use at future events, explore the purchase options."],
+    },
+    {
+      start: 32,
+      ar: ["Ensemble · التنسيق", "التفاصيل التي تجمع المشهد", "في دليل الخدمات تتعرّفين على مقدّمي خدمات المناسبات وما يعرضه كلّ منهم. ابدئي بتفصيل تحبّينه، مثل ضوء دافئ فوق المائدة، ثم ابحثي عمّن يساعدك في تنفيذه.", "افتحي صفحة الخدمة واقرئي وصفها قبل الحجز. ويمكنك الرجوع إلى قسم التجهيزات لاختيار قطع الديكور التي ستضيفينها بنفسك."],
+      en: ["Ensemble · Styling", "Bring the room together", "The services directory introduces the people who can help style your event. Start with a detail you love, such as warm light over the dinner tables, and explore who can bring it to life.", "Read the service description before booking. For decorative pieces you want to arrange yourself, return to the equipment catalogue."],
+    },
+    {
+      start: 50,
+      ar: ["Ensemble · التصوير", "اختاري من يروي حكاية الحفل", "يساعدك دليل الخدمات على التعرّف إلى مقدّمي التصوير. افتحي العرض واقرئي ما يشمله، ثم زوري صفحة الشركة لتتعرّفي إلى الفريق وراء العدسة.", "اختاري التغطية بحسب اللحظات التي تهمّك. صور القاعة قبل وصول الضيوف لها توقيت مختلف عن تصوير دخول العروسين أو سهرة كاملة."],
+      en: ["Ensemble · Photography", "Choose who tells the story", "Use the services directory to explore photography providers. Open a listing to see what it includes, then visit the company page to learn about the team behind the lens.", "Think about the coverage you need. A portrait in the empty venue calls for a different schedule from the entrance or a full evening of dancing."],
+    },
+    {
+      start: 65,
+      ar: ["Ensemble · الضيافة", "من قائمة الطعام إلى مائدة الحفل", "لقسم الضيافة مساحة خاصة في Ensemble تستكشفين فيها عروض الطعام ومقدّميها. ابدئي بشكل الاستقبال الذي تتخيّلينه، من لقيمات خفيفة إلى عشاء يجتمع حوله الجميع.", "افتحي تفاصيل العرض وانظري كيف يناسب وقت الحفل وعدد المدعوّين. بعدها ارجعي إلى التجهيزات لتختاري الطاولات التي تناسب طريقة التقديم."],
+      en: ["Ensemble · Catering", "Plan what reaches the table", "Ensemble has a dedicated catering section where you can explore food services and their providers. Start with the reception you have in mind, from small bites to a shared dinner.", "Read each offering with your guest count and timing in mind. Then revisit the equipment catalogue for tables that suit the way you plan to serve."],
+    },
+    {
+      start: 80,
+      ar: ["Ensemble · تخطيط المناسبة", "اجمعي اختياراتك في خطة", "بعد جولة القاعة والأثاث والتصوير والضيافة، افتحي مخطّط المناسبات وابدئي مناسبة جديدة. رتّبي احتياجات الحفل ليكون واضحًا ما اخترتِه وما زلتِ تبحثين عنه.", "إذا بقي تفصيل صغير، استخدمي بحث السوق للوصول إلى منتج أو خدمة أو شركة بالاسم. هكذا يمكنك العودة إلى ما تحتاجينه في أي مرحلة من التحضير."],
+      en: ["Ensemble · Event planning", "Turn your choices into a plan", "After exploring the venue, furniture, photography and catering, open the event planner and start an event. Organise what the day calls for and what you still need to find.", "When a detail is missing, use marketplace search to find a product, service or company by name and pick up where you left off."],
+    },
+  ];
   readonly language = inject(LanguageService);
-  readonly heroFilmPlaying = signal(false);
-  private filmPausedByUser = false;
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroy = inject(DestroyRef);
   private readonly zone = inject(NgZone);
@@ -196,38 +227,31 @@ export class HomeComponent implements OnInit, AfterViewInit {
     return null;
   }
 
-  toggleHeroFilm(video: HTMLVideoElement): void {
-    this.filmPausedByUser = !video.paused;
-    if (this.filmPausedByUser) {
-      video.pause();
-    } else {
-      video.muted = true;
-      void video.play().catch(() => this.heroFilmPlaying.set(false));
-    }
-  }
-
   ngAfterViewInit(): void {
     const root: HTMLElement = this.host.nativeElement;
     const win = root.ownerDocument.defaultView;
+    const cinema = root.querySelector<HTMLElement>('.cinema-home');
+    if (win && cinema) {
+      const syncChapter = () => {
+        const bounds = cinema.getBoundingClientRect();
+        const progress = -100 * bounds.top / Math.max(1, bounds.height - win.innerHeight);
+        let index = 0;
+        while (index + 1 < this.chapters.length && progress >= this.chapters[index + 1].start) index++;
+        this.chapterIndex.set(index);
+      };
+      this.zone.runOutsideAngular(() => {
+        syncChapter();
+        win.addEventListener('scroll', syncChapter, { passive: true });
+        win.addEventListener('resize', syncChapter);
+      });
+      this.destroy.onDestroy(() => {
+        win.removeEventListener('scroll', syncChapter);
+        win.removeEventListener('resize', syncChapter);
+      });
+    }
     if (!win || !('IntersectionObserver' in win) || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     this.zone.runOutsideAngular(() => {
-      const film = root.querySelector<HTMLVideoElement>('.hero-film');
-      if (film) {
-        film.muted = true;
-        const filmObserver = new IntersectionObserver(([entry]) => {
-          if (entry.intersectionRatio < 0.25) {
-            film.pause();
-          } else if (!this.filmPausedByUser) {
-            void film.play().catch(() => undefined);
-          }
-        }, { threshold: 0.25 });
-        filmObserver.observe(film);
-        this.destroy.onDestroy(() => {
-          filmObserver.disconnect();
-          film.pause();
-        });
-      }
       this.initializeTableStory(root, win);
       this.initializeExploreRotation(root, win);
       const observer = new IntersectionObserver((entries) => {
