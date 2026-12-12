@@ -7,6 +7,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { AuthorizationService } from '../../../../core/auth/authorization.service';
 import { DELIVERY_CATEGORY_SLUG } from '../../../../core/auth/authorization.models';
 import { BookingService } from '../../../../core/services/booking.service';
+import { UserService } from '../../../../core/data/user.service';
 import { BookingAvailabilityService } from '../../../../core/services/booking-availability.service';
 import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
 import { NotificationService } from '../../../../core/data/notification.service';
@@ -28,6 +29,7 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly authz = inject(AuthorizationService);
   private readonly bookingService = inject(BookingService);
+  private readonly users = inject(UserService);
   private readonly bookingAvailability = inject(BookingAvailabilityService);
   private readonly catalog = inject(ServiceCatalogService);
   private readonly notifications = inject(NotificationService);
@@ -37,6 +39,11 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
   busyId = '';
   notice = '';
   searchQuery = '';
+  serviceTypeFilter: 'all' | 'venue' | 'catering' | 'service' = 'all';
+  dateFrom = '';
+  dateTo = '';
+  customerNames: Record<string, string> = {};
+  customerNamesLoading = false;
   selectedId = '';
   detailsTab: 'tracking' | 'details' | 'notes' = 'tracking';
   executionNotes: Record<string, string> = {};
@@ -54,11 +61,13 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
     if (!companyId) { this.bookings = []; this.notice = 'Your provider account is not linked to a company profile yet.'; return; }
     try {
       this.bookings = await this.bookingService.listByCompany(companyId);
+      this.bookings.sort((a, b) => this.bookingCreatedTime(b) - this.bookingCreatedTime(a));
     } catch {
       this.bookings = [];
       this.notice = 'Your bookings could not be loaded. Please try again.';
       return;
     }
+    void this.loadCustomerNames(this.bookings);
     // Best-effort only: a failure here must not undo the bookings load above, so it stays separate.
     try {
       this.isDeliveryProvider = (await this.authz.context()).serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
@@ -67,10 +76,50 @@ export class ServiceProviderManageBookingsComponent implements OnInit {
     }
   }
 
+  private async loadCustomerNames(bookings: readonly BookingRecord[]): Promise<void> {
+    const customerIds = [...new Set(bookings.map((booking) => booking.customerId).filter(Boolean))];
+    if (!customerIds.length) return;
+    this.customerNamesLoading = true;
+    const customerEntries = await Promise.all(customerIds.map(async (id) => {
+      try {
+        const customer = await this.users.getById(id);
+        return [id, customer?.role === 'customer' ? customer.name : ''] as const;
+      } catch {
+        return [id, ''] as const;
+      }
+    }));
+    this.customerNames = Object.fromEntries(customerEntries);
+    this.customerNamesLoading = false;
+  }
+
   get filtered(): BookingRecord[] {
     const q = this.searchQuery.trim().toLowerCase();
     return this.bookings.filter((item) => (this.filter === 'all' || item.status === this.filter) &&
-      (!q || item.serviceSnapshot.name.toLowerCase().includes(q) || item.bookingNumber.toLowerCase().includes(q)));
+      (this.serviceTypeFilter === 'all' || item.serviceType === this.serviceTypeFilter) &&
+      (!this.dateFrom || item.schedule.date >= this.dateFrom) && (!this.dateTo || item.schedule.date <= this.dateTo) &&
+      (!q || [item.serviceSnapshot.name, item.bookingNumber, item.eventType, this.customerName(item)]
+        .filter(Boolean).join(' ').toLowerCase().includes(q)))
+      .sort((a, b) => this.bookingCreatedTime(b) - this.bookingCreatedTime(a));
+  }
+
+  private bookingCreatedTime(booking: BookingRecord): number {
+    const created = Date.parse(booking.createdAt ?? '');
+    if (Number.isFinite(created)) return created;
+    const eventDate = Date.parse(`${booking.schedule.date}T00:00:00`);
+    return Number.isFinite(eventDate) ? eventDate : 0;
+  }
+
+  customerName(booking: BookingRecord): string {
+    if (!Object.prototype.hasOwnProperty.call(this.customerNames, booking.customerId)) return this.customerNamesLoading ? 'Loading customer…' : 'Customer name unavailable';
+    return this.customerNames[booking.customerId] || 'Customer name unavailable';
+  }
+
+  clearFilters(): void {
+    this.searchQuery = '';
+    this.filter = 'all';
+    this.serviceTypeFilter = 'all';
+    this.dateFrom = '';
+    this.dateTo = '';
   }
 
   get selected(): BookingRecord | undefined { return this.bookings.find((item) => item.id === this.selectedId); }

@@ -40,62 +40,92 @@
         <button role="tab" [attr.aria-selected]="tab() === 'reviews'" (click)="tab.set('reviews')">{{ 'ui.reviews-2' | t }}</button>
       </div>
 
-      <div *ngIf="tab() === 'about'" class="cols">
-        <div>
+      <div *ngIf="tab() === 'about'" class="cols company-about">
+        <section class="profile-panel about-panel">
           <h2 class="section-title">{{ 'footer.about' | t }}</h2>
           <p *ngIf="c.description; else noDesc">{{ c.description }}</p>
           <ng-template #noDesc><p class="text-muted">{{ 'ui.this-company-has-not-added-a-description' | t }}</p></ng-template>
+        </section>
 
-          <ng-container *ngIf="c.serviceScope">
-            <h2 class="section-title">{{ 'reg.serviceScope' | t }}</h2>
-            <p>{{ c.serviceScope }}</p>
-          </ng-container>
-          <ng-container *ngIf="profileRows().length">
-            <h2 class="section-title">{{ categoryName() | tr }} {{ 'ui.details-2' | t }}</h2>
-            <dl class="facts">
-              <ng-container *ngFor="let r of profileRows()"><dt>{{ r.label | tr }}</dt><dd>{{ r.value }}</dd></ng-container>
-            </dl>
-          </ng-container>
+        <section class="profile-panel contact-panel">
+          <h2 class="section-title">{{ 'footer.contact' | t }}</h2>
+          <ul class="info contact-info">
+            <li *ngIf="c.contact.phone"><span aria-hidden="true">☎</span><a [href]="'tel:' + c.contact.phone">{{ c.contact.phone }}</a></li>
+            <li *ngIf="c.contact.whatsapp"><span aria-hidden="true">◉</span><a [href]="'https://wa.me/' + c.contact.whatsapp.replace('+', '')" target="_blank" rel="noopener">{{ 'ui.whatsapp' | t }}</a></li>
+            <li *ngIf="c.contact.email"><span aria-hidden="true">✉</span><a [href]="'mailto:' + c.contact.email">{{ c.contact.email }}</a></li>
+            <li *ngIf="c.contact.website"><span aria-hidden="true">↗</span><a [href]="c.contact.website" target="_blank" rel="noopener noreferrer">{{ c.contact.website }}</a></li>
+            <li *ngIf="c.social.instagram"><span>{{ 'ui.instagram-2' | t }}</span><strong>{{ c.social.instagram }}</strong></li>
+            <li *ngIf="c.social.facebook"><span>{{ 'ui.facebook-2' | t }}</span><strong>{{ c.social.facebook }}</strong></li>
+            <li *ngIf="c.social.tiktok"><span>{{ 'ui.tiktok-2' | t }}</span><strong>{{ c.social.tiktok }}</strong></li>
+          </ul>
+        </section>
 
+        <section class="profile-panel scope-panel" *ngIf="c.serviceScope">
+          <h2 class="section-title">{{ 'reg.serviceScope' | t }}</h2>
+          <p>{{ c.serviceScope }}</p>
+        </section>
+
+        <section class="profile-panel location-panel">
+          <h2 class="section-title">{{ 'reg.location' | t }}</h2>
+          <p class="location-address">{{ c.address.line1 }}<ng-container *ngIf="c.address.line1">, </ng-container>{{ c.address.city }}, {{ c.address.governorate }}, {{ c.address.country }}</p>
+          <p *ngIf="mapUrl() as m"><a class="map-link btn btn-secondary" [href]="m" target="_blank" rel="noopener noreferrer">{{ 'ui.open-in-google-maps' | t }}</a></p>
+          <p class="service-areas text-muted" *ngIf="c.serviceAreas.length"><span>{{ 'ui.serves' | t }}</span> {{ c.serviceAreas.join(', ') }}</p>
+          <p class="delivery-note" *ngIf="c.offersDelivery">{{ 'ui.offers-delivery' | t }}</p>
+        </section>
+
+        <section class="profile-panel category-panel" *ngIf="profileRows().length">
+          <h2 class="section-title">{{ categoryName() | tr }} {{ 'ui.details-2' | t }}</h2>
+          <dl class="facts">
+            <ng-container *ngFor="let r of profileRows()"><dt>{{ r.label | tr }}</dt><dd>{{ r.value }}</dd></ng-container>
+          </dl>
+        </section>
+
+        <section class="profile-panel hours-panel">
+          <h2 class="section-title">{{ 'ui.working-hours' | t }}</h2>
+          <ul class="info hours">
+            <li *ngFor="let h of c.workingHours"><span>{{ days[h.day] }}</span><span>{{ (h.closed ? 'Closed' : h.open + ' – ' + h.close) | tr }}</span></li>
+          </ul>
+        </section>
+
+        <section class="profile-panel gallery-panel">
           <h2 class="section-title">{{ 'ui.gallery' | t }}</h2>
           <div class="gallery" *ngIf="visibleGallery(c).length; else noGallery">
             <img *ngFor="let g of visibleGallery(c)" [src]="g" [alt]="'ui.company-photo' | t" loading="lazy" />
           </div>
-          <ng-template #noGallery><p class="text-muted">{{ 'ui.no-photos-yet' | t }}</p></ng-template>
-        </div>
-        <aside>
-          <h2 class="section-title">{{ 'footer.contact' | t }}</h2>
-          <ul class="info">
-            <li *ngIf="c.contact.phone">📞 <a [href]="'tel:' + c.contact.phone">{{ c.contact.phone }}</a></li>
-            <li *ngIf="c.contact.whatsapp">💬 <a [href]="'https://wa.me/' + c.contact.whatsapp.replace('+', '')" target="_blank" rel="noopener">{{ 'ui.whatsapp' | t }}</a></li>
-            <li *ngIf="c.contact.email">✉️ <a [href]="'mailto:' + c.contact.email">{{ c.contact.email }}</a></li>
-            <li *ngIf="c.contact.website">🌐 <a [href]="c.contact.website" target="_blank" rel="noopener noreferrer">{{ c.contact.website }}</a></li>
-            <li *ngIf="c.social.instagram">{{ 'ui.instagram-2' | t }} {{ c.social.instagram }}</li>
-            <li *ngIf="c.social.facebook">{{ 'ui.facebook-2' | t }} {{ c.social.facebook }}</li>
-            <li *ngIf="c.social.tiktok">{{ 'ui.tiktok-2' | t }} {{ c.social.tiktok }}</li>
-          </ul>
-          <h2 class="section-title">{{ 'reg.location' | t }}</h2>
-          <p>{{ c.address.line1 }}<ng-container *ngIf="c.address.line1">, </ng-container>{{ c.address.city }}, {{ c.address.governorate }}, {{ c.address.country }}</p>
-          <p *ngIf="mapUrl() as m"><a [href]="m" target="_blank" rel="noopener noreferrer">{{ 'ui.open-in-google-maps' | t }}</a></p>
-          <p class="text-muted" *ngIf="c.serviceAreas.length">{{ 'ui.serves' | t }} {{ c.serviceAreas.join(', ') }}</p>
-          <p class="text-muted" *ngIf="c.offersDelivery">{{ 'ui.offers-delivery' | t }}</p>
-          <h2 class="section-title">{{ 'ui.working-hours' | t }}</h2>
-          <ul class="info hours">
-            <li *ngFor="let h of c.workingHours"><span>{{ days[h.day] }}</span> <span>{{ (h.closed ? 'Closed' : h.open + ' – ' + h.close) | tr }}</span></li>
-          </ul>
-        </aside>
+          <ng-template #noGallery>
+            <div class="gallery-empty" role="status"><span aria-hidden="true">✦</span><p>{{ 'ui.no-photos-yet' | t }}</p></div>
+          </ng-template>
+        </section>
       </div>
 
       <div *ngIf="tab() === 'portfolio'">
-        <p class="text-muted" *ngIf="!c.portfolio.length">{{ 'ui.no-portfolio-items-yet' | t }}</p>
-        <div class="card-grid">
-          <article class="item card card-body" *ngFor="let p of c.portfolio">
-            <img *ngIf="p.image" [src]="p.image" [alt]="p.title" loading="lazy" />
-            <h3>{{ p.title }}</h3>
-            <p class="text-muted">{{ p.eventType }} · {{ p.year }}</p>
-            <p>{{ p.description }}</p>
-          </article>
+        <div class="portfolio-intro" *ngIf="c.portfolio.length">
+          <span class="portfolio-rule" aria-hidden="true"></span>
+          <p>{{ 'A selection of previous work from this company.' | tr }}</p>
         </div>
+        <section class="portfolio-grid" *ngIf="c.portfolio.length; else emptyPortfolio" [attr.aria-label]="'ui.portfolio' | t">
+          <article class="portfolio-card" *ngFor="let p of c.portfolio">
+            <div class="portfolio-image" *ngIf="p.image; else noPortfolioImage">
+              <img [src]="p.image" [alt]="p.title" loading="lazy" />
+              <span class="portfolio-year" *ngIf="p.year">{{ p.year }}</span>
+            </div>
+            <ng-template #noPortfolioImage>
+              <div class="portfolio-image portfolio-image-empty" aria-hidden="true"><span>✦</span></div>
+            </ng-template>
+            <div class="portfolio-copy">
+              <p class="portfolio-event" *ngIf="p.eventType">{{ p.eventType | tr }}</p>
+              <h3>{{ p.title }}</h3>
+              <p class="portfolio-description" *ngIf="p.description">{{ p.description }}</p>
+            </div>
+          </article>
+        </section>
+        <ng-template #emptyPortfolio>
+          <section class="portfolio-empty" role="status">
+            <span class="portfolio-empty-mark" aria-hidden="true">✦</span>
+            <h2>{{ 'ui.no-portfolio-items-yet' | t }}</h2>
+            <p>{{ 'Previous work shared by this company will appear here.' | tr }}</p>
+          </section>
+        </ng-template>
       </div>
 
       <div *ngIf="tab() === 'products'">

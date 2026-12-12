@@ -4,8 +4,16 @@
   <p *ngIf="loading" class="state" role="status">{{ 'ui.loading-your-bookings' | t }}</p>
   <p *ngIf="error" class="state error" role="alert">{{ error | tr }}</p>
   <section *ngIf="!loading && !error && !bookings.length" class="state empty" role="status"><h2>{{ 'ui.no-bookings-yet' | t }}</h2><p>{{ 'ui.explore-services-and-send-a-booking-request' | t }}</p><a routerLink="/services">{{ 'ui.browse-services' | t }}</a></section>
-  <section *ngIf="bookings.length" class="booking-list" [attr.aria-label]="'ui.my-bookings' | t">
-    <article class="booking-card" *ngFor="let booking of bookings">
+  <section *ngIf="!loading && !error && bookings.length" class="booking-tools" aria-label="Booking filters">
+    <label class="search-control"><span>{{ 'Search bookings' | tr }}</span><input type="search" [(ngModel)]="searchTerm" [placeholder]="'Search by service, city or booking number' | tr" /></label>
+    <label><span>{{ 'Status' | tr }}</span><select [(ngModel)]="statusFilter"><option value="all">{{ 'All statuses' | tr }}</option><option value="pending">{{ 'Pending' | tr }}</option><option value="confirmed">{{ 'Confirmed' | tr }}</option><option value="rejected">{{ 'Rejected' | tr }}</option><option value="completed">{{ 'Completed' | tr }}</option><option value="cancelled">{{ 'Cancelled' | tr }}</option></select></label>
+    <label><span>{{ 'Event date from' | tr }}</span><input type="date" [(ngModel)]="dateFrom" [max]="dateTo || null" /></label>
+    <label><span>{{ 'Event date to' | tr }}</span><input type="date" [(ngModel)]="dateTo" [min]="dateFrom || null" /></label>
+    <button type="button" class="clear-filters" (click)="clearFilters()" [disabled]="!searchTerm && statusFilter === 'all' && !dateFrom && !dateTo">{{ 'Clear filters' | tr }}</button>
+    <p class="results-count" aria-live="polite">{{ 'Showing' | tr }} {{ filteredBookings.length }} {{ 'of' | tr }} {{ bookings.length }} {{ 'bookings' | tr }} · {{ 'Newest requests first' | tr }}</p>
+  </section>
+  <section *ngIf="filteredBookings.length" class="booking-list" [attr.aria-label]="'ui.my-bookings' | t">
+    <article class="booking-card" *ngFor="let booking of filteredBookings">
       <div class="booking-heading"><div><p class="booking-type">{{ (booking.serviceType === 'venue' ? 'Venue' : booking.serviceType === 'catering' ? 'Catering' : 'Service') | tr }}</p><h2>{{ booking.serviceSnapshot.name }}</h2></div><span class="status" [attr.data-status]="booking.status">{{ statusLabel(booking.status) | tr }}</span></div>
       <div class="booking-meta"><span>{{ booking.eventType }}</span><span>{{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ formatTime(booking.schedule.startTime) }}–{{ formatTime(booking.schedule.endTime) }}</span><span>{{ booking.guests }} {{ 'ui.guests-2' | t }}</span></div>
       <p class="location">{{ booking.location.address }},  {{ booking.location.city }}</p>
@@ -77,5 +85,8 @@
       <button *ngIf="booking.status === 'pending'" type="button" class="cancel-button" [disabled]="cancellingId === booking.id" (click)="cancel(booking)">{{ (cancellingId === booking.id ? 'Cancelling…' : 'Cancel request') | tr }}</button>
       <app-booking-milestones [booking]="booking" actor="customer" (changed)="replaceBooking($event)"></app-booking-milestones>
     </article>
+  </section>
+  <section *ngIf="!loading && !error && bookings.length && !filteredBookings.length" class="state empty filter-empty" role="status">
+    <h2>{{ 'No matching bookings' | tr }}</h2><p>{{ 'Try changing your search or filters.' | tr }}</p><button type="button" class="change-button" (click)="clearFilters()">{{ 'Clear filters' | tr }}</button>
   </section>
 </main>
