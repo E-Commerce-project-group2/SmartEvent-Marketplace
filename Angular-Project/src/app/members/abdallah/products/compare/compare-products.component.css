@@ -12,8 +12,15 @@ h1 { font-family:var(--font-heading); color:var(--primary); margin:0 0 var(--spa
 .heading-text p { margin:0; }
 .browse-btn { display:inline-flex; align-items:center; gap:var(--space-2); white-space:nowrap; }
 
-/* ---- Toolbar: search, rental dates/quantity, and the differences toggle in one compact bar ---- */
-.toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:var(--space-5); margin-bottom:var(--space-5); background:var(--background); }
+/*
+ * Toolbar: search, rental dates/quantity, and the differences toggle in one compact bar.
+ * Deliberately NOT the shared .card class (src/styles/cards.css): that class sets
+ * overflow:hidden to clip its own rounded corners, which also clipped the product
+ * picker's dropdown below it. The same look (surface background, border, radius,
+ * card-body padding) is reproduced here, scoped to this component, with overflow left
+ * at its default (visible) so the dropdown can render in full.
+ */
+.toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:var(--space-5); margin-bottom:var(--space-5); background:var(--surface); border:1px solid var(--border-color); border-radius:var(--radius-card); padding:var(--space-5); }
 .toolbar-field { display:flex; flex-direction:column; gap:var(--space-2); }
 .search-field { flex:1 1 280px; min-width:240px; }
 .dates-field { flex:1 1 320px; min-width:280px; }
@@ -25,7 +32,7 @@ h1 { font-family:var(--font-heading); color:var(--primary); margin:0 0 var(--spa
 .picker-input.disabled { opacity:.6; }
 .picker-input input { flex:1; min-width:0; border:0; background:none; font:inherit; color:var(--text-primary); }
 .picker-input input:focus { outline:0; }
-.picker-dropdown { position:absolute; z-index:5; top:calc(100% + var(--space-2)); inset-inline:0; max-height:320px; overflow-y:auto; background:var(--surface); border:1px solid var(--border-color); border-radius:var(--radius-card); box-shadow:0 var(--space-3) var(--space-5) rgba(17,29,53,.16); }
+.picker-dropdown { position:absolute; z-index:30; top:calc(100% + var(--space-2)); inset-inline:0; max-height:320px; overflow-y:auto; background:var(--surface); border:1px solid var(--border-color); border-radius:var(--radius-card); box-shadow:0 var(--space-3) var(--space-5) rgba(17,29,53,.16); }
 .picker-row { display:flex; align-items:center; gap:var(--space-3); width:100%; padding:var(--space-2) var(--space-3); border:0; border-bottom:1px solid var(--border-color); background:none; text-align:start; cursor:pointer; transition:background-color .15s ease; }
 .picker-row:last-child { border-bottom:0; }
 .picker-row:hover,.picker-row:focus-visible { background:var(--selected-bg); }
@@ -33,6 +40,9 @@ h1 { font-family:var(--font-heading); color:var(--primary); margin:0 0 var(--spa
 .picker-thumb app-safe-image { display:block; width:100%; height:100%; }
 .picker-info { flex:1; min-width:0; display:flex; flex-direction:column; }
 .picker-name { color:var(--text-primary); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.picker-offers { display:flex; gap:var(--space-1); margin-top:2px; }
+.offer-chip { display:inline-flex; align-items:center; padding:1px var(--space-2); border-radius:var(--radius-pill); background:var(--warning-bg); color:var(--warning); font-size:10px; font-weight:700; white-space:nowrap; }
+.offer-chip.rent { background:var(--selected-bg); color:var(--primary); }
 .picker-price { flex-shrink:0; color:var(--primary); font-weight:700; }
 .picker-stock { flex-shrink:0; font-size:var(--caption-size); color:var(--success); }
 .picker-stock.out { color:var(--danger); }

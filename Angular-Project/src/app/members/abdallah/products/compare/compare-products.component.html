@@ -17,7 +17,7 @@
   <div *ngIf="!loading && error" class="card card-body" role="alert"><p class="form-error">{{ error | tr }}</p><button type="button" class="btn btn-secondary" (click)="load()">{{ 'common.retry' | t }}</button></div>
 
   <ng-container *ngIf="!loading && !error">
-    <div class="card card-body toolbar" *ngIf="products.length">
+    <div class="toolbar" *ngIf="products.length">
       <div class="toolbar-field search-field">
         <label class="form-label" for="compare-search">{{ 'ui.add-a-product-to-compare-up-to-3' | t }}</label>
         <div class="picker">
@@ -28,7 +28,14 @@
           <div class="picker-dropdown" *ngIf="pickerOpen && pickerResults.length">
             <button type="button" class="picker-row" *ngFor="let product of pickerResults" (mousedown)="pickProduct(product)">
               <span class="picker-thumb"><app-safe-image [src]="image(product)" [alt]="label(product)" fallbackText=""></app-safe-image></span>
-              <span class="picker-info"><span class="picker-name">{{ label(product) | tr }}</span><span class="picker-sub text-muted">{{ company(product) }}</span></span>
+              <span class="picker-info">
+                <span class="picker-name">{{ label(product) | tr }}</span>
+                <span class="picker-sub text-muted">{{ company(product) }}</span>
+                <span class="picker-offers">
+                  <span class="offer-chip" *ngIf="product.sale">{{ 'ui.for-sale' | t }}</span>
+                  <span class="offer-chip rent" *ngIf="product.rental">{{ 'ui.for-rent' | t }}</span>
+                </span>
+              </span>
               <span class="picker-price" *ngIf="pickerPrice(product) as price">{{ price | money }}</span>
               <span class="picker-stock" [class.out]="!inStock(product)">{{ (inStock(product) ? 'ui.in-stock' : 'ui.out-of-stock') | t }}</span>
             </button>
