@@ -1,10 +1,14 @@
-import { stockSummary } from '../../../../core/services/offer-stock';
-import { Component, DestroyRef, inject } from '@angular/core';
+import { rentUnits, saleUnits, stockSummary } from '../../../../core/services/offer-stock';
+import { Component, DestroyRef, HostListener, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProductService } from '../../../../core/services/product.service';
 import { CompanyService } from '../../../../core/data/company.service';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { CartService } from '../../../../core/services/cart.service';
+import { ToastService } from '../../../../shared/components/toast/toast.service';
 import type { Product } from '../../../../core/models/product.model';
+import type { CartLine } from '../../../../core/models/cart.model';
 import { unitCargo } from '../../../../core/services/cargo';
 import { isArabicPage, pickText } from '../../../../core/services/product-text';
 import { todayInAmman } from '../../../../core/services/stock-rules';
@@ -12,6 +16,9 @@ import { AvailabilityService } from '../../../../features/customer/rentals/avail
 import { RentalService } from '../../../../features/customer/rentals/rental.service';
 import { bufferOfProduct } from '../../../../core/integration/equipment-calendar';
 import { availableKeepingOverdue } from '../../../../core/services/overdue-hold';
+import { trustedRentals } from '../../../../core/services/record-identity';
+import { buyLineId, checkBuy, checkRent, rentLineId } from '../product-rules';
+import { filterProducts } from '../../../../core/services/product-search';
 import { rentalColumn, requestError } from '../compare-rental';
 import type { RentalColumn } from '../compare-rental';
 
@@ -26,13 +33,22 @@ export class CompareProductsComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly availability = inject(AvailabilityService);
   private readonly rentalsApi = inject(RentalService);
+  private readonly auth = inject(AuthService);
+  private readonly cart = inject(CartService);
+  private readonly toast = inject(ToastService);
 
   products: Product[] = [];
   companies = new Map<string, string>();
   selected: Product[] = [];
-  candidateId = '';
   loading = true;
   error = '';
+  /** Up to three empty slots are shown instead; clicking one opens the picker. */
+  readonly maxCompare = 3;
+  /** Visual only: the searchable picker's text box and its open/closed state. */
+  pickerQuery = '';
+  pickerOpen = false;
+  /** Visual only: hides rows where every selected product has the same value (or none at all). */
+  showDifferencesOnly = false;
 
   /** PROD-05: optional rental dates. With both dates the table adds availability and the calculated rental cost of each product. */
   readonly today = todayInAmman();
@@ -71,11 +87,28 @@ export class CompareProductsComponent {
   }
 
   get choices(): Product[] { return this.products.filter((p) => !this.selected.some((item) => item.id === p.id)); }
-  add(): void {
-    const product = this.choices.find((p) => p.id === this.candidateId);
-    if (!product || this.selected.length >= 3) return;
+  /** Up to 8 matches for the picker's search box, newest/most-relevant first (filterProducts' own default order). */
+  get pickerResults(): Product[] {
+    if (this.selected.length >= this.maxCompare) return [];
+    return filterProducts(this.choices, { text: this.pickerQuery }).slice(0, 8);
+  }
+  /** Same category as the first product picked, so the suggestions are actually comparable; a few popular picks before anything is selected. */
+  get suggestions(): Product[] {
+    const pool = this.choices;
+    const categoryId = this.selected[0]?.categoryId;
+    const ranked = categoryId ? pool.filter((p) => p.categoryId === categoryId) : pool;
+    return (ranked.length ? ranked : pool).slice(0, 3);
+  }
+  pickProduct(product: Product): void {
+    if (this.selected.length >= this.maxCompare || this.selected.some((p) => p.id === product.id)) return;
     this.update([...this.selected, product]);
-    this.candidateId = '';
+    this.pickerQuery = '';
+    this.pickerOpen = false;
+  }
+  /** Closes the picker dropdown on a click outside it, so it behaves like a normal searchable select. */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.pickerOpen && !(event.target as HTMLElement).closest('.picker')) this.pickerOpen = false;
   }
   remove(id: string): void { this.update(this.selected.filter((p) => p.id !== id)); }
   private update(products: Product[]): void {
@@ -138,5 +171,95 @@ export class CompareProductsComponent {
   }
   stock(p: Product): string {
     return stockSummary(p); // the same pool rule as the listing, search and Details
+  }
+  inStock(p: Product): boolean { return saleUnits(p) > 0 || rentUnits(p) > 0; }
+  /** The price shown next to a product in the picker/suggestions: whichever offer it has, sale first. */
+  pickerPrice(p: Product): number | null { return p.sale?.price ?? p.rental?.dailyPrice ?? null; }
+
+  // ---- Row visibility: "Hide specification rows when all compared products have missing values." ----
+  get anySale(): boolean { return this.selected.some((p) => !!p.sale); }
+  get anyRental(): boolean { return this.selected.some((p) => !!p.rental); }
+  get anyWeeklyPrice(): boolean { return this.selected.some((p) => p.rental?.weeklyPrice != null); }
+  get anyWeight(): boolean { return this.selected.some((p) => this.weight(p) !== 'Not specified'); }
+  get anySize(): boolean { return this.selected.some((p) => this.size(p) !== 'Not specified'); }
+  get anySpecDetails(): boolean { return this.selected.some((p) => !!p.specifications?.details); }
+
+  // ---- "Add a 'Show differences only' toggle." A row with only one product, or with every product the same, is not a difference. ----
+  private differs(getter: (p: Product) => string): boolean {
+    if (this.selected.length < 2) return true;
+    return new Set(this.selected.map(getter)).size > 1;
+  }
+  get companyDiffers(): boolean { return this.differs((p) => this.company(p)); }
+  get salePriceDiffers(): boolean { return this.differs((p) => p.sale ? String(p.sale.price) : '—'); }
+  get dailyRentalDiffers(): boolean { return this.differs((p) => p.rental ? String(p.rental.dailyPrice) : '—'); }
+  get weeklyRentalDiffers(): boolean { return this.differs((p) => p.rental?.weeklyPrice != null ? String(p.rental.weeklyPrice) : '—'); }
+  get conditionDiffers(): boolean { return this.differs((p) => p.condition); }
+  get sizeDiffers(): boolean { return this.differs((p) => this.size(p)); }
+  get weightDiffers(): boolean { return this.differs((p) => this.weight(p)); }
+  get specDiffers(): boolean { return this.differs((p) => p.specifications?.details ?? ''); }
+  get ratingDiffers(): boolean { return this.differs((p) => p.rating.count ? p.rating.avg.toFixed(1) : ''); }
+  get stockDiffers(): boolean { return this.differs((p) => this.stock(p)); }
+
+  // ---- "Highlight the lowest comparable price using a subtle green accent." Only meaningful with 2+ values to compare. ----
+  private lowestId(values: (p: Product) => number | null): string | null {
+    const priced = this.selected.map((p) => ({ id: p.id, value: values(p) })).filter((row): row is { id: string; value: number } => row.value != null);
+    if (priced.length < 2) return null;
+    return priced.reduce((min, row) => (row.value < min.value ? row : min)).id;
+  }
+  get lowestSalePriceId(): string | null { return this.lowestId((p) => p.sale?.price ?? null); }
+  get lowestDailyRentalId(): string | null { return this.lowestId((p) => p.rental?.dailyPrice ?? null); }
+  get lowestTotalId(): string | null {
+    return this.lowestId((p) => this.column(p)?.cost?.total ?? null);
+  }
+
+  /** Not signed in: purchases and rentals still go in the cart (kept in this browser); sign in is asked at checkout. */
+  get isGuest(): boolean { return !this.auth.user(); }
+  /** A guest or a customer shops. A company, provider or admin account has no cart: it cannot check out. */
+  private get canShop(): boolean {
+    const user = this.auth.user();
+    return !user || user.role === 'customer';
+  }
+
+  /** Buy one unit directly from the comparison row, the same rule Products Listing and Similar Products use. */
+  async addToCart(product: Product): Promise<void> {
+    if (!product.sale) return;
+    if (!this.canShop) { this.toast.error('Only customer accounts can add items to a cart. Sign in with a customer account.'); return; }
+    try {
+      const user = this.auth.user();
+      const lines = user ? ((await this.cart.get(user.id))?.items ?? []) : this.cart.guestItems();
+      const check = checkBuy(product, 1, lines);
+      if (check.error) { this.toast.error(check.error); return; }
+      const line: CartLine = { lineId: buyLineId(product.id), productId: product.id, mode: 'buy', quantity: 1, rental: null, unitPriceAtAdd: product.sale.price, eventId: null, addedAt: new Date().toISOString() };
+      if (user) await this.cart.add(user.id, line); else this.cart.addAsGuest(line);
+      this.toast.success('Added to your cart');
+    } catch (error) {
+      this.toast.error(error instanceof Error ? error.message : 'The item could not be added. Please try again.');
+    }
+  }
+
+  /** Rents using the dates and quantity already chosen above the table -- the same checkRent the Product Details page uses. */
+  async rentNow(product: Product): Promise<void> {
+    if (!product.rental) return;
+    if (!this.datesChosen) { this.toast.error('Choose rental dates above first.'); return; }
+    if (!this.canShop) { this.toast.error('Only customer accounts can add items to a cart. Sign in with a customer account.'); return; }
+    try {
+      const fetched = await this.rentalsApi.getByProduct(product.id).catch(() => null);
+      if (fetched === null) { this.toast.error('Availability could not be checked. Please try again.'); return; }
+      // INV-07: a rental whose stored product name no longer matches this product, and whose timing proves it predates
+      // this product, belongs to a different, reused id -- never counted as holding this product's stock.
+      const reservations = trustedRentals(fetched, [product]).rentals;
+      const user = this.auth.user();
+      const lines = user ? ((await this.cart.get(user.id))?.items ?? []) : this.cart.guestItems();
+      const check = checkRent(product, { startDate: this.startDate, endDate: this.endDate, quantity: Number(this.quantity) }, reservations, lines);
+      if (check.error) { this.toast.error(check.error); return; }
+      const line: CartLine = {
+        lineId: rentLineId(product.id, this.startDate, this.endDate), productId: product.id, mode: 'rent', quantity: Number(this.quantity),
+        rental: { startDate: this.startDate, endDate: this.endDate }, unitPriceAtAdd: product.rental.dailyPrice, eventId: null, addedAt: new Date().toISOString(),
+      };
+      if (user) await this.cart.add(user.id, line); else this.cart.addAsGuest(line);
+      this.toast.success('Added to your cart');
+    } catch (error) {
+      this.toast.error(error instanceof Error ? error.message : 'The item could not be added. Please try again.');
+    }
   }
 }

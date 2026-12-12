@@ -1,51 +1,212 @@
 <div class="page-container compare-page">
-  <nav class="breadcrumbs text-caption" [attr.aria-label]="'ui.breadcrumb' | t"><a routerLink="/products">{{ 'nav.products' | t }}</a><span>/</span><span>{{ 'ui.compare' | t }}</span></nav>
-  <header class="page-heading"><div><p class="eyebrow">{{ 'ui.products-05' | t }}</p><h1>{{ 'ui.compare-products-2' | t }}</h1><p class="text-muted">{{ 'ui.see-equipment-offers-side-by-side-select' | t }}</p></div><a routerLink="/products" class="btn btn-secondary">{{ 'ui.browse-products' | t }}</a></header>
-
-  <app-loading *ngIf="loading" [label]="'Loading products\u2026' | tr"></app-loading>
-  <div *ngIf="!loading && error" class="card card-body" role="alert"><p class="form-error">{{ error | tr }}</p><button type="button" class="btn btn-secondary" (click)="load()">{{ 'common.retry' | t }}</button></div>
-  <ng-container *ngIf="!loading && !error">
-    <div class="card card-body picker" *ngIf="selected.length < 3 && choices.length">
-      <label class="form-label" for="compare-product">{{ 'ui.add-a-product' | t }}</label>
-      <div class="picker-row"><select id="compare-product" class="form-select" [(ngModel)]="candidateId"><option value="">{{ 'ui.choose-a-product' | t }}</option><option *ngFor="let product of choices" [value]="product.id">{{ label(product) | tr }} — {{ company(product) }}</option></select><button type="button" class="btn btn-primary" [disabled]="!candidateId" (click)="add()">{{ 'ui.add-to-comparison' | t }}</button></div>
+  <nav class="breadcrumbs text-caption" [attr.aria-label]="'ui.breadcrumb' | t">
+    <a routerLink="/" class="home-link" [attr.aria-label]="'Home' | tr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></a><span aria-hidden="true">/</span><a routerLink="/products">{{ 'nav.products' | t }}</a><span aria-hidden="true">/</span><span>{{ 'ui.compare' | t }}</span>
+  </nav>
+  <header class="page-heading">
+    <div class="heading-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7l-2 5a3 3 0 0 0 6 0l-2-5zM19 7l-2 5a3 3 0 0 0 6 0l-2-5zM5 7h14M9 3h6"/></svg>
     </div>
+    <div class="heading-text"><h1>{{ 'ui.compare-products-2' | t }}</h1><p class="text-muted">{{ 'ui.see-equipment-offers-side-by-side-select' | t }}</p></div>
+    <a routerLink="/products" class="btn btn-secondary browse-btn">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      {{ 'ui.browse-products' | t }}
+    </a>
+  </header>
+
+  <app-loading *ngIf="loading" [label]="'Loading products…' | tr"></app-loading>
+  <div *ngIf="!loading && error" class="card card-body" role="alert"><p class="form-error">{{ error | tr }}</p><button type="button" class="btn btn-secondary" (click)="load()">{{ 'common.retry' | t }}</button></div>
+
+  <ng-container *ngIf="!loading && !error">
+    <div class="card card-body toolbar" *ngIf="products.length">
+      <div class="toolbar-col">
+        <label class="form-label" for="compare-search">{{ 'ui.add-a-product-to-compare-up-to-3' | t }}</label>
+        <div class="picker">
+          <div class="picker-input" [class.disabled]="selected.length >= maxCompare">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input id="compare-search" type="text" [(ngModel)]="pickerQuery" (focus)="pickerOpen = true" [disabled]="selected.length >= maxCompare" [placeholder]="'ui.search-for-a-product-placeholder' | t" />
+          </div>
+          <div class="picker-dropdown" *ngIf="pickerOpen && pickerResults.length">
+            <button type="button" class="picker-row" *ngFor="let product of pickerResults" (mousedown)="pickProduct(product)">
+              <span class="picker-thumb"><app-safe-image [src]="image(product)" [alt]="label(product)" fallbackText=""></app-safe-image></span>
+              <span class="picker-info"><span class="picker-name">{{ label(product) | tr }}</span><span class="picker-sub text-muted">{{ company(product) }}</span></span>
+              <span class="picker-price" *ngIf="pickerPrice(product) as price">{{ price | money }}</span>
+              <span class="picker-stock" [class.out]="!inStock(product)">{{ (inStock(product) ? 'ui.in-stock' : 'ui.out-of-stock') | t }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="toolbar-col" *ngIf="selected.length && anyRental">
+        <label class="form-label">{{ 'ui.rental-period-optional' | t }}</label>
+        <div class="dates-row">
+          <label class="date-field" for="cmp-start"><span class="field-caption">{{ 'ui.from-2' | t }}</span><span class="date-input"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input id="cmp-start" class="form-control" type="date" [min]="today" [(ngModel)]="startDate" (ngModelChange)="checkDates()" /></span></label>
+          <label class="date-field" for="cmp-end"><span class="field-caption">{{ 'ui.until' | t }}</span><span class="date-input"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input id="cmp-end" class="form-control" type="date" [min]="startDate || today" [(ngModel)]="endDate" (ngModelChange)="checkDates()" /></span></label>
+          <label class="form-label qty-field" for="cmp-qty">{{ 'ui.quantity' | t }}<input id="cmp-qty" class="form-control" type="number" min="1" step="1" [(ngModel)]="quantity" (ngModelChange)="checkDates()" /></label>
+        </div>
+        <p class="form-error" *ngIf="dateError" role="alert">{{ dateError | tr }}</p>
+        <p class="text-caption text-muted" *ngIf="datesBusy" role="status">{{ 'ui.checking-availability-2' | t }}</p>
+      </div>
+    </div>
+
+    <div class="suggestions-row" *ngIf="selected.length < maxCompare && suggestions.length">
+      <span class="suggestions-label text-caption">{{ 'ui.suggested-to-compare' | t }}</span>
+      <button type="button" class="suggestion-chip" *ngFor="let product of suggestions" (click)="pickProduct(product)">
+        <span class="chip-thumb"><app-safe-image [src]="image(product)" [alt]="label(product)" fallbackText=""></app-safe-image></span>
+        <span class="chip-name">{{ label(product) | tr }}</span>
+        <span class="chip-plus" aria-hidden="true">+</span>
+      </button>
+      <label class="diff-toggle" *ngIf="selected.length">
+        <input type="checkbox" [(ngModel)]="showDifferencesOnly" />
+        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+        {{ 'ui.show-differences-only' | t }}
+      </label>
+    </div>
+    <div class="suggestions-row toggle-only" *ngIf="selected.length && selected.length >= maxCompare">
+      <label class="diff-toggle">
+        <input type="checkbox" [(ngModel)]="showDifferencesOnly" />
+        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+        {{ 'ui.show-differences-only' | t }}
+      </label>
+    </div>
+
     <app-empty-state *ngIf="!products.length" [title]="'ui.no-products-available' | t" [message]="'Published products from approved companies will appear here.' | tr"></app-empty-state>
     <app-empty-state *ngIf="products.length && !selected.length" [title]="'ui.choose-products-to-compare' | t" [message]="'Add two or three products above, or select them while browsing the catalog.' | tr"></app-empty-state>
-    <div class="card card-body dates" *ngIf="selected.length" role="group" [attr.aria-label]="'ui.rental-dates' | t">
-      <p class="text-caption text-muted">{{ 'ui.choose-rental-dates-to-compare-availability-and' | t }}</p>
-      <div class="dates-row">
-        <label class="form-label" for="cmp-start">{{ 'ui.from-2' | t }}<input id="cmp-start" class="form-control" type="date" [min]="today" [(ngModel)]="startDate" (ngModelChange)="checkDates()" /></label>
-        <label class="form-label" for="cmp-end">{{ 'ui.until' | t }}<input id="cmp-end" class="form-control" type="date" [min]="startDate || today" [(ngModel)]="endDate" (ngModelChange)="checkDates()" /></label>
-        <label class="form-label" for="cmp-qty">{{ 'ui.quantity' | t }}<input id="cmp-qty" class="form-control" type="number" min="1" step="1" [(ngModel)]="quantity" (ngModelChange)="checkDates()" /></label>
-      </div>
-      <p class="form-error" *ngIf="dateError" role="alert">{{ dateError | tr }}</p>
-      <p class="text-caption text-muted" *ngIf="datesBusy" role="status">{{ 'ui.checking-availability-2' | t }}</p>
-    </div>
+
     <p class="text-caption text-muted compare-note" *ngIf="selected.length">{{ (datesChosen ? 'Availability is checked against current rentals. The total is what the checkout charges with delivery, deposit included. Pickup has no delivery fee.' : 'Prices and stock are reported by companies. Choose rental dates above to see availability and the rental cost.') | tr }}</p>
     <p class="scroll-hint text-caption text-muted" *ngIf="selected.length" aria-hidden="true">{{ 'ui.scroll-sideways-to-see-every-column' | t }}</p>
+
     <div class="comparison-scroll" *ngIf="selected.length" tabindex="0" [attr.aria-label]="'ui.product-comparison-scroll-horizontally-on-small-screens' | t">
-      <table class="comparison-table"><thead><tr><th scope="col">{{ 'ui.feature' | t }}</th><th scope="col" *ngFor="let product of selected">
-        <div class="product-head"><div class="head-photo"><app-safe-image [src]="image(product)" [alt]="label(product)"></app-safe-image></div><a [routerLink]="['/products', product.id]">{{ label(product) | tr }}</a><button type="button" class="btn btn-link" (click)="remove(product.id)" [attr.aria-label]="('Remove ' | tr) + product.name">{{ 'ui.remove' | t }}</button></div>
-      </th></tr></thead><tbody>
-        <tr><th scope="row">{{ 'ui.company-3' | t }}</th><td *ngFor="let product of selected">{{ company(product) }}</td></tr>
-        <tr><th scope="row">{{ 'ui.sale-price' | t }}</th><td *ngFor="let product of selected">{{ product.sale ? (product.sale.price | money) : ('Not for sale' | tr) }}</td></tr>
-        <tr><th scope="row">{{ 'ui.daily-rental' | t }}</th><td *ngFor="let product of selected">{{ product.rental ? (product.rental.dailyPrice | money) : ('Not for rent' | tr) }}</td></tr>
-        <tr><th scope="row">{{ 'ui.weekly-rental' | t }}</th><td *ngFor="let product of selected">{{ product.rental?.weeklyPrice != null ? (product.rental?.weeklyPrice | money) : ('Not specified' | tr) }}</td></tr>
-        <ng-container *ngIf="datesChosen">
-          <tr><th scope="row">{{ 'ui.available-for-these-dates' | t }}</th><td *ngFor="let product of selected"><ng-container *ngIf="column(product) as c; else wait"><ng-container *ngIf="!c.error; else noRent"><span *ngIf="c.available !== null" [class.short-units]="c.short">{{ c.available }} {{ c.available === 1 ? 'unit' : 'units' }}<ng-container *ngIf="c.short"> {{ 'ui.fewer-than-the' | t }} {{ quantity }} {{ 'ui.you-asked-for' | t }}</ng-container></span><span *ngIf="c.available === null">{{ 'ui.could-not-be-checked' | t }}</span></ng-container><ng-template #noRent>{{ c.error | tr }}</ng-template></ng-container><ng-template #wait>…</ng-template></td></tr>
-          <tr><th scope="row">{{ 'ui.rental-cost-for' | t }} {{ quantity }} {{ quantity == 1 ? 'unit' : 'units' }}</th><td *ngFor="let product of selected"><ng-container *ngIf="column(product)?.cost as cost; else none">{{ cost.subtotal | money }}</ng-container></td></tr>
-          <tr><th scope="row">{{ 'ui.delivery-fee' | t }}</th><td *ngFor="let product of selected"><ng-container *ngIf="column(product)?.cost as cost; else none">{{ cost.deliveryFee | money }}</ng-container></td></tr>
-          <tr><th scope="row">{{ 'ui.deposit-refundable' | t }}</th><td *ngFor="let product of selected"><ng-container *ngIf="column(product)?.cost as cost; else none">{{ cost.deposit | money }}</ng-container></td></tr>
-          <tr class="total-row"><th scope="row">{{ 'ui.total-at-checkout' | t }}</th><td *ngFor="let product of selected"><strong *ngIf="column(product)?.cost as cost; else none">{{ cost.total | money }}</strong></td></tr>
-          <ng-template #none>—</ng-template>
-        </ng-container>
-        <tr><th scope="row">{{ 'ui.condition' | t }}</th><td *ngFor="let product of selected">{{ product.condition.replace('_', ' ') | titlecase }}</td></tr>
-        <tr><th scope="row">{{ 'ui.size-w-l-h-one-unit' | t }}</th><td *ngFor="let product of selected">{{ size(product) }}</td></tr>
-        <tr><th scope="row">{{ 'ui.weight-one-unit' | t }}</th><td *ngFor="let product of selected">{{ weight(product) }}</td></tr>
-        <tr><th scope="row">{{ 'ui.specifications' | t }}</th><td *ngFor="let product of selected">{{ (product.specifications.details || 'Not specified') | tr }}</td></tr>
-        <tr><th scope="row">{{ 'ui.rating' | t }}</th><td *ngFor="let product of selected">{{ product.rating.count ? (product.rating.avg | number:'1.1-1') + ' / 5 (' + product.rating.count + ')' : ('No verified ratings yet' | tr) }}</td></tr>
-        <tr><th scope="row">{{ 'ui.stock' | t }}</th><td *ngFor="let product of selected">{{ stock(product) }}</td></tr>
-      </tbody></table>
+      <table class="comparison-table">
+        <colgroup>
+          <col class="feature-col-width" />
+          <col *ngFor="let product of selected" />
+          <col *ngIf="selected.length < maxCompare" />
+        </colgroup>
+        <thead><tr>
+          <th scope="col" class="feature-col">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>
+            {{ 'ui.product-details' | t }}
+          </th>
+          <th scope="col" *ngFor="let product of selected" class="product-col">
+            <div class="product-head">
+              <div class="head-photo">
+                <span class="offer-badge" *ngIf="product.rental">{{ 'ui.for-rent' | t }}</span>
+                <span class="offer-badge" *ngIf="!product.rental && product.sale">{{ 'ui.for-sale' | t }}</span>
+                <app-safe-image [src]="image(product)" [alt]="label(product)"></app-safe-image>
+                <button type="button" class="remove-btn" (click)="remove(product.id)" [attr.aria-label]="('Remove ' | tr) + label(product)">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+              </div>
+              <a class="head-name" [routerLink]="['/products', product.id]">{{ label(product) | tr }}</a>
+              <span class="head-company"><a [routerLink]="['/companies', product.companyId]">{{ company(product) }}</a></span>
+              <span class="head-rating text-caption text-muted" *ngIf="product.rating.count">★ {{ product.rating.avg | number:'1.1-1' }} ({{ product.rating.count }} {{ 'ui.reviews' | t }}</span>
+            </div>
+          </th>
+          <th scope="col" class="empty-slot" *ngIf="selected.length < maxCompare" (click)="pickerOpen = true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            {{ 'ui.add-product' | t }}
+          </th>
+        </tr></thead>
+        <tbody>
+          <ng-template #dash>&mdash;</ng-template>
+          <tr *ngIf="anySale && (!showDifferencesOnly || salePriceDiffers)">
+            <th scope="row"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4L12 22l-9-9 8.6-8.6A2 2 0 0 1 13 4h7v7a2 2 0 0 1-.4 1.4z"/><circle cx="16.5" cy="7.5" r="1.5"/></svg>{{ 'ui.sale-price' | t }}</th>
+            <td *ngFor="let product of selected" [class.lowest]="product.sale && product.id === lowestSalePriceId">
+              <ng-container *ngIf="product.sale; else dash">{{ product.sale.price | money }}<span class="best-tag" *ngIf="product.id === lowestSalePriceId">{{ 'ui.best-price' | t }}</span></ng-container>
+            </td>
+            <td *ngIf="selected.length < maxCompare"></td>
+          </tr>
+          <tr *ngIf="anyRental && (!showDifferencesOnly || dailyRentalDiffers)">
+            <th scope="row"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4L12 22l-9-9 8.6-8.6A2 2 0 0 1 13 4h7v7a2 2 0 0 1-.4 1.4z"/><circle cx="16.5" cy="7.5" r="1.5"/></svg>{{ 'ui.daily-rental' | t }}</th>
+            <td *ngFor="let product of selected" [class.lowest]="product.rental && product.id === lowestDailyRentalId">
+              <ng-container *ngIf="product.rental; else dash">{{ product.rental.dailyPrice | money }}<span class="best-tag" *ngIf="product.id === lowestDailyRentalId">{{ 'ui.best-price' | t }}</span></ng-container>
+            </td>
+            <td *ngIf="selected.length < maxCompare"></td>
+          </tr>
+          <tr *ngIf="anyRental && anyWeeklyPrice && (!showDifferencesOnly || weeklyRentalDiffers)">
+            <th scope="row"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4L12 22l-9-9 8.6-8.6A2 2 0 0 1 13 4h7v7a2 2 0 0 1-.4 1.4z"/><circle cx="16.5" cy="7.5" r="1.5"/></svg>{{ 'ui.weekly-rental' | t }}</th>
+            <td *ngFor="let product of selected">{{ product.rental?.weeklyPrice != null ? (product.rental?.weeklyPrice | money) : '—' }}</td>
+            <td *ngIf="selected.length < maxCompare"></td>
+          </tr>
+
+          <ng-container *ngIf="datesChosen">
+            <tr><th scope="row"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>{{ 'ui.available-for-these-dates' | t }}</th>
+              <td *ngFor="let product of selected"><ng-container *ngIf="column(product) as c; else wait"><ng-container *ngIf="!c.error; else noRent"><span *ngIf="c.available !== null" [class.short-units]="c.short">{{ c.available }} {{ c.available === 1 ? 'unit' : 'units' }}<ng-container *ngIf="c.short"> {{ 'ui.fewer-than-the' | t }} {{ quantity }} {{ 'ui.you-asked-for' | t }}</ng-container></span><span *ngIf="c.available === null">{{ 'ui.could-not-be-checked' | t }}</span></ng-container><ng-template #noRent>{{ c.error | tr }}</ng-template></ng-container><ng-template #wait>…</ng-template></td>
+              <td *ngIf="selected.length < maxCompare"></td>
+            </tr>
+            <tr><th scope="row">{{ 'ui.rental-cost-for' | t }} {{ quantity }} {{ quantity == 1 ? 'unit' : 'units' }}</th>
+              <td *ngFor="let product of selected"><ng-container *ngIf="column(product)?.cost as cost; else none">{{ cost.subtotal | money }}</ng-container></td>
+              <td *ngIf="selected.length < maxCompare"></td>
+            </tr>
+            <tr><th scope="row">{{ 'ui.delivery-fee' | t }}</th>
+              <td *ngFor="let product of selected"><ng-container *ngIf="column(product)?.cost as cost; else none">{{ cost.deliveryFee | money }}</ng-container></td>
+              <td *ngIf="selected.length < maxCompare"></td>
+            </tr>
+            <tr><th scope="row">{{ 'ui.deposit-refundable' | t }}</th>
+              <td *ngFor="let product of selected"><ng-container *ngIf="column(product)?.cost as cost; else none">{{ cost.deposit | money }}</ng-container></td>
+              <td *ngIf="selected.length < maxCompare"></td>
+            </tr>
+            <tr class="total-row"><th scope="row">{{ 'ui.total-at-checkout' | t }}</th>
+              <td *ngFor="let product of selected" [class.lowest]="column(product)?.cost && product.id === lowestTotalId"><strong *ngIf="column(product)?.cost as cost; else none">{{ cost.total | money }}</strong></td>
+              <td *ngIf="selected.length < maxCompare"></td>
+            </tr>
+            <ng-template #none>—</ng-template>
+          </ng-container>
+
+          <tr *ngIf="!showDifferencesOnly || conditionDiffers">
+            <th scope="row"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>{{ 'ui.condition' | t }}</th>
+            <td *ngFor="let product of selected">{{ product.condition.replace('_', ' ') | titlecase }}</td>
+            <td *ngIf="selected.length < maxCompare"></td>
+          </tr>
+          <tr *ngIf="anySpecDetails && (!showDifferencesOnly || specDiffers)">
+            <th scope="row"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>{{ 'ui.specifications' | t }}</th>
+            <td *ngFor="let product of selected">{{ (product.specifications.details || '—') | tr }}</td>
+            <td *ngIf="selected.length < maxCompare"></td>
+          </tr>
+          <tr *ngIf="!showDifferencesOnly || stockDiffers">
+            <th scope="row"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg>{{ 'ui.stock' | t }}</th>
+            <td *ngFor="let product of selected"><span class="stock-chip" [class.out]="!inStock(product)">{{ stock(product) }}</span></td>
+            <td *ngIf="selected.length < maxCompare"></td>
+          </tr>
+          <tr *ngIf="anyWeight && (!showDifferencesOnly || weightDiffers)">
+            <th scope="row"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M8.5 9h7l2 12h-11z"/></svg>{{ 'ui.weight-one-unit' | t }}</th>
+            <td *ngFor="let product of selected">{{ weight(product) }}</td>
+            <td *ngIf="selected.length < maxCompare"></td>
+          </tr>
+          <tr *ngIf="anySize && (!showDifferencesOnly || sizeDiffers)">
+            <th scope="row"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4v4M16 3h4v4M8 21H4v-4M16 21h4v-4"/></svg>{{ 'ui.size-w-l-h-one-unit' | t }}</th>
+            <td *ngFor="let product of selected">{{ size(product) }}</td>
+            <td *ngIf="selected.length < maxCompare"></td>
+          </tr>
+          <tr *ngIf="!showDifferencesOnly || ratingDiffers">
+            <th scope="row"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.3l6-.7z"/></svg>{{ 'ui.rating' | t }}</th>
+            <td *ngFor="let product of selected">{{ product.rating.count ? (product.rating.avg | number:'1.1-1') + ' / 5 (' + product.rating.count + ')' : ('No verified ratings yet' | tr) }}</td>
+            <td *ngIf="selected.length < maxCompare"></td>
+          </tr>
+          <tr *ngIf="!showDifferencesOnly || companyDiffers">
+            <th scope="row"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>{{ 'ui.company-3' | t }}</th>
+            <td *ngFor="let product of selected"><a [routerLink]="['/companies', product.companyId]">{{ company(product) }}</a></td>
+            <td *ngIf="selected.length < maxCompare"></td>
+          </tr>
+
+          <tr class="action-row-cells">
+            <th scope="row"></th>
+            <td *ngFor="let product of selected">
+              <div class="row-actions">
+                <button type="button" class="btn btn-primary" *ngIf="product.sale" (click)="addToCart(product)" [disabled]="!inStock(product)">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6"/></svg>
+                  {{ 'ui.add-to-cart' | t }}
+                </button>
+                <button type="button" class="btn btn-primary" *ngIf="product.rental" (click)="rentNow(product)" [disabled]="!inStock(product)">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
+                  {{ 'ui.rent-now' | t }}
+                </button>
+                <ensemble-wishlist-toggle class="wishlist-btn" *ngIf="!isGuest" type="product" [refId]="product.id" [iconOnly]="true"></ensemble-wishlist-toggle>
+              </div>
+            </td>
+            <td *ngIf="selected.length < maxCompare"></td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </ng-container>
 </div>
