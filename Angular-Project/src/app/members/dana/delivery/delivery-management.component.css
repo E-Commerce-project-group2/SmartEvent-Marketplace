@@ -52,6 +52,56 @@
   color: var(--danger);
 }
 
+/* Search + status + type filters side by side in one light panel (same look as the orders pages).
+   No .filter-bar class here: provider-pages-theme.css turns .filter-bar into a 2-column grid. */
+.list-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--background) 42%, var(--surface));
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+}
+
+/* inside the panel the fields share the row instead of the 260px single field */
+.list-filters .filter-field {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: none;
+  margin-bottom: 0;
+}
+
+/* the search box takes the most space */
+.list-filters .filter-search {
+  flex: 2 1 16rem;
+}
+
+/* the search box and the two selects: same size as the global .form-control, so all three are the same height */
+.list-filters input,
+.list-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--body-size);
+  line-height: var(--body-line);
+}
+
+/* "Showing 3 / 10" under the panel */
+.list-count {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--label-size);
+}
+
 .update-panel > .text-muted {
   margin: 0;
 }

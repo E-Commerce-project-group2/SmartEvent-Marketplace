@@ -10,12 +10,32 @@
   <p *ngIf="error && !selectedShipment" class="error" role="alert">{{ error | tr }}</p>
   <p *ngIf="loading" role="status">{{ 'ui.loading-delivery-requests' | t }}</p>
 
-  <label class="filter-field">{{ 'ui.status' | t }}
-    <select [(ngModel)]="filter" name="deliveryStatus">
-      <option value="all">{{ 'ui.all-statuses' | t }}</option>
-      <option *ngFor="let status of statuses" [value]="status">{{ statusLabel(status) | titlecase }}</option>
-    </select>
-  </label>
+  <!-- Search box + status and type filters in one panel (approved by Dana) -->
+  <div class="list-filters">
+    <label class="filter-field filter-search">{{ 'Search shipments' | tr }}
+      <input type="search" [(ngModel)]="searchText" name="shipmentSearch" [placeholder]="'Shipment number' | tr">
+    </label>
+
+    <label class="filter-field">{{ 'ui.status' | t }}
+      <select [(ngModel)]="filter" name="deliveryStatus">
+        <option value="all">{{ 'ui.all-statuses' | t }}</option>
+        <option *ngFor="let status of statuses" [value]="status">{{ statusLabel(status) | titlecase }}</option>
+      </select>
+    </label>
+
+    <label class="filter-field">{{ 'Shipment type' | tr }}
+      <select [(ngModel)]="typeFilter" name="shipmentType">
+        <option value="all">{{ 'All types' | tr }}</option>
+        <option value="order">{{ 'Product sale' | tr }}</option>
+        <option value="rental">{{ 'Rental' | tr }}</option>
+        <option value="booking">{{ 'Service' | tr }}</option>
+      </select>
+    </label>
+
+    <button *ngIf="hasFilters" type="button" class="secondary-button" (click)="clearFilters()">{{ 'ui.clear-filters' | t }}</button>
+  </div>
+
+  <p *ngIf="!loading && shipments.length" class="list-count" role="status">{{ 'ui.showing' | t }} {{ filtered.length }} / {{ shipments.length }}</p>
 
   <section *ngIf="!loading && filtered.length" class="table-container" [attr.aria-label]="'ui.assigned-delivery-shipments' | t">
     <table class="data-table shipment-table">
@@ -147,7 +167,12 @@
     </ng-container>
   </app-modal>
 
-  <section *ngIf="!loading && !error && !filtered.length" class="empty-state" role="status">
+  <section *ngIf="!loading && !error && !shipments.length" class="empty-state" role="status">
     <h2>{{ 'ui.no-assigned-shipments' | t }}</h2><p>{{ 'ui.new-deliveries-assigned-to-your-provider-company' | t }}</p>
+  </section>
+
+  <!-- there are shipments, but the search or the filters hide all of them -->
+  <section *ngIf="!loading && !error && shipments.length && !filtered.length" class="empty-state" role="status">
+    <h2>{{ 'No matching shipments' | tr }}</h2><p>{{ 'Try a different search or filter.' | tr }}</p>
   </section>
 </main>

@@ -33,6 +33,10 @@ export class DanaDeliveryManagementComponent implements OnInit {
   preferredPickup = '';
   loadingPickupDay = false;
   filter: DeliveryStatus | 'all' = 'all';
+  /** Shipment type filter: a product sale, a rental or a service booking (approved by Dana). */
+  typeFilter: 'all' | 'order' | 'rental' | 'booking' = 'all';
+  /** Text typed in the search box (shipment number). */
+  searchText = '';
   loading = false;
   busyId = '';
   error = '';
@@ -46,8 +50,44 @@ export class DanaDeliveryManagementComponent implements OnInit {
 
   ngOnInit(): void { void this.load(); }
 
+  /** The shipments that match the status, the type AND the search text. */
   get filtered(): DeliveryShipment[] {
-    return this.shipments.filter((item) => this.filter === 'all' || item.status === this.filter);
+    const search = this.searchText.trim().toLowerCase();
+
+    return this.shipments.filter((item) => {
+      if (this.filter !== 'all' && item.status !== this.filter) return false;
+      if (this.typeFilter !== 'all' && this.shipmentType(item) !== this.typeFilter) return false;
+      if (!search) return true;
+      return item.shipmentNumber.toLowerCase().includes(search);
+    });
+  }
+
+  /** What the shipment carries: 'order' (product sale), 'rental' or 'booking' (service). '' when it cannot be told. */
+  shipmentType(shipment: DeliveryShipment): 'order' | 'rental' | 'booking' | '' {
+    if (shipment.sourceType) return shipment.sourceType;
+    // older shipments have no sourceType: use the id they are linked to
+    if (shipment.bookingId) return 'booking';
+    if (this.hasAmbiguousSource(shipment)) return '';
+    if (shipment.rentalId) return 'rental';
+    if (shipment.orderId) return 'order';
+    return '';
+  }
+
+  /** True when the search box or one of the filters is in use. */
+  get hasFilters(): boolean {
+    return this.searchText.trim() !== '' || this.filter !== 'all' || this.typeFilter !== 'all';
+  }
+
+  clearFilters(): void {
+    this.searchText = '';
+    this.filter = 'all';
+    this.typeFilter = 'all';
+  }
+
+  /** When the shipment was created: createdAt, or the first tracking entry for older shipments. */
+  private createdTime(shipment: DeliveryShipment): number {
+    const time = Date.parse(shipment.createdAt ?? shipment.trackingHistory[0]?.at ?? '');
+    return Number.isFinite(time) ? time : 0;
   }
 
   get selectedShipment(): DeliveryShipment | undefined {
@@ -133,7 +173,11 @@ export class DanaDeliveryManagementComponent implements OnInit {
     const companyId = this.auth.user()?.companyId;
     if (!companyId) { this.shipments = []; this.error = 'Your delivery-provider account is not linked to a company.'; return; }
     this.loading = true; this.error = '';
-    try { this.shipments = await this.deliveriesApi.listForProvider(companyId); }
+    try {
+      const list = await this.deliveriesApi.listForProvider(companyId);
+      // newest shipment first
+      this.shipments = [...list].sort((a, b) => this.createdTime(b) - this.createdTime(a));
+    }
     catch { this.error = 'Could not load delivery requests. Check the deliveries API and try again.'; }
     finally { this.loading = false; }
   }
