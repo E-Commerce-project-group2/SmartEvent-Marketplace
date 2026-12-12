@@ -2,6 +2,8 @@ import type { ProductCondition } from '../../../core/models/product.model';
 import { MAX_PRICE, validateDraft } from '../../../core/services/product-record';
 import type { ProductDraft } from '../../../core/services/product-record';
 import { AiError } from '../../../core/ai/models/ai.models';
+import { translateText } from '../../../core/i18n/i18n';
+import type { Lang } from '../../../core/i18n/i18n';
 
 /**
  * Suggestions from the AI are only ever shown. A suggestion changes the product form only when the seller clicks "Use" on that
@@ -121,13 +123,35 @@ export function applySuggestion(draft: ProductDraft, s: Suggestion, categoryIds:
   return { draft: next, error: '' };
 }
 
-/** A user-facing message for anything an AI call can throw. Cancelled calls are silent (empty message). */
+/** A user-facing message for anything an AI call can throw. Cancelled calls are silent (empty message).
+ *
+ * User-safe text, never the server's own words: {@link AiError}'s `'failed'` code carries the raw HTTP status and response
+ * body of a mid-call crash (a stack trace, a CUDA error, an internal exception message), which must never reach the page. The
+ * other codes ('unavailable', 'timeout', 'invalid-output', 'input') are already hand-written, user-safe sentences from this
+ * module or `core/ai`, so they pass through unchanged. */
+const GENERIC_FAILURE = 'AI could not finish. You can still fill in the form yourself.';
+
 export function aiErrorMessage(error: unknown): string {
   if (error instanceof AiError) {
     if (error.code === 'cancelled') return '';
+    if (error.code === 'failed') {
+      // eslint-disable-next-line no-console -- developer diagnostics only; never shown to the user
+      console.error('[AI] request failed:', error.message);
+      return GENERIC_FAILURE;
+    }
     return error.message;
   }
-  return 'AI could not finish. You can still fill in the form yourself.';
+  return GENERIC_FAILURE;
+}
+
+/** {@link aiErrorMessage} plus the shared "showing the normal search" tail, both translated for `lang` up front: the `| tr`
+ * pipe only matches a dictionary sentence exactly, so a sentence built by concatenation (as every caller here does) would
+ * never match and would silently stay in English. Composing and translating the two pieces here, before they are joined,
+ * keeps the Arabic fallback working. */
+export function aiSearchFailureNotice(error: unknown, lang: Lang): string {
+  const diagnosis = translateText(lang, aiErrorMessage(error));
+  const tail = translateText(lang, 'Showing the normal search instead.');
+  return diagnosis ? `${diagnosis} ${tail}` : tail;
 }
 
 /** What one AI panel on the form is doing. Plain state the template reads; it holds no AI logic. */

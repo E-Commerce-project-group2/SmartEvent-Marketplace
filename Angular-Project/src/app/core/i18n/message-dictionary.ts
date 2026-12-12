@@ -1792,4 +1792,13 @@ export const MESSAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "msg-aif.187": { en: "Choose at most 4 photos from your computer; add the others as links.", ar: "اختر 4 صور كحد أقصى من جهازك، وأضف الباقي كروابط." },
   "msg-aif.188": { en: "Every photo needs a picture from your computer or a link that starts with http:// or https://.", ar: "كل صورة تحتاج إلى صورة من جهازك أو رابط يبدأ بـ http:// أو https://." },
   "msg-aif.189": { en: "How it works: 1) name, category and description, 2) photos customers will see, 3) sale or rental price and stock. Sections marked optional can stay empty. Save as draft to finish later, or publish to show it to customers.", ar: "طريقة الإضافة: 1) الاسم والفئة والوصف، 2) الصور التي سيراها الزبائن، 3) سعر البيع أو الإيجار والمخزون. الأقسام المكتوب عليها اختياري يمكن تركها فارغة. احفظ كمسودة لتكمل لاحقاً، أو انشر ليظهر المنتج للزبائن." },
+  "msg.1088": { en: "AI could not finish. You can still fill in the form yourself.", ar: "تعذّر على الذكاء الاصطناعي الإنجاز. يمكنك إكمال النموذج بنفسك." },
+  "msg.1090": { en: "Showing the normal search instead.", ar: "يُعرض البحث العادي بدلاً من ذلك." },
+  "msg.1091": { en: "AI could not be reached. The product pages work without it.", ar: "تعذّر الوصول إلى الذكاء الاصطناعي. صفحات المنتجات تعمل بدونه." },
+  "msg.1092": { en: "Ollama is not running on this computer, so AI is off. The product pages work without it.", ar: "Ollama لا يعمل على هذا الجهاز، لذلك الذكاء الاصطناعي متوقف. صفحات المنتجات تعمل بدونه." },
+  "msg.1093": { en: "ComfyUI is not running on this computer, so images cannot be enhanced.", ar: "ComfyUI لا يعمل على هذا الجهاز، لذلك لا يمكن تحسين الصور." },
+  "msg.1094": { en: "ComfyUI does not have the sd_xl_base_1.0.safetensors model.", ar: "لا يحتوي ComfyUI على نموذج sd_xl_base_1.0.safetensors." },
+  "msg.1095": { en: "The model qwen3.5:9b is not installed in Ollama.", ar: "النموذج qwen3.5:9b غير مثبَّت في Ollama." },
+  "msg.1096": { en: "The model qwen3-vl:4b-instruct is not installed in Ollama.", ar: "النموذج qwen3-vl:4b-instruct غير مثبَّت في Ollama." },
+  "msg.1097": { en: "The model bge-m3:latest is not installed in Ollama.", ar: "النموذج bge-m3:latest غير مثبَّت في Ollama." },
 };
