@@ -24,3 +24,23 @@ fieldset .btn { margin-top: var(--space-2); }
 .view { margin-inline-start: var(--space-3); }
 
 .fixed { margin: var(--space-3) 0; padding: var(--space-3); border: 1px solid var(--border-color); border-radius: var(--radius-card); }
+
+.portfolio-intro { max-width: 62ch; margin: 0 0 var(--space-4); color: var(--text-muted); line-height: 1.6; }
+.portfolio-editor-grid { display: grid; gap: var(--space-4); margin-bottom: var(--space-4); }
+.portfolio-edit-card { overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 .5rem 1.5rem color-mix(in srgb, var(--primary) 5%, transparent); }
+.portfolio-photo { display: grid; place-items: center; min-height: 190px; max-height: 290px; overflow: hidden; background: linear-gradient(135deg, var(--selected-bg), color-mix(in srgb, var(--gold) 14%, var(--surface))); }
+.portfolio-photo img { display: block; width: 100%; max-height: 290px; aspect-ratio: 16 / 8; object-fit: cover; }
+.portfolio-photo-empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-5); color: var(--text-muted); text-align: center; }
+.portfolio-photo-empty span { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: var(--surface); color: var(--gold); font-size: 1.35rem; }
+.portfolio-photo-empty p { margin: 0; }
+.portfolio-edit-fields { padding: var(--space-4); }
+.portfolio-field-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(100px, .7fr); gap: var(--space-3); align-items: end; }
+.portfolio-edit-fields .form-label { display: grid; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.portfolio-edit-fields textarea { resize: vertical; }
+.portfolio-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.portfolio-upload { position: relative; overflow: hidden; cursor: pointer; }
+.portfolio-upload input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.portfolio-upload:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.portfolio-upload.is-busy { cursor: progress; }
+.portfolio-photo-actions .remove-photo, .portfolio-photo-actions .remove-work { min-height: var(--control-height); }
+@media (max-width: 650px) { .portfolio-field-row { grid-template-columns: 1fr 1fr; } .portfolio-field-row .year-field { grid-column: 1 / -1; } .portfolio-photo { min-height: 150px; } .portfolio-edit-fields { padding: var(--space-3); } }
