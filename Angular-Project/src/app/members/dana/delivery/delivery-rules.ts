@@ -31,6 +31,7 @@ export interface DeliveryShipment {
   estimatedDeliveryAt?: string | null;
   deliveredAt?: string | null;
   deliveryFee?: number;
+  quoteStatus?: 'quoted' | 'pending';
   feePayer?: string;
   currency?: string;
   trackingHistory: DeliveryTrackingEntry[];
@@ -196,6 +197,7 @@ export function normalizeDeliveryShipment(value: unknown): DeliveryShipment | nu
     scheduledPickupAt: text(item['scheduledPickupAt']) || null, pickedUpAt: text(item['pickedUpAt']) || null,
     estimatedDeliveryAt: text(item['estimatedDeliveryAt']) || null, deliveredAt: text(item['deliveredAt']) || null,
     deliveryFee: typeof item['deliveryFee'] === 'number' ? item['deliveryFee'] : 0,
+    ...(item['quoteStatus'] === 'quoted' || item['quoteStatus'] === 'pending' ? { quoteStatus: item['quoteStatus'] } : {}),
     feePayer: text(item['feePayer']), currency: text(item['currency']), trackingHistory: tracking(item['trackingHistory']),
     pickupProof: proof(item['pickupProof']), deliveryProof: proof(item['deliveryProof']), exception,
     createdAt: text(item['createdAt']), updatedAt: text(item['updatedAt']),

@@ -12,6 +12,7 @@
       <p *ngIf="booking.rfqId && booking.acceptedQuoteId" class="text-muted">Accepted service subtotal: {{ booking.pricing.base | money }}</p>
       <p *ngIf="hasAcceptedQuoteDeliveryFee(booking)" class="text-muted">Accepted delivery fee: {{ quoteDeliveryFee(booking) | money }}</p>
       <p class="price">{{ booking.pricing.total | money }} · {{ booking.package.name }}</p>
+      <p *ngIf="booking.serviceType !== 'venue'" class="text-muted delivery-payer-note">{{ 'When this service needs equipment delivery, you pay the delivery to the event. The service provider covers any return collection from the event.' | tr }}</p>
       <p *ngIf="stage(booking) === 'paid' && booking.rfqId && booking.acceptedQuoteId && booking.payment" class="text-muted">
         Paid breakdown: service {{ booking.payment.serviceAmount | money }} + delivery {{ booking.payment.deliveryCharge | money }} = {{ booking.payment.amount | money }}
       </p>

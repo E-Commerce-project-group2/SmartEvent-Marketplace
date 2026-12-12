@@ -21,6 +21,14 @@ test('SP14-2: the delivery quote is part of the total; a pending quote blocks pa
   assert.equal(bookingDeliveryCharge([{ quoteStatus: 'quoted', deliveryFee: 7.5, feePayer: 'customer' }, { quoteStatus: 'quoted', deliveryFee: 4, feePayer: 'supplier' }]), 7.5);
   assert.equal(bookingDeliveryCharge([{ quoteStatus: 'quoted', deliveryFee: 3, feePayer: null }]), 3, 'default payer is the customer');
   assert.equal(bookingDeliveryCharge([{ quoteStatus: 'pending', deliveryFee: null }]), null);
+  assert.equal(bookingDeliveryCharge([
+    { sourceType: 'booking', legType: 'delivery', quoteStatus: 'quoted', deliveryFee: 8, feePayer: 'customer' },
+    { sourceType: 'booking', legType: 'return', quoteStatus: 'quoted', deliveryFee: 8, feePayer: 'supplier' },
+  ]), 8, 'service return collection is paid by the service provider and excluded from customer checkout');
+  assert.equal(bookingDeliveryCharge([
+    { sourceType: 'booking', legType: 'delivery', quoteStatus: 'quoted', deliveryFee: 8, feePayer: 'customer' },
+    { sourceType: 'booking', legType: 'return', quoteStatus: 'pending', deliveryFee: null, feePayer: 'supplier' },
+  ]), 8, 'an unknown supplier-paid return fee does not block the customer payment');
   assert.equal(amountDue(b(), null), null);
   assert.match(servicePaymentProblem(b(), 'c1', null, 120), /not quoted yet/);
 });
