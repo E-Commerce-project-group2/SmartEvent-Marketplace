@@ -2,7 +2,7 @@ import { RentalService } from '../../../features/customer/rentals/rental.service
 import { OrderService } from '../../../features/customer/cart/order.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
-import { deliveryAssignmentProblem, salePickupWindow, serviceBookingPickupProblem } from './delivery-rules';
+import { deliveryAssignmentProblem, productPickupProblem, salePickupWindow, serviceBookingPickupProblem } from './delivery-rules';
 import type { DeliveryProgressInput, DeliveryShipment, DeliveryStatus, DeliveryDriver, DeliveryVehicle } from './delivery-rules';
 import { DeliveryApiService } from './delivery-api.service';
 import { BookingService } from '../../../core/services/booking.service';
@@ -224,8 +224,10 @@ export class DanaDeliveryManagementComponent implements OnInit {
 
   canSimulateScheduledPickup(shipment: DeliveryShipment): boolean {
     const scheduled = Date.parse(shipment.scheduledPickupAt ?? '');
-    return this.presentationSimulationAvailable && shipment.sourceType === 'booking'
-      && shipment.legType === 'return' && shipment.status === 'assigned'
+    const serviceReturn = shipment.sourceType === 'booking' && shipment.legType === 'return';
+    // Rental shipments (delivery and return) wait for a fixed pickup day, so they can be simulated too (approved by Dana)
+    const rentalLeg = this.shipmentType(shipment) === 'rental';
+    return this.presentationSimulationAvailable && (serviceReturn || rentalLeg) && shipment.status === 'assigned'
       && Number.isFinite(scheduled) && scheduled > Date.now() && this.simulatedClock[shipment.id] === undefined;
   }
 
@@ -284,6 +286,13 @@ export class DanaDeliveryManagementComponent implements OnInit {
           if (scheduleProblem) { this.error = scheduleProblem; return; }
           if (proposedPickup) input.scheduledPickupAt = new Date(Date.parse(`${proposedPickup}:00+03:00`)).toISOString();
         }
+      }
+      // Product shipments (sale or rental): no pickup before the planned time (approved by Dana; services are unchanged)
+      if (status === 'picked_up' && shipment.sourceType !== 'booking') {
+        // a rental return may start from the customer's early return time
+        const earlyReturn = shipment.rentalId && shipment.legType === 'return' ? (await this.rentalSchedule(shipment)).preferred : '';
+        const pickupProblem = productPickupProblem(shipment, status, this.currentTimeFor(shipment), earlyReturn);
+        if (pickupProblem) { this.error = pickupProblem; return; }
       }
       if (status === 'assigned' && shipment.sourceType !== 'booking') {
         const draft = this.assignmentFor(shipment);
