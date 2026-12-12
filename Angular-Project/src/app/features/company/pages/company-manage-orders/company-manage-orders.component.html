@@ -10,7 +10,33 @@
   <ng-container *ngIf="!loading && !errorMessage">
     <app-empty-state *ngIf="!orders.length" [title]="'ui.no-orders' | t" [message]="'Orders for your company will appear here.' | tr"></app-empty-state>
 
-    <div class="table-container" *ngIf="orders.length" role="region" [attr.aria-label]="'ui.sales-orders' | t" tabindex="0">
+    <!-- ORD-07: search box + status filter in one panel -->
+    <ng-container *ngIf="orders.length">
+      <div class="filter-bar list-filters">
+        <label class="filter-field filter-search">
+          <span class="form-label">{{ 'Search orders' | tr }}</span>
+          <input type="search" class="form-control" [(ngModel)]="searchText"
+            [placeholder]="'Order number, customer or product' | tr">
+        </label>
+
+        <label class="filter-field">
+          <span class="form-label">{{ 'ui.filter-by-status' | t }}</span>
+          <select class="form-select" [(ngModel)]="selectedStatus">
+            <option value="">{{ 'ui.all-statuses' | t }}</option>
+            <option *ngFor="let status of statuses" [value]="status">{{ (status === 'confirmed' ? 'preparing' : status) | titlecase }}</option>
+          </select>
+        </label>
+
+        <button *ngIf="hasFilters" type="button" class="btn btn-secondary" (click)="clearFilters()">{{ 'ui.clear-filters' | t }}</button>
+      </div>
+
+      <p class="list-count" role="status">{{ 'ui.showing' | t }} {{ visibleOrders.length }} / {{ orders.length }}</p>
+
+      <app-empty-state *ngIf="!visibleOrders.length" [title]="'ui.no-matching-orders' | t"
+        [message]="'Try a different search or status.' | tr"></app-empty-state>
+    </ng-container>
+
+    <div class="table-container" *ngIf="visibleOrders.length" role="region" [attr.aria-label]="'ui.sales-orders' | t" tabindex="0">
       <table class="data-table">
         <thead>
           <tr>
@@ -23,7 +49,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let order of orders">
+          <tr *ngFor="let order of visibleOrders">
             <th scope="row">{{ order.orderNumber }}</th>
             <td>{{ (customerNames[order.customerId] || ('Customer #' + order.customerId)) | tr }}</td>
             <td>{{ order.createdAt | date:'mediumDate' }}</td>
@@ -41,6 +67,33 @@
 <app-modal [open]="!!selectedOrder" [title]="(selectedOrder?.orderNumber || 'Order details') | tr"
   size="lg" [closeOnBackdrop]="!saving && !requestingShipment" (closed)="close()">
   <ng-container *ngIf="selectedOrder as order">
+    <!-- ORD-07: the order summary, laid out like the "Rental summary" on Manage Rentals -->
+    <section class="order-overview">
+      <h3>{{ 'ui.order-summary' | t }}</h3>
+      <dl class="order-details">
+        <dt>{{ 'ui.customer-2' | t }}</dt><dd>{{ (customerNames[order.customerId] || ('Customer #' + order.customerId)) | tr }}</dd>
+        <dt>{{ 'ui.status' | t }}</dt>
+        <dd><span [ngClass]="statusClass(order.status)">{{ (order.status === 'confirmed' ? 'preparing' : order.status) | titlecase }}</span></dd>
+        <dt>{{ 'nav.products' | t }}</dt>
+        <dd>
+          <div *ngFor="let item of order.items">
+            {{ item.nameSnapshot }} &times; {{ item.quantity }} &middot; {{ item.lineTotal | currency:order.pricing.currency:'code' }}
+          </div>
+        </dd>
+        <dt>{{ 'ui.total' | t }}</dt><dd>{{ order.pricing.total | currency:order.pricing.currency:'code' }}</dd>
+        <dt>{{ 'ui.method' | t }}</dt><dd>{{ order.delivery.method | titlecase }}</dd>
+        <ng-container *ngIf="order.delivery.address as address">
+          <dt>{{ 'reg.address' | t }}</dt><dd>{{ address.line1 }}, {{ address.city }}</dd>
+        </ng-container>
+        <dt>{{ (order.delivery.method === 'pickup' ? 'Expected pickup' : 'Expected delivery') | tr }}</dt>
+        <dd>{{ (order.delivery.expectedDate | date:'mediumDate') || ('Not scheduled' | tr) }}</dd>
+        <ng-container *ngIf="order.delivery.deliveredAt as deliveredAt">
+          <dt>{{ (order.delivery.method === 'pickup' ? 'Picked up on' : 'Delivered on') | tr }}</dt>
+          <dd>{{ deliveredAt | date:'mediumDate' }}</dd>
+        </ng-container>
+      </dl>
+    </section>
+
     <section *ngIf="order.delivery.method === 'delivery'" class="shipment-section">
       <h3>{{ 'ui.delivery-shipment' | t }}</h3>
       <p *ngIf="loadingShipments" role="status">{{ 'ui.loading-shipments' | t }}</p>
@@ -48,10 +101,7 @@
         {{ shipmentError | tr }}
         <button type="button" class="btn btn-secondary" (click)="loadShipments()">{{ 'common.retry' | t }}</button>
       </p>
-      <p *ngIf="!loadingShipments && !shipmentError && !shipments.length">{{ 'ui.no-shipments-linked-yet' | t }}</p>
-      <button *ngIf="!loadingShipments && !shipmentError" type="button" class="btn btn-secondary" [disabled]="requestingShipment" (click)="loadShipments()">
-        {{ 'Refresh shipments' | tr }}
-      </button>
+      <p *ngIf="!loadingShipments && !shipmentError && !shipments.length" class="text-muted">{{ 'ui.no-shipments-linked-yet' | t }}</p>
       <p *ngIf="shipmentMessage" role="status">{{ shipmentMessage | tr }}</p>
       <p *ngIf="shipmentRequestError" class="form-error" role="alert">{{ shipmentRequestError | tr }}</p>
       <ng-container *ngIf="!loadingShipments && shipmentRow as row">
@@ -62,7 +112,7 @@
             [disabled]="requestingShipment || saving">
             <option value="">{{ 'reg.choose' | t }}</option>
             <option *ngFor="let option of carrierOptions" [value]="option.contract.id">
-              {{ option.name }} &middot; {{ option.contract.feePerLeg === null ? ('del.feeQuoted' | t) : (option.contract.feePerLeg | currency:'JOD':'code':'1.2-2') }}
+              {{ option.name }}<ng-container *ngIf="option.failedBefore"> ({{ 'failed before' | tr }})</ng-container> &middot; {{ option.contract.feePerLeg === null ? ('del.feeQuoted' | t) : (option.contract.feePerLeg | currency:'JOD':'code':'1.2-2') }}
             </option>
           </select>
           <ng-container *ngIf="selectedQuote as quote">
@@ -76,34 +126,24 @@
           </ng-container>
         </form>
       </ng-container>
-      <ul *ngIf="shipments.length">
+      <ul *ngIf="shipments.length" class="shipment-list">
         <li *ngFor="let shipment of shipments">
-          {{ (shipment.legType === 'return' ? 'Return' : 'Delivery') | tr }}
-          {{ shipment.shipmentNumber || shipment.id }} &middot; {{ shipment.status | titlecase }}
+          <span><strong>{{ (shipment.legType === 'return' ? 'Return' : 'Delivery') | tr }}</strong>
+            &middot; {{ shipment.shipmentNumber || shipment.id }}</span>
+          <span class="badge">{{ shipment.status.replace('_', ' ') | titlecase }}</span>
         </li>
       </ul>
+      <!-- the delivery sentences sit under the shipments, like on Manage Rentals (they used to sit between the footer buttons) -->
+      <p class="text-muted shipment-wait" *ngIf="order.status === 'confirmed' && !carrierPickedUp()">
+        {{ 'Waiting for the delivery provider to pick up the order.' | tr }}
+      </p>
+      <p class="text-muted shipment-wait" *ngIf="order.status === 'shipped' && !carrierConfirmed()">
+        {{ 'Waiting for the delivery provider to confirm delivery.' | tr }}
+      </p>
+      <button *ngIf="!loadingShipments && !shipmentError" type="button" class="btn btn-secondary shipment-refresh" [disabled]="requestingShipment" (click)="loadShipments()">
+        {{ 'Refresh shipments' | tr }}
+      </button>
     </section>
-    <p>{{ (customerNames[order.customerId] || ('Customer #' + order.customerId)) | tr }}</p>
-    <p><span [ngClass]="statusClass(order.status)">{{ (order.status === 'confirmed' ? 'preparing' : order.status) | titlecase }}</span></p>
-    <h3>{{ 'nav.products' | t }}</h3>
-    <ul>
-      <li *ngFor="let item of order.items">
-        {{ item.nameSnapshot }} &times; {{ item.quantity }} &middot; {{ item.lineTotal | currency:order.pricing.currency:'code' }}
-      </li>
-    </ul>
-    <dl class="order-details">
-      <dt>{{ 'ui.total' | t }}</dt><dd>{{ order.pricing.total | currency:order.pricing.currency:'code' }}</dd>
-      <dt>{{ 'ui.method' | t }}</dt><dd>{{ order.delivery.method | titlecase }}</dd>
-      <ng-container *ngIf="order.delivery.address as address">
-        <dt>{{ 'reg.address' | t }}</dt><dd>{{ address.line1 }}, {{ address.city }}</dd>
-      </ng-container>
-      <dt>{{ (order.delivery.method === 'pickup' ? 'Expected pickup' : 'Expected delivery') | tr }}</dt>
-      <dd>{{ (order.delivery.expectedDate | date:'mediumDate') || ('Not scheduled' | tr) }}</dd>
-      <ng-container *ngIf="order.delivery.deliveredAt as deliveredAt">
-        <dt>{{ (order.delivery.method === 'pickup' ? 'Picked up on' : 'Delivered on') | tr }}</dt>
-        <dd>{{ deliveredAt | date:'mediumDate' }}</dd>
-      </ng-container>
-    </dl>
 
     <h3>{{ 'ui.status-history' | t }}</h3>
     <p *ngIf="!order.statusHistory.length">{{ 'ui.no-status-updates-yet' | t }}</p>
@@ -118,12 +158,6 @@
   <ng-container modal-footer>
     <button type="button" class="btn btn-secondary" [disabled]="saving || requestingShipment" (click)="close()">{{ 'ui.close' | t }}</button>
     <ng-container *ngIf="selectedOrder as order">
-      <p *ngIf="order.delivery.method === 'delivery' && order.status === 'confirmed' && !carrierPickedUp()">
-        {{ 'Waiting for the delivery provider to pick up the order.' | tr }}
-      </p>
-      <p *ngIf="order.delivery.method === 'delivery' && order.status === 'shipped' && !carrierConfirmed()">
-        {{ 'Waiting for the delivery provider to confirm delivery.' | tr }}
-      </p>
       <button *ngFor="let action of actions(order)" type="button" class="btn"
         [ngClass]="action === 'cancelled' ? 'btn-danger' : 'btn-primary'" [disabled]="saving || requestingShipment"
         (click)="update(order, action)">{{ (action === 'delivered' && order.delivery.method === 'delivery' ? 'Update order from shipment' : labels[action]) | tr }}</button>

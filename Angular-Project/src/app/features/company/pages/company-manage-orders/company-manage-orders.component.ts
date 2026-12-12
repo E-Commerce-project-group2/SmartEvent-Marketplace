@@ -20,12 +20,16 @@ import type { OrderAction, OrderRecord } from '../../../customer/cart/order.serv
 export class CompanyManageOrdersComponent implements OnInit {
   orders: OrderRecord[] = [];
   customerNames: Record<string, string> = {};
+  /** ORD-07: the chosen status in the filter ('' = all). */
+  selectedStatus = '';
+  /** ORD-07: text typed in the search box (order number, customer or product). */
+  searchText = '';
   selectedOrder: OrderRecord | null = null;
   shipments: LinkedShipment[] = [];
   loadingShipments = false;
   shipmentError = '';
   shipmentRow: ShippableRow | null = null;
-  carrierOptions: { contract: DeliveryContract; name: string }[] = [];
+  carrierOptions: { contract: DeliveryContract; name: string; failedBefore: boolean }[] = [];
   selectedContractId = '';
   requestingShipment = false;
   shipmentRequestError = '';
@@ -50,6 +54,38 @@ export class CompanyManageOrdersComponent implements OnInit {
 
   ngOnInit(): void {
     void this.load();
+  }
+
+  /** The statuses found in the orders. A getter, so a status set on this page shows up at once. */
+  get statuses(): string[] {
+    return [...new Set(this.orders.map(order => order.status))].sort();
+  }
+
+  /** The orders that match the chosen status AND the search text. */
+  get visibleOrders(): OrderRecord[] {
+    const search = this.searchText.trim().toLowerCase();
+
+    return this.orders.filter(order => {
+      // 1. the status filter
+      if (this.selectedStatus && order.status !== this.selectedStatus) return false;
+
+      // 2. the search: look in the order number, the customer name and the product names
+      if (!search) return true;
+      const customerName = this.customerNames[order.customerId] || '';
+      const productNames = order.items.map(item => item.nameSnapshot).join(' ');
+      const text = (order.orderNumber + ' ' + customerName + ' ' + productNames).toLowerCase();
+      return text.includes(search);
+    });
+  }
+
+  /** True when the search box or the status filter is in use. */
+  get hasFilters(): boolean {
+    return this.searchText.trim() !== '' || this.selectedStatus !== '';
+  }
+
+  clearFilters(): void {
+    this.searchText = '';
+    this.selectedStatus = '';
   }
 
   async load(): Promise<void> {
@@ -114,6 +150,9 @@ export class CompanyManageOrdersComponent implements OnInit {
             contract,
             name: providers.find(provider => provider.id === contract.deliveryProviderCompanyId)?.name ??
               '#' + contract.deliveryProviderCompanyId,
+            // this delivery company already failed a shipment of this order (shown next to its name)
+            failedBefore: shipments.some(shipment => shipment.status === 'failed' &&
+              String(shipment.deliveryProviderCompanyId) === String(contract.deliveryProviderCompanyId)),
           }));
       } catch {
         if (request === this.shipmentRequest) this.shipmentRequestError = 'Could not load carrier options. Refresh shipments to try again.';

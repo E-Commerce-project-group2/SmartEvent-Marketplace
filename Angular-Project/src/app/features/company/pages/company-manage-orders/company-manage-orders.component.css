@@ -1,3 +1,42 @@
+/* ORD-07: the search and the status filter sit together in one light panel (same look as My Orders) */
+.list-filters {
+  align-items: flex-end;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--background) 42%, var(--surface));
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+}
+
+/* each field: the label above its input */
+.filter-field {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+/* the search box takes the most space */
+.filter-search {
+  flex: 2 1 16rem;
+}
+
+/* inside the panel the inputs fill their field (the global .filter-bar makes them auto width) */
+.list-filters .form-control,
+.list-filters .form-select {
+  width: 100%;
+}
+
+.list-filters .form-label {
+  margin: 0;
+}
+
+/* "Showing 3 / 10" under the panel */
+.list-count {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--label-size);
+}
+
 .order-details {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -13,10 +52,50 @@
   overflow-wrap: anywhere;
 }
 
+/* ORD-07: the details window is laid out like the one on Manage Rentals:
+   an "Order summary" block, then the shipments block, the same spacing and corners */
+.order-overview,
 .shipment-section {
-  padding-block-end: 1rem;
   margin-block-end: 1rem;
-  border-bottom: 1px solid var(--border);
+  padding: 1rem;
+  border-radius: .75rem;
+}
+
+.order-overview h3,
+.shipment-section h3 {
+  margin-block: 0 .75rem;
+}
+
+.order-overview dl {
+  margin-block-end: 0;
+}
+
+/* each shipment on its own row: the name on one side, the status on the other (as on Manage Rentals) */
+.shipment-list {
+  display: grid;
+  gap: .5rem;
+  margin-block: .75rem 0;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.shipment-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  padding: .55rem .75rem;
+  border-radius: .5rem;
+}
+
+/* the "Waiting for the delivery provider..." sentence under the shipments */
+.shipment-wait {
+  margin-block: .75rem 0;
+}
+
+.shipment-refresh {
+  margin-block-start: .75rem;
 }
 
 .shipment-request {
