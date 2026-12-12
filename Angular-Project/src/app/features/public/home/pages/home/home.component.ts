@@ -14,15 +14,19 @@ import { ServiceCatalogService } from '../../../../../core/services/service-cata
 import { HOME_PROVIDER_CATEGORIES, approvedProviderCategories } from '../../../../../members/nada/home-provider-categories';
 import type { HomeProviderCategory } from '../../../../../members/nada/home-provider-categories';
 import { homeRequestRanking } from './home-request-ranking';
+import type { TableScene } from './table-scene';
 
 type SearchScope = 'all' | 'equipment' | 'companies' | 'venue' | 'service' | 'catering' | 'packages';
 type SearchHit = { key: string; name: string; detail: string; route: string[] };
+
+// Share of the scroll distance used by the setup; the rest keeps the finished table on screen.
+const TABLE_COMPLETED_AT = .56;
 
 @Component({
   selector: 'app-home',
   standalone: false,
   templateUrl: './home.component.html',
-  styleUrls: ['../../../../../members/nada/public-pages.css', './home.component.css', './home-motion.css', './home-journey.css', './home-catalog.css', './home-hero.css', './home-discovery.css', './home-bands.css', './home-offers.css'],
+  styleUrls: ['../../../../../members/nada/public-pages.css', './home.component.css', './home-motion.css', './home-journey.css', './home-catalog.css', './home-hero.css', './home-discovery.css', './home-bands.css', './home-offers.css', './table-scene.css'],
 })
 export class HomeComponent implements OnInit, AfterViewInit {
   readonly language = inject(LanguageService);
@@ -62,6 +66,8 @@ export class HomeComponent implements OnInit, AfterViewInit {
   ];
   readonly tableRibbons = [-39, -36, -33, -30, -26, -23, -20, -17, -13, -10, -7, -3, 3, 7, 10, 13, 17, 20, 23, 26, 30, 33, 36, 39];
   readonly tableStage = signal(0);
+  readonly tableWebgl = signal(false);
+  private tableScene?: TableScene;
   readonly venueArrangements = [
     { name: 'Conference', position: 'left', description: 'Theatre seating keeps every guest facing the stage.' },
     { name: 'Formal dinner', position: 'center', description: 'Round tables create space for conversation and table service.' },
@@ -280,10 +286,11 @@ export class HomeComponent implements OnInit, AfterViewInit {
       const travel = Math.max(1, story.offsetHeight - layout.offsetHeight);
       const progress = (stickyTop - story.getBoundingClientRect().top) / travel;
       const lastStage = this.tableFrames.length - 1;
-      // Give the finished table more scroll room while keeping the setup pace.
-      const completedAt = .56;
-      const next = Math.max(0, Math.min(lastStage, Math.floor(progress * lastStage / completedAt)));
-      if (next !== this.tableStage()) this.zone.run(() => this.tableStage.set(next));
+      const next = Math.max(0, Math.min(lastStage, Math.floor(progress * lastStage / TABLE_COMPLETED_AT)));
+      if (next !== this.tableStage()) {
+        this.zone.run(() => this.tableStage.set(next));
+        this.tableScene?.show(next);
+      }
     };
     const requestUpdate = () => {
       if (!pendingFrame) pendingFrame = win.requestAnimationFrame(update);
@@ -297,5 +304,65 @@ export class HomeComponent implements OnInit, AfterViewInit {
       win.removeEventListener('resize', requestUpdate);
       win.cancelAnimationFrame(pendingFrame);
     });
+    this.initializeTableScene(story, win);
+  }
+
+  /** Loads three.js only when the table story is close, and keeps the CSS images if it cannot. */
+  private initializeTableScene(story: HTMLElement, win: Window): void {
+    const host = story.querySelector<HTMLElement>('[data-table-canvas]');
+    if (!host || !('ResizeObserver' in win)) return;
+
+    let destroyed = false;
+    let visible = false;
+    const useImages = () => {
+      this.tableScene?.destroy();
+      this.tableScene = undefined;
+      this.zone.run(() => this.tableWebgl.set(false));
+    };
+    const load = async () => {
+      const { createTableScene } = await import('./table-scene');
+      if (destroyed) return;
+      const scene = await createTableScene(host, '/ensemble-public/table-setup-nine-stages.png', this.tableStage(), useImages);
+      if (destroyed) return scene.destroy();
+      this.tableScene = scene;
+      scene.setVisible(visible);
+      scene.show(this.tableStage());
+      this.zone.run(() => this.tableWebgl.set(true));
+    };
+    const nearby = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      nearby.disconnect();
+      void load().catch(() => undefined);
+    }, { rootMargin: '600px 0px' });
+    const onScreen = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      this.tableScene?.setVisible(visible);
+    });
+    nearby.observe(story);
+    onScreen.observe(story);
+    this.destroy.onDestroy(() => {
+      destroyed = true;
+      nearby.disconnect();
+      onScreen.disconnect();
+      this.tableScene?.destroy();
+      this.tableScene = undefined;
+    });
+  }
+
+  /** Scrolls to a stage, or switches straight to it when the story does not follow the scroll. */
+  goToTableStage(stage: number): void {
+    const story = this.host.nativeElement.querySelector('[data-table-story]') as HTMLElement;
+    const layout = story.querySelector<HTMLElement>('.table-setup-layout')!;
+    const win = story.ownerDocument.defaultView!;
+    const style = win.getComputedStyle(layout);
+    if (style.position !== 'sticky') {
+      this.tableStage.set(stage);
+      return;
+    }
+    // Aim at the middle of the stage's scroll range.
+    const progress = (stage + .5) * TABLE_COMPLETED_AT / (this.tableFrames.length - 1);
+    const travel = story.offsetHeight - layout.offsetHeight;
+    const top = win.scrollY + story.getBoundingClientRect().top - parseFloat(style.top) + progress * travel;
+    win.scrollTo({ top, behavior: 'smooth' });
   }
 }

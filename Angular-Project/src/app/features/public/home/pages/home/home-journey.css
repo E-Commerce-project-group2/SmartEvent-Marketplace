@@ -127,6 +127,7 @@
     transition: opacity .38s ease-out, transform .55s ease-out;
   }
   .table-story-frame.is-current { transform: none; }
+  .table-setup-complete .table-story-canvas,
   .table-setup-complete .table-story-frame:last-child {
     transform-origin: center 80%;
     animation: table-final-reveal 1.65s .4s ease-in-out both;

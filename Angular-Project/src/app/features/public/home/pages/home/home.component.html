@@ -250,10 +250,12 @@
         <p class="public-copy">{{ tableFrames[tableStage()].detail }}</p>
       }
     </div>
-    <div class="table-story-stage">
+    <div class="table-story-view">
+    <div class="table-story-stage" [class.is-webgl]="tableWebgl()">
       @for (frame of tableFrames; track frame.position; let index = $index) {
         <div class="table-story-frame" aria-hidden="true" [class.is-current]="tableStage() === index" [style.background-position]="frame.position"></div>
       }
+      <div class="table-story-canvas" data-table-canvas aria-hidden="true"></div>
       @if (tableStage() === tableFrames.length - 1) {
         <h3 class="table-celebration-title">{{ language.lang() === 'ar' ? 'مناسبتك جاهزة بأحلى صورة' : tableFrames[tableStage()].title }}</h3>
         <div class="table-celebration" aria-hidden="true">
@@ -262,6 +264,17 @@
           }
         </div>
       }
+    </div>
+    <ol class="table-story-steps" [attr.aria-label]="language.lang() === 'ar' ? 'مراحل تجهيز الطاولة' : 'Table setup stages'">
+      @for (frame of tableFrames; track frame.position; let index = $index) {
+        <li>
+          <button type="button" [class.is-done]="index < tableStage()"
+            [attr.aria-current]="index === tableStage() ? 'step' : null"
+            [attr.aria-label]="language.lang() === 'ar' ? 'المرحلة ' + (index + 1) : 'Stage ' + (index + 1) + ': ' + frame.title"
+            (click)="goToTableStage(index)"><span aria-hidden="true">{{ index + 1 }}</span></button>
+        </li>
+      }
+    </ol>
     </div>
   </div>
 </section>
