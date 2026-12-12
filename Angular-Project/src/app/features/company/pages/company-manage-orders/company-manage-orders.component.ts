@@ -55,10 +55,9 @@ export class CompanyManageOrdersComponent implements OnInit {
     void this.load();
   }
 
-  /** The statuses found in the orders. A getter, so a status set on this page shows up at once. */
-  get statuses(): string[] {
-    return [...new Set(this.orders.map(order => order.status))].sort();
-  }
+  /** ORD-07: the statuses an order can have now, in the order they happen ('confirmed' is shown as "Preparing").
+   * A purchase cannot be cancelled after payment, so "cancelled" is not offered. */
+  readonly statuses: string[] = ['confirmed', 'shipped', 'delivered'];
 
   /** The orders that match the chosen status AND the search text. */
   get visibleOrders(): OrderRecord[] {

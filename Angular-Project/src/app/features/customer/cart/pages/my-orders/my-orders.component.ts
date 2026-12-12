@@ -12,7 +12,9 @@ import type { OrderRecord } from '../../order.service';
 })
 export class MyOrdersComponent implements OnInit {
   orders: OrderRecord[] = [];
-  statuses: string[] = [];
+  /** ORD-05: the statuses an order can have now, in the order they happen ('confirmed' is shown as "Preparing").
+   * A purchase cannot be cancelled after payment, so "cancelled" is not offered. */
+  readonly statuses: string[] = ['confirmed', 'shipped', 'delivered'];
   selectedStatus = '';
   /** ORD-05: text typed in the search box (order number or product name). */
   searchText = '';
@@ -60,7 +62,6 @@ export class MyOrdersComponent implements OnInit {
 
     try {
       this.orders = newestRequests(await this.orderService.getByCustomer(customerId));
-      this.statuses = [...new Set(this.orders.map(order => order.status))].sort();
     } catch {
       this.errorMessage = 'Could not load your orders. Please try again.';
     } finally {
