@@ -11,43 +11,69 @@
     <app-empty-state *ngIf="!rentals.length" [title]="'ui.no-rentals-yet' | t"
       [message]="'Your current and past rentals will appear here.' | tr"></app-empty-state>
 
-    <div *ngIf="rentals.length" class="table-container" role="region" [attr.aria-label]="'ui.your-rentals' | t" tabindex="0">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th scope="col">{{ 'ui.rental-number' | t }}</th>
-            <th scope="col">{{ 'home.equipment' | t }}</th>
-            <th scope="col">{{ 'ui.rental-period' | t }}</th>
-            <th scope="col">{{ 'Handover' | tr }}</th>
-            <th scope="col">{{ 'ui.return' | t }}</th>
-            <th scope="col">{{ 'ui.order-status' | t }}</th>
-            <th scope="col">{{ 'ui.actions' | t }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let rental of rentals">
-            <th scope="row">{{ rental.rentalNumber }}</th>
-            <td>{{ rental.productSnapshot.name }} &times; {{ rental.quantity }}</td>
-            <td>{{ rental.period.startDate | date:'mediumDate' }} &ndash; {{ rental.period.endDate | date:'mediumDate' }}</td>
-            <td>
-              <div *ngIf="rental.delivery.method === 'delivery'">{{ 'Delivery' | tr }}</div>
-              <div class="text-muted">{{ (rental.delivery.deliveryDate | date:'mediumDate') || ('Not scheduled' | tr) }}</div>
-            </td>
-            <td>
-              <span class="badge">{{ getReturnStatus(rental) }}</span>
-              <div class="text-muted">{{ 'ui.due-2' | t }} {{ (rental.delivery.returnDate | date:'mediumDate') || 'date not scheduled' }}</div>
-              <div *ngIf="rental.delivery.actualReturnDate as actualDate" class="text-muted">
-                {{ 'ui.returned' | t }} {{ actualDate | date:'mediumDate' }}
-              </div>
-            </td>
-            <td><span class="badge">{{ rental.status | titlecase }}</span></td>
-            <td>
-              <a class="btn btn-link" [routerLink]="['/rentals/order', rental.id]"
-                [attr.aria-label]="('View details for ' | tr) + rental.rentalNumber">{{ 'ui.view-details' | t }}</a>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <ng-container *ngIf="rentals.length">
+      <!-- RENT-08: search box + status filter in one panel -->
+      <div class="filter-bar rentals-filters">
+        <label class="filter-field filter-search">
+          <span class="form-label">{{ 'Search rentals' | tr }}</span>
+          <input type="search" class="form-control" [(ngModel)]="searchText"
+            [placeholder]="'Rental number or equipment name' | tr">
+        </label>
+
+        <label class="filter-field">
+          <span class="form-label">{{ 'ui.filter-by-status' | t }}</span>
+          <select class="form-select" [(ngModel)]="selectedStatus">
+            <option value="">{{ 'ui.all-statuses' | t }}</option>
+            <option *ngFor="let status of statuses" [value]="status">{{ status | titlecase }}</option>
+          </select>
+        </label>
+
+        <button *ngIf="hasFilters" type="button" class="btn btn-secondary" (click)="clearFilters()">{{ 'ui.clear-filters' | t }}</button>
+      </div>
+
+      <p class="rentals-count" role="status">{{ 'ui.showing' | t }} {{ visibleRentals.length }} / {{ rentals.length }}</p>
+
+      <app-empty-state *ngIf="!visibleRentals.length" [title]="'No matching rentals' | tr"
+        [message]="'Try a different search or status.' | tr"></app-empty-state>
+
+      <div *ngIf="visibleRentals.length" class="table-container" role="region" [attr.aria-label]="'ui.your-rentals' | t" tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'ui.rental-number' | t }}</th>
+              <th scope="col">{{ 'home.equipment' | t }}</th>
+              <th scope="col">{{ 'ui.rental-period' | t }}</th>
+              <th scope="col">{{ 'Handover' | tr }}</th>
+              <th scope="col">{{ 'ui.return' | t }}</th>
+              <th scope="col">{{ 'ui.order-status' | t }}</th>
+              <th scope="col">{{ 'ui.actions' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let rental of visibleRentals">
+              <th scope="row">{{ rental.rentalNumber }}</th>
+              <td>{{ rental.productSnapshot.name }} &times; {{ rental.quantity }}</td>
+              <td>{{ rental.period.startDate | date:'mediumDate' }} &ndash; {{ rental.period.endDate | date:'mediumDate' }}</td>
+              <td>
+                <div *ngIf="rental.delivery.method === 'delivery'">{{ 'Delivery' | tr }}</div>
+                <div class="text-muted">{{ (rental.delivery.deliveryDate | date:'mediumDate') || ('Not scheduled' | tr) }}</div>
+              </td>
+              <td>
+                <span class="badge return-status" [attr.data-status]="getReturnStatus(rental)">{{ getReturnStatus(rental) }}</span>
+                <div class="text-muted">{{ 'ui.due-2' | t }} {{ (rental.delivery.returnDate | date:'mediumDate') || 'date not scheduled' }}</div>
+                <div *ngIf="rental.delivery.actualReturnDate as actualDate" class="text-muted">
+                  {{ 'ui.returned' | t }} {{ actualDate | date:'mediumDate' }}
+                </div>
+              </td>
+              <td><span class="badge rental-status" [attr.data-status]="rental.status">{{ rental.status | titlecase }}</span></td>
+              <td>
+                <a class="btn btn-link" [routerLink]="['/rentals/order', rental.id]"
+                  [attr.aria-label]="('View details for ' | tr) + rental.rentalNumber">{{ 'ui.view-details' | t }}</a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
   </ng-container>
 </section>
