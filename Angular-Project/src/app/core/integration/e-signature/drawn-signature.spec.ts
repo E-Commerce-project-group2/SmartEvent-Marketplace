@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { normalizeContract } from '../delivery-cycle';
-import { MAX_SIGNATURE_LENGTH, buildDrawnSignature, checkDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem, normalizeDrawnSignature } from './drawn-signature';
+import { MAX_SIGNATURE_LENGTH, SETTLEMENT_CONTRACT_VERSION, TWO_DECIMAL_CONTRACT_VERSION, buildDrawnSignature, checkDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem, normalizeDrawnSignature } from './drawn-signature';
 
 const terms = { supplierCompanyId: '1', deliveryProviderCompanyId: '11', serviceAreas: ['Amman', 'Zarqa'], feePerLeg: 5, feePayer: 'customer' as const };
 const png = 'data:image/png;base64,iVBORw0KGgo=';
@@ -44,6 +44,40 @@ test('SIG-6 checkDrawnSignature distinguishes an outdated template version from 
   assert.equal(await checkDrawnSignature({ ...sig, version: 'delivery-contract-v2' }, deliveryContractText(terms)), 'outdated-version');
   // the terms-changed case must still fail drawnSignatureMatches() - that check gates the real accept/sign action
   assert.equal(await drawnSignatureMatches(sig, deliveryContractText({ ...terms, feePerLeg: 6 })), false);
+});
+
+// DEL-01 (approved by Tariq, 2026-12-12): new contracts say the delivery fee is settled outside the application (v3).
+// The v1 and v2 texts must never change, or contracts already signed on them would stop matching their signature.
+test('SIG-7 v3 adds the settlement line; v1 and v2 texts stay exactly as they were signed', async () => {
+  const v2 = deliveryContractText(terms, TWO_DECIMAL_CONTRACT_VERSION);
+  assert.equal(v2, [
+    'Delivery contract (delivery-contract-v2)',
+    'Supplier company: 1',
+    'Delivery provider company: 11',
+    'Governorates covered: Amman, Zarqa',
+    'Fee per leg: 5.00 JOD',
+    'Fee paid by: customer',
+    'The provider collects the items from the supplier and delivers them to the customer address, and collects rental returns.',
+    'Each leg (delivery or return) is requested by the supplier and tracked in the application.',
+    'Either party can end an active contract with a written reason; shipments already requested are still completed.',
+    'Payments in this application are simulated; no real money is charged.',
+  ].join('\n'));
+  assert.doesNotMatch(deliveryContractText(terms), /settle/);
+
+  const v3 = deliveryContractText(terms, SETTLEMENT_CONTRACT_VERSION);
+  assert.match(v3, /^Delivery contract \(delivery-contract-v3\)\n/);
+  assert.match(v3, /Fee per leg: 5\.00 JOD/);
+  assert.match(v3, /settle them directly, outside the application\.\nPayments in this application are simulated/);
+
+  // a v3 signature is recognised, matches the rebuilt text, and is not shown as an earlier template
+  const sig3 = await buildDrawnSignature(v3, png, 'Omar Haddad', '11', '2026-12-12T10:00:00Z');
+  assert.equal(sig3.version, SETTLEMENT_CONTRACT_VERSION);
+  assert.equal(await drawnSignatureMatches(sig3, deliveryContractText({ ...terms, supplierSignature: sig3 })), true);
+  assert.equal(await checkDrawnSignature(sig3, deliveryContractText({ ...terms, supplierSignature: sig3 })), 'match');
+
+  // a correctly signed v2 contract is a match too (it used to be shown as "signed under an earlier template")
+  const sig2 = await buildDrawnSignature(v2, png, 'Omar Haddad', '11', '2026-12-10T10:00:00Z');
+  assert.equal(await checkDrawnSignature(sig2, deliveryContractText({ ...terms, supplierSignature: sig2 })), 'match');
 });
 
 test('SIG-4 stored signatures are normalized; malformed ones are dropped', async () => {

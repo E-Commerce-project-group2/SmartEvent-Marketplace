@@ -20,7 +20,7 @@ import { buildShipment, cityGovernorateIndex, contractFor, contractProblem, cont
 import type { ContractAction, DeliveryContract, LegQuote, ShipmentSource } from './delivery-cycle';
 import { normalizeDeliveryShipment } from '../../members/dana/delivery/delivery-rules';
 import type { DeliveryShipment } from '../../members/dana/delivery/delivery-rules';
-import { TWO_DECIMAL_CONTRACT_VERSION, buildDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem } from './e-signature/drawn-signature';
+import { SETTLEMENT_CONTRACT_VERSION, buildDrawnSignature, deliveryContractText, drawnSignatureMatches, drawnSignatureProblem } from './e-signature/drawn-signature';
 import type { SignatureDrawing } from './e-signature/drawn-signature';
 import { DELIVERIES_URL } from './delivery-api.config';
 
@@ -128,7 +128,8 @@ export class DeliveryCycleService {
     const user = this.auth.user()!;
     const terms = { supplierCompanyId: supplier, deliveryProviderCompanyId: String(provider!.id), serviceAreas, feePerLeg, feePayer };
     const at = new Date().toISOString();
-    const supplierSignature = await buildDrawnSignature(deliveryContractText(terms, TWO_DECIMAL_CONTRACT_VERSION), drawing.image, user.name ?? '', String(user.id), at);
+    // new contracts are signed on v3 (it says the delivery fee is settled outside the application)
+    const supplierSignature = await buildDrawnSignature(deliveryContractText(terms, SETTLEMENT_CONTRACT_VERSION), drawing.image, user.name ?? '', String(user.id), at);
     const saved = normalizeContract(await firstValueFrom(this.http.post<unknown>(DELIVERIES_URL, {
       recordType: 'contract', ...terms, status: 'proposed', createdAt: at, supplierSignature,
     })));
