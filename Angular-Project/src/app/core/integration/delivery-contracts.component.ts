@@ -167,7 +167,7 @@ interface TrackingShipmentGroup {
             </section>
             <p class="inline-error" *ngIf="r.problem" role="alert">{{ r.problem | tr }}</p>
             <div class="request-controls" *ngIf="!r.problem">
-              <label class="control-label" [for]="'carrier-' + key(r)">{{ 'Delivery company' | tr }}
+              <label class="control-label" [for]="'carrier-' + key(r)">{{ (r.returnOnly ? 'Delivery company for return collection' : 'Delivery company for delivery to the event') | tr }}
                 <select class="form-control" [id]="'carrier-' + key(r)" [ngModel]="selectedContracts[key(r)] || ''" (ngModelChange)="selectedContracts[key(r)] = $event" [disabled]="busy">
                   <option value="">{{ 'reg.choose' | t }}</option>
                   <option *ngFor="let c of eligibleContracts(r)" [value]="c.id">{{ providerName(c.deliveryProviderCompanyId) }} · {{ c.feePerLeg === null ? ('del.feeQuoted' | t) : (c.feePerLeg | money) }}</option>
@@ -175,17 +175,33 @@ interface TrackingShipmentGroup {
               </label>
               <ng-container *ngIf="selectedQuote(r) as quote">
                 <div class="fee-summary"><span>{{ 'Delivery fee' | tr }}</span><strong *ngIf="quote.quoteStatus === 'quoted'; else pendingFee">{{ quote.carrierCost | money }}</strong><ng-template #pendingFee><strong>{{ 'del.feePending' | t }}</strong></ng-template><small>{{ ('del.payer.' + quote.feePayer) | t }}</small></div>
+                <p *ngIf="r.booking && r.legType === 'delivery'" class="inline-note">{{ 'The customer pays this delivery leg to the event.' | tr }}</p>
+                <p *ngIf="r.booking && r.legType === 'return'" class="inline-note">{{ 'The service provider pays this return collection. The customer is not charged for this leg.' | tr }}</p>
                 <div class="cargo-fields">
                   <label>{{ 'ui.trip-cargo-kg' | t }} <input class="form-control" type="number" min="0" step="any" [(ngModel)]="cargo[key(r)].kg" /></label>
                   <label>{{ 'ui.trip-cargo-m3' | t }} <input class="form-control" type="number" min="0" step="any" [(ngModel)]="cargo[key(r)].m3" /></label>
                 </div>
-                <fieldset *ngIf="r.booking" class="return-pickup-fields">
+                <fieldset *ngIf="r.booking && !r.returnOnly" class="return-pickup-fields">
                   <legend>{{ 'Reusable items' | tr }}</legend>
                   <label class="return-toggle"><input type="checkbox" [(ngModel)]="returnRequired[key(r)]" /> <span>{{ 'Arrange collection after the event for items that must be returned' | tr }}</span></label>
                   <label *ngIf="returnRequired[key(r)]" class="control-label">{{ 'Return collection time (Jordan time)' | tr }} <span aria-hidden="true">*</span>
                     <input class="form-control" type="datetime-local" [(ngModel)]="returnPickup[key(r)]" required />
                     <small>{{ 'Choose a time after' | tr }} {{ formatTime(r.booking!.schedule.endTime) }} {{ 'on' | tr }} {{ r.booking!.schedule.date }}.</small>
                     <small *ngIf="returnPickup[key(r)]">{{ 'Selected time' | tr }} · {{ formatTime(returnPickup[key(r)].slice(11, 16)) }}</small>
+                  </label>
+                  <label *ngIf="returnRequired[key(r)]" class="control-label" [for]="'return-carrier-' + key(r)">{{ 'Delivery company for return collection' | tr }} <span aria-hidden="true">*</span>
+                    <select class="form-control" [id]="'return-carrier-' + key(r)" [(ngModel)]="returnContracts[key(r)]" [disabled]="busy" required>
+                      <option value="">{{ 'reg.choose' | t }}</option>
+                      <option *ngFor="let c of eligibleContracts(r)" [value]="c.id">{{ providerName(c.deliveryProviderCompanyId) }} · {{ c.feePerLeg === null ? ('del.feeQuoted' | t) : (c.feePerLeg | money) }}</option>
+                    </select>
+                  </label>
+                </fieldset>
+                <fieldset *ngIf="r.booking && r.returnOnly" class="return-pickup-fields">
+                  <legend>{{ 'Return collection' | tr }}</legend>
+                  <p class="inline-note">{{ 'Choose a delivery company to collect reusable items from the customer and return them to your service provider.' | tr }}</p>
+                  <label class="control-label">{{ 'Return collection time (Jordan time)' | tr }} <span aria-hidden="true">*</span>
+                    <input class="form-control" type="datetime-local" [(ngModel)]="returnPickup[key(r)]" required />
+                    <small>{{ 'Choose a time after' | tr }} {{ formatTime(r.booking.schedule.endTime) }} {{ 'on' | tr }} {{ r.booking.schedule.date }}.</small>
                   </label>
                 </fieldset>
                 <div class="request-actions"><p>{{ 'Check the event details and assigned company before sending.' | tr }}</p><button type="button" class="btn btn-primary" (click)="request(r)" [disabled]="busy">{{ 'del.request' | t }}</button></div>
@@ -480,7 +496,7 @@ export class DeliveryContractsComponent implements OnInit {
   selectedQuote(row: ShippableRow): LegQuote | null {
     const id = this.selectedContracts[this.key(row)];
     const selected = this.eligibleContracts(row).find(contract => contract.id === id);
-    return selected ? quoteLeg(selected) : null;
+    return selected ? quoteLeg(selected, { sourceType: row.source.type, legType: row.legType }) : null;
   }
 
   toggle(g: string): void { if (!this.areas.delete(g)) this.areas.add(g); }
@@ -531,6 +547,7 @@ export class DeliveryContractsComponent implements OnInit {
   cargo: Record<string, { kg: number | null; m3: number | null }> = {};
   returnRequired: Record<string, boolean> = {};
   returnPickup: Record<string, string> = {};
+  returnContracts: Record<string, string> = {};
   formatTime(value: string): string {
     const [hoursText, minutes] = value.split(':');
     const hours = Number(hoursText);
@@ -548,7 +565,7 @@ export class DeliveryContractsComponent implements OnInit {
     if (!contractId || !this.selectedQuote(r)) return Promise.resolve();
     const c = this.cargo[key];
     const num = (v: number | null) => (v === null || (v as unknown) === '' ? null : Number(v));
-    const returnPickupAt = r.booking && this.returnRequired[key] ? this.returnPickup[key]?.trim() : undefined;
+    const returnPickupAt = r.booking && (r.returnOnly || this.returnRequired[key]) ? this.returnPickup[key]?.trim() : undefined;
     if (r.returnOnly && !returnPickupAt) {
       this.error = 'A delivery already exists. Select return collection and its time, or refresh the page to leave this shipment unchanged.';
       return Promise.resolve();
@@ -557,9 +574,16 @@ export class DeliveryContractsComponent implements OnInit {
       this.error = 'Choose a return collection time after the event ends, or leave collection unchecked.';
       return Promise.resolve();
     }
+    const returnContractId = r.booking && returnPickupAt
+      ? r.returnOnly ? contractId : this.returnContracts[key]
+      : undefined;
+    if (r.booking && returnPickupAt && !returnContractId) {
+      this.error = 'Choose a delivery company for the return collection.';
+      return Promise.resolve();
+    }
     const done = r.returnOnly ? 'Return collection requested. The provider was notified.'
       : returnPickupAt ? 'Service delivery and return collection requested. The provider was notified.'
         : 'Service delivery requested. The provider was notified.';
-    return this.run(() => this.cycle.requestShipment(r, num(c.kg), num(c.m3), contractId, returnPickupAt), done);
+    return this.run(() => this.cycle.requestShipment(r, num(c.kg), num(c.m3), contractId, returnPickupAt, returnContractId), done);
   }
 }

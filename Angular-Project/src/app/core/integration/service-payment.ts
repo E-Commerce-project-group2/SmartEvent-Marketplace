@@ -49,8 +49,10 @@ export function bookingDeliveryCharge(shipments: readonly Record<string, unknown
   let sum = 0;
   for (const s of shipments) {
     if (s['status'] === 'cancelled') continue;
+    const payer = s['feePayer'] ?? 'customer';
+    if (payer === 'supplier') continue;
     if (s['quoteStatus'] !== 'quoted' || typeof s['deliveryFee'] !== 'number' || !Number.isFinite(s['deliveryFee'])) return null;
-    if ((s['feePayer'] ?? 'customer') === 'customer') sum += s['deliveryFee'] as number;
+    sum += s['deliveryFee'] as number;
   }
   return round3(sum);
 }

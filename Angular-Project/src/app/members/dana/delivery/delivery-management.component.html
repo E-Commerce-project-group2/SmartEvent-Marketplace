@@ -80,7 +80,8 @@
 
       <p *ngIf="shipment.vehicle" class="vehicle"><strong>{{ 'ui.vehicle' | t }}</strong> {{ shipment.vehicle.plateNumber }} · {{ shipment.vehicle.make || shipment.vehicle.model }} · {{ shipment.vehicle.color }} · {{ shipment.vehicle.type }}</p>
       <p *ngIf="shipment.driver" class="vehicle"><strong>{{ 'ui.driver' | t }}</strong> {{ shipment.driver.name }} · {{ shipment.driver.phone }}</p>
-      <p class="fee">{{ 'ui.delivery-fee-2' | t }} {{ shipment.deliveryFee }} {{ shipment.currency }} {{ 'ui.paid-by' | t }} {{ shipment.feePayer | titlecase }}</p>
+      <p *ngIf="shipment.quoteStatus === 'pending'; else quotedDeliveryFee" class="fee">{{ 'Delivery fee is pending confirmation.' | tr }} {{ 'ui.paid-by' | t }} {{ shipment.feePayer | titlecase }}</p>
+      <ng-template #quotedDeliveryFee><p class="fee">{{ 'ui.delivery-fee-2' | t }} {{ shipment.deliveryFee }} {{ shipment.currency }} {{ 'ui.paid-by' | t }} {{ shipment.feePayer | titlecase }}</p></ng-template>
 
       <app-tracking-timeline [steps]="trackingStepsOf(shipment)"></app-tracking-timeline>
 
