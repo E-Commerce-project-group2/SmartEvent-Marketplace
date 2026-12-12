@@ -34,7 +34,6 @@ export interface ShippableRow {
   quote: LegQuote;
   problem: string;
   returnOnly?: boolean;
-  blockedUntilDelivery?: boolean;
   alreadyRequested?: boolean;
   booking?: Pick<BookingRecord, 'serviceSnapshot' | 'serviceType' | 'eventType' | 'schedule' | 'guests' | 'location'>;
 }
@@ -296,16 +295,14 @@ export class DeliveryCycleService {
       const deliveryLeg = activeBookingLegs.find((s) => s['legType'] === 'delivery');
       const returnLeg = activeBookingLegs.find((s) => s['legType'] === 'return');
       if (b.status === 'completed' && !deliveryLeg) continue;
-      // Keep the return visible while outbound is in progress, but do not activate it until delivery is complete.
       if (returnLeg?.['status'] === 'delivered') continue;
       const returnOnly = !!deliveryLeg;
-      const blockedUntilDelivery = !!deliveryLeg && deliveryLeg['status'] !== 'delivered';
       const alreadyRequested = !!returnLeg;
       const problem = governorate
         ? returnOnly ? '' : shipmentProblem(source, 'delivery', contract, shipments)
         : 'The delivery location\'s governorate could not be determined. Ask the customer to confirm a known city or governorate.';
       const legType = returnOnly ? 'return' : 'delivery';
-      rows.push({ source, label: b.bookingNumber || b.id, legType, governorate, quote: quoteLeg(contract, { sourceType: 'booking', legType }), problem, returnOnly, blockedUntilDelivery, alreadyRequested,
+      rows.push({ source, label: b.bookingNumber || b.id, legType, governorate, quote: quoteLeg(contract, { sourceType: 'booking', legType }), problem, returnOnly, alreadyRequested,
         booking: { serviceSnapshot: b.serviceSnapshot, serviceType: b.serviceType, eventType: b.eventType, schedule: b.schedule, guests: b.guests, location: b.location } });
     }
     return rows;
@@ -352,7 +349,7 @@ export class DeliveryCycleService {
       const existingReturn = activeLegs.find((s) => s['legType'] === 'return');
       if (currentBooking.status === 'completed' && !existingDelivery) throw new Error('A completed booking can only request return collection for an existing delivery.');
       if (row.returnOnly) {
-        if (!existingDelivery || existingDelivery['status'] !== 'delivered') throw new Error('Return collection becomes available after the delivery to the event is marked delivered. Refresh and try again then.');
+        if (!existingDelivery) throw new Error('Request the delivery to the event before adding a return collection.');
         if (existingReturn) throw new Error('A return collection is already requested for this booking. Refresh the shipment list to review it.');
         if (!returnPickupLocal) throw new Error('Choose a return collection time after the event ends.');
       } else {

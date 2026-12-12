@@ -154,14 +154,13 @@ interface TrackingShipmentGroup {
         </div>
         <p *ngIf="rows.length && !filteredRows.length" class="shipment-empty-filter" role="status">{{ 'No shipment requests match these filters.' | tr }}</p>
         <div class="shipment-grid">
-          <article *ngFor="let r of pagedRows" class="shipment-card" [class.has-controls]="!r.problem && !r.blockedUntilDelivery && !r.alreadyRequested">
+          <article *ngFor="let r of pagedRows" class="shipment-card" [class.has-controls]="!r.problem && !r.alreadyRequested">
             <div class="shipment-summary">
               <div class="shipment-card-heading">
                 <div><p class="section-kicker">{{ ('del.leg.' + r.legType) | t }} <span aria-hidden="true">·</span> {{ r.governorate || '?' }}</p><h3>{{ r.label }}</h3></div>
-                <span class="request-readiness" [attr.data-state]="isExistingShipment(r) || r.alreadyRequested ? 'requested' : r.blockedUntilDelivery ? 'waiting' : r.problem ? 'attention' : 'ready'">{{ (isExistingShipment(r) || r.alreadyRequested ? 'Already requested' : r.blockedUntilDelivery ? 'Waiting for delivery' : r.problem ? 'Needs attention' : 'Ready to assign') | tr }}</span>
+                <span class="request-readiness" [attr.data-state]="isExistingShipment(r) || r.alreadyRequested ? 'requested' : r.problem ? 'attention' : 'ready'">{{ (isExistingShipment(r) || r.alreadyRequested ? 'Already requested' : r.problem ? 'Needs attention' : 'Ready to assign') | tr }}</span>
               </div>
-              <p *ngIf="r.blockedUntilDelivery" class="inline-note" role="status">{{ 'Return collection is visible but unavailable until delivery to the event is marked delivered.' | tr }}</p>
-              <p *ngIf="r.returnOnly && !r.blockedUntilDelivery && !r.alreadyRequested" class="inline-note">{{ 'Delivery to the event is complete. Arrange return collection now if reusable items must come back.' | tr }}</p>
+              <p *ngIf="r.returnOnly && !r.alreadyRequested" class="inline-note">{{ 'A delivery already exists. You can add an optional return collection if reusable items must come back.' | tr }}</p>
               <p *ngIf="r.alreadyRequested" class="inline-note" role="status">{{ 'A return collection request already exists. Track it under Follow progress.' | tr }}</p>
               <section *ngIf="r.booking as booking" class="booking-shipment-context" [attr.aria-label]="'Service booking details' | tr">
                 <div class="booking-context-heading"><span class="context-icon" aria-hidden="true">✦</span><div><p class="section-kicker">{{ 'Service booking' | tr }}</p><h4>{{ booking.serviceSnapshot.name }}</h4></div></div>
@@ -176,7 +175,7 @@ interface TrackingShipmentGroup {
               </section>
               <p class="inline-error" [class.existing-shipment-note]="isExistingShipment(r)" *ngIf="r.problem" [attr.role]="isExistingShipment(r) ? 'status' : 'alert'">{{ (isExistingShipment(r) ? 'A delivery shipment already exists for this booking. Track its status under Follow progress.' : r.problem) | tr }}</p>
             </div>
-            <div class="request-controls" *ngIf="!r.problem && !r.blockedUntilDelivery && !r.alreadyRequested">
+            <div class="request-controls" *ngIf="!r.problem && !r.alreadyRequested">
               <label class="control-label" [for]="'carrier-' + key(r)">{{ (r.returnOnly ? 'Delivery company for return collection' : 'Delivery company for delivery to the event') | tr }}
                 <select class="form-control" [id]="'carrier-' + key(r)" [ngModel]="selectedContracts[key(r)] || ''" (ngModelChange)="selectedContracts[key(r)] = $event" [disabled]="busy">
                   <option value="">{{ 'reg.choose' | t }}</option>
