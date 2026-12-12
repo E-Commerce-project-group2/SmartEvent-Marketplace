@@ -21,6 +21,7 @@ import { BookingService } from '../../../core/services/booking.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DANA_MOCK_API } from '../../dana/dana-mock-api';
 import { OrderShipmentService } from '../../../features/customer/cart/order-shipment.service';
+import { MasterOrderService } from '../../../features/customer/cart/master-order.service';
 import type { BookingRecord } from '../../../core/models/booking.model';
 
 const dropoff = { name: 'Dana', phone: '0790000000', address: 'Street 1', city: 'Amman' };
@@ -53,7 +54,7 @@ test('purchase delivery: a confirmed/shipped order is shippable, an active contr
 
 test('purchase delivery: an order can never request a return leg', () => {
   const source = { type: 'order' as const, id: '1', supplierCompanyId: '14', customerId: 'u1', status: 'confirmed', dropoff };
-  assert.equal(shipmentProblem(source, 'return', contract({ status: 'active' }), []), 'Only a rental has a return leg.');
+  assert.equal(shipmentProblem(source, 'return', contract({ status: 'active' }), []), 'This transaction does not support a return leg.');
 });
 
 // ---- 2. Rental delivery and return ----
@@ -138,8 +139,10 @@ function shipment(status: DeliveryStatus): DeliveryShipment {
     vehicle: null, driver: null, trackingHistory: [], pickupProof: null, deliveryProof: null, exception: null,
   };
 }
-const vehicle = { type: 'Van', plateNumber: 'P1', model: 'M', color: 'White' };
-const driver = { name: 'D', phone: '07900' };
+// Well-formed values (approved 2026-12-11): deliveryAssignmentProblem() now checks plate/phone format for every
+// non-booking assignment, so a placeholder like 'P1'/'07900' is correctly rejected - these satisfy that format.
+const vehicle = { type: 'Van', plateNumber: '12-34567', model: 'M', color: 'White' };
+const driver = { name: 'D', phone: '0791234567' };
 
 test('status synchronization: the full happy path, one step at a time', () => {
   let s = shipment('pending');
@@ -217,6 +220,7 @@ function bookingServiceWith(getById: () => Promise<BookingRecord>, linkedShipmen
       { provide: DANA_MOCK_API, useValue: { get: getById, update: async (_r: string, _id: string, data: unknown) => data } },
       { provide: AuthService, useValue: { user: () => null } },
       { provide: OrderShipmentService, useValue: { getLinked: async () => linkedShipments } },
+      { provide: MasterOrderService, useValue: { addAllocation: async () => undefined } },
     ],
   });
   return runInInjectionContext(injector, () => new BookingService());
