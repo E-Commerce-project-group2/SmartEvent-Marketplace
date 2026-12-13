@@ -29,13 +29,13 @@
         <div class="calendar-grid" role="grid" [attr.aria-label]="'ui.availability-calendar' | t">
           <span class="weekday">{{ 'ui.sun' | t }}</span><span class="weekday">{{ 'ui.mon' | t }}</span><span class="weekday">{{ 'ui.tue' | t }}</span><span class="weekday">{{ 'ui.wed' | t }}</span><span class="weekday">{{ 'ui.thu' | t }}</span><span class="weekday">{{ 'ui.fri' | t }}</span><span class="weekday">{{ 'ui.sat' | t }}</span>
           <span *ngFor="let day of days" class="day-wrap">
-            <button *ngIf="day; else blank" type="button" class="day" [class.selected]="selectedDate === day.date" [class.blocked]="day.blocked" [class.reserved]="day.reserved" (click)="selectedDate = day.date" [attr.aria-label]="day.date + (day.blocked ? ', Blocked' : day.reserved ? ', Booking request' : ', Available')">{{ day.number }}<small>{{ (day.blocked ? 'Blocked' : day.reserved ? 'Booked' : '') | tr }}</small></button>
+            <button *ngIf="day; else blank" type="button" class="day" [class.selected]="selectedDate === day.date" [class.blocked]="day.blocked" [class.reserved]="day.reserved" (click)="selectDay(day.date)" [attr.aria-label]="day.date + (day.blocked ? ', Blocked' : day.reserved ? ', Booking request' : ', Available')">{{ day.number }}<small>{{ (day.blocked ? 'Blocked' : day.reserved ? 'Booked' : '') | tr }}</small></button>
             <ng-template #blank><span class="day blank" aria-hidden="true"></span></ng-template>
           </span>
         </div>
       </section>
 
-      <aside class="col-4 card card-body day-panel">
+      <aside #dayPanel class="col-4 card card-body day-panel" aria-live="polite">
         <h3>{{ (selectedDate ? selectedDate : 'Select a day') | tr }}</h3>
         <p *ngIf="selectedDate" class="text-muted">{{ selectedDayBookings.length }} {{ 'booking(s) that day' | tr }}</p>
         <ul class="day-bookings" *ngIf="selectedDayBookings.length">
