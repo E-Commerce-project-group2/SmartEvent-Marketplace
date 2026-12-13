@@ -1,3 +1,4 @@
+import { catalogIllustration } from '../../../../../members/abdallah/products/catalog-photo';
 import { AfterViewInit, Component, DestroyRef, ElementRef, NgZone, OnInit, inject, signal } from '@angular/core';
 import { CompanyService } from '../../../../../core/data/company.service';
 import type { CompanyRecord } from '../../../../../core/data/user-company.models';
@@ -14,21 +15,50 @@ import { ServiceCatalogService } from '../../../../../core/services/service-cata
 import { HOME_PROVIDER_CATEGORIES, approvedProviderCategories } from '../../../../../members/nada/home-provider-categories';
 import type { HomeProviderCategory } from '../../../../../members/nada/home-provider-categories';
 import { homeRequestRanking } from './home-request-ranking';
-import type { TableScene } from './table-scene';
 
 type SearchScope = 'all' | 'equipment' | 'companies' | 'venue' | 'service' | 'catering' | 'packages';
 type SearchHit = { key: string; name: string; detail: string; route: string[] };
-
-// Share of the scroll distance used by the setup; the rest keeps the finished table on screen.
-const TABLE_COMPLETED_AT = .56;
 
 @Component({
   selector: 'app-home',
   standalone: false,
   templateUrl: './home.component.html',
-  styleUrls: ['../../../../../members/nada/public-pages.css', './home.component.css', './home-motion.css', './home-journey.css', './home-catalog.css', './home-hero.css', './home-discovery.css', './home-bands.css', './home-offers.css', './table-scene.css'],
+  styleUrls: ['../../../../../members/nada/public-pages.css', './home.component.css', './home-motion.css', './home-journey.css', './home-catalog.css', './home-hero.css', './home-discovery.css', './home-bands.css', './home-offers.css'],
 })
 export class HomeComponent implements OnInit, AfterViewInit {
+  readonly chapterIndex = signal(0);
+  readonly chapters = [
+    {
+      start: 0,
+      ar: ["Ensemble · القاعات", "مناسبتك تبدأ من المكان", "يجمع Ensemble القاعات والتجهيزات وخدمات الحفل في سوق واحد. ابدئي من القاعة، فهي التي ترسم شكل اليوم من لحظة الاستقبال إلى آخر رقصة.", "تصفّحي القاعات وافتحي تفاصيل الأماكن التي لفتتك. فكّري أين سيجلس ضيوفك، وأين ستتركين مساحة للبوفيه والتصوير."],
+      en: ["Ensemble · Venues", "Start with the space", "Ensemble brings venues, equipment and event services into one marketplace. Begin with the room that will hold everything from the welcome drinks to the last dance.", "Explore the venue listings with your guest list in mind. Where will everyone sit, and where will you leave room for the buffet and photographer?"],
+    },
+    {
+      start: 12,
+      ar: ["Ensemble · التجهيزات", "من القاعة إلى مقعد كل ضيف", "بعد اختيار المكان، افتحي قسم المنتجات لتجهيز القاعة قطعةً قطعة. ستجدين فيه أثاث المناسبات ومعدّاتها، مع خيارات للشراء أو الإيجار.", "إذا كنتِ تجهّزين لعشاء واحد، ابدئي بالكراسي المعروضة للإيجار وحدّدي الكمية والتواريخ. أمّا القطع التي تحتاجينها لمناسبات متكررة، فتصفّحي خيارات شرائها."],
+      en: ["Ensemble · Equipment", "Give every guest a seat", "Once you have a room in mind, use the product catalogue to furnish it piece by piece. Browse event furniture and equipment available to buy or rent.", "For a single dinner, start with rental chairs and choose your quantity and dates. For pieces you will use at future events, explore the purchase options."],
+    },
+    {
+      start: 32,
+      ar: ["Ensemble · التنسيق", "التفاصيل التي تجمع المشهد", "في دليل الخدمات تتعرّفين على مقدّمي خدمات المناسبات وما يعرضه كلّ منهم. ابدئي بتفصيل تحبّينه، مثل ضوء دافئ فوق المائدة، ثم ابحثي عمّن يساعدك في تنفيذه.", "افتحي صفحة الخدمة واقرئي وصفها قبل الحجز. ويمكنك الرجوع إلى قسم التجهيزات لاختيار قطع الديكور التي ستضيفينها بنفسك."],
+      en: ["Ensemble · Styling", "Bring the room together", "The services directory introduces the people who can help style your event. Start with a detail you love, such as warm light over the dinner tables, and explore who can bring it to life.", "Read the service description before booking. For decorative pieces you want to arrange yourself, return to the equipment catalogue."],
+    },
+    {
+      start: 50,
+      ar: ["Ensemble · التصوير", "اختاري من يروي حكاية الحفل", "يساعدك دليل الخدمات على التعرّف إلى مقدّمي التصوير. افتحي العرض واقرئي ما يشمله، ثم زوري صفحة الشركة لتتعرّفي إلى الفريق وراء العدسة.", "اختاري التغطية بحسب اللحظات التي تهمّك. صور القاعة قبل وصول الضيوف لها توقيت مختلف عن تصوير دخول العروسين أو سهرة كاملة."],
+      en: ["Ensemble · Photography", "Choose who tells the story", "Use the services directory to explore photography providers. Open a listing to see what it includes, then visit the company page to learn about the team behind the lens.", "Think about the coverage you need. A portrait in the empty venue calls for a different schedule from the entrance or a full evening of dancing."],
+    },
+    {
+      start: 65,
+      ar: ["Ensemble · الضيافة", "من قائمة الطعام إلى مائدة الحفل", "لقسم الضيافة مساحة خاصة في Ensemble تستكشفين فيها عروض الطعام ومقدّميها. ابدئي بشكل الاستقبال الذي تتخيّلينه، من لقيمات خفيفة إلى عشاء يجتمع حوله الجميع.", "افتحي تفاصيل العرض وانظري كيف يناسب وقت الحفل وعدد المدعوّين. بعدها ارجعي إلى التجهيزات لتختاري الطاولات التي تناسب طريقة التقديم."],
+      en: ["Ensemble · Catering", "Plan what reaches the table", "Ensemble has a dedicated catering section where you can explore food services and their providers. Start with the reception you have in mind, from small bites to a shared dinner.", "Read each offering with your guest count and timing in mind. Then revisit the equipment catalogue for tables that suit the way you plan to serve."],
+    },
+    {
+      start: 80,
+      ar: ["Ensemble · تخطيط المناسبة", "اجمعي اختياراتك في خطة", "بعد جولة القاعة والأثاث والتصوير والضيافة، افتحي مخطّط المناسبات وابدئي مناسبة جديدة. رتّبي احتياجات الحفل ليكون واضحًا ما اخترتِه وما زلتِ تبحثين عنه.", "إذا بقي تفصيل صغير، استخدمي بحث السوق للوصول إلى منتج أو خدمة أو شركة بالاسم. هكذا يمكنك العودة إلى ما تحتاجينه في أي مرحلة من التحضير."],
+      en: ["Ensemble · Event planning", "Turn your choices into a plan", "After exploring the venue, furniture, photography and catering, open the event planner and start an event. Organise what the day calls for and what you still need to find.", "When a detail is missing, use marketplace search to find a product, service or company by name and pick up where you left off."],
+    },
+  ];
   readonly language = inject(LanguageService);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroy = inject(DestroyRef);
@@ -64,8 +94,6 @@ export class HomeComponent implements OnInit, AfterViewInit {
   ];
   readonly tableRibbons = [-39, -36, -33, -30, -26, -23, -20, -17, -13, -10, -7, -3, 3, 7, 10, 13, 17, 20, 23, 26, 30, 33, 36, 39];
   readonly tableStage = signal(0);
-  readonly tableWebgl = signal(false);
-  private tableScene?: TableScene;
   readonly venueArrangements = [
     { name: 'Conference', position: 'left', description: 'Theatre seating keeps every guest facing the stage.' },
     { name: 'Formal dinner', position: 'center', description: 'Round tables create space for conversation and table service.' },
@@ -195,6 +223,8 @@ export class HomeComponent implements OnInit, AfterViewInit {
   }
 
   editorialImage(product: Product): string | null {
+    const illustration = catalogIllustration(product);
+    if (illustration) return illustration;
     if (product.name === 'Banquet Chair') return '/ensemble-public/chair-editorial.webp';
     if (product.name === 'Conference Table') return '/ensemble-public/table-editorial.webp';
     return null;
@@ -203,6 +233,25 @@ export class HomeComponent implements OnInit, AfterViewInit {
   ngAfterViewInit(): void {
     const root: HTMLElement = this.host.nativeElement;
     const win = root.ownerDocument.defaultView;
+    const cinema = root.querySelector<HTMLElement>('.cinema-home');
+    if (win && cinema) {
+      const syncChapter = () => {
+        const bounds = cinema.getBoundingClientRect();
+        const progress = -100 * bounds.top / Math.max(1, bounds.height - win.innerHeight);
+        let index = 0;
+        while (index + 1 < this.chapters.length && progress >= this.chapters[index + 1].start) index++;
+        this.chapterIndex.set(index);
+      };
+      this.zone.runOutsideAngular(() => {
+        syncChapter();
+        win.addEventListener('scroll', syncChapter, { passive: true });
+        win.addEventListener('resize', syncChapter);
+      });
+      this.destroy.onDestroy(() => {
+        win.removeEventListener('scroll', syncChapter);
+        win.removeEventListener('resize', syncChapter);
+      });
+    }
     if (!win || !('IntersectionObserver' in win) || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     this.zone.runOutsideAngular(() => {
@@ -258,11 +307,10 @@ export class HomeComponent implements OnInit, AfterViewInit {
       const travel = Math.max(1, story.offsetHeight - layout.offsetHeight);
       const progress = (stickyTop - story.getBoundingClientRect().top) / travel;
       const lastStage = this.tableFrames.length - 1;
-      const next = Math.max(0, Math.min(lastStage, Math.floor(progress * lastStage / TABLE_COMPLETED_AT)));
-      if (next !== this.tableStage()) {
-        this.zone.run(() => this.tableStage.set(next));
-        this.tableScene?.show(next);
-      }
+      // Give the finished table more scroll room while keeping the setup pace.
+      const completedAt = .56;
+      const next = Math.max(0, Math.min(lastStage, Math.floor(progress * lastStage / completedAt)));
+      if (next !== this.tableStage()) this.zone.run(() => this.tableStage.set(next));
     };
     const requestUpdate = () => {
       if (!pendingFrame) pendingFrame = win.requestAnimationFrame(update);
@@ -276,65 +324,5 @@ export class HomeComponent implements OnInit, AfterViewInit {
       win.removeEventListener('resize', requestUpdate);
       win.cancelAnimationFrame(pendingFrame);
     });
-    this.initializeTableScene(story, win);
-  }
-
-  /** Loads three.js only when the table story is close, and keeps the CSS images if it cannot. */
-  private initializeTableScene(story: HTMLElement, win: Window): void {
-    const host = story.querySelector<HTMLElement>('[data-table-canvas]');
-    if (!host || !('ResizeObserver' in win)) return;
-
-    let destroyed = false;
-    let visible = false;
-    const useImages = () => {
-      this.tableScene?.destroy();
-      this.tableScene = undefined;
-      this.zone.run(() => this.tableWebgl.set(false));
-    };
-    const load = async () => {
-      const { createTableScene } = await import('./table-scene');
-      if (destroyed) return;
-      const scene = await createTableScene(host, '/ensemble-public/table-setup-nine-stages.png', this.tableStage(), useImages);
-      if (destroyed) return scene.destroy();
-      this.tableScene = scene;
-      scene.setVisible(visible);
-      scene.show(this.tableStage());
-      this.zone.run(() => this.tableWebgl.set(true));
-    };
-    const nearby = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      nearby.disconnect();
-      void load().catch(() => undefined);
-    }, { rootMargin: '600px 0px' });
-    const onScreen = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      this.tableScene?.setVisible(visible);
-    });
-    nearby.observe(story);
-    onScreen.observe(story);
-    this.destroy.onDestroy(() => {
-      destroyed = true;
-      nearby.disconnect();
-      onScreen.disconnect();
-      this.tableScene?.destroy();
-      this.tableScene = undefined;
-    });
-  }
-
-  /** Scrolls to a stage, or switches straight to it when the story does not follow the scroll. */
-  goToTableStage(stage: number): void {
-    const story = this.host.nativeElement.querySelector('[data-table-story]') as HTMLElement;
-    const layout = story.querySelector<HTMLElement>('.table-setup-layout')!;
-    const win = story.ownerDocument.defaultView!;
-    const style = win.getComputedStyle(layout);
-    if (style.position !== 'sticky') {
-      this.tableStage.set(stage);
-      return;
-    }
-    // Aim at the middle of the stage's scroll range.
-    const progress = (stage + .5) * TABLE_COMPLETED_AT / (this.tableFrames.length - 1);
-    const travel = story.offsetHeight - layout.offsetHeight;
-    const top = win.scrollY + story.getBoundingClientRect().top - parseFloat(style.top) + progress * travel;
-    win.scrollTo({ top, behavior: 'smooth' });
   }
 }

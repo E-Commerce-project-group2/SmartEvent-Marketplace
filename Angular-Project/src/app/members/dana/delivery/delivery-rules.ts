@@ -31,6 +31,7 @@ export interface DeliveryShipment {
   estimatedDeliveryAt?: string | null;
   deliveredAt?: string | null;
   deliveryFee?: number;
+  quoteStatus?: 'quoted' | 'pending';
   feePayer?: string;
   currency?: string;
   trackingHistory: DeliveryTrackingEntry[];
@@ -82,6 +83,30 @@ export function serviceBookingPickupProblem(
   if (planned >= start) return 'Arrange supplier pickup early enough for delivery before the event starts.';
   if (nextStatus === 'assigned' && planned <= now) return 'Choose a future supplier pickup time before assigning the driver.';
   return '';
+}
+
+/**
+ * Product shipments only (a sale or a rental, never a service booking; approved by Dana): the driver cannot confirm
+ * pickup before the planned pickup time, for the delivery leg and for the return leg.
+ * earlyReturnLocal: the customer's early return time (Jordan time, "YYYY-MM-DDTHH:mm"); a return may start from it.
+ * A shipment saved without a pickup time is not blocked, because there is no time to compare with.
+ */
+export function productPickupProblem(shipment: DeliveryShipment, nextStatus: DeliveryStatus, now: number, earlyReturnLocal = ''): string {
+  if (shipment.sourceType === 'booking' || shipment.bookingId) return '';
+  if (nextStatus !== 'picked_up') return '';
+
+  let planned = Date.parse(shipment.scheduledPickupAt ?? '');
+  if (!Number.isFinite(planned)) return '';
+
+  if (shipment.legType === 'return' && earlyReturnLocal) {
+    const early = Date.parse(`${earlyReturnLocal}:00+03:00`);
+    if (Number.isFinite(early) && early < planned) planned = early;
+  }
+
+  if (now >= planned) return '';
+  return shipment.legType === 'return'
+    ? 'It is too early to collect the rental from the customer. Wait until the scheduled return pickup time.'
+    : 'It is too early to confirm pickup. Wait until the scheduled pickup time.';
 }
 
 const statuses: readonly string[] = ['pending', 'assigned', 'picked_up', 'in_transit', 'delivered', 'failed', 'cancelled'];
@@ -196,6 +221,7 @@ export function normalizeDeliveryShipment(value: unknown): DeliveryShipment | nu
     scheduledPickupAt: text(item['scheduledPickupAt']) || null, pickedUpAt: text(item['pickedUpAt']) || null,
     estimatedDeliveryAt: text(item['estimatedDeliveryAt']) || null, deliveredAt: text(item['deliveredAt']) || null,
     deliveryFee: typeof item['deliveryFee'] === 'number' ? item['deliveryFee'] : 0,
+    ...(item['quoteStatus'] === 'quoted' || item['quoteStatus'] === 'pending' ? { quoteStatus: item['quoteStatus'] } : {}),
     feePayer: text(item['feePayer']), currency: text(item['currency']), trackingHistory: tracking(item['trackingHistory']),
     pickupProof: proof(item['pickupProof']), deliveryProof: proof(item['deliveryProof']), exception,
     createdAt: text(item['createdAt']), updatedAt: text(item['updatedAt']),

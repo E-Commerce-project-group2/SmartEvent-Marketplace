@@ -1,56 +1,44 @@
 :host { display: block; }
-.bookings-page { max-width: var(--container-max); margin: 0 auto; padding: clamp(var(--space-6), 6vw, var(--space-8)) var(--space-5); }
-.page-heading { margin-bottom: var(--space-6); }
-.page-heading h1 { margin: var(--space-2) 0; color: var(--text-primary); font-family: var(--font-heading); font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.05; letter-spacing: -.035em; }
-.page-heading > p:last-child, .text-muted { color: var(--text-muted); }
-.eyebrow, .booking-type { color: var(--gold); font-weight: 700; }
-.booking-list { display: grid; gap: var(--space-4); }
-.booking-card, .state { padding: clamp(var(--space-4), 3vw, var(--space-6)); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 .75rem 2rem color-mix(in srgb, var(--primary) 5%, transparent); }
-.booking-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
-.booking-heading h2 { margin: var(--space-2) 0; color: var(--text-primary); font-family: var(--font-heading); font-size: clamp(1.45rem, 3vw, 2rem); }
-.status { padding: .5rem .85rem; border-radius: var(--radius-pill); background: var(--selected-bg); color: var(--primary); font-weight: 700; }
-.booking-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-4) 0; }
-.booking-meta span { padding: .4rem .7rem; border: 1px solid var(--border-color); border-radius: var(--radius-pill); color: var(--text-muted); font-size: .9rem; }
-.price { color: var(--text-primary); font-weight: 750; }
-.booking-payment, .execution-panel, .reschedule-form { margin-top: var(--space-4); padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface) 92%, var(--primary) 8%); }
-.booking-card button, .state a { min-height: var(--control-height); padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 700; cursor: pointer; }
-.booking-card button:disabled { opacity: .55; cursor: not-allowed; }
-.booking-card .cancel-button { background: #8f3434; }
-.booking-card input, .booking-card select, .booking-card textarea { max-width: 100%; min-height: 2.8rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; }
-.booking-card :focus-visible, .state a:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
-.error { color: #a33232; }
-@media (max-width: 650px) { .bookings-page { padding: var(--space-6) var(--space-4); } .booking-heading { flex-direction: column; } }
 .bookings-page { max-width: var(--container-max); margin: 0 auto; padding: var(--space-7) var(--space-5); }
 .page-heading { margin-bottom: var(--space-6); }
-.page-heading h1 { margin: var(--space-2) 0; color: var(--text-primary); }
-.page-heading p:last-child { color: var(--text-muted); }
+.page-heading h1 { margin: var(--space-2) 0; color: var(--text-primary); font-family: var(--font-heading); font-size: clamp(2.25rem, 4vw, 3.4rem); line-height: 1.05; letter-spacing: -.025em; }
+.page-heading p:last-child, .text-muted, .location, .state { color: var(--text-muted); }
 .eyebrow, .booking-type { color: var(--gold); font-weight: 700; }
 .booking-list { display: grid; gap: var(--space-4); }
-.booking-card, .state { padding: var(--space-5); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); }
-.booking-heading { display: flex; align-items: start; justify-content: space-between; gap: var(--space-4); }
-.booking-heading h2, .empty h2 { margin: var(--space-2) 0; color: var(--text-primary); }
-.booking-type { margin: 0; }
+.booking-card, .state { padding: clamp(var(--space-4), 2.5vw, var(--space-5)); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); }
+.booking-card { position: relative; overflow: hidden; border-top: 3px solid var(--gold); box-shadow: 0 .75rem 2rem color-mix(in srgb, var(--primary) 6%, transparent); }
+.booking-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.booking-heading h2, .empty h2 { margin: var(--space-2) 0; color: var(--text-primary); font-family: var(--font-heading); font-size: clamp(1.35rem, 2.3vw, 1.8rem); }
+.booking-type { margin: 0; font-size: var(--caption-size); letter-spacing: .025em; }
 .status { padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); background: var(--warning-bg); color: var(--warning); font-weight: 700; }
 .status[data-status='confirmed'], .status[data-status='completed'] { background: var(--success-bg); color: var(--success); }
 .status[data-status='rejected'], .status[data-status='cancelled'] { background: var(--danger-bg); color: var(--danger); }
-.booking-meta { display: flex; flex-wrap: wrap; gap: var(--space-4); color: var(--text-muted); }
-.location { color: var(--text-muted); }
-.price { color: var(--text-primary); font-weight: 700; }
-.cancel-button { min-height: var(--control-height); padding: var(--space-2) var(--space-4); border: 1px solid var(--danger); border-radius: var(--radius-control); background: var(--surface); color: var(--danger); font: inherit; font-weight: 700; cursor: pointer; }
-.cancel-button:disabled { opacity: .6; cursor: wait; }
-.change-button { min-height: var(--control-height); padding: var(--space-2) var(--space-4); border: 1px solid var(--primary); border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 700; cursor: pointer; }
-.change-button:disabled { opacity: .6; cursor: wait; }
-.reschedule-form, .reschedule-status { display: grid; gap: var(--space-3); margin: var(--space-4) 0; padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
-.reschedule-form h3, .reschedule-status p { margin: 0; }
-.reschedule-form label { display: grid; gap: var(--space-2); color: var(--text-primary); font-weight: 600; }
-.reschedule-form input { min-height: var(--control-height); padding: var(--space-3); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; }
-.execution-panel, .execution-review { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
-.execution-panel h3, .execution-review p { margin: 0; color: var(--text-primary); }
-.execution-review label { display: grid; gap: var(--space-2); color: var(--text-primary); font-weight: 600; }
-.execution-review textarea { min-height: var(--control-height); padding: var(--space-3); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; }
+.booking-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-4) 0; }
+.booking-meta span { display: flex; align-items: center; min-height: 42px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface) 80%, var(--background)); color: var(--text-primary); font-size: var(--caption-size); }
+.location { margin: var(--space-3) 0; }
+.price { margin: var(--space-3) 0; color: var(--text-primary); font-size: 1.08rem; font-weight: 750; }
+.delivery-payer-note { margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); border-inline-start: 3px solid var(--gold); border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface) 88%, var(--gold) 12%); line-height: 1.5; }
+.booking-payment, .execution-panel, .reschedule-form, .reschedule-status, .execution-review { display: grid; gap: var(--space-3); margin: var(--space-4) 0; padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface) 92%, var(--primary) 8%); }
+.booking-card button, .state a { min-height: var(--control-height); padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 700; cursor: pointer; }
+.booking-card button:disabled { opacity: .55; cursor: not-allowed; }
+.booking-card .cancel-button { background: #8f3434; }
+.booking-card input, .booking-card select, .booking-card textarea, .reschedule-form input, .execution-review textarea { max-width: 100%; min-height: var(--control-height); padding: var(--space-2) var(--space-3); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; }
+.reschedule-form label, .execution-review label { display: grid; gap: var(--space-2); color: var(--text-primary); font-weight: 600; }
+.execution-panel h3, .execution-review p, .reschedule-form h3, .reschedule-status p { margin: 0; color: var(--text-primary); }
 .execution-panel a { color: var(--primary); }
-.notice { padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--success-bg); color: var(--success); }
-.state { color: var(--text-muted); }
+.booking-card :focus-visible, .state a:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 .error { color: var(--danger); }
+.notice { padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--success-bg); color: var(--success); }
 .empty a { color: var(--primary); font-weight: 700; }
-@media (max-width: 600px) { .bookings-page { padding: var(--space-5) var(--space-4); } .booking-card, .state { padding: var(--space-4); } .booking-heading { display: block; } .status { display: inline-flex; margin: var(--space-2) 0; } }
+.booking-tools { display: grid; grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(145px, 1fr)) auto; gap: var(--space-3); align-items: end; margin: 0 0 var(--space-5); padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: color-mix(in srgb, var(--surface) 90%, var(--gold) 10%); }
+.booking-tools label { display: grid; gap: var(--space-2); min-width: 0; color: var(--text-primary); font-size: var(--caption-size); font-weight: 700; }
+.booking-tools input, .booking-tools select { width: 100%; min-width: 0; min-height: var(--control-height); padding: var(--space-2) var(--space-3); border: 1px solid var(--input-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; }
+.booking-tools :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.booking-tools .clear-filters { min-height: var(--control-height); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font: inherit; font-weight: 650; cursor: pointer; }
+.booking-tools .clear-filters:disabled { opacity: .5; cursor: not-allowed; }
+.results-count { grid-column: 1 / -1; margin: 0; color: var(--text-muted); font-size: var(--caption-size); }
+.filter-empty { margin-top: var(--space-4); }
+@media (max-width: 1000px) { .booking-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } .booking-tools .search-control { grid-column: 1 / -1; } .booking-tools .clear-filters { justify-self: start; } }
+@media (max-width: 700px) { .booking-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .bookings-page { padding: var(--space-5) var(--space-4); } .booking-heading { align-items: flex-start; } .status { white-space: nowrap; } }
+@media (max-width: 480px) { .booking-tools { grid-template-columns: 1fr; padding: var(--space-3); } .booking-tools .search-control, .results-count { grid-column: auto; } .booking-meta { grid-template-columns: 1fr 1fr; } }

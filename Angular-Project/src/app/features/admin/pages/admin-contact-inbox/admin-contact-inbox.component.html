@@ -11,6 +11,7 @@
 <p *ngIf="records.loading" role="status">{{ 'ui.loading-messages' | t }}</p>
 <p *ngIf="records.error" class="error" role="alert">{{ records.error | tr }} <button class="btn" (click)="load()">{{ 'ui.reload' | t }}</button></p>
 <p class="tool-empty" *ngIf="!records.loading && !records.error && !visible.length">{{ 'ui.no-messages-match-this-status' | t }}</p>
+<app-admin-ai-review *ngIf="!records.loading && !records.error && visible.length" review="support" [sources]="reviewSources" notes="optional"></app-admin-ai-review>
 <div class="records">
   <article class="record" *ngFor="let message of visible">
     <header class="record-heading">
@@ -23,9 +24,6 @@
     <p>{{ message.name }} · {{ message.email }}</p>
     <p class="record-meta" *ngIf="message.createdAt">{{ message.createdAt | date:'medium' }}</p>
     <p class="message">{{ message.message | tr }}</p>
-    <app-admin-ai-review review="support" [ref]="message.id" notes="required"
-      [facts]="{ createdAt: message.createdAt, handled: !!message.handledByUserId }">
-    </app-admin-ai-review>
     <button class="btn btn-primary" *ngIf="!message.handledByUserId; else handled" [disabled]="records.saving" (click)="markHandled(message)">{{ 'ui.mark-handled' | t }}</button>
     <ng-template #handled><p class="record-meta" *ngIf="message.handledAt">{{ 'ui.handled' | t }} {{ message.handledAt | date:'medium' }}</p></ng-template>
   </article>

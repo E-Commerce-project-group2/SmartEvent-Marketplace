@@ -1,6 +1,7 @@
 import type { CompanySearchHit } from '../data/company-directory';
 import type { Product } from '../models/product.model';
 import type { ServiceRecord } from '../models/service.model';
+import { catalogPhoto } from '../../members/abdallah/products/catalog-photo';
 
 /**
  * SRCH-01: what Advanced Search shows for products, services, venues, catering and companies, in one shape, so one sort works across
@@ -39,7 +40,7 @@ export function productHit(p: Product): SearchHit {
   return {
     kind: 'product', id: p.id, title: p.name, subtitle: p.offerType === 'both' ? 'Sale and rental' : p.offerType === 'sale' ? 'For sale' : 'For rent',
     city: p.location?.city ?? '', price: prices.length ? Math.min(...prices) : null, rating: p.rating?.avg ?? 0, popularity: p.rating?.count ?? 0,
-    link: ['/products', p.id], image: p.images?.[0]?.url ?? '',
+    link: ['/products', p.id], image: catalogPhoto(p),
   };
 }
 

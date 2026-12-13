@@ -1,5 +1,6 @@
+/* PAY-02: a wider column, so the card fills the page instead of leaving big empty sides */
 .payment {
-  max-width: 32rem;
+  max-width: 48rem;
 }
 
 .payment-total {
@@ -8,10 +9,54 @@
   gap: var(--space-3);
 }
 
-/* PAY-02: the PayPal buttons are drawn by PayPal inside this box */
+/* PAY-02: the payment card, its parts stacked with the same space between them */
+.payment-card {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6);
+}
+
+.payment-card p {
+  margin: 0;
+}
+
+/* the total on top, separated from the PayPal part by a line */
+.payment-summary {
+  display: grid;
+  gap: var(--space-1);
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--border-color);
+}
+
+.payment-summary .payment-total {
+  align-items: baseline;
+  font-size: var(--h3-size);
+  font-weight: 600;
+}
+
+/* the amount is the biggest thing in the card */
+.payment-summary .payment-total strong {
+  color: var(--text-primary);
+  font-size: var(--h2-size);
+}
+
+/* "PayPal charges 59.24 USD": grey under the total */
+.payment-usd {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--text-muted);
+}
+
+.paypal-box {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* PAY-02: the PayPal buttons are drawn by PayPal inside this box.
+   min-height keeps the card from jumping while the buttons load. */
 .paypal-buttons {
-  min-height: 10rem;
-  margin-block-start: var(--space-3);
+  min-height: 9rem;
 }
 
 /* while the payment is saved, the buttons cannot be clicked again */
@@ -22,4 +67,13 @@
 
 .payment-submit {
   margin-block-start: var(--space-4);
+}
+
+/* inside the card the grid gap already gives the space */
+.payment-card .payment-submit {
+  margin-block-start: 0;
+}
+
+.payment-back {
+  margin-block-start: var(--space-3);
 }

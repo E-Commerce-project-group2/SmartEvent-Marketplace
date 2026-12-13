@@ -23,6 +23,7 @@ export interface AdminOperationRow {
   status: string;
   company: string;
   customer?: string;
+  createdAt?: string;
   date?: string;
   time?: string;
   endDate?: string;
@@ -114,8 +115,8 @@ export class AdminOperationsComponent {
       `${row.label} ${row.reference ?? ''} ${row.id} ${row.eventId ?? ''} ${row.company} ${row.customer ?? ''}`.toLowerCase().includes(text));
   }
 
-  get riskSources(): AdminReviewSource[] {
-    return this.visible.slice(0, 24).map((row) => ({ ref: `${row.kind} ${row.id}`, facts: this.aiFacts(row) }));
+  get reviewSources(): AdminReviewSource[] {
+    return this.visible.map((row) => ({ label: row.label, ref: `${row.kind} ${row.id}`, facts: this.aiFacts(row) }));
   }
 
   aiFacts(row: AdminOperationRow): AdminReviewSource['facts'] {

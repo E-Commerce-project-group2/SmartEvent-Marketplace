@@ -20,6 +20,7 @@
   <p *ngIf="!productCount" class="notice">{{ 'ui.no-products-are-available-to-check' | t }}</p>
   <p *ngIf="productCount && !issues.length" class="notice">{{ 'ui.no-conflicts-were-found-in-the-loaded' | t }}</p>
   <p *ngIf="issues.length && !visible.length" class="notice">{{ 'ui.no-flagged-products-match-these-filters' | t }}</p>
+  <app-admin-ai-review *ngIf="!loading && !error && visible.length" review="inventory" [sources]="reviewSources"></app-admin-ai-review>
   <div class="records">
     <article class="record" *ngFor="let row of visible">
       <header class="record-heading">
@@ -37,10 +38,6 @@
         <li *ngFor="let finding of row.findings">{{ finding.message | tr }}</li>
         <li *ngFor="let flag of row.identityFlags" [title]="'ui.identity-needs-review-hint' | t">{{ 'ui.identity-needs-review' | t }}: "{{ flag.recordedName }}" ({{ flag.kind }} {{ flag.recordId }})</li>
       </ul>
-      <app-admin-ai-review review="inventory" [ref]="row.product.id"
-        [facts]="{ saleStock: row.product.stock.forSale, rentalStock: row.product.stock.forRent,
-          findings: findingText(row.findings) }">
-      </app-admin-ai-review>
     </article>
   </div>
 </ng-container>

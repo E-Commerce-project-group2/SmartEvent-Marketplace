@@ -1,3 +1,4 @@
+import { catalogPhoto } from '../catalog-photo';
 import { hasUnits } from '../../../../core/services/offer-stock';
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -15,8 +16,9 @@ import { RentalService } from '../../../../features/customer/rentals/rental.serv
 import { AiService } from '../../../../core/ai/services/ai.service';
 import { prepareImage } from '../../../../core/ai/utils/media';
 import { checkAvailability } from '../../ai/ai-availability';
-import { aiErrorMessage } from '../../ai/ai-suggestions';
+import { aiSearchFailureNotice } from '../../ai/ai-suggestions';
 import { searchByMeaning, searchByPhoto } from '../../ai/semantic-search';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { buyLineId, checkBuy, rentableOnDate } from '../product-rules';
 import { todayInAmman } from '../../../../core/services/stock-rules';
 import type { RentalReservation } from '../product-rules';
@@ -42,6 +44,7 @@ export class ProductsListingComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly rentalsApi = inject(RentalService);
   private readonly ai = inject(AiService);
+  private readonly language = inject(LanguageService);
   private readonly cartApi = inject(CartService);
   private readonly toast = inject(ToastService);
   /** Signed-in shoppers get Nada's wishlist toggle on every card. */
@@ -320,7 +323,7 @@ export class ProductsListingComponent implements OnInit {
       if (abort.signal.aborted) return;
       this.aiScores = null;
       this.aiSeen = '';
-      this.aiNotice = `${aiErrorMessage(error)} Showing the normal search instead.`;
+      this.aiNotice = aiSearchFailureNotice(error, this.language.lang());
     } finally {
       if (this.aiAbort === abort) { this.aiBusy = false; this.aiAbort = null; }
       this.apply();
@@ -408,7 +411,7 @@ export class ProductsListingComponent implements OnInit {
   }
 
   imageOf(p: Product): string {
-    return p.images?.[0]?.url ?? '';
+    return catalogPhoto(p);
   }
 
   offerLabel(p: Product): string {
@@ -424,15 +427,15 @@ export class ProductsListingComponent implements OnInit {
   /** A real product's own first photo as the category shortcut's thumbnail -- never a fabricated image. '' (no
    * product yet in that category) falls back to the category's icon in the template. */
   categoryThumbnail(categoryId: string): string {
-    return this.products.find((p) => p.categoryId === categoryId)?.images?.[0]?.url ?? '';
+    return catalogPhoto(this.products.find(p => p.categoryId === categoryId));
   }
 
   get allProductsThumbnail(): string {
-    return this.products[0]?.images?.[0]?.url ?? '';
+    return catalogPhoto(this.products[0]);
   }
 
   get packagesThumbnail(): string {
-    return this.packages[0]?.images?.[0]?.url ?? '';
+    return catalogPhoto(this.packages[0]);
   }
 
   /** A compact label for the shortcut/sidebar tiles, derived from the category's own name -- filtering and the API

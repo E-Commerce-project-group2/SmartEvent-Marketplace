@@ -1,15 +1,16 @@
-<app-wedding-hero />
-<section class="home-hero" aria-labelledby="home-title">
-  <div class="public-wrap hero-layout">
-    <div class="hero-inner">
-      <h1 class="public-title" id="home-title">{{ 'ui.home-hero-title-1' | t }}<br class="hero-break"> {{ 'ui.home-hero-title-2' | t }}</h1>
-      <p class="hero-description">{{ 'ui.home-hero-copy' | t }}</p>
-      <div class="hero-actions">
-        <a class="public-action gold" routerLink="/events/create">{{ 'home.planEvent' | t }} <span aria-hidden="true">↗</span></a>
-      </div>
+<div class="cinema-home">
+  <section class="cinema-stage">
+    <iframe class="wedding-hall" src="/ensemble-public/wedding-hall/index.html?marketplace" title="Wedding hall scenery" tabindex="-1" aria-hidden="true"></iframe>
+    @let chapter = chapters[chapterIndex()];
+    @let copy = language.lang() === 'ar' ? chapter.ar : chapter.en;
+    <div class="chapter-caption">
+      <span class="chapter-section">{{ copy[0] }}</span>
+      <h1>{{ copy[1] }}</h1>
+      <p>{{ copy[2] }}</p>
+      <p>{{ copy[3] }}</p>
     </div>
-  </div>
-</section>
+  </section>
+</div>
 <div class="public-wrap home-discovery">
   <form class="home-search" [attr.aria-label]="'ui.home-search-marketplace' | t" role="search" (ngSubmit)="search()">
     <label class="search-field"><span class="search-label">{{ 'ui.home-search-marketplace' | t }}</span><input name="query" [(ngModel)]="query" type="search" [placeholder]="'ui.home-search-placeholder' | t"></label>
@@ -240,12 +241,10 @@
         <p class="public-copy">{{ tableFrames[tableStage()].detail }}</p>
       }
     </div>
-    <div class="table-story-view">
-    <div class="table-story-stage" [class.is-webgl]="tableWebgl()">
+    <div class="table-story-stage">
       @for (frame of tableFrames; track frame.position; let index = $index) {
         <div class="table-story-frame" aria-hidden="true" [class.is-current]="tableStage() === index" [style.background-position]="frame.position"></div>
       }
-      <div class="table-story-canvas" data-table-canvas aria-hidden="true"></div>
       @if (tableStage() === tableFrames.length - 1) {
         <h3 class="table-celebration-title">{{ language.lang() === 'ar' ? 'مناسبتك جاهزة بأحلى صورة' : tableFrames[tableStage()].title }}</h3>
         <div class="table-celebration" aria-hidden="true">
@@ -254,17 +253,6 @@
           }
         </div>
       }
-    </div>
-    <ol class="table-story-steps" [attr.aria-label]="language.lang() === 'ar' ? 'مراحل تجهيز الطاولة' : 'Table setup stages'">
-      @for (frame of tableFrames; track frame.position; let index = $index) {
-        <li>
-          <button type="button" [class.is-done]="index < tableStage()"
-            [attr.aria-current]="index === tableStage() ? 'step' : null"
-            [attr.aria-label]="language.lang() === 'ar' ? 'المرحلة ' + (index + 1) : 'Stage ' + (index + 1) + ': ' + frame.title"
-            (click)="goToTableStage(index)"><span aria-hidden="true">{{ index + 1 }}</span></button>
-        </li>
-      }
-    </ol>
     </div>
   </div>
 </section>

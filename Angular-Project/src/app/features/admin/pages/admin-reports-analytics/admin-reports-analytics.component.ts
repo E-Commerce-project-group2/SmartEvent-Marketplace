@@ -173,6 +173,7 @@ export class AdminReportsAnalyticsComponent {
     if (!this.report) return;
     this.rows = this.report.revenueByMonth
       .filter(({ month }) => inRange(month))
+      .sort((a, b) => b.month.localeCompare(a.month))
       .map(({ month, sales, rentals }) => ({ label: month, values: [sales, rentals] }));
 
     this.setExportData();
@@ -186,7 +187,7 @@ export class AdminReportsAnalyticsComponent {
       rows,
       currencyColumns: [false, ...columns.map(({ unit }) => unit === 'JOD')],
       totalColumns: this.active === 'revenue' ? [false, true, true] : undefined,
-      namedValues: !this.operational ? rows.slice(-24) : undefined,
+      namedValues: !this.operational ? rows.slice(0, 24) : undefined,
       statuses: this.rows.flatMap(({ status }) => status ? [status] : []),
     };
   }

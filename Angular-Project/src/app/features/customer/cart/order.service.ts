@@ -42,11 +42,16 @@ export interface OrderRecord {
   statusHistory: { status: string; at: string; byUserId?: string; note?: string }[];
 }
 
-export type OrderAction = 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+export type OrderAction = 'confirmed' | 'shipped' | 'delivered';
 
+/**
+ * ORD-07: what the company can do next with a sale order.
+ * A purchase is bought directly (confirmPaidPurchase confirms it right after payment), so the company
+ * no longer accepts, rejects or cancels it: it only moves it forward (shipped / delivered).
+ */
 export function orderActions(status: string, method: string): OrderAction[] {
-  if (status === 'placed') return ['confirmed', 'cancelled'];
-  if (status === 'confirmed') return [method === 'pickup' ? 'delivered' : 'shipped', 'cancelled'];
+  if (status === 'placed') return ['confirmed'];
+  if (status === 'confirmed') return [method === 'pickup' ? 'delivered' : 'shipped'];
   if (status === 'shipped') return ['delivered'];
   return [];
 }
@@ -141,7 +146,7 @@ export class OrderService {
 
   /**
    * DFD C41: the customer cancels their own order while the supplier has not confirmed it yet ('placed').
-   * No stock was reserved at that point, so none is restored; the mock payment is marked refunded. After confirmation only the supplier can cancel.
+   * No stock was reserved at that point, so none is restored; the mock payment is marked refunded. After confirmation the order cannot be cancelled online.
    */
   async cancelByCustomer(id: string, customerId: string, reason: string): Promise<OrderRecord> {
     const url = `${this.url}/${encodeURIComponent(id)}`;
@@ -194,9 +199,10 @@ export class OrderService {
       }
     }
 
-    const direction = status === 'confirmed' ? -1 : status === 'cancelled' && order.status === 'confirmed' ? 1 : 0;
+    // confirming a placed order takes its units out of the sale stock
+    const takesStock = status === 'confirmed';
     const units = new Map<string, number>();
-    if (direction !== 0) {
+    if (takesStock) {
       if (!order.items.length) throw new Error('This order has no products.');
       for (const item of order.items) {
         if (!item.productId || !Number.isSafeInteger(item.quantity) || item.quantity < 1) {
@@ -207,7 +213,7 @@ export class OrderService {
       for (const [productId, quantity] of units) {
         const product = await this.products.getById(productId);
         if (!product || product.companyId !== companyId) throw new Error('An order product is unavailable for your company.');
-        if (direction === -1 && product.stock.forSale < quantity) {
+        if (product.stock.forSale < quantity) {
           throw new Error(`Not enough sale stock for ${product.name}.`);
         }
       }
@@ -217,8 +223,7 @@ export class OrderService {
     let writingOrder = false;
     try {
       for (const [productId, quantity] of units) {
-        if (direction === -1) await this.stock.reduce(productId, 'sale', quantity);
-        else await this.stock.restore(productId, 'sale', quantity);
+        await this.stock.reduce(productId, 'sale', quantity);
         changed.push([productId, quantity]);
       }
       const at = new Date().toISOString();
@@ -227,10 +232,6 @@ export class OrderService {
         statusHistory: [...order.statusHistory, { status, at, byUserId: actorId, note: '' }],
       };
       if (status === 'delivered') patch.delivery = { ...order.delivery, deliveredAt: carrierDeliveredAt || at };
-      if (status === 'cancelled') {
-        const payment = refundMockPayment(order.payment, 'order', order.id, 'Cancelled by company', at);
-        if (payment) patch.payment = payment;
-      }
       writingOrder = true;
       const saved = await firstValueFrom(this.http.put<OrderRecord>(url, patch));
       this.alerts.orderChanged(order, saved);
@@ -242,9 +243,9 @@ export class OrderService {
         if (!latest || latest.status !== order.status) throw new Error('Could not verify the order update. Check stock before trying again.');
       }
       try {
+        // the order was not saved: put the units we took back into the sale stock
         for (const [productId, quantity] of changed.reverse()) {
-          if (direction === -1) await this.stock.restore(productId, 'sale', quantity);
-          else await this.stock.reduce(productId, 'sale', quantity);
+          await this.stock.restore(productId, 'sale', quantity);
         }
       } catch {
         throw new Error('Could not restore sale stock. Check inventory before trying again.');

@@ -3,6 +3,7 @@ import { CompanyService } from '../../core/data/company.service';
 import { UserService } from '../../core/data/user.service';
 import { TransactionReportDataService } from '../../core/services/transaction-report-data.service';
 import type { AdminOperationRow } from './admin-operations.component';
+import { compareNewest } from './admin-records';
 
 @Injectable({ providedIn: 'root' })
 export class AdminTransactionsService {
@@ -30,6 +31,7 @@ export class AdminTransactionsService {
         company: companyNames.get(order.companyId) ?? order.companyId,
         customer: userNames.get(order.customerId) ?? order.customerId,
         date: order.createdAt,
+        createdAt: order.createdAt,
         deliveryDate: order.delivery?.expectedDate ?? undefined,
         quantity: (order.items ?? []).reduce((sum, item) => sum + item.quantity, 0),
         total: order.pricing?.currency === 'JOD' ? order.pricing.total : undefined,
@@ -46,6 +48,7 @@ export class AdminTransactionsService {
         company: companyNames.get(rental.companyId) ?? rental.companyId,
         customer: userNames.get(rental.customerId) ?? rental.customerId,
         date: rental.period?.startDate,
+        createdAt: rental.createdAt,
         endDate: rental.period?.endDate,
         deliveryDate: rental.delivery?.deliveryDate ?? undefined,
         returnDate: rental.delivery?.returnDate ?? undefined,
@@ -57,6 +60,6 @@ export class AdminTransactionsService {
         notes: rental.returnCheck?.notes,
       })),
     ];
-    return rows.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+    return rows.sort((a, b) => compareNewest(a.createdAt, b.createdAt));
   }
 }

@@ -14,8 +14,14 @@ import type { CategoryField } from '../../../../core/auth/registration.models';
 import { CategoryService } from '../../../../core/services/category.service';
 import { emailValidator, jordanPhoneValidator, normalizeJordanPhone } from '../../../../shared/validators';
 import { ReviewPanelComponent } from '../../../../members/nada/reviews/review-panel.component';
+import { compressImageFile } from '../../../../core/services/image-compression';
+import { isUploadedPhoto, MAX_TOTAL_IMAGE_DATA_CHARS } from '../../../../core/services/image-links';
 
 const url: ValidatorFn = Validators.pattern(/^$|^https?:\/\/\S+$/);
+const portfolioImage: ValidatorFn = (control) => {
+  const value = String(control.value ?? '').trim();
+  return !value || /^https?:\/\/\S+$/.test(value) || isUploadedPhoto(value) ? null : { portfolioImage: true };
+};
 const DAYS: Record<string, string> = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
 
 /**
@@ -44,6 +50,8 @@ export class CompanyProfileEditComponent implements OnInit {
   readonly saving = signal(false);
   readonly loadError = signal('');
   readonly message = signal<{ ok: boolean; text: string } | null>(null);
+  readonly portfolioImageError = signal('');
+  readonly portfolioImageBusy = signal<number | null>(null);
   /** Suspended companies cannot edit (COMP-07). */
   readonly locked = signal(false);
   /** Read-only: the account type, the service category and the sale/rent activity are fixed at registration. */
@@ -174,7 +182,7 @@ export class CompanyProfileEditComponent implements OnInit {
         id: new FormControl(p?.id ?? `pf-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, { nonNullable: true }),
         title: new FormControl(p?.title ?? '', { nonNullable: true, validators: [Validators.required, Validators.maxLength(80)] }),
         description: new FormControl(p?.description ?? '', { nonNullable: true, validators: [Validators.maxLength(400)] }),
-        image: new FormControl(p?.image ?? '', { nonNullable: true, validators: [url] }),
+        image: new FormControl(p?.image ?? '', { nonNullable: true, validators: [portfolioImage] }),
         eventType: new FormControl(p?.eventType ?? '', { nonNullable: true, validators: [Validators.maxLength(40)] }),
         year: new FormControl(p?.year ?? new Date().getFullYear(), { nonNullable: true, validators: [Validators.min(1990), Validators.max(new Date().getFullYear())] }),
       }),
@@ -182,6 +190,41 @@ export class CompanyProfileEditComponent implements OnInit {
   }
   removePortfolio(i: number): void {
     this.portfolio.removeAt(i);
+    this.portfolioImageError.set('');
+  }
+
+  async onPortfolioImageSelected(index: number, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    this.portfolioImageError.set('');
+    if (!file || this.locked() || this.saving() || this.portfolioImageBusy() !== null) return;
+
+    this.portfolioImageBusy.set(index);
+    try {
+      const { dataUrl } = await compressImageFile(file);
+      const existingBytes = this.portfolio.controls.reduce((total, item, itemIndex) => {
+        if (itemIndex === index) return total;
+        const image = String(item.get('image')?.value ?? '');
+        return total + (isUploadedPhoto(image) ? image.length : 0);
+      }, 0);
+      if (existingBytes + dataUrl.length > MAX_TOTAL_IMAGE_DATA_CHARS) {
+        this.portfolioImageError.set('The portfolio photos are too large to save together. Remove an image or choose smaller photos.');
+        return;
+      }
+      this.portfolio.at(index).get('image')?.setValue(dataUrl);
+      this.portfolio.at(index).get('image')?.markAsDirty();
+    } catch (error) {
+      this.portfolioImageError.set(error instanceof Error ? error.message : 'This image could not be added. Choose a JPG, PNG or WEBP image.');
+    } finally {
+      this.portfolioImageBusy.set(null);
+    }
+  }
+
+  removePortfolioImage(index: number): void {
+    this.portfolio.at(index).get('image')?.setValue('');
+    this.portfolio.at(index).get('image')?.markAsDirty();
+    this.portfolioImageError.set('');
   }
 
   toggle<T>(control: FormControl<T[]>, value: T, on: boolean): void {
@@ -211,6 +254,15 @@ export class CompanyProfileEditComponent implements OnInit {
       this.cat.markAllAsTouched();
       this.form.markAllAsTouched();
       this.message.set({ ok: false, text: 'Please fix the highlighted fields.' });
+      return;
+    }
+    const portfolioImageDataSize = this.portfolio.controls.reduce((total, item) => {
+      const image = String(item.get('image')?.value ?? '');
+      return total + (isUploadedPhoto(image) ? image.length : 0);
+    }, 0);
+    if (portfolioImageDataSize > MAX_TOTAL_IMAGE_DATA_CHARS) {
+      this.portfolioImageError.set('The portfolio photos are too large to save together. Remove an image or choose smaller photos.');
+      this.activeTab.set('portfolio');
       return;
     }
     const v = this.form.getRawValue();

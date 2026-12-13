@@ -76,7 +76,8 @@ export class MyEventsComponent implements OnInit {
     this.loadError = '';
     this.eventService.getAccessibleEvents(user.id).subscribe({
       next: (events) => {
-        this.events.set(events);
+        this.events.set([...events].sort((a, b) =>
+          (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)));
         this.loading = false;
       },
       error: () => {

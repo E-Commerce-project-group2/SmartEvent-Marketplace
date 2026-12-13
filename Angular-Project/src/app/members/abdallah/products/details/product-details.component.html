@@ -41,7 +41,7 @@
         </div>
         <div class="thumbnails" *ngIf="product.images.length > 1">
           <button type="button" *ngFor="let image of product.images; let i = index" [class.selected]="i === selectedImage" [attr.aria-label]="('Show photo ' | tr) + (i + 1)" [attr.aria-pressed]="i === selectedImage" (click)="selectImage(i)">
-            <app-safe-image [src]="image.url" [alt]="image.alt" fallbackText=""></app-safe-image>
+            <app-safe-image [src]="photo(product, i)" [alt]="product.name" fallbackText=""></app-safe-image>
           </button>
         </div>
       </section>
@@ -54,7 +54,7 @@
           <a [routerLink]="['/companies', company.id]">{{ company.name }}</a>
           <span class="text-muted" *ngIf="product.location.city">{{ product.location.city }}</span>
         </div>
-        <p class="rating text-muted" *ngIf="product.rating.count; else noRating">★ {{ product.rating.avg | number:'1.1-1' }} ({{ product.rating.count }} {{ 'ui.reviews' | t }})</p>
+        <p class="rating text-muted" *ngIf="product.rating.count; else noRating">★ {{ product.rating.avg | number:'1.1-1' }} ({{ product.rating.count }} {{ 'ui.reviews' | t }}</p>
         <ng-template #noRating><p class="rating text-muted">{{ 'ui.no-verified-ratings-yet' | t }}</p></ng-template>
 
         <div class="purchase-card" *ngIf="product.sale">

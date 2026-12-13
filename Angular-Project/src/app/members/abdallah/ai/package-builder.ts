@@ -2,6 +2,7 @@ import { AiError } from '../../../core/ai/models/ai.models';
 import { EVENT_TYPES } from '../../../core/ai/models/domain.models';
 import { arr, int, obj, oneOf, str } from '../../../core/ai/validators/schema';
 import type { Product } from '../../../core/models/product.model';
+import { aiErrorMessage } from './ai-suggestions';
 import type { AiLike } from './ai-types';
 
 /**
@@ -133,7 +134,7 @@ export class PackageBuilderPanel {
       if (abort.signal.aborted) return;
       this.draft = result;
     } catch (error) {
-      if (!abort.signal.aborted) this.error = error instanceof AiError && error.code === 'cancelled' ? '' : error instanceof AiError ? error.message : 'AI could not finish. You can still build the package yourself.';
+      if (!abort.signal.aborted) this.error = aiErrorMessage(error);
     } finally {
       if (this.abort === abort) { this.busy = false; this.status = ''; this.abort = null; }
     }

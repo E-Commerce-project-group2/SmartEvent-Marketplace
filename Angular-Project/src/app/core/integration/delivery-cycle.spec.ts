@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { normalizeDeliveryShipment, prepareDeliveryProgressUpdate } from '../../members/dana/delivery/delivery-rules';
 import type { DeliveryShipment } from '../../members/dana/delivery/delivery-rules';
-import { buildShipment, contractFor, contractProblem, customerDeliveryCharge, normalizeContract, quoteLeg, shipmentProblem } from './delivery-cycle';
+import { buildShipment, contractFor, contractProblem, customerDeliveryCharge, nextShipmentNumber, normalizeContract, quoteLeg, shipmentProblem } from './delivery-cycle';
 import type { ShipmentSource } from './delivery-cycle';
 import { qualifyingDeliveryShipment } from './delivery-review';
 
@@ -82,13 +82,25 @@ test('DEL-02: confirmed service bookings can have an optional scheduled return l
   assert.equal(shipmentProblem(booking, 'delivery', contract, []), '');
   assert.equal(shipmentProblem(booking, 'return', contract, []), '');
   const scheduled = '2026-12-12T22:00:00.000Z';
-  const back = buildShipment(booking, 'return', contract, place, quoteLeg(contract), '2026-12-10T09:00:00.000Z', 'SH-B7-R', null, scheduled);
+  const returnProviderContract = { ...contract, deliveryProviderCompanyId: 'P2', feePerLeg: 6 };
+  const back = buildShipment(booking, 'return', returnProviderContract, place, quoteLeg(returnProviderContract, { sourceType: 'booking', legType: 'return' }), '2026-12-10T09:00:00.000Z', 'SH-B7-R', null, scheduled);
   assert.equal(back['sourceType'], 'booking');
   assert.equal(back['bookingId'], 'B7');
   assert.equal(back['legType'], 'return');
   assert.equal(back['scheduledPickupAt'], scheduled);
+  assert.equal(back['feePayer'], 'supplier', 'the service provider pays for return collection');
+  assert.equal(back['deliveryProviderCompanyId'], 'P2', 'return collection can use a separately selected delivery company');
   assert.deepEqual([back['pickup'], back['dropoff']], [home, place]);
   assert.match(shipmentProblem(booking, 'return', contract, [{ ...back, id: 'return-1' }]), /already exists for this booking/);
+});
+
+test('service booking delivery fees have separate payers: customer outbound, provider return', () => {
+  const contractWithSupplierPaidTerms = { ...contract, feePerLeg: 8, feePayer: 'supplier' as const };
+  const delivery = quoteLeg(contractWithSupplierPaidTerms, { sourceType: 'booking', legType: 'delivery' });
+  const returnCollection = quoteLeg(contractWithSupplierPaidTerms, { sourceType: 'booking', legType: 'return' });
+  assert.ok(delivery.quoteStatus === 'quoted' && delivery.feePayer === 'customer' && delivery.customerCharge === 8);
+  assert.ok(returnCollection.quoteStatus === 'quoted' && returnCollection.feePayer === 'supplier' && returnCollection.customerCharge === 0);
+  assert.equal(customerDeliveryCharge([delivery, returnCollection]), 8, 'only the outbound fee reaches the customer');
 });
 
 test('legacy rows holding both ids, or no recordType, are never contracts or shipments', () => {
@@ -105,4 +117,17 @@ test('Delivery fee payer: carrier cost stays apart from the customer charge; leg
   const returnLeg = quoteLeg({ ...contract, feePerLeg: null });
   assert.equal(customerDeliveryCharge([outbound]), 5);
   assert.equal(customerDeliveryCharge([outbound, returnLeg]), null, 'a pending return fee is unknown, not zero');
+  const serviceReturnPending = quoteLeg({ ...contract, feePerLeg: null }, { sourceType: 'booking', legType: 'return' });
+  assert.equal(serviceReturnPending.feePayer, 'supplier');
+  assert.equal(customerDeliveryCharge([outbound, serviceReturnPending]), 5, 'unknown supplier-paid service return fee does not block customer payment');
+});
+
+test('a shipment requested again after a failed or cancelled one gets its own number', () => {
+  assert.equal(nextShipmentNumber('SH-O12-D', []), 'SH-O12-D', 'the first shipment keeps the plain number');
+  const failed = { recordType: 'shipment', shipmentNumber: 'SH-O12-D', status: 'failed' };
+  assert.equal(nextShipmentNumber('SH-O12-D', [failed]), 'SH-O12-D2');
+  const cancelled = { recordType: 'shipment', shipmentNumber: 'SH-O12-D2', status: 'cancelled' };
+  assert.equal(nextShipmentNumber('SH-O12-D', [failed, cancelled]), 'SH-O12-D3');
+  const otherLeg = { recordType: 'shipment', shipmentNumber: 'SH-O12-R', status: 'failed' };
+  assert.equal(nextShipmentNumber('SH-O12-D', [otherLeg]), 'SH-O12-D', 'another leg does not change the number');
 });

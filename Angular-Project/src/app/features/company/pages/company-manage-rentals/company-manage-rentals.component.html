@@ -11,7 +11,33 @@
     <app-empty-state *ngIf="rentalsList.length === 0" [title]="'ui.no-rental-requests' | t"
       [message]="'New rental requests for your company will appear here.' | tr"></app-empty-state>
 
-    <div class="table-container" *ngIf="rentalsList.length" role="region" [attr.aria-label]="'ui.rental-requests' | t" tabindex="0">
+    <!-- RENT-10: search box + status filter in one panel -->
+    <ng-container *ngIf="rentalsList.length">
+      <div class="filter-bar list-filters">
+        <label class="filter-field filter-search">
+          <span class="form-label">{{ 'Search rentals' | tr }}</span>
+          <input type="search" class="form-control" [(ngModel)]="searchText"
+            [placeholder]="'Rental number, customer or equipment' | tr">
+        </label>
+
+        <label class="filter-field">
+          <span class="form-label">{{ 'ui.filter-by-status' | t }}</span>
+          <select class="form-select" [(ngModel)]="selectedStatus">
+            <option value="">{{ 'ui.all-statuses' | t }}</option>
+            <option *ngFor="let status of statuses" [value]="status">{{ status | titlecase }}</option>
+          </select>
+        </label>
+
+        <button *ngIf="hasFilters" type="button" class="btn btn-secondary" (click)="clearFilters()">{{ 'ui.clear-filters' | t }}</button>
+      </div>
+
+      <p class="list-count" role="status">{{ 'ui.showing' | t }} {{ visibleRentals.length }} / {{ rentalsList.length }}</p>
+
+      <app-empty-state *ngIf="!visibleRentals.length" [title]="'No matching rentals' | tr"
+        [message]="'Try a different search or status.' | tr"></app-empty-state>
+    </ng-container>
+
+    <div class="table-container" *ngIf="visibleRentals.length" role="region" [attr.aria-label]="'ui.rental-requests' | t" tabindex="0">
       <table class="data-table">
         <thead>
           <tr>
@@ -24,7 +50,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let rental of rentalsList">
+          <tr *ngFor="let rental of visibleRentals">
             <th scope="row">{{ rental.rentalNumber }}</th>
             <td>{{ (customerNames[rental.customerId] || ('Customer #' + rental.customerId)) | tr }}</td>
             <td>{{ rental.productSnapshot.name }} &times; {{ rental.quantity }}</td>
@@ -97,7 +123,7 @@
             [disabled]="requestingShipment || !!savingId">
             <option value="">{{ 'reg.choose' | t }}</option>
             <option *ngFor="let option of carrierOptions" [value]="option.contract.id">
-              {{ option.name }} &middot; {{ option.contract.feePerLeg === null ? ('del.feeQuoted' | t) : (option.contract.feePerLeg | currency:'JOD':'code':'1.2-2') }}
+              {{ option.name }}<ng-container *ngIf="option.failedBefore"> ({{ 'failed before' | tr }})</ng-container> &middot; {{ option.contract.feePerLeg === null ? ('del.feeQuoted' | t) : (option.contract.feePerLeg | currency:'JOD':'code':'1.2-2') }}
             </option>
           </select>
           <ng-container *ngIf="selectedQuote as quote">
@@ -155,6 +181,33 @@
 
     <section *ngIf="(rental.status === 'delivered' || rental.status === 'overdue') && (rental.delivery.method !== 'delivery' || carrierConfirmed('return'))" class="return-inspection">
       <h3>{{ 'Inspect returned equipment' | tr }}</h3>
+      <details class="card card-body">
+        <summary>{{ 'Check condition with AI (optional)' | tr }}</summary>
+        <p class="text-muted">{{ 'Review visible damage in the photos before choosing the return condition below.' | tr }}</p>
+        <label class="form-group form-label">
+          {{ 'Photos of the returned equipment' | tr }} ({{ 'up to' | tr }} {{ maxReturnPhotos }})
+          <input #inspectionPhotos type="file" class="form-control" accept="image/jpeg,image/png,image/webp" multiple
+            [disabled]="checkingReturnPhotos || !!savingId" (change)="selectReturnPhotos(inspectionPhotos)">
+        </label>
+        <button type="button" class="btn btn-secondary" [disabled]="!returnPhotos.length || checkingReturnPhotos || !!savingId"
+          (click)="checkReturnPhotos(rental)">{{ 'Check photos' | tr }}</button>
+        <p *ngIf="checkingReturnPhotos" role="status">{{ 'Checking the photos…' | tr }}</p>
+        <p *ngIf="returnPhotoError" class="form-error" role="alert">{{ returnPhotoError | tr }}</p>
+        <div *ngIf="returnPhotoReview as review" aria-live="polite">
+          <h4>{{ 'AI impression' | tr }}</h4>
+          <p>{{ review.overall | tr }}</p>
+          <ul *ngIf="review.findings.length">
+            <li *ngFor="let finding of review.findings">
+              <strong>{{ finding.issue }}</strong> &middot; {{ finding.where }} &middot; {{ finding.severity | tr }}
+              <div>{{ finding.evidence }}</div>
+            </li>
+          </ul>
+          <ng-container *ngIf="review.cannotJudge.length">
+            <h4>{{ 'Cannot be judged from these photos' | tr }}</h4>
+            <ul><li *ngFor="let limitation of review.cannotJudge">{{ limitation }}</li></ul>
+          </ng-container>
+        </div>
+      </details>
       <label class="form-group form-label">{{ 'ui.condition-on-return' | t }}
         <select class="form-select" [(ngModel)]="returnCondition[rental.id]" [disabled]="!!savingId || requestingShipment">
           <option value="">{{ 'ui.select-condition' | t }}</option>

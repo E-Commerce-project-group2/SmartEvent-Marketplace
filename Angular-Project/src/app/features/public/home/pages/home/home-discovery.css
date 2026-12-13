@@ -64,6 +64,10 @@
   .venue-arrangements{grid-template-columns:1fr}
   .venue-arrangements-scene{min-height:0;aspect-ratio:4/3}
   .explore-layout{grid-template-columns:1fr;grid-auto-rows:auto}
+  .hero-layout{align-items:flex-end;min-height:540px;padding-block:150px 92px}
+  .hero-film-toggle{inset-block-end:32px;inset-inline-end:18px}
+  .hero-film{object-position:72% center}
+  .home-hero::after{background:linear-gradient(0deg,#111d35fa 0%,#111d35e6 28%,#111d3566 58%,transparent 86%)}
   .explore-layout .explore-card:first-child{grid-row:auto}
   .explore-layout .explore-card:first-child .tile-media{min-height:190px}
 }

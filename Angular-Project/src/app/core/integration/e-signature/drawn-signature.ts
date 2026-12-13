@@ -10,6 +10,18 @@ import { sha256Hex } from './rental-agreement';
 
 export const CONTRACT_TEXT_VERSION = 'delivery-contract-v1';
 export const TWO_DECIMAL_CONTRACT_VERSION = 'delivery-contract-v2';
+/**
+ * DEL-01 (approved by Tariq): v2 plus one line saying the delivery fee is settled outside the application.
+ * New contracts are signed on this version. v1 and v2 texts never change, so contracts already signed on them stay valid.
+ */
+export const SETTLEMENT_CONTRACT_VERSION = 'delivery-contract-v3';
+/** Every contract text version, newest first. */
+const CONTRACT_VERSIONS = [SETTLEMENT_CONTRACT_VERSION, TWO_DECIMAL_CONTRACT_VERSION, CONTRACT_TEXT_VERSION];
+
+/** The version written in the first line of a contract text ("Delivery contract (v...)"); v1 when it is not one we know. */
+function versionOfText(text: string): string {
+  return CONTRACT_VERSIONS.find(version => text.startsWith(`Delivery contract (${version})\n`)) ?? CONTRACT_TEXT_VERSION;
+}
 /** A small canvas drawing is a few KB; anything bigger is refused so MockAPI rows stay small. */
 export const MAX_SIGNATURE_LENGTH = 60_000;
 /** Fewer drawn points than this is a dot or a slip, not a signature. */
@@ -41,19 +53,30 @@ export interface ContractTerms {
 }
 
 /** Deterministic text: the same terms always give the same text, so the digest can be checked later. Ids only, so a renamed company does not break it. */
-export function deliveryContractText(t: ContractTerms, version = t.supplierSignature?.version === TWO_DECIMAL_CONTRACT_VERSION ? TWO_DECIMAL_CONTRACT_VERSION : CONTRACT_TEXT_VERSION): string {
+export function deliveryContractText(t: ContractTerms, version = signedVersion(t)): string {
+  const twoDecimals = version === TWO_DECIMAL_CONTRACT_VERSION || version === SETTLEMENT_CONTRACT_VERSION;
   return [
     `Delivery contract (${version})`,
     `Supplier company: ${t.supplierCompanyId}`,
     `Delivery provider company: ${t.deliveryProviderCompanyId}`,
     `Governorates covered: ${[...t.serviceAreas].join(', ') || 'none'}`,
-    `Fee per leg: ${t.feePerLeg === null ? 'to be quoted by the provider' : `${t.feePerLeg.toFixed(version === TWO_DECIMAL_CONTRACT_VERSION ? 2 : 3)} JOD`}`,
+    `Fee per leg: ${t.feePerLeg === null ? 'to be quoted by the provider' : `${t.feePerLeg.toFixed(twoDecimals ? 2 : 3)} JOD`}`,
     `Fee paid by: ${t.feePayer ?? 'customer'}`,
     'The provider collects the items from the supplier and delivers them to the customer address, and collects rental returns.',
     'Each leg (delivery or return) is requested by the supplier and tracked in the application.',
     'Either party can end an active contract with a written reason; shipments already requested are still completed.',
+    // v3 only: the application does not move the delivery fee between the two companies
+    ...(version === SETTLEMENT_CONTRACT_VERSION
+      ? ['Delivery fees are not collected or paid out in this application; the supplier and the delivery provider settle them directly, outside the application.']
+      : []),
     'Payments in this application are simulated; no real money is charged.',
   ].join('\n');
+}
+
+/** The version the supplier signed (so the text is rebuilt exactly as it was signed); v1 for contracts without a known one. */
+function signedVersion(t: ContractTerms): string {
+  const version = t.supplierSignature?.version ?? '';
+  return CONTRACT_VERSIONS.includes(version) ? version : CONTRACT_TEXT_VERSION;
 }
 
 const PNG_PREFIX = 'data:image/png;base64,';
@@ -67,8 +90,7 @@ export function drawnSignatureProblem(image: string, points: number, consent: bo
 }
 
 export async function buildDrawnSignature(text: string, image: string, signedName: string, userId: string, at: string): Promise<DrawnSignature> {
-  const version = text.startsWith(`Delivery contract (${TWO_DECIMAL_CONTRACT_VERSION})\n`)
-    ? TWO_DECIMAL_CONTRACT_VERSION : CONTRACT_TEXT_VERSION;
+  const version = versionOfText(text);
   return { version, textDigest: await sha256Hex(text), image, signedName: signedName.trim(), signedByUserId: String(userId), signedAt: at, consent: true, method: 'drawn' };
 }
 
@@ -83,7 +105,7 @@ export function normalizeDrawnSignature(v: unknown): DrawnSignature | null {
 
 /** True when the stored signature still matches the contract terms (they were not edited after signing). */
 export async function drawnSignatureMatches(sig: DrawnSignature, text: string): Promise<boolean> {
-  return [CONTRACT_TEXT_VERSION, TWO_DECIMAL_CONTRACT_VERSION].includes(sig.version) &&
+  return CONTRACT_VERSIONS.includes(sig.version) &&
     text.startsWith(`Delivery contract (${sig.version})\n`) && sig.textDigest === (await sha256Hex(text));
 }
 
@@ -95,6 +117,8 @@ export async function drawnSignatureMatches(sig: DrawnSignature, text: string): 
  * signed. Display-only: the accept/sign flow keeps using drawnSignatureMatches(), which must stay exact.
  */
 export async function checkDrawnSignature(sig: DrawnSignature, text: string): Promise<'match' | 'outdated-version' | 'changed'> {
-  if (sig.version !== CONTRACT_TEXT_VERSION) return 'outdated-version';
+  // compare against the version the signature was made on (it used to compare against v1 only,
+  // so every correctly signed v2 contract was shown as "signed under an earlier template")
+  if (!CONTRACT_VERSIONS.includes(sig.version) || versionOfText(text) !== sig.version) return 'outdated-version';
   return sig.textDigest === (await sha256Hex(text)) ? 'match' : 'changed';
 }

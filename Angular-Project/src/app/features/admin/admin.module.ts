@@ -1,4 +1,3 @@
-import { AdminRisksComponent } from '../../core/integration/admin-risks.component';
 import { AdminAccessLogComponent } from '../../core/integration/admin-access-log.component';
 import { AdminDeliveryComponent } from '../../core/integration/admin-delivery.component';
 import { AdminRfqComponent } from '../../core/integration/admin-rfq.component';
@@ -52,7 +51,6 @@ const routes: Routes = [
   { path: 'master-orders', component: AdminMasterOrdersComponent, data: { adminTool: true, transactionOversight: true } },
   { path: 'rfqs', component: AdminRfqComponent, data: { adminTool: true } },
   { path: 'delivery', component: AdminDeliveryComponent, data: { adminTool: true, transactionOversight: true } },
-  { path: 'risks', component: AdminRisksComponent, data: { adminTool: true, transactionOversight: true } },
   { path: 'access', component: AdminAccessLogComponent },
 ];
 

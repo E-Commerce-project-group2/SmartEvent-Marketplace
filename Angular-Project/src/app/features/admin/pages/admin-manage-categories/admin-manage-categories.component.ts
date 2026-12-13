@@ -42,8 +42,8 @@ export class AdminManageCategoriesComponent {
   deletedName = '';
 
   get categorySources(): AdminReviewSource[] {
-    return this.visible.slice(0, 24).map(({ id, name, nameAr, slug, kind, isActive }) => ({
-      ref: id, facts: { name, nameAr, slug, kind, isActive },
+    return this.visible.map(({ id, name, nameAr, slug, kind, isActive }) => ({
+      ref: id, label: name, facts: { name, nameAr, slug, kind, isActive },
     }));
   }
 
@@ -58,7 +58,7 @@ export class AdminManageCategoriesComponent {
     return this.records.rows.filter((category) =>
       (this.status === 'all' || (category.isActive ? 'active' : 'inactive') === this.status)
       && `${category.name} ${category.nameAr}`.toLowerCase().includes(query),
-    ).sort((a, b) => a.sortOrder - b.sortOrder);
+    );
   }
 
   edit(category?: Category): void {

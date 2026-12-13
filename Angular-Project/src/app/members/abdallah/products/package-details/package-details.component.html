@@ -4,7 +4,7 @@
 
   <ng-container *ngIf="!loading && !error">
     <header class="package-head">
-      <div class="head-photo"><app-safe-image [src]="pack.images.length ? pack.images[0].url : ''" [alt]="title" [eager]="true"></app-safe-image></div>
+      <div class="head-photo"><app-safe-image [src]="photo(pack)" [alt]="title" [eager]="true"></app-safe-image></div>
       <div>
         <p class="eyebrow">{{ 'ui.equipment-package' | t }} {{ items.length }} {{ 'ui.products' | t }}</p>
         <h1 id="package-title">{{ title }}</h1>

@@ -12,8 +12,12 @@ import type { OrderRecord } from '../../order.service';
 })
 export class MyOrdersComponent implements OnInit {
   orders: OrderRecord[] = [];
-  statuses: string[] = [];
+  /** ORD-05: the statuses an order can have now, in the order they happen ('confirmed' is shown as "Preparing").
+   * A purchase cannot be cancelled after payment, so "cancelled" is not offered. */
+  readonly statuses: string[] = ['confirmed', 'shipped', 'delivered'];
   selectedStatus = '';
+  /** ORD-05: text typed in the search box (order number or product name). */
+  searchText = '';
   loading = false;
   errorMessage = '';
 
@@ -23,10 +27,30 @@ export class MyOrdersComponent implements OnInit {
     void this.loadOrders();
   }
 
+  /** The orders that match the chosen status AND the search text. */
   get visibleOrders(): OrderRecord[] {
-    if (!this.selectedStatus) return this.orders;
+    const search = this.searchText.trim().toLowerCase();
 
-    return this.orders.filter(order => order.status === this.selectedStatus);
+    return this.orders.filter(order => {
+      // 1. the status filter
+      if (this.selectedStatus && order.status !== this.selectedStatus) return false;
+
+      // 2. the search: look in the order number and in the product names
+      if (!search) return true;
+      const productNames = order.items.map(item => item.nameSnapshot).join(' ');
+      const text = (order.orderNumber + ' ' + productNames).toLowerCase();
+      return text.includes(search);
+    });
+  }
+
+  /** True when the search box or the status filter is in use. */
+  get hasFilters(): boolean {
+    return this.searchText.trim() !== '' || this.selectedStatus !== '';
+  }
+
+  clearFilters(): void {
+    this.searchText = '';
+    this.selectedStatus = '';
   }
 
   async loadOrders(): Promise<void> {
@@ -38,7 +62,6 @@ export class MyOrdersComponent implements OnInit {
 
     try {
       this.orders = newestRequests(await this.orderService.getByCustomer(customerId));
-      this.statuses = [...new Set(this.orders.map(order => order.status))].sort();
     } catch {
       this.errorMessage = 'Could not load your orders. Please try again.';
     } finally {

@@ -132,19 +132,27 @@ export function contractFor(contracts: readonly DeliveryContract[], supplierComp
 
 export type LegQuote =
   | { quoteStatus: 'quoted'; fee: number; feePayer: 'customer' | 'supplier'; contractId: string; carrierCost: number; customerCharge: number }
-  | { quoteStatus: 'pending'; fee: null; feePayer: null; contractId: string | null; reason: string };
+  | { quoteStatus: 'pending'; fee: null; feePayer: 'customer' | 'supplier' | null; contractId: string | null; reason: string };
 
-/** CART-08: a fee is only 'quoted' when the contract states the amount; without a payer the customer pays (approved default). */
-export function quoteLeg(contract: DeliveryContract | null): LegQuote {
-  if (!contract) return { quoteStatus: 'pending', fee: null, feePayer: null, contractId: null, reason: 'No active delivery contract covers this address.' };
-  if (contract.feePerLeg === null) return { quoteStatus: 'pending', fee: null, feePayer: null, contractId: contract.id, reason: 'The provider has not quoted a fee yet.' };
-  const payer = contract.feePayer ?? 'customer';
+/** CART-08: a fee is only 'quoted' when the contract states the amount; without a payer the customer pays (approved default).
+ * For service bookings, the customer pays delivery to the event and the service supplier pays return collection.
+ * Equipment orders/rentals continue to follow the payer recorded on their contract.
+ */
+export function quoteLeg(
+  contract: DeliveryContract | null,
+  context?: { sourceType: ShipmentSource['type']; legType: 'delivery' | 'return' },
+): LegQuote {
+  const payer = context?.sourceType === 'booking'
+    ? context.legType === 'return' ? 'supplier' : 'customer'
+    : contract?.feePayer ?? 'customer';
+  if (!contract) return { quoteStatus: 'pending', fee: null, feePayer: context?.sourceType === 'booking' && context.legType === 'return' ? 'supplier' : null, contractId: null, reason: 'No active delivery contract covers this address.' };
+  if (contract.feePerLeg === null) return { quoteStatus: 'pending', fee: null, feePayer: payer, contractId: contract.id, reason: 'The provider has not quoted a fee yet.' };
   return { quoteStatus: 'quoted', fee: contract.feePerLeg, feePayer: payer, contractId: contract.id, carrierCost: contract.feePerLeg, customerCharge: payer === 'customer' ? contract.feePerLeg : 0 };
 }
 
 /** What the customer owes for delivery: null while any leg is pending (unknown is not zero); supplier-paid legs never reach the customer. */
 export function customerDeliveryCharge(quotes: readonly LegQuote[]): number | null {
-  if (quotes.some((q) => q.quoteStatus === 'pending')) return null;
+  if (quotes.some((q) => q.quoteStatus === 'pending' && q.feePayer !== 'supplier')) return null;
   return Math.round(quotes.reduce((s, q) => s + (q.quoteStatus === 'quoted' ? q.customerCharge * 1000 : 0), 0)) / 1000;
 }
 
@@ -231,4 +239,16 @@ export function buildShipment(source: ShipmentSource, legType: 'delivery' | 'ret
     ...(cargo ? { cargo: { weightKg: cargo.weightKg, volumeM3: cargo.volumeM3 } } : {}),
     ...(scheduledPickupAt ? { scheduledPickupAt } : {}),
   };
+}
+
+/**
+ * The first shipment of a leg keeps the plain number (SH-O12-D). A new request after a failed or cancelled one gets the
+ * next free number (SH-O12-D2, SH-O12-D3, ...), so two shipments never share a number (approved by Tariq).
+ */
+export function nextShipmentNumber(base: string, existing: readonly Record<string, unknown>[]): string {
+  const taken = new Set(existing.map((s) => String(s['shipmentNumber'] ?? '')));
+  if (!taken.has(base)) return base;
+  let attempt = 2;
+  while (taken.has(`${base}${attempt}`)) attempt++;
+  return `${base}${attempt}`;
 }

@@ -11,12 +11,17 @@ const devRoutes: Routes = environment.production
   ? []
   : [{ path: 'design-system', loadChildren: () => import('./features/design-system/design-system.module').then((m) => m.DesignSystemModule) }];
 
+const loadNotifications = () => import('./members/sara/notifications/notification-center.component')
+  .then((m) => m.NotificationCenterComponent);
+
 // One lazy line per feature module. Owner: Lead.
 const routes: Routes = [
   {
     path: 'dashboard',
     component: DashboardLayoutComponent,
     children: [
+      { path: 'company/notifications', canActivate: [roleGuard(['company'])], loadComponent: loadNotifications },
+      { path: 'service-provider/notifications', canActivate: [roleGuard(['service_provider'])], loadComponent: loadNotifications },
       { path: 'company', canActivate: [roleGuard(['company'])], loadChildren: () => import('./features/company/company.module').then((m) => m.CompanyModule) },
       { path: 'service-provider', canActivate: [roleGuard(['service_provider'])], loadChildren: () => import('./features/service-provider/service-provider.module').then((m) => m.ServiceProviderModule) },
       { path: 'admin', canActivate: [roleGuard(['admin'])], loadChildren: () => import('./features/admin/admin.module').then((m) => m.AdminModule) },

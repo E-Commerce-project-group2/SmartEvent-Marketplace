@@ -26,7 +26,6 @@
     "firebase": "11.10.0",
     "onnxruntime-web": "1.21.0",
     "rxjs": "7.8.2",
-    "three": "0.170.0",
     "tslib": "2.9.1",
     "zone.js": "0.14.10"
   },
@@ -34,7 +33,6 @@
     "@angular-devkit/build-angular": "18.2.21",
     "@angular/cli": "18.2.21",
     "@angular/compiler-cli": "18.2.14",
-    "@types/three": "0.170.0",
     "typescript": "5.5.4"
   }
 }

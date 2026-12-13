@@ -1,6 +1,10 @@
 import { downloadAgreementPdf } from '../../../../core/integration/e-signature/agreement-pdf';
 import { newestRequests } from '../../../customer/cart/newest-requests';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { AiService } from '../../../../core/ai/services/ai.service';
+import { prepareImage } from '../../../../core/ai/utils/media';
+import { checkCondition, MAX_PHOTOS } from '../../../../members/abdallah/ai/condition-checker';
+import type { ConditionReview } from '../../../../members/abdallah/ai/condition-checker';
 import { ActivatedRoute } from '@angular/router';
 import { DeliveryCycleService } from '../../../../core/integration/delivery-cycle.service';
 import type { ShippableRow } from '../../../../core/integration/delivery-cycle.service';
@@ -24,10 +28,14 @@ import { calculateReturnSettlement, returnDateInJordan } from '../../../customer
   templateUrl: './company-manage-rentals.component.html',
   styleUrls: ['./company-manage-rentals.component.css'],
 })
-export class CompanyManageRentalsComponent implements OnInit {
+export class CompanyManageRentalsComponent implements OnInit, OnDestroy {
   readonly approvalDeadline = rentalApprovalDeadline;
   rentalsList: RentalRecord[] = [];
   customerNames: Record<string, string> = {};
+  /** RENT-10: the chosen status in the filter ('' = all). */
+  selectedStatus = '';
+  /** RENT-10: text typed in the search box (rental number, customer or equipment). */
+  searchText = '';
   selectedRental: RentalRecord | null = null;
   signedAgreementText = '';
   downloadingAgreement = false;
@@ -36,7 +44,7 @@ export class CompanyManageRentalsComponent implements OnInit {
   loadingShipments = false;
   shipmentError = '';
   shipmentRow: ShippableRow | null = null;
-  carrierOptions: { contract: DeliveryContract; name: string }[] = [];
+  carrierOptions: { contract: DeliveryContract; name: string; failedBefore: boolean }[] = [];
   selectedContractId = '';
   requestingShipment = false;
   shipmentRequestError = '';
@@ -50,6 +58,11 @@ export class CompanyManageRentalsComponent implements OnInit {
   returnCondition: Record<string, string> = {};
   returnNotes: Record<string, string> = {};
   damageCharges: Record<string, number | null> = {};
+  readonly maxReturnPhotos = MAX_PHOTOS;
+  returnPhotos: File[] = [];
+  returnPhotoReview: ConditionReview | null = null;
+  returnPhotoError = '';
+  private returnPhotoCheck: AbortController | null = null;
 
   constructor(
     private auth: AuthService,
@@ -59,10 +72,40 @@ export class CompanyManageRentalsComponent implements OnInit {
     private shipmentService: OrderShipmentService,
     private deliveryCycle: DeliveryCycleService,
     private companyService: CompanyService,
+    private ai: AiService,
   ) {}
 
   ngOnInit(): void {
     void this.loadRentals();
+  }
+
+  /** RENT-10: the statuses a rental can have now, in the order they happen. */
+  readonly statuses: string[] = ['pending', 'approved', 'delivered', 'returned', 'rejected', 'cancelled'];
+
+  /** The rentals that match the chosen status AND the search text. */
+  get visibleRentals(): RentalRecord[] {
+    const search = this.searchText.trim().toLowerCase();
+
+    return this.rentalsList.filter(rental => {
+      // 1. the status filter
+      if (this.selectedStatus && rental.status !== this.selectedStatus) return false;
+
+      // 2. the search: look in the rental number, the customer name and the equipment name
+      if (!search) return true;
+      const customerName = this.customerNames[rental.customerId] || '';
+      const text = (rental.rentalNumber + ' ' + customerName + ' ' + rental.productSnapshot.name).toLowerCase();
+      return text.includes(search);
+    });
+  }
+
+  /** True when the search box or the status filter is in use. */
+  get hasFilters(): boolean {
+    return this.searchText.trim() !== '' || this.selectedStatus !== '';
+  }
+
+  clearFilters(): void {
+    this.searchText = '';
+    this.selectedStatus = '';
   }
 
   async loadRentals(): Promise<void> {
@@ -90,6 +133,7 @@ export class CompanyManageRentalsComponent implements OnInit {
   }
 
   openDetails(rental: RentalRecord): void {
+    this.resetReturnPhotoCheck();
     this.actionMessage = '';
     this.selectedRental = rental;
     this.signedAgreementText = '';
@@ -136,6 +180,9 @@ export class CompanyManageRentalsComponent implements OnInit {
             contract,
             name: providers.find(provider => provider.id === contract.deliveryProviderCompanyId)?.name ??
               '#' + contract.deliveryProviderCompanyId,
+            // this delivery company already failed a shipment of this rental (shown next to its name)
+            failedBefore: shipments.some(shipment => shipment.status === 'failed' &&
+              String(shipment.deliveryProviderCompanyId) === String(contract.deliveryProviderCompanyId)),
           }));
       } catch {
         if (request === this.shipmentRequest) this.shipmentRequestError = 'Could not load carrier options. Refresh shipments to try again.';
@@ -204,6 +251,7 @@ export class CompanyManageRentalsComponent implements OnInit {
   closeDetails(): void {
     if (this.savingId || this.requestingShipment) return;
     this.shipmentRequest++;
+    this.resetReturnPhotoCheck();
     this.selectedRental = null;
   }
 
@@ -225,6 +273,54 @@ export class CompanyManageRentalsComponent implements OnInit {
 
   carrierConfirmed(leg: LinkedShipment['legType']): boolean {
     return !!deliveredShipment(this.shipments, leg);
+  }
+
+  get checkingReturnPhotos(): boolean {
+    return this.returnPhotoCheck !== null;
+  }
+
+  selectReturnPhotos(input: HTMLInputElement): void {
+    this.returnPhotos = Array.from(input.files ?? []);
+    this.returnPhotoReview = null;
+    this.returnPhotoError = '';
+    if (this.returnPhotos.length > MAX_PHOTOS) {
+      input.value = '';
+      this.returnPhotos = [];
+      this.returnPhotoError = 'Choose up to four photos.';
+    }
+  }
+
+  async checkReturnPhotos(rental: RentalRecord): Promise<void> {
+    if (!this.returnPhotos.length || this.checkingReturnPhotos || this.savingId) return;
+
+    const request = new AbortController();
+    this.returnPhotoCheck = request;
+    this.returnPhotoReview = null;
+    this.returnPhotoError = '';
+    try {
+      const photos = await Promise.all(this.returnPhotos.map(file => prepareImage(file)));
+      if (request.signal.aborted) return;
+      const review = await checkCondition(this.ai, photos.map(photo => photo.base64), rental.productSnapshot.name, request.signal);
+      if (!request.signal.aborted) this.returnPhotoReview = review;
+    } catch (error) {
+      if (!request.signal.aborted) {
+        this.returnPhotoError = error instanceof Error ? error.message : 'Could not check the photos. Try again.';
+      }
+    } finally {
+      if (this.returnPhotoCheck === request) this.returnPhotoCheck = null;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.resetReturnPhotoCheck();
+  }
+
+  private resetReturnPhotoCheck(): void {
+    this.returnPhotoCheck?.abort();
+    this.returnPhotoCheck = null;
+    this.returnPhotos = [];
+    this.returnPhotoReview = null;
+    this.returnPhotoError = '';
   }
 
   returnPreview(rental: RentalRecord, damageCharge = this.enteredDamage(rental)) {
@@ -261,6 +357,7 @@ export class CompanyManageRentalsComponent implements OnInit {
       );
       this.rentalsList = this.rentalsList.map(item => item.id === updated.id ? updated : item);
       this.selectedRental = updated;
+      if (status === 'returned') this.resetReturnPhotoCheck();
       await this.loadShipments();
     } catch (error) {
       this.actionMessage = error instanceof Error ? error.message : 'Could not update this rental.';
