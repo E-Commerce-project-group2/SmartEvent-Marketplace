@@ -121,4 +121,6 @@
   :host(.dashboard-report) .report-tools { grid-area: 3 / 2 / 4 / 3; }
   :host(.dashboard-report) .report-tools:has(.analysis-result) { grid-area: 4 / 1 / 5 / -1; }
   :host(.dashboard-report) > .report-feedback { grid-column: 1 / -1; }
+  :host(.dashboard-report):has(.provider-charts) { grid-template-columns: minmax(0, 1fr); }
+  :host(.dashboard-report):has(.provider-charts) .report-tools { grid-area: auto; }
 }

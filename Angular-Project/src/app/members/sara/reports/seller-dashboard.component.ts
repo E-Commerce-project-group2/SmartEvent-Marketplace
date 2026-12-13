@@ -50,7 +50,9 @@ export class SellerDashboardComponent {
       }
       const isDelivery = user.role === 'service_provider' &&
         (await this.authz.context({ fresh: true })).serviceCategorySlug === DELIVERY_CATEGORY_SLUG;
-      const report = isDelivery ? await this.reports.delivery(companyId) : await this.reports.company(companyId);
+      const companyReport = isDelivery || user.role === 'service_provider' ? null : await this.reports.company(companyId);
+      const report = isDelivery ? await this.reports.delivery(companyId) : user.role === 'service_provider'
+        ? await this.reports.serviceProvider(companyId) : companyReport!;
       if (this.auth.user()?.id === user.id) { this.report = report; this.isDelivery = isDelivery; }
     } catch {
       this.error = 'Could not load dashboard figures. Try again.';
@@ -58,4 +60,5 @@ export class SellerDashboardComponent {
       this.loading = false;
     }
   }
+
 }

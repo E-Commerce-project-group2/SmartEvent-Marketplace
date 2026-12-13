@@ -17,7 +17,35 @@
       </div>
     </dl>
 
-    <div class="report-tables">
+    <div class="provider-charts" *ngIf="serviceProviderDashboard && providerCharts.length">
+      <section class="dashboard-panel provider-chart" *ngFor="let chart of providerCharts">
+        <header class="panel-heading">
+          <app-dashboard-icon name="chart"></app-dashboard-icon>
+          <h2>{{ chart.title | tr }}</h2>
+        </header>
+        <div class="breakdown-content" *ngIf="chart.type === 'donut'; else serviceStatusBars">
+          <div class="breakdown-ring" [style.background]="chart.fill || null" aria-hidden="true">
+            <div class="breakdown-centre"><strong *ngIf="chart.total !== null">{{ chart.total | number }}</strong></div>
+          </div>
+          <dl class="breakdown-legend">
+            <div *ngFor="let item of chart.metrics">
+              <dt><span [style.background]="item.color"></span>{{ item.label | tr }}</dt>
+              <dd>{{ item.value === null ? ('Unavailable' | tr) : (item.value | number) }}</dd>
+            </div>
+          </dl>
+        </div>
+        <ng-template #serviceStatusBars>
+          <ul class="provider-status-bars">
+            <li *ngFor="let item of chart.metrics">
+              <div class="provider-bar-label"><span>{{ item.label | tr }}</span><strong>{{ item.value === null ? ('Unavailable' | tr) : (item.value | number) }}</strong></div>
+              <div class="provider-bar-track" aria-hidden="true"><span [style.width.%]="item.width" [style.background]="item.color"></span></div>
+            </li>
+          </ul>
+        </ng-template>
+      </section>
+    </div>
+
+    <div class="report-tables" *ngIf="!serviceProviderDashboard">
       <section class="dashboard-panel revenue" *ngIf="revenueMonths.length">
         <header class="panel-heading">
           <app-dashboard-icon name="chart"></app-dashboard-icon>
@@ -77,7 +105,7 @@
       </section>
     </div>
 
-    <section class="dashboard-panel dashboard-ranking">
+    <section class="dashboard-panel dashboard-ranking" *ngIf="!serviceProviderDashboard">
       <header class="panel-heading">
         <app-dashboard-icon [name]="topColumnLabel ? 'delivery' : 'box'"></app-dashboard-icon>
         <h2>{{ report.topProductsTitle | tr }}</h2>

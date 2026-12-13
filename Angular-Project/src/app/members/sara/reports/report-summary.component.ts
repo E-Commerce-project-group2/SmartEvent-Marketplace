@@ -2,7 +2,7 @@ import { SharedModule } from '../../../shared/shared.module';
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import type { OnChanges } from '@angular/core';
-import type { DashboardReport } from '../../../core/services/report.service';
+import type { DashboardReport, ReportMetric } from '../../../core/services/report.service';
 import { ReportToolsComponent } from './report-tools.component';
 import type { ReportCell, ReportData } from './report-data';
 import { SellerActivityReportComponent } from './seller-activity-report.component';
@@ -26,6 +26,8 @@ export class ReportSummaryComponent implements OnChanges {
   @Input() reportTitle = 'ui.financial-reports';
   @Input() showcase = false;
   @Input() dashboardView = false;
+  /** The service-provider overview only shows service and booking metrics. */
+  @Input() serviceProviderDashboard = false;
   /** Overrides the "top" table's two column headers (default: dash.product / dash.unitsRequested). Every existing
    * caller omits these and sees no change. */
   @Input() topColumnLabel: string | null = null;
@@ -37,11 +39,13 @@ export class ReportSummaryComponent implements OnChanges {
   breakdownColors = BREAKDOWN_COLORS;
   breakdownFill = '';
   breakdownTotal: number | null = null;
+  providerCharts: { title: string; type: 'donut' | 'bars'; metrics: (ReportMetric & { color: string; width: number })[]; total: number | null; fill: string }[] = [];
 
   ngOnChanges(): void {
     if (!this.report || !this.dashboardView) return;
     const { metrics, breakdown, revenueByMonth, topProducts, topProductsTitle } = this.report;
     this.prepareCharts();
+    this.prepareProviderCharts();
     const row = (section: string, label: string, value: number | null, currency?: 'JOD'): ReportCell[] =>
       [section, label, currency ? '' : value, currency ? value : ''];
     const named = [
@@ -63,6 +67,33 @@ export class ReportSummaryComponent implements OnChanges {
       ],
       mixedMetrics: true,
     };
+  }
+
+  private prepareProviderCharts(): void {
+    const colors = ['var(--primary)', 'var(--gold)', 'var(--warning)', 'var(--success)', 'var(--danger)'];
+    this.providerCharts = (this.report.serviceProviderCharts ?? []).map((chart) => {
+      const values = chart.metrics.map((metric) => metric.value);
+      const total = values.includes(null) ? null : values.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+      const max = Math.max(1, ...values.map((value) => value ?? 0));
+      let end = 0;
+      const slices = chart.metrics.flatMap((metric, index) => {
+        if (!metric.value || !total) return [];
+        const start = end;
+        end += metric.value / total * 100;
+        return [`${colors[index % colors.length]} ${start}% ${end}%`];
+      });
+      return {
+        title: chart.title,
+        type: chart.type,
+        total,
+        fill: slices.length ? `conic-gradient(${slices.join(', ')})` : '',
+        metrics: chart.metrics.map((metric, index) => ({
+          ...metric,
+          color: colors[index % colors.length],
+          width: metric.value === null ? 0 : metric.value / max * 100,
+        })),
+      };
+    });
   }
 
   private prepareCharts(): void {
