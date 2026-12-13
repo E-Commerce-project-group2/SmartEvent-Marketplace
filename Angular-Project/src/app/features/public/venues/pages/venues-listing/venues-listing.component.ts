@@ -86,9 +86,9 @@ export class VenuesListingComponent implements OnInit {
 
   imageFor(venue: ServiceRecord): { url: string; alt: string } { return serviceCardImage(venue, 'venue-space-booking'); }
 
-  priceLabel(venue: ServiceRecord): string {
+  priceUnit(venue: ServiceRecord): string {
     const unit = venue.pricing.model === 'per_hour' ? 'per hour'
       : venue.pricing.model === 'per_person' ? 'per person' : 'per booking';
-    return `${venue.pricing.amount} ${venue.pricing.currency} ${unit}`;
+    return unit;
   }
 }

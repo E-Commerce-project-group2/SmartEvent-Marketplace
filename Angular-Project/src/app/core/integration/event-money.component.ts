@@ -48,7 +48,7 @@ import type { PostEventReport } from './post-event-analytics';
         <p *ngIf="!r.ready" class="text-muted">{{ r.reason }}</p>
         <ng-container *ngIf="r.ready">
           <p>{{ 'ui.requirements-done' | t }} {{ r.requirements.done }} {{ 'ui.of' | t }} {{ r.requirements.total }}<span *ngIf="r.requirementsDonePct !== null"> ({{ r.requirementsDonePct }}%)</span>{{ 'ui.tasks-done' | t }} {{ r.tasks.done }} {{ 'ui.of' | t }} {{ r.tasks.total }}.</p>
-          <p *ngIf="r.spentJod !== null">{{ 'ui.spent' | t }} {{ r.spentJod | money }} {{ 'ui.of' | t }} {{ r.budgetJod | money }}: {{ r.varianceJod! >= 0 ? 'under budget by ' : 'over budget by ' }}{{ (r.varianceJod! < 0 ? -r.varianceJod! : r.varianceJod!) | money }}.</p>
+          <p *ngIf="r.spentJod !== null">{{ 'ui.spent' | t }} {{ r.spentJod | money }} {{ 'ui.of' | t }} {{ r.budgetJod | money }}: {{ r.varianceJod! >= 0 ? ('under budget by' | tr) + ' ' : ('over budget by' | tr) + ' ' }}{{ (r.varianceJod! < 0 ? -r.varianceJod! : r.varianceJod!) | money }}.</p>
           <p *ngIf="r.spentJod === null" class="message">{{ r.reason }}</p>
         </ng-container>
       </ng-container>

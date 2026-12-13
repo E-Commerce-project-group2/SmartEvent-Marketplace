@@ -53,7 +53,6 @@ export const LINKS: Partial<Record<UserRole, {
     more: [
       { label: 'ui.admin-access-log', path: '/dashboard/admin/access' },
       { label: 'dash.aiStatus', path: '/dashboard/admin/ai-status' },
-      { label: 'dash.aiLog', path: '/dashboard/admin/ai-audit' },
     ],
   },
   company: {

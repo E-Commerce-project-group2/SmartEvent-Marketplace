@@ -28,9 +28,9 @@
     </section>
 
     <div class="results-heading"><h2>{{ 'Available venues' | tr }}</h2><span *ngIf="!isLoading && !loadError">{{ filtered.length }} {{ 'venues found' | tr }}</span></div>
-    <p *ngIf="isLoading" class="empty-state" role="status">Loading venues…</p>
-    <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">Venues could not be loaded. Please try again later.</p>
-    <p *ngIf="!isLoading && !loadError && availableDate && bookingLoadError" class="empty-state" role="alert">Availability could not be checked. Clear the date filter and try again later.</p>
+    <p *ngIf="isLoading" class="empty-state" role="status">{{ 'Loading venues…' | tr }}</p>
+    <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">{{ 'Venues could not be loaded. Please try again later.' | tr }}</p>
+    <p *ngIf="!isLoading && !loadError && availableDate && bookingLoadError" class="empty-state" role="alert">{{ 'Availability could not be checked. Clear the date filter and try again later.' | tr }}</p>
     <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.available-venues' | t">
       <article class="catalog-card" *ngFor="let venue of filtered">
         <div class="catalog-cover">
@@ -40,8 +40,8 @@
         <div class="catalog-card__body">
           <h3>{{ venue.name }}</h3>
           <p class="description">{{ venue.venue?.address }} · {{ 'ui.up-to' | t }} {{ venue.venue?.capacity?.max }} {{ 'ui.guests-2' | t }}</p>
-          <ul class="amenities" *ngIf="venue.venue?.amenities?.length"><li *ngFor="let item of venue.venue?.amenities?.slice(0, 3)">{{ item }}</li></ul>
-          <strong class="card-price">{{ priceLabel(venue) | tr }}</strong>
+          <ul class="amenities" *ngIf="venue.venue?.amenities?.length"><li *ngFor="let item of venue.venue?.amenities?.slice(0, 3)">{{ item | tr }}</li></ul>
+          <strong class="card-price">{{ venue.pricing.amount }} {{ venue.pricing.currency }} {{ priceUnit(venue) | tr }}</strong>
           <div class="card-footer">
             <div class="meta">
               <span class="meta-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>{{ venue.venue?.city }}</span>

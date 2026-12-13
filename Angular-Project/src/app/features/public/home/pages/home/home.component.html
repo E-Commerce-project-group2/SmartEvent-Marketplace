@@ -1,6 +1,6 @@
 <div class="cinema-home">
   <section class="cinema-stage">
-    <iframe class="wedding-hall" src="/ensemble-public/wedding-hall/index.html?marketplace" title="Wedding hall scenery" tabindex="-1" aria-hidden="true"></iframe>
+    <iframe class="wedding-hall" src="/ensemble-public/wedding-hall/index.html?marketplace" [title]="'Wedding hall scenery' | tr" tabindex="-1" aria-hidden="true"></iframe>
     @let chapter = chapters[chapterIndex()];
     @let copy = language.lang() === 'ar' ? chapter.ar : chapter.en;
     <div class="chapter-caption">
@@ -18,7 +18,7 @@
       <option value="all">{{ 'ui.home-all-listings' | t }}</option><option value="equipment">{{ 'home.equipment' | t }}</option><option value="venue">{{ 'nav.venues' | t }}</option>
       <option value="service">{{ 'nav.services' | t }}</option><option value="catering">{{ 'nav.catering' | t }}</option><option value="packages">{{ 'ui.packages' | t }}</option><option value="companies">{{ 'nav.companies' | t }}</option>
     </select>
-    <button class="public-action" type="submit" [disabled]="catalogLoading()">{{ catalogLoading() ? 'Loading listings…' : 'Search' }} <span aria-hidden='true'>→</span></button>
+    <button class="public-action" type="submit" [disabled]="catalogLoading()">{{ catalogLoading() ? ('Loading listings…' | tr) : ('Search' | tr) }} <span aria-hidden='true'>→</span></button>
   </form>
   @if (searchResults(); as results) {
     <section class="search-results" [attr.aria-label]="'ui.home-search-results' | t">
@@ -36,7 +36,7 @@
       <div><h2 class="public-title">{{ language.lang() === 'ar' ? 'ابدئي بفكرة لمناسبتك' : 'Start with what you have in mind' }}</h2><p class="public-copy">{{ language.lang() === 'ar' ? 'اختاري مكان المناسبة، وتعرّفي على المعدات والخدمات والضيافة المتوفّرة.' : 'Find a place to host, then explore the equipment, services and catering that can bring it to life.' }}</p></div>
       <button class="public-action outline explore-rotation-toggle" type="button"
         (click)="exploreRotationPaused.set(!exploreRotationPaused())" aria-controls="explore-gallery">
-        {{ exploreRotationPaused() ? 'Play photo rotation' : 'Pause photo rotation' }}
+        {{ exploreRotationPaused() ? ('Play photo rotation' | tr) : ('Pause photo rotation' | tr) }}
       </button>
     </div>
     <div class="explore-layout" id="explore-gallery">
@@ -46,7 +46,7 @@
             <img class="card-image" [src]="'/ensemble-public/' + category.images[0]" alt="" loading="lazy">
             <img class="card-image alternate-card-image" [src]="'/ensemble-public/' + category.images[1]" alt="" loading="lazy">
           </div>
-          <div class="public-card-body"><div><h3>{{ category.name }}</h3><p>{{ category.description }}</p></div><span aria-hidden="true">↗</span></div>
+          <div class="public-card-body"><div><h3>{{ category.name | tr }}</h3><p>{{ category.description | tr }}</p></div><span aria-hidden="true">↗</span></div>
         </a>
       }
     </div>
@@ -56,7 +56,7 @@
 
         <div class="public-grid four">
           @for (category of providerCategories(); track category.id) {
-            <a class="discovery-category" [routerLink]="category.route" [queryParams]="category.queryParams">{{ category.label }}</a>
+            <a class="discovery-category" [routerLink]="category.route" [queryParams]="category.queryParams">{{ category.label | tr }}</a>
           }
         </div>
       </nav></details>
@@ -68,14 +68,14 @@
     <section class="venue-arrangements" id="venue-arrangements" aria-labelledby="venue-arrangements-title">
       <div class="venue-arrangements-copy">
         <h2 id="venue-arrangements-title">{{ language.lang() === 'ar' ? 'تخيّلي مناسبتك في المكان' : 'Picture your event in the space' }}</h2>
-        <div class="venue-arrangements-choices" role="group" aria-label="Venue arrangement">
+        <div class="venue-arrangements-choices" role="group" [attr.aria-label]="'Venue arrangement' | tr">
           @for (arrangement of venueArrangements; track arrangement.name; let index = $index) {
             <button type="button" [attr.aria-pressed]="venueArrangement() === index" (click)="venueArrangement.set(index)">
-              {{ arrangement.name }}
+              {{ arrangement.name | tr }}
             </button>
           }
         </div>
-        <p aria-live="polite">{{ venueArrangements[venueArrangement()].description }}</p>
+        <p aria-live="polite">{{ venueArrangements[venueArrangement()].description | tr }}</p>
         <a class="venue-arrangements-link" routerLink="/venues">{{ 'nav.venues' | t }} <span aria-hidden="true">↗</span></a>
       </div>
       <div class="venue-arrangements-scene" data-gold-light aria-hidden="true">
@@ -124,7 +124,7 @@
       @if (equipmentCategories().length) {
         <details class="discovery-details"><summary>{{ 'ui.home-equipment-categories' | t }}</summary><nav class="equipment-categories" [attr.aria-label]="'ui.home-equipment-categories' | t">
           @for (category of equipmentCategories(); track category.id) {
-            <a class="discovery-category" routerLink="/products" [queryParams]="{category: category.id}">{{ category.name }}</a>
+            <a class="discovery-category" routerLink="/products" [queryParams]="{category: category.id}">{{ category | localName }}</a>
           }
         </nav></details>
       }
@@ -161,7 +161,7 @@
               <b>{{ pkg.price | currency:pkg.service.pricing.currency:'code':'1.2-3' }}</b>
             </a>
           } @empty {
-            <p>{{ catalogLoading() ? 'Loading packages…' : 'No packages available to feature right now.' }}</p>
+            <p>{{ catalogLoading() ? ('Loading packages…' | tr) : ('No packages available to feature right now.' | tr) }}</p>
           }
         </div>
       </div>
@@ -177,7 +177,7 @@
             <strong>{{ offer.price | currency:'JOD':'code':'1.2-3' }} {{ 'ui.week' | t }} <span aria-hidden="true">↗</span></strong>
           </a>
         } @empty {
-          <p class="public-copy" role="status">{{ catalogLoading() ? 'Loading rental rates…' : 'No weekly rates available to feature right now.' }}</p>
+          <p class="public-copy" role="status">{{ catalogLoading() ? ('Loading rental rates…' | tr) : ('No weekly rates available to feature right now.' | tr) }}</p>
         }
         </div>
         @if (catalogPartial()) { <p class="public-copy" role="status">{{ 'ui.home-some-failed' | t }}</p> }

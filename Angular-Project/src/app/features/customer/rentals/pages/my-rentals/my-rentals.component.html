@@ -60,7 +60,7 @@
               </td>
               <td>
                 <span class="badge return-status" [attr.data-status]="getReturnStatus(rental)">{{ getReturnStatus(rental) }}</span>
-                <div class="text-muted">{{ 'ui.due-2' | t }} {{ (rental.delivery.returnDate | date:'mediumDate') || 'date not scheduled' }}</div>
+                <div class="text-muted">{{ 'ui.due-2' | t }} {{ (rental.delivery.returnDate | date:'mediumDate') || ('date not scheduled' | tr) }}</div>
                 <div *ngIf="rental.delivery.actualReturnDate as actualDate" class="text-muted">
                   {{ 'ui.returned' | t }} {{ actualDate | date:'mediumDate' }}
                 </div>

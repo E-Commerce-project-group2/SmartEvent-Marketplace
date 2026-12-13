@@ -12,7 +12,7 @@ function lastActivity(row: AccessRow): string {
 
 /**
  * /dashboard/admin/access (AD10): sign-in history per account (successful and refused sign-ins), kept apart from the AI
- * operational audit (/dashboard/admin/ai-audit). Read only. The records live on MockAPI `users` and any client can write them,
+ * AI tool-use records (AiAuditService). Read only. The records live on MockAPI `users` and any client can write them,
  * so they help an administrator review access; they are not a tamper-proof security log.
  */
 @Component({

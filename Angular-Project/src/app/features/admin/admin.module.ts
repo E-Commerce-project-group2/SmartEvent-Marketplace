@@ -23,7 +23,6 @@ import { DashboardIconComponent } from '../../members/sara/reports/dashboard-ico
 import { AdminOperationsComponent } from './admin-operations.component';
 import { AdminAiReviewComponent } from './admin-ai-review.component';
 import { AdminMasterOrdersComponent } from './admin-master-orders.component';
-import { AdminAiAuditComponent } from './admin-ai-audit.component';
 import { AdminAiStatusComponent } from './admin-ai-status.component';
 import { AdminInventoryReviewComponent } from './admin-inventory-review.component';
 import { AdminReviewModerationComponent } from './admin-review-moderation.component';
@@ -47,7 +46,6 @@ const routes: Routes = [
   { path: 'contact', component: AdminContactInboxComponent, data: { adminTool: true } },
   { path: 'notifications', component: NotificationCenterComponent, data: { adminTool: true } },
   { path: 'ai-status', component: AdminAiStatusComponent, data: { adminTool: true } },
-  { path: 'ai-audit', component: AdminAiAuditComponent, data: { adminTool: true } },
   { path: 'master-orders', component: AdminMasterOrdersComponent, data: { adminTool: true, transactionOversight: true } },
   { path: 'rfqs', component: AdminRfqComponent, data: { adminTool: true } },
   { path: 'delivery', component: AdminDeliveryComponent, data: { adminTool: true, transactionOversight: true } },

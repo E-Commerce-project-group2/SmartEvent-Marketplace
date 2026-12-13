@@ -34,7 +34,7 @@
     </div>
 
     <p class="form-error" *ngIf="conditionError" role="alert">{{ conditionError | tr }}</p>
-    <p class="text-muted" *ngIf="archivedCount">{{ archivedCount }} {{ 'ui.archived-2' | t }} {{ archivedCount === 1 ? 'product is' : 'products are' }} {{ 'ui.not-listed-here-restore-them-in' | t }} <a routerLink="/dashboard/company/products">{{ 'ui.manage-products' | t }}</a>.</p>
+    <p class="text-muted" *ngIf="archivedCount">{{ archivedCount }} {{ 'ui.archived-2' | t }} {{ archivedCount === 1 ? ('product is' | tr) : ('products are' | tr) }} {{ 'ui.not-listed-here-restore-them-in' | t }} <a routerLink="/dashboard/company/products">{{ 'ui.manage-products' | t }}</a>.</p>
 
     <app-empty-state *ngIf="!visible.length" [title]="'ui.no-products-match' | t" [message]="'Try a different search or stock level.' | tr"></app-empty-state>
 

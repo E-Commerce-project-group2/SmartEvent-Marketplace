@@ -90,8 +90,8 @@
           <div class="row hours" *ngFor="let h of hours.controls" [formGroup]="h">
             <span class="day">{{ dayNames[h.value.day] }}</span>
             <label class="form-check"><input type="checkbox" formControlName="closed" /> {{ 'ui.closed' | t }}</label>
-            <input class="form-control" type="time" formControlName="open" [attr.aria-label]="dayNames[h.value.day] + ' opens'" />
-            <input class="form-control" type="time" formControlName="close" [attr.aria-label]="dayNames[h.value.day] + ' closes'" />
+            <input class="form-control" type="time" formControlName="open" [attr.aria-label]="dayNames[h.value.day] + ('opens' | tr)" />
+            <input class="form-control" type="time" formControlName="close" [attr.aria-label]="dayNames[h.value.day] + ('closes' | tr)" />
           </div>
         </fieldset>
       </ng-container>
@@ -158,32 +158,32 @@
       <ng-container *ngIf="activeTab() === 'portfolio'">
         <fieldset class="form-section">
           <legend>{{ 'ui.portfolio' | t }}</legend>
-          <p class="portfolio-intro">Show previous work as individual projects. Add a photo, a clear title, and a short description so visitors can browse your experience.</p>
+          <p class="portfolio-intro">{{ 'Show previous work as individual projects. Add a photo, a clear title, and a short description so visitors can browse your experience.' | tr }}</p>
           <p class="form-error" role="alert" *ngIf="portfolioImageError()">{{ portfolioImageError() | tr }}</p>
           <div class="portfolio-editor-grid">
             <article class="portfolio-edit-card" *ngFor="let p of portfolio.controls; let i = index" [formGroup]="p">
               <div class="portfolio-photo">
-                <img *ngIf="p.get('image')?.value" [src]="p.get('image')?.value" [alt]="p.get('title')?.value || 'Portfolio work sample'" />
+                <img *ngIf="p.get('image')?.value" [src]="p.get('image')?.value" [alt]="p.get('title')?.value || ('Portfolio work sample' | tr)" />
                 <div class="portfolio-photo-empty" *ngIf="!p.get('image')?.value">
                   <span aria-hidden="true">✦</span>
-                  <p>Add a photo of this project</p>
+                  <p>{{ 'Add a photo of this project' | tr }}</p>
                 </div>
               </div>
               <div class="portfolio-edit-fields">
                 <div class="portfolio-field-row">
-                  <label class="form-group form-label">{{ 'ui.title' | t }}<input class="form-control" formControlName="title" placeholder="e.g. Garden wedding setup" /></label>
+                  <label class="form-group form-label">{{ 'ui.title' | t }}<input class="form-control" formControlName="title" [placeholder]="'e.g. Garden wedding setup' | tr" /></label>
                   <label class="form-group form-label">{{ 'ui.event-type' | t }}<input class="form-control" formControlName="eventType" [placeholder]="'ui.wedding-conference' | t" /></label>
                   <label class="form-group form-label year-field">{{ 'ui.year' | t }}<input class="form-control" type="number" formControlName="year" /></label>
                 </div>
                 <p class="form-error" role="alert" *ngIf="p.controls['title'].touched && p.controls['title'].invalid">{{ 'ui.enter-a-title' | t }}</p>
-                <p class="form-error" role="alert" *ngIf="p.controls['image'].touched && p.controls['image'].invalid">Choose a photo from your device to replace this invalid image.</p>
-                <label class="form-group form-label">{{ 'ui.description' | t }}<textarea class="form-control" formControlName="description" rows="3" placeholder="Describe what you created or delivered."></textarea></label>
+                <p class="form-error" role="alert" *ngIf="p.controls['image'].touched && p.controls['image'].invalid">{{ 'Choose a photo from your device to replace this invalid image.' | tr }}</p>
+                <label class="form-group form-label">{{ 'ui.description' | t }}<textarea class="form-control" formControlName="description" rows="3" [placeholder]="'Describe what you created or delivered.' | tr"></textarea></label>
                 <div class="portfolio-photo-actions">
                   <label class="btn btn-secondary portfolio-upload" [class.is-busy]="portfolioImageBusy() === i">
                     <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onPortfolioImageSelected(i, $event)" [disabled]="locked() || saving() || portfolioImageBusy() !== null" />
                     {{ portfolioImageBusy() === i ? 'Preparing photo…' : (p.get('image')?.value ? 'Replace photo' : 'Choose photo from device') | tr }}
                   </label>
-                  <button type="button" class="btn btn-link remove-photo" *ngIf="p.get('image')?.value" (click)="removePortfolioImage(i)" [disabled]="locked() || saving()">Remove photo</button>
+                  <button type="button" class="btn btn-link remove-photo" *ngIf="p.get('image')?.value" (click)="removePortfolioImage(i)" [disabled]="locked() || saving()">{{ 'Remove photo' | tr }}</button>
                   <button type="button" class="btn btn-link remove-work" (click)="removePortfolio(i)" [disabled]="locked()">{{ 'ui.remove-item' | t }}</button>
                 </div>
               </div>

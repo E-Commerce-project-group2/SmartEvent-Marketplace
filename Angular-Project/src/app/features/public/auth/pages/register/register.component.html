@@ -25,7 +25,7 @@
           </span>
           <strong>{{ t.label | tr }}</strong>
           <small>{{ t.hint | tr }}</small>
-          <span class="chips"><span class="chip" *ngFor="let p of t.points">{{ p }}</span></span>
+          <span class="chips"><span class="chip" *ngFor="let p of t.points">{{ p | tr }}</span></span>
         </label>
       </div>
       <p class="form-error" id="type-error" *ngIf="type.touched && type.invalid" role="alert">{{ 'reg.chooseType' | t }}</p>

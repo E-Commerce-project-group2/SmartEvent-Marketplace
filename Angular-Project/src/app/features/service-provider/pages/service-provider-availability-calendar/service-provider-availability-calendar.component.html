@@ -1,9 +1,9 @@
 <main class="page-container" lang="en">
   <app-page-header class="provider-page-heading" [title]="'ui.availability-calendar' | t" [description]="'ui.review-booked-dates-and-block-days-when' | t"></app-page-header>
-  <p *ngIf="isLoading" class="status-block status-info" role="status">Loading your services and bookings…</p>
-  <p *ngIf="!isLoading && serviceLoadError" class="status-block status-error" role="alert">Could not load your provider account or services. Sign in again or try later.</p>
-  <p *ngIf="!isLoading && !serviceLoadError && bookingLoadError" class="status-block status-error" role="alert">Bookings could not be loaded, so availability is hidden. Please try again later.</p>
-  <p *ngIf="!isLoading && !serviceLoadError && !bookingLoadError && !services.length" class="status-block status-info" role="status">No published services are available for this provider yet.</p>
+  <p *ngIf="isLoading" class="status-block status-info" role="status">{{ 'Loading your services and bookings…' | tr }}</p>
+  <p *ngIf="!isLoading && serviceLoadError" class="status-block status-error" role="alert">{{ 'Could not load your provider account or services. Sign in again or try later.' | tr }}</p>
+  <p *ngIf="!isLoading && !serviceLoadError && bookingLoadError" class="status-block status-error" role="alert">{{ 'Bookings could not be loaded, so availability is hidden. Please try again later.' | tr }}</p>
+  <p *ngIf="!isLoading && !serviceLoadError && !bookingLoadError && !services.length" class="status-block status-info" role="status">{{ 'No published services are available for this provider yet.' | tr }}</p>
 
   <ng-container *ngIf="!isLoading && !serviceLoadError && !bookingLoadError && services.length">
     <form class="filter-bar" role="search">
