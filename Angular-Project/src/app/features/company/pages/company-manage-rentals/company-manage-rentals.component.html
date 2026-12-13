@@ -181,6 +181,33 @@
 
     <section *ngIf="(rental.status === 'delivered' || rental.status === 'overdue') && (rental.delivery.method !== 'delivery' || carrierConfirmed('return'))" class="return-inspection">
       <h3>{{ 'Inspect returned equipment' | tr }}</h3>
+      <details class="card card-body">
+        <summary>{{ 'Check condition with AI (optional)' | tr }}</summary>
+        <p class="text-muted">{{ 'Review visible damage in the photos before choosing the return condition below.' | tr }}</p>
+        <label class="form-group form-label">
+          {{ 'Photos of the returned equipment' | tr }} ({{ 'up to' | tr }} {{ maxReturnPhotos }})
+          <input #inspectionPhotos type="file" class="form-control" accept="image/jpeg,image/png,image/webp" multiple
+            [disabled]="checkingReturnPhotos || !!savingId" (change)="selectReturnPhotos(inspectionPhotos)">
+        </label>
+        <button type="button" class="btn btn-secondary" [disabled]="!returnPhotos.length || checkingReturnPhotos || !!savingId"
+          (click)="checkReturnPhotos(rental)">{{ 'Check photos' | tr }}</button>
+        <p *ngIf="checkingReturnPhotos" role="status">{{ 'Checking the photos…' | tr }}</p>
+        <p *ngIf="returnPhotoError" class="form-error" role="alert">{{ returnPhotoError | tr }}</p>
+        <div *ngIf="returnPhotoReview as review" aria-live="polite">
+          <h4>{{ 'AI impression' | tr }}</h4>
+          <p>{{ review.overall | tr }}</p>
+          <ul *ngIf="review.findings.length">
+            <li *ngFor="let finding of review.findings">
+              <strong>{{ finding.issue }}</strong> &middot; {{ finding.where }} &middot; {{ finding.severity | tr }}
+              <div>{{ finding.evidence }}</div>
+            </li>
+          </ul>
+          <ng-container *ngIf="review.cannotJudge.length">
+            <h4>{{ 'Cannot be judged from these photos' | tr }}</h4>
+            <ul><li *ngFor="let limitation of review.cannotJudge">{{ limitation }}</li></ul>
+          </ng-container>
+        </div>
+      </details>
       <label class="form-group form-label">{{ 'ui.condition-on-return' | t }}
         <select class="form-select" [(ngModel)]="returnCondition[rental.id]" [disabled]="!!savingId || requestingShipment">
           <option value="">{{ 'ui.select-condition' | t }}</option>
