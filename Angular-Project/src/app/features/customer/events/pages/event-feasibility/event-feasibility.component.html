@@ -17,7 +17,7 @@
         <div><dt>{{ 'ui.event-date' | t }}</dt><dd>{{ current.date + 'T00:00:00Z' | date:'mediumDate':'UTC' }}</dd></div>
         <div><dt>{{ 'ui.attendees' | t }}</dt><dd>{{ current.attendees }}</dd></div>
         <div><dt>{{ 'ui.planned-budget' | t }}</dt><dd>{{ current.budget.total | number }} JOD</dd></div>
-        <div><dt>{{ 'ui.published-venue-capacity' | t }}</dt><dd>{{ capacityLoading ? 'Checking…' : (publishedCapacity ?? 'Unavailable') }}</dd></div>
+        <div><dt>{{ 'ui.published-venue-capacity' | t }}</dt><dd>{{ capacityLoading ? ('Checking…' | tr) : (publishedCapacity ?? ('Unavailable' | tr)) }}</dd></div>
       </dl>
       <p>{{ 'ui.enter-any-costs-you-already-know-blank' | t }}</p>
       <fieldset class="feasibility-grid" [disabled]="busy">

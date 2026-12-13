@@ -4,7 +4,7 @@
   <p *ngIf="loading" class="state" role="status">{{ 'ui.loading-your-bookings' | t }}</p>
   <p *ngIf="error" class="state error" role="alert">{{ error | tr }}</p>
   <section *ngIf="!loading && !error && !bookings.length" class="state empty" role="status"><h2>{{ 'ui.no-bookings-yet' | t }}</h2><p>{{ 'ui.explore-services-and-send-a-booking-request' | t }}</p><a routerLink="/services">{{ 'ui.browse-services' | t }}</a></section>
-  <section *ngIf="!loading && !error && bookings.length" class="booking-tools" aria-label="Booking filters">
+  <section *ngIf="!loading && !error && bookings.length" class="booking-tools" [attr.aria-label]="'Booking filters' | tr">
     <label class="search-control"><span>{{ 'Search bookings' | tr }}</span><input type="search" [(ngModel)]="searchTerm" [placeholder]="'Search by service, city or booking number' | tr" /></label>
     <label><span>{{ 'Status' | tr }}</span><select [(ngModel)]="statusFilter"><option value="all">{{ 'All statuses' | tr }}</option><option value="pending">{{ 'Pending' | tr }}</option><option value="confirmed">{{ 'Confirmed' | tr }}</option><option value="rejected">{{ 'Rejected' | tr }}</option><option value="completed">{{ 'Completed' | tr }}</option><option value="cancelled">{{ 'Cancelled' | tr }}</option></select></label>
     <label><span>{{ 'Event date from' | tr }}</span><input type="date" [(ngModel)]="dateFrom" [max]="dateTo || null" /></label>
@@ -17,12 +17,12 @@
       <div class="booking-heading"><div><p class="booking-type">{{ (booking.serviceType === 'venue' ? 'Venue' : booking.serviceType === 'catering' ? 'Catering' : 'Service') | tr }}</p><h2>{{ booking.serviceSnapshot.name }}</h2></div><span class="status" [attr.data-status]="booking.status">{{ statusLabel(booking.status) | tr }}</span></div>
       <div class="booking-meta"><span>{{ booking.eventType }}</span><span>{{ booking.schedule.date | date:'mediumDate' }}</span><span>{{ formatTime(booking.schedule.startTime) }}–{{ formatTime(booking.schedule.endTime) }}</span><span>{{ booking.guests }} {{ 'ui.guests-2' | t }}</span></div>
       <p class="location">{{ booking.location.address }},  {{ booking.location.city }}</p>
-      <p *ngIf="booking.rfqId && booking.acceptedQuoteId" class="text-muted">Accepted service subtotal: {{ booking.pricing.base | money }}</p>
-      <p *ngIf="hasAcceptedQuoteDeliveryFee(booking)" class="text-muted">Accepted delivery fee: {{ quoteDeliveryFee(booking) | money }}</p>
+      <p *ngIf="booking.rfqId && booking.acceptedQuoteId" class="text-muted">{{ 'Accepted service subtotal:' | tr }} {{ booking.pricing.base | money }}</p>
+      <p *ngIf="hasAcceptedQuoteDeliveryFee(booking)" class="text-muted">{{ 'Accepted delivery fee:' | tr }} {{ quoteDeliveryFee(booking) | money }}</p>
       <p class="price">{{ booking.pricing.total | money }} · {{ booking.package.name }}</p>
       <p *ngIf="booking.serviceType !== 'venue'" class="text-muted delivery-payer-note">{{ 'When this service needs equipment delivery, you pay the delivery to the event. The service provider covers any return collection from the event.' | tr }}</p>
       <p *ngIf="stage(booking) === 'paid' && booking.rfqId && booking.acceptedQuoteId && booking.payment" class="text-muted">
-        Paid breakdown: service {{ booking.payment.serviceAmount | money }} + delivery {{ booking.payment.deliveryCharge | money }} = {{ booking.payment.amount | money }}
+        {{ 'Paid breakdown: service' | tr }} {{ booking.payment.serviceAmount | money }} {{ '+ delivery' | tr }} {{ booking.payment.deliveryCharge | money }} = {{ booking.payment.amount | money }}
       </p>
       <p *ngIf="stage(booking) === 'paid'" class="text-muted">{{ 'ui.booking-paid' | t }} {{ booking.payment?.amount ?? booking.pricing.total | money }} · {{ booking.paymentId }}</p>
       <p *ngIf="stage(booking) === 'requested'" class="text-muted">{{ 'ui.booking-awaiting-acceptance' | t }}</p>
@@ -41,7 +41,7 @@
         <button *ngIf="payingId !== booking.id" type="button" class="change-button" (click)="preparePayment(booking)">{{ 'ui.booking-pay' | t }}</button>
         <ng-container *ngIf="payingId === booking.id && payQuote">
           <p>{{ 'ui.booking-service-price' | t }} {{ (booking.rfqId && booking.acceptedQuoteId ? booking.pricing.base : booking.pricing.total) | money }}</p>
-          <p *ngIf="hasAcceptedQuoteDeliveryFee(booking)">Accepted delivery fee: {{ quoteDeliveryFee(booking) | money }}</p>
+          <p *ngIf="hasAcceptedQuoteDeliveryFee(booking)">{{ 'Accepted delivery fee:' | tr }} {{ quoteDeliveryFee(booking) | money }}</p>
           <p *ngIf="payQuote.delivery !== null && !hasAcceptedQuoteDeliveryFee(booking)">{{ 'ui.delivery-fee' | t }} {{ payQuote.delivery | money }}</p>
           <p *ngIf="payQuote.due === null" role="status">{{ 'The delivery fee for this booking is not quoted yet. Pay after the provider confirms it.' | tr }}</p>
           <ng-container *ngIf="payQuote.due !== null">

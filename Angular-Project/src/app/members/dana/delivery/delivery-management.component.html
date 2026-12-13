@@ -85,7 +85,7 @@
         <span *ngIf="shipment.estimatedDeliveryAt">{{ 'ui.estimated-arrival' | t }} {{ shipment.estimatedDeliveryAt | date:'medium' }}</span>
       </div>
       <section *ngIf="shipment.sourceType === 'booking'" class="booking-context" [attr.aria-label]="'Service booking details' | tr">
-        <p *ngIf="loadingBookingId === shipment.id" role="status">Loading service booking details…</p>
+        <p *ngIf="loadingBookingId === shipment.id" role="status">{{ 'Loading service booking details…' | tr }}</p>
         <ng-container *ngIf="bookingFor(shipment) as booking">
           <h3>{{ booking.serviceSnapshot.name }}</h3>
           <div class="booking-facts">
@@ -96,7 +96,7 @@
             <p class="booking-address"><span>{{ 'Event address' | tr }}</span><strong>{{ booking.location.address }}, {{ booking.location.city }}</strong></p>
           </div>
           <p *ngIf="shipment.legType === 'delivery'" class="booking-guidance">{{ 'Plan supplier pickup early enough for the shipment to reach the venue before the event starts.' | tr }}</p>
-          <p *ngIf="shipment.legType === 'return'" class="booking-guidance">{{ 'Return collection is scheduled for' | tr }} {{ shipment.scheduledPickupAt | date:'medium':'+0300' }} (Jordan time), {{ 'after the event ends.' | tr }}</p>
+          <p *ngIf="shipment.legType === 'return'" class="booking-guidance">{{ 'Return collection is scheduled for' | tr }} {{ shipment.scheduledPickupAt | date:'medium':'+0300' }} {{ '(Jordan time),' | tr }} {{ 'after the event ends.' | tr }}</p>
         </ng-container>
       </section>
       <p *ngIf="shipment.sourceType === 'booking' && shipment.legType === 'return' && returnIsBlocked(shipment)" class="booking-guidance" role="status">
@@ -121,7 +121,7 @@
         <p class="text-muted">{{ 'Fields marked * are required. Reporting an exception only requires an update note.' | tr }}</p>
         <section *ngIf="demoTime(shipment) as simulatedAt" class="demo-clock" role="status">
           <strong>{{ 'Presentation simulation is active' | tr }}</strong>
-          <span>{{ 'This shipment is using simulated time from' | tr }} {{ simulatedAt | date:'medium':'+0300' }} (Jordan time). The appointment and event dates remain unchanged.</span>
+          <span>{{ 'This shipment is using simulated time from' | tr }} {{ simulatedAt | date:'medium':'+0300' }} {{ '(Jordan time). The appointment and event dates remain unchanged.' | tr }}</span>
         </section>
         <section *ngIf="canSimulateScheduledPickup(shipment)" class="demo-control">
           <div><strong>{{ (shipment.legType === 'return' ? 'Need to demonstrate the return before its scheduled day?' : 'Need to demonstrate the pickup before its scheduled day?') | tr }}</strong>
@@ -135,7 +135,7 @@
               [attr.min]="servicePickupMinimum(shipment)" [attr.max]="bookingFor(shipment) ? servicePickupLatest(bookingFor(shipment)!.schedule.date, bookingFor(shipment)!.schedule.startTime) : null" required>
             <small *ngIf="assignmentFor(shipment).pickup">{{ 'Selected pickup time' | tr }} · {{ formatTime(assignmentFor(shipment).pickup.slice(11, 16)) }}</small>
           </label>
-          <p *ngIf="shipment.sourceType === 'booking' && shipment.legType === 'return'" class="field-wide scheduled-return">{{ 'Return collection time' | tr }} · {{ shipment.scheduledPickupAt | date:'medium':'+0300' }} (Jordan time)</p>
+          <p *ngIf="shipment.sourceType === 'booking' && shipment.legType === 'return'" class="field-wide scheduled-return">{{ 'Return collection time' | tr }} · {{ shipment.scheduledPickupAt | date:'medium':'+0300' }} {{ '(Jordan time)' | tr }}</p>
           <ng-container *ngIf="shipment.rentalId; else flexiblePickup">
             <p *ngIf="loadingPickupDay" role="status">{{ 'Loading the rental pickup day...' | tr }}</p>
             <p *ngIf="!loadingPickupDay && !rentalPickupDay">{{ 'Rental pickup day is unavailable.' | tr }}</p>

@@ -31,7 +31,7 @@ import { BookingService } from '../../core/services/booking.service';
       <div class="records">
         <article class="record" *ngFor="let c of children">
           <header class="record-heading"><h3>{{ c.label | tr }} ({{ c.kind | tr }})</h3><span class="record-status" [attr.data-status]="c.status">{{ c.status | tr }}</span></header>
-          <p class="record-meta">{{ c.company }} {{ 'ui.payment' | t }} {{ c.paymentStatus || 'not recorded' }} · {{ c.total === undefined ? 'no JOD total' : (c.total | money) }}</p>
+          <p class="record-meta">{{ c.company }} {{ 'ui.payment' | t }} {{ c.paymentStatus || ('not recorded' | tr) }} · {{ c.total === undefined ? 'no JOD total' : (c.total | money) }}</p>
         </article>
       </div>
     </ng-container>
@@ -60,7 +60,7 @@ import { BookingService } from '../../core/services/booking.service';
       <div class="records">
         <article class="record" *ngFor="let c of children">
           <header class="record-heading"><h3>{{ c.label | tr }} ({{ c.kind | tr }})</h3><span class="record-status" [attr.data-status]="c.status">{{ c.status | tr }}</span></header>
-          <p class="record-meta">{{ c.company }} {{ 'ui.payment' | t }} {{ c.paymentStatus || 'not recorded' }} · {{ c.total === undefined ? 'no JOD total' : (c.total | money) }}</p>
+          <p class="record-meta">{{ c.company }} {{ 'ui.payment' | t }} {{ c.paymentStatus || ('not recorded' | tr) }} · {{ c.total === undefined ? 'no JOD total' : (c.total | money) }}</p>
         </article>
       </div>
       <p class="text-muted">{{ 'ui.service-bookings-sent-with-the-checkout-are' | t }}</p>

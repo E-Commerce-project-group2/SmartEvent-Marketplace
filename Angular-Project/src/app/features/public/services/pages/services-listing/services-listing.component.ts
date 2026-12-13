@@ -103,8 +103,8 @@ export class ServicesListingComponent implements OnInit {
     image.src = this.imageFallback(item);
   }
 
-  priceLabel(item: ServiceRecord): string {
+  priceUnit(item: ServiceRecord): string {
     const unit = item.pricing.model === 'per_person' ? 'per person' : item.pricing.model === 'per_hour' ? 'per hour' : 'per booking';
-    return `${item.pricing.amount} ${item.pricing.currency} ${unit}`;
+    return unit;
   }
 }

@@ -43,8 +43,8 @@
     </nav>
 
     <div #results class="results-anchor">
-      <p *ngIf="isLoading" class="empty-state" role="status">Loading services…</p>
-      <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">Services could not be loaded. Please try again later.</p>
+      <p *ngIf="isLoading" class="empty-state" role="status">{{ 'Loading services…' | tr }}</p>
+      <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">{{ 'Services could not be loaded. Please try again later.' | tr }}</p>
       <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.service-results' | t">
         <article class="catalog-card" *ngFor="let item of filtered">
           <div class="catalog-cover">
@@ -54,7 +54,7 @@
           <div class="catalog-card__body">
             <h2>{{ item.name }}</h2>
             <p class="description">{{ item.description }}</p>
-            <strong class="card-price">{{ priceLabel(item) | tr }}</strong>
+            <strong class="card-price">{{ item.pricing.amount }} {{ item.pricing.currency }} {{ priceUnit(item) | tr }}</strong>
             <div class="card-footer">
               <div class="meta">
                 <span class="meta-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>{{ item.coverage.cities.join(',  ') }}</span>

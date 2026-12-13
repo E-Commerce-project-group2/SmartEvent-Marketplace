@@ -10,7 +10,7 @@
 </section>
 
 <div class="page-container products-content">
-  <section class="catalog-intro" aria-label="Find equipment">
+  <section class="catalog-intro" [attr.aria-label]="'Find equipment' | tr">
     <div class="catalog-search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
       <label class="visually-hidden" for="product-search">{{ 'home.search' | t }}</label>
@@ -28,7 +28,7 @@
       </button>
     </div>
   </section>
-  <nav class="category-shortcuts" aria-label="Product categories">
+  <nav class="category-shortcuts" [attr.aria-label]="'Product categories' | tr">
     <button type="button" [class.active]="!categoryId" [attr.aria-current]="!categoryId ? 'true' : null" (click)="categoryId = ''; apply()">{{ 'ui.all-categories' | t }}</button>
     <button type="button" *ngFor="let category of categories" [class.active]="categoryId === category.id" [attr.aria-current]="categoryId === category.id ? 'true' : null" (click)="categoryId = category.id; apply()">{{ category | localName }}</button>
   </nav>
@@ -130,7 +130,7 @@
     </aside>
 
     <section class="results" [attr.aria-label]="'nav.products' | t">
-      <section class="catalog-intro" aria-label="Find equipment">
+      <section class="catalog-intro" [attr.aria-label]="'Find equipment' | tr">
         <div class="catalog-search">
           <label class="visually-hidden" for="product-search">{{ 'home.search' | t }}</label>
           <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -149,7 +149,7 @@
         </div>
       </section>
 
-      <nav class="category-shortcuts" aria-label="Product categories">
+      <nav class="category-shortcuts" [attr.aria-label]="'Product categories' | tr">
         <button type="button" class="shortcut" [class.active]="!categoryId && !showPackagesOnly" [attr.aria-current]="(!categoryId && !showPackagesOnly) ? 'true' : null" (click)="selectCategory('')">
           <span class="shortcut-thumb">
             <ng-container *ngIf="allProductsThumbnail as thumb; else allIcon"><app-safe-image [src]="thumb" alt="" [eager]="true"></app-safe-image></ng-container>
@@ -239,7 +239,7 @@
 
       <div class="compare-bar card" *ngIf="compareIds.length" role="status"><span>{{ compareIds.length }} {{ 'ui.of-3-selected-for-comparison' | t }}</span><a class="btn btn-primary" [routerLink]="['/products/compare']" [queryParams]="{ ids: compareIds.join(',') }">{{ 'ui.compare-products-2' | t }}</a><button type="button" class="btn btn-link" (click)="compareIds = []">{{ 'ui.clear' | t }}</button></div>
 
-      <nav class="pagination" *ngIf="!loading && !error && !showPackagesOnly && results.length" aria-label="Pagination">
+      <nav class="pagination" *ngIf="!loading && !error && !showPackagesOnly && results.length" [attr.aria-label]="'Pagination' | tr">
         <button type="button" class="btn btn-secondary" (click)="previousPage()" [disabled]="page === 1">‹ {{ 'ui.previous' | t }}</button>
         <ul class="page-numbers">
           <li *ngFor="let n of pageNumbers">

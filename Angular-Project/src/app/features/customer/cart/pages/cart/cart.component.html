@@ -43,7 +43,7 @@
                 <div class="row cart-item-heading"><h3><a [routerLink]="['/products', item.productId]">{{ (check?.product?.name || ('Equipment #' + item.productId)) | tr }}</a></h3><span class="badge cart-mode" [class.cart-mode-rental]="item.mode === 'rent'">{{ (item.mode === 'rent' ? 'Rental' : 'Purchase') | tr }}</span></div>
                 @if (item.rental) { <p>{{ item.rental.startDate }} – {{ item.rental.endDate }} · {{ days(item) }} {{ 'ui.days-2' | t }}</p> }
                 @if (item.eventId) { <p class="muted">{{ 'ui.linked-to-event' | t }}{{ item.eventId }}</p> }
-                <p class="muted">{{ unitPrice(item) | money }} {{ item.mode === 'rent' ? 'per day' : 'per unit' }}</p>
+                <p class="muted">{{ unitPrice(item) | money }} {{ item.mode === 'rent' ? ('per day' | tr) : ('per unit' | tr) }}</p>
                 @if (unitPrice(item) !== item.unitPriceAtAdd) { <p class="notice">{{ 'ui.price-updated-from' | t }} {{ item.unitPriceAtAdd | money }}.</p> }
                 @if (check?.message; as message) { <p [class.error]="check?.status === 'unavailable'" [class.notice]="check?.status !== 'unavailable'">{{ message | tr }}</p> }
                 <div class="row cart-item-total">
