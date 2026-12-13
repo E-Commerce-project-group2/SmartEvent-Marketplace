@@ -23,6 +23,7 @@ export interface DashboardReport {
   topProducts: { label: string; quantity: number; productId?: string; imageUrl?: string }[] | null;
   topProductsTitle: string;
   revenueByMonth: { month: string; sales: number | null; rentals: number | null }[];
+  serviceProviderCharts?: { title: string; metrics: ReportMetric[]; type: 'donut' | 'bars' }[];
 }
 
 /** Reporting projections from the resource owners. Revenue inputs contain recognized revenue in JOD. */
@@ -107,6 +108,42 @@ export class ReportService {
       topProducts: withProductImages(activity.topProducts, productResult),
       topProductsTitle: activity.topProductsTitle,
       revenueByMonth: activity.revenueByMonth,
+    };
+  }
+
+  /** Service-provider overview counts and charts, sourced from that provider's own services and bookings. */
+  async serviceProvider(companyId: string): Promise<DashboardReport> {
+    const [servicesResult, bookingsResult] = await Promise.allSettled([
+      this.services.listByCompany(companyId),
+      this.bookings.listByCompany(companyId),
+    ]);
+    const services = fulfilled(servicesResult);
+    const bookings = fulfilled(bookingsResult);
+    const metrics: ReportMetric[] = [
+      { label: 'Services', value: services?.length ?? null },
+      { label: 'Bookings', value: bookings?.length ?? null },
+      { label: 'Booking requests', value: bookings?.filter((booking) => booking.status === 'pending').length ?? null },
+      { label: 'Confirmed bookings', value: bookings?.filter((booking) => booking.status === 'confirmed').length ?? null },
+    ];
+    const serviceStatuses: ReportMetric[] = [
+      { label: 'Published', value: services?.filter((service) => service.status === 'published').length ?? null },
+      { label: 'Suspended', value: services?.filter((service) => service.status === 'suspended').length ?? null },
+    ];
+    const bookingStatuses: ReportMetric[] = ['pending', 'confirmed', 'completed', 'cancelled', 'rejected'].map((status) => ({
+      label: status[0].toUpperCase() + status.slice(1),
+      value: bookings?.filter((booking) => booking.status.toLowerCase() === status).length ?? null,
+    }));
+    return {
+      metrics,
+      breakdown: [],
+      unavailable: metrics.filter(({ value }) => value === null).map(({ label }) => label),
+      topProducts: null,
+      topProductsTitle: '',
+      revenueByMonth: [],
+      serviceProviderCharts: [
+        { title: 'Bookings', metrics: bookingStatuses, type: 'donut' },
+        { title: 'Services', metrics: serviceStatuses, type: 'bars' },
+      ],
     };
   }
 
