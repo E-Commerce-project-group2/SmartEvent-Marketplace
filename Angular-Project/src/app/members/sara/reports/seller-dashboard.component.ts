@@ -53,7 +53,19 @@ export class SellerDashboardComponent {
       const companyReport = isDelivery || user.role === 'service_provider' ? null : await this.reports.company(companyId);
       const report = isDelivery ? await this.reports.delivery(companyId) : user.role === 'service_provider'
         ? await this.reports.serviceProvider(companyId) : companyReport!;
-      if (this.auth.user()?.id === user.id) { this.report = report; this.isDelivery = isDelivery; }
+      if (this.auth.user()?.id !== user.id) return;
+
+      if (user.role === 'company') {
+        const isEquipmentMetric = (label: string) => label !== 'Services' && label !== 'Bookings';
+        this.report = {
+          ...report,
+          metrics: report.metrics.filter(({ label }) => isEquipmentMetric(label)),
+          unavailable: report.unavailable.filter(isEquipmentMetric),
+        };
+      } else {
+        this.report = report;
+      }
+      this.isDelivery = isDelivery;
     } catch {
       this.error = 'Could not load dashboard figures. Try again.';
     } finally {
