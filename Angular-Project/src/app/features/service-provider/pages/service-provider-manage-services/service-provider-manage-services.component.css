@@ -147,3 +147,18 @@
 .ai-tools-toggle { margin-top: var(--space-4); }
 .ai-tools-toggle summary { cursor: pointer; color: var(--text-muted); font-weight: 600; }
 .save-error { margin: var(--space-2) 0 0; color: var(--danger); font-weight: 700; }
+
+.form-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); padding: var(--space-4); border: 1px solid color-mix(in srgb, var(--gold) 32%, var(--border-color)); border-radius: var(--radius-control); background: color-mix(in srgb, var(--warning-bg) 38%, var(--surface)); }
+.form-actions > div:first-child { flex: 1 1 18rem; min-width: 0; }
+.form-actions p { margin: 0; color: var(--text-muted); line-height: 1.5; }
+.form-actions .save-error { margin-top: var(--space-2); color: var(--danger); }
+.form-actions > div:last-child { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: var(--space-2); }
+.form-actions .primary-button { min-height: var(--control-height); padding: var(--space-2) var(--space-5); border: 1px solid var(--primary); border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 700; cursor: pointer; }
+.form-actions .primary-button:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 88%, black); }
+.form-actions .primary-button:disabled { opacity: .65; cursor: wait; }
+.form-actions .secondary-button { min-height: var(--control-height); }
+
+@media (max-width: 700px) {
+  .form-actions { align-items: stretch; }
+  .form-actions > div:last-child, .form-actions .primary-button, .form-actions .secondary-button { width: 100%; }
+}

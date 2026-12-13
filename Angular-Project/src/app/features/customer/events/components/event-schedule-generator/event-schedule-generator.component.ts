@@ -27,7 +27,6 @@ export class EventScheduleGeneratorComponent {
   private request: AbortController | null = null;
 
   activities = '';
-  speakers = '';
   status = '';
   error = '';
   proposal: ScheduleProposal | null = null;
@@ -45,7 +44,6 @@ export class EventScheduleGeneratorComponent {
     if (this.busy || this.disabled) return;
     this.error = '';
     const activities = this.ai.security.clean(this.activities, 1000);
-    const speakers = this.ai.security.clean(this.speakers, 500);
     const event = this.event;
     if (!activities || !isValidEventDate(event.date) || !isValidEventTimeRange(event.startTime, event.endTime)) {
       this.error = 'Enter activities and make sure the event has a valid date and times.';
@@ -61,7 +59,7 @@ export class EventScheduleGeneratorComponent {
       const { start, end } = await this.scheduleWindow(event);
       if (request.signal.aborted) return;
       this.status = 'Generating your schedule…';
-      const inputs: Record<string, string> = { type: event.type.toLowerCase(), start, end, activities, speakers };
+      const inputs: Record<string, string> = { type: event.type.toLowerCase(), start, end, activities };
       const results = await PLANNING_FORMS['schedule-generator'].run({
         text: key => inputs[key] ?? '',
         num: () => 0,

@@ -1,3 +1,4 @@
+import { catalogIllustration, catalogPhoto } from '../catalog-photo';
 import { rentUnits, saleUnits } from '../../../../core/services/offer-stock';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -159,8 +160,13 @@ export class ProductDetailsComponent {
     this.pulseTotal();
   }
   retry(): void { void this.load(this.route.snapshot.paramMap.get('id') ?? ''); }
-  get imageUrl(): string { return this.product?.images[this.selectedImage]?.url ?? ''; }
-  get imageAlt(): string { return this.product?.images[this.selectedImage]?.alt || this.product?.name || 'Product photo'; }
+  get imageUrl(): string { return catalogPhoto(this.product, this.selectedImage); }
+  readonly photo = catalogPhoto;
+  get imageAlt(): string {
+    const product = this.product;
+    if (product && catalogIllustration(product, this.selectedImage)) return product.name + ' — illustration';
+    return product?.images[this.selectedImage]?.alt || product?.name || 'Product photo';
+  }
   get conditionLabel(): string { return this.product?.condition.replace('_', ' ') ?? ''; }
   get dimensions(): string {
     const size = this.product?.specs?.dimensions;
@@ -311,7 +317,7 @@ export class ProductDetailsComponent {
     this.toast.success('Added to your cart');
   }
 
-  similarImage(product: Product): string { return product.images[0]?.url ?? ''; }
+  similarImage(product: Product): string { return catalogPhoto(product); }
 
   /** Similar Products cards: real stock, matching Products Listing's own "Add to Cart" rule -- an in-stock sale item adds
    * directly; a rent-only item needs its own date/quantity selection, so the card routes there instead (same convention

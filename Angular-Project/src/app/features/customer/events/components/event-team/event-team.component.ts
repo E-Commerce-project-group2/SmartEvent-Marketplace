@@ -28,7 +28,7 @@ import type { InviteRole } from './event-team.rules';
         <li *ngFor="let m of members; trackBy: byUser">
           <span dir="auto">{{ m.userId === userId ? ('You' | tr) : (m.name | tr) }}</span>
           <ng-container *ngIf="isOwner && m.role !== 'owner'; else fixedRole">
-            <select [attr.aria-label]="'Role' | tr" [ngModel]="m.role" (ngModelChange)="setRole(m.userId, $event)" [disabled]="busy">
+          <select class="form-select" [attr.aria-label]="'Role' | tr" [ngModel]="m.role" (ngModelChange)="setRole(m.userId, $event)" [disabled]="busy">
               <option value="editor">{{ 'Editor' | tr }}</option>
               <option value="viewer">{{ 'Viewer' | tr }}</option>
             </select>
@@ -39,10 +39,10 @@ import type { InviteRole } from './event-team.rules';
       </ul>
       <form *ngIf="isOwner" (ngSubmit)="invite()" novalidate class="invite">
         <label>{{ 'Invite by email' | tr }}
-          <input type="email" name="inviteEmail" [(ngModel)]="email" autocomplete="off" placeholder="name@example.com" />
+          <input class="form-control" type="email" name="inviteEmail" [(ngModel)]="email" autocomplete="off" placeholder="name@example.com" />
         </label>
         <label>{{ 'Role' | tr }}
-          <select name="inviteRole" [(ngModel)]="inviteRole">
+          <select class="form-select" name="inviteRole" [(ngModel)]="inviteRole">
             <option value="editor">{{ 'Editor' | tr }}</option>
             <option value="viewer">{{ 'Viewer' | tr }}</option>
           </select>
@@ -61,7 +61,10 @@ import type { InviteRole } from './event-team.rules';
     .members { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
     .members li { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
     .members li > span { flex: 1; min-width: 120px; }
-    .invite { display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap; }
+    .members select { width: auto; }
+    .invite { display: grid; grid-template-columns: minmax(0, 2fr) minmax(7rem, 1fr) auto; gap: var(--space-3); align-items: end; }
+    .invite label { display: grid; min-width: 0; gap: var(--space-1); }
+    @media (max-width: 36rem) { .invite { grid-template-columns: 1fr; } }
     .hint { font-size: 12px; color: var(--text-muted); margin: 0; }
     small { color: var(--text-muted); }
     .link { background: none; border: 0; color: var(--primary); cursor: pointer; padding: 0; font-size: 12px; }

@@ -1,3 +1,4 @@
+import { catalogPhoto } from './catalog-photo';
 import type { Product } from '../../../core/models/product.model';
 import type { CartProduct } from '../../nada/team-integrations';
 
@@ -11,7 +12,7 @@ export function toCartProduct(product: Product | null): CartProduct | null {
   return {
     id: product.id,
     name: product.name,
-    imageUrl: product.images[0]?.url,
+    imageUrl: catalogPhoto(product) || undefined,
     salePrice: product.sale?.price,
     dailyRentalPrice: product.rental?.dailyPrice,
     saleStock: product.stock.forSale,

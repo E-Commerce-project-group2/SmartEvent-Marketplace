@@ -1,46 +1,48 @@
-# SmartEvent-Marketplace
+<div align="center">
 
-> Smart Event Planning & E-Commerce Marketplace. A team learning project built by seven members.
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0B2545,100:14B8A6&height=220&section=header&text=Ensemble&fontSize=72&fontColor=ffffff&animation=fadeIn&desc=Everything%20your%20event%20needs%2C%20in%20one%20place&descSize=20&descAlignY=62" alt="Ensemble" width="100%"/>
 
-## Project overview
+# 🎉 Ensemble | SmartEvent Marketplace
 
-An online marketplace for the events sector. Companies that own equipment (tables, chairs, sound, lighting, screens, stages, decoration) sell or rent it. Service providers offer venues, catering, planning, decoration, photography, technical setup and transport. Customers browse, compare, buy, rent and book, and gather everything for one event in a single workspace. An admin approves company accounts and monitors the platform.
+### The events marketplace that turns a long list of suppliers into one plan:<br/>**"Rent it, book it, and run your event from a single workspace."**
 
-| Item | Decision |
-|---|---|
-| Repository | `SmartEvent-Marketplace` (one repository for the whole team) |
-| Frontend | Angular |
-| Data storage and CRUD | MockAPI, exactly 14 resources, two per member, including separate `comments` and `reviews` and an independent `contactMessages`. There is no standalone `payments` resource. Quotations and RFQ are postponed to the future phase |
-| Authentication | Firebase Authentication, **only** for login and registration |
-| Account roles | Four, as in the brief: **Customer**, **Company** (equipment owner), **Service provider**, **Admin**. Guest is an unauthenticated visitor, not an account role |
-| Companies and service providers | They register separately, both need admin approval, and both have a business profile in `companies` |
-| Scope | The 59 pages in the project brief, section 7, plus a few suggested support pages ([page coverage](docs/ARCHITECTURE.md#page-coverage)). Exactly 14 MockAPI resources |
-| Payments | Mock payment only. No real gateway |
-| AI features | **Postponed.** See "Future phase: AI integration". Not assigned |
-| Visual identity | **Postponed.** Use the neutral shell from `SET-07`; no brand colors, logo or fonts yet |
+![Angular](https://img.shields.io/badge/Angular_18-DD0031?style=for-the-badge&logo=angular&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase_Auth-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
+![MockAPI](https://img.shields.io/badge/MockAPI-4B5563?style=for-the-badge)
+![Ollama](https://img.shields.io/badge/Ollama_+_ComfyUI-7C3AED?style=for-the-badge)
 
-## Source of truth
+![Arabic & English](https://img.shields.io/badge/العربية_+_English-RTL_ready-14B8A6?style=flat-square)
+![Roles](https://img.shields.io/badge/Account_roles-4-0F766E?style=flat-square)
+![AI tools](https://img.shields.io/badge/AI_tools-run_locally-7C3AED?style=flat-square)
+![Payments](https://img.shields.io/badge/Payments-sandbox_only-0B2545?style=flat-square)
 
-| What | Authority |
-|---|---|
-| Mandatory requirements | The official project brief |
-| Team assignments, page ownership, the 14 resources and their owners | [TASKS.md](TASKS.md) and the documents linked from it |
-| Technical choices marked **Proposed** | Suggestions only. They are not approved and not implemented until the team decides. See the [open decisions](docs/BUSINESS-RULES.md#still-open) |
+[Features](#-features) • [Roles](#-four-account-roles) • [Architecture](#%EF%B8%8F-architecture) • [Quick start](#-quick-start) • [بالعربي](#-بالعربي)
 
-## Documentation
+</div>
 
-The plan splits the whole project into phases ordered by technical dependencies, so that **every person owns separate files** and everybody can see what comes next. Each phase contains tasks for different members working in parallel.
+---
 
-| File | What it contains |
-|---|---|
-| [TASKS.md](TASKS.md) | The phases and every task: ID, owner, description, size |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Team responsibilities, page ownership, mandatory ownership rules, Git workflow, final checklist |
-| [AGENTS.md](AGENTS.md) | Instructions for AI coding tools (Claude Code, Codex and others) |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Technology, technical agreements, folder ownership, page coverage, phase order |
-| [docs/API-CONTRACTS.md](docs/API-CONTRACTS.md) | The 14 MockAPI resources, data conventions, shared services, stubs |
-| [docs/BUSINESS-RULES.md](docs/BUSINESS-RULES.md) | Business logic, MockAPI limitations, decisions and open questions, postponed AI features |
-| [docs/BRIEF-COVERAGE.md](docs/BRIEF-COVERAGE.md) | Every mandatory requirement of the official brief and the tasks that cover it |
+## 🎯 The problem
 
-## Getting started
+Planning an event means calling one company for chairs, another for sound, a third for catering, then tracking who confirmed, what was paid and what arrives when.
 
-The Angular project is in [`Angular-Project/`](Angular-Project/). Its run steps are in [Angular-Project/README.md](Angular-Project/README.md). The full README with the sample-data steps and a demo walkthrough is task `REL-02`.
+**Ensemble puts it in one place:** equipment to buy or rent, services to book, delivery, budget and team tasks, all tied to your event.
+
+```text
+🔍 Discover  →  ⚖️ Compare  →  🛒 Buy / Rent / Book  →  🚚 Delivery  →  📋 Manage the event  →  ⭐ Review
+```
+
+## ✨ Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🪑 Equipment marketplace
+Tables, chairs, sound, lighting, screens, stages and decoration, for **sale or rent**, with availability checks.
+
+### 🏛️ Services and venues
+Venues, catering, planning, photography, technical setup and transport, with booking and quotations.
+
+### 📅 Event workspace
