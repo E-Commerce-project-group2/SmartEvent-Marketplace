@@ -2881,4 +2881,5 @@ export const MESSAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "lit2.6": { en: "Parking", ar: "موقف سيارات" },
   "lit2.7": { en: "Furniture & Venue Setup Equipment", ar: "أثاث ومعدات تجهيز القاعات" },
   "lit2.8": { en: "Sound & Lighting Equipment", ar: "معدات الصوت والإضاءة" },
+  "photo.similar": { en: "Products similar to your photo", ar: "منتجات مشابهة لصورتك" },
 };

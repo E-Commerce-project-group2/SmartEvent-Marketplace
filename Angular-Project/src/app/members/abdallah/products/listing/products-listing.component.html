@@ -173,6 +173,12 @@
         </button>
       </nav>
 
+      <div class="card card-body" *ngIf="aiSeen && aiScores?.size && !showPackagesOnly" role="status">
+        <p><strong>{{ 'Products similar to your photo' | tr }}</strong></p>
+        <p class="text-caption text-muted">{{ 'ui.ai-saw' | t }} {{ aiSeen }}</p>
+        <div><button type="button" class="btn btn-secondary" (click)="clearAi()">{{ 'ui.back-to-the-normal-search' | t }}</button></div>
+      </div>
+
       <p class="text-muted count" *ngIf="!loading && !error && !showPackagesOnly" role="status" aria-live="polite">{{ 'ui.showing' | t }} {{ showingFrom }}–{{ showingTo }} {{ 'ui.of' | t }} {{ results.length }} {{ (results.length === 1 ? 'ui.product' : 'ui.products') | t }}</p>
       <p class="text-muted count" *ngIf="!loading && !error && showPackagesOnly" role="status" aria-live="polite">{{ visiblePackages.length }} {{ 'ui.equipment-packages' | t | lowercase }}</p>
 
