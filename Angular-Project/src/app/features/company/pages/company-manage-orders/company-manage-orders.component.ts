@@ -207,10 +207,11 @@ export class CompanyManageOrdersComponent implements OnInit {
     return !!deliveredShipment(this.shipments, 'delivery');
   }
 
+  /** Badge colours, the same as My Orders: Preparing (confirmed) is amber, Shipped is blue, Delivered is green. */
   statusClass(status: string): string {
-    if (status === 'placed') return 'status-pending';
+    if (status === 'placed' || status === 'confirmed') return 'status-pending';
     if (status === 'cancelled') return 'status-error';
-    if (status === 'confirmed' || status === 'delivered' || status === 'completed') return 'status-confirmed';
+    if (status === 'delivered' || status === 'completed') return 'status-confirmed';
     return 'status-info';
   }
 
