@@ -374,7 +374,7 @@ export class RentalService {
     if (status === 'approved') {
       // decision 23 (revised): a request whose start day has arrived can no longer be accepted; it can only be rejected
       const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date());
-      if (rental.period.startDate.slice(0, 10) <= today) throw new Error('This request was not accepted before its start date. Reject it so the customer is refunded.');
+      if (rental.period.startDate.slice(0, 10) <= today) throw new Error('This request was not accepted before its start date, so it can only be rejected.');
       const product = await this.getRentalProduct(rental.productId, demo);
       if (!product || product.companyId !== companyId) throw new Error('Rental stock is unavailable for this product.');
       const others = (await this.getByProduct(rental.productId)).filter(item => item.id !== id);
