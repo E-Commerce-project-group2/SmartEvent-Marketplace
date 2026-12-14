@@ -1,5 +1,5 @@
 <app-report-tools *ngIf="exportData as data; else activity" class="dashboard-report" [data]="data" [title]="reportTitle | t"
-  [showReportDownloads]="false">
+  [showReportDownloads]="false" [groupAnalysisSections]="groupAnalysisSections">
   <div dashboard-content class="dashboard-figures">
     <dl class="metrics" [class.metrics-showcase]="showcase">
       <div class="metric" *ngFor="let item of report.metrics" [class.metric-unavailable]="item.value === null"
@@ -89,7 +89,7 @@
       <section class="dashboard-panel breakdown">
         <header class="panel-heading">
           <app-dashboard-icon name="chart"></app-dashboard-icon>
-          <h2>{{ 'dash.breakdown' | t }}</h2>
+          <h2>{{ breakdownTitle || ('dash.breakdown' | t) }}</h2>
         </header>
         <div class="breakdown-content">
           <div class="breakdown-ring" aria-hidden="true" [style.background]="breakdownFill || null">
