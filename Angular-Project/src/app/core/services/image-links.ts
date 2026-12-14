@@ -52,6 +52,11 @@ export function isUploadedPhoto(value: string): boolean {
 /** A message for the first problem in the list, or '' when it can be saved. `allowUploads`: products also accept photos from the computer. */
 export function imageLinksError(links: readonly ImageLink[], max = MAX_IMAGE_LINKS, allowUploads = false): string {
   if (links.length > max) return `Use at most ${max} photos.`;
+  // isImageUrl() alone accepts any data address (any page that merely displays a saved photo needs that); a page
+  // that does not offer uploads must still refuse one being typed or pasted in, so a data address is rejected here first.
+  if (!allowUploads && links.some((link) => link.url.trim().toLowerCase().startsWith('data:'))) {
+    return 'Every photo needs a valid link that starts with http:// or https://.';
+  }
   const uploaded = allowUploads ? links.filter((link) => isUploadedPhoto(link.url)).length : 0;
   if (uploaded > MAX_UPLOADED_PHOTOS) return `Choose at most ${MAX_UPLOADED_PHOTOS} photos from your computer; add the others as links.`;
   if (links.some((link) => !isImageUrl(link.url) && !(allowUploads && isUploadedPhoto(link.url)))) {

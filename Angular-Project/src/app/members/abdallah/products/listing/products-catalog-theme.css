@@ -10,7 +10,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 23rem;
+  min-height: 13rem;
   overflow: hidden;
   background: var(--hero-cream);
 }
@@ -46,7 +46,7 @@
   position: relative;
   z-index: 1;
   margin-inline: auto;
-  padding-block: 2rem 3rem;
+  padding-block: var(--space-5) var(--space-6);
 }
 
 .products-breadcrumb {
@@ -97,7 +97,7 @@
 .catalog-intro {
   display: grid;
   grid-template-columns: minmax(12rem, 1fr) auto auto;
-  padding: .9rem 1rem;
+  padding: var(--space-3) var(--space-4);
   border-radius: 1rem;
   background: #ffffffef;
   box-shadow: 0 .7rem 2rem #111d3517;
@@ -117,11 +117,27 @@
 .catalog-search .form-control { min-width: 0; padding-inline: .3rem; border: 0; background: transparent; box-shadow: none; }
 .catalog-search .form-control:focus { outline: none; }
 
-.catalog-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.catalog-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .catalog-actions .btn { border-radius: var(--radius-pill); }
-.offer-switch { border-radius: var(--radius-pill); }
+.catalog-intro { grid-template-columns: minmax(0, 1fr) auto; }
+.catalog-intro .offer-switch { grid-column: 1 / -1; justify-self: center; min-width: min(100%, 430px); border-radius: var(--radius-pill); }
 .offer-switch button { border-radius: var(--radius-pill); }
-.category-shortcuts button { border-color: transparent; background: #eee6da; color: #493e32; }
+.category-shortcuts { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: var(--space-1); overflow: visible; padding-block: var(--space-2); }
+.category-shortcuts .shortcut { flex-direction: column; justify-content: center; min-width: 0; width: 100%; min-height: 72px; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--border-color); border-radius: var(--radius-card); background: var(--surface); color: var(--text-primary); text-align: center; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.category-shortcuts .shortcut.active { border-color: var(--gold); background: var(--background); box-shadow: 0 0 0 1px var(--gold); }
+.category-shortcuts .shortcut-thumb { width: 28px; height: 28px; }
+.results-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-3); }
+.results-toolbar .count { margin: 0; }
+.results-toolbar .sort { display: flex; align-items: center; gap: var(--space-2); }
+.results-toolbar .form-label { margin: 0; white-space: nowrap; }
+.results-toolbar .form-select { min-width: 160px; }
+.extra-filters { margin-bottom: var(--space-3); color: var(--text-muted); font-size: var(--caption-size); }
+.extra-filters summary { width: fit-content; cursor: pointer; }
+.extra-filters summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.extra-filter-fields { display: flex; flex-wrap: wrap; gap: var(--space-3); max-width: 560px; padding: var(--space-3) 0; }
+.extra-filter-fields .form-group { flex: 1 1 200px; margin: 0; }
+.results app-product-card ::ng-deep .product-card-badge { flex-wrap: wrap; max-width: calc(100% - 48px); }
+.results app-product-card ::ng-deep .badge-warning { background: var(--danger); color: var(--on-primary); }
 
 .results app-product-card ::ng-deep .product-card {
   overflow: hidden;
@@ -149,15 +165,19 @@
 
 @media (max-width: 1023px) {
   .catalog-intro { grid-template-columns: minmax(0, 1fr) auto; }
-  .catalog-search { grid-column: 1 / -1; }
+  .category-shortcuts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 @media (max-width: 650px) {
-  .products-hero { min-height: 19rem; }
+  .products-hero { min-height: 12rem; }
   .products-hero-image { width: 100%; opacity: .5; }
   .products-hero::after { background: linear-gradient(var(--hero-direction), #f4eee4fa, #f4eee4a8); }
   .products-hero-inner,
   :host .products-content { padding-inline: .75rem; }
-  .catalog-intro { grid-template-columns: minmax(0, 1fr); padding: .75rem; }
+  .catalog-intro { grid-template-columns: minmax(0, 1fr); padding: var(--space-3); }
+  .catalog-intro .offer-switch { width: 100%; }
   .catalog-actions .btn { flex: 1; }
+  .category-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .results-toolbar { align-items: flex-start; }
+  .results-toolbar .sort { flex-direction: column; align-items: flex-end; }
 }

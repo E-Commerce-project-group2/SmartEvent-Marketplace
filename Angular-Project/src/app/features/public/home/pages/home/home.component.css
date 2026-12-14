@@ -11,8 +11,6 @@
 .price-list div{display:grid;gap:3px}
 .price-list strong{font-size:.91rem}
 .card-link{color:var(--primary);font-size:.87rem;font-weight:700}
-.request-strip{border-top:1px solid var(--border-color);margin-top:22px;padding-top:18px;display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
-.request-strip h3{margin:0;font:600 1.15rem var(--font-heading)}.request-strip p{margin:4px 0 0;color:var(--text-muted);font-size:.875rem}
 .company-card{display:flex;gap:12px;align-items:center}
 .company-initial{display:grid;place-items:center;min-width:40px;height:40px;border-radius:50%;background:var(--background);color:var(--primary);font:1.22rem var(--font-heading)}
 .company-card h3,.home-notes h2{font-size:1.2rem}.company-arrow{margin-inline-start:auto}

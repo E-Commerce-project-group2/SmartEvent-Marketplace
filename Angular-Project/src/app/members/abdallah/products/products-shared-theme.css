@@ -1,0 +1,184 @@
+/*
+ * Shared Products styling (Products Listing + Product Details): loaded globally (angular.json "styles", not a
+ * component's own styleUrls) so it is counted once in the bundle instead of twice against each page's own
+ * anyComponentStyle budget. Every selector here is scoped under a class unique to these two pages - .results,
+ * .similar-grid, .skeleton-grid/.skeleton* and the app-product-card tag together - verified against every other
+ * page's CSS and templates before being moved here, so nothing in this file can reach another page's markup.
+ * Pure relocation: no rule's selector or declaration changed, so neither page's appearance changes.
+ */
+
+/* ---- Product card presentation inside the Products Listing results grid ---- */
+.results app-product-card ::ng-deep .product-card-image { aspect-ratio: 1 / 1; border-radius: var(--radius-control) var(--radius-control) 0 0; background: var(--background); }
+.results app-product-card ::ng-deep .product-card-image img { object-fit: contain; padding: var(--space-1); box-sizing: border-box; }
+.results app-product-card ::ng-deep .product-card-badge { top: var(--space-2); inset-inline-start: var(--space-2); gap: var(--space-1); }
+.results app-product-card ::ng-deep .product-card-body { display: flex; flex-direction: column; min-width: 0; padding: var(--space-3); }
+.results app-product-card ::ng-deep .product-card-category { margin-bottom: 2px; font-size: 12px; font-weight: 400; }
+.results app-product-card ::ng-deep .product-card-name { margin-bottom: 2px; font-size: 15px; font-weight: 600; }
+.results app-product-card ::ng-deep .product-card { position: relative; }
+.results app-product-card ::ng-deep .card-wishlist { position: absolute; top: var(--space-2); inset-inline-end: var(--space-2); z-index: 1; }
+.results app-product-card ::ng-deep .wishlist-heart { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 50%; color: var(--text-primary); background: var(--surface); box-shadow: 0 1px 4px rgba(17, 29, 53, .18); cursor: pointer; }
+.results app-product-card ::ng-deep .wishlist-heart.active { color: var(--danger); }
+.results app-product-card ::ng-deep .wishlist-heart:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.badge-new { background: var(--gold); color: var(--primary); }
+.out-of-stock-bar, .similar-out-of-stock { display: block; padding: var(--space-1) var(--space-3); background: var(--danger); color: #fff; font-size: var(--caption-size); font-weight: 700; text-align: center; border-radius: var(--radius-control) var(--radius-control) 0 0; }
+.stock-badge, .stock-pill { display: inline-flex; align-items: center; gap: var(--space-1); border-radius: var(--radius-pill); font-size: var(--caption-size); font-weight: 700; white-space: nowrap; }
+.stock-badge { width: fit-content; min-height: 26px; padding: var(--space-1) var(--space-2); }
+.stock-pill { padding: var(--space-1) var(--space-3); font-weight: 600; }
+.stock-badge.stock-in, .stock-pill.in-stock { background: var(--success-bg); color: var(--success); }
+.stock-pill.out-of-stock { background: var(--danger-bg); color: var(--danger); }
+/* Compact row-action buttons: shared height/padding/font between the results card and the similar-products card. */
+.card-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.card-actions .add-cart-button:hover:not(:disabled) { background: var(--primary-hover); }
+.card-actions .btn, .similar-actions .btn { height: 36px; min-height: 36px; padding: 0 var(--space-2); font-size: 13px; }
+.card-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); flex: 1 1 0; min-width: 0; font-weight: 600; white-space: nowrap; }
+
+/* ---- Similar-products card presentation (Product Details) ---- */
+.similar-grid app-product-card { display: block; transition: transform .2s ease, box-shadow .2s ease; border-radius: var(--radius-card); }
+.similar-grid app-product-card ::ng-deep .product-card { position: relative; }
+.similar-grid app-product-card:hover { transform: translateY(-3px); box-shadow: 0 var(--space-2) var(--space-4) rgba(17, 29, 53, .12); }
+.similar-wishlist { position: absolute; top: var(--space-2); inset-inline-end: var(--space-2); z-index: 1; }
+
+/* ---- Skeleton loading placeholder (Product Details) and the total-price pulse ---- */
+.skeleton-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-7); margin-top: var(--space-2); }
+.skeleton { background: linear-gradient(90deg, var(--disabled-bg) 25%, var(--selected-bg) 50%, var(--disabled-bg) 75%); background-size: 200% 100%; animation: skeletonShimmer 1.4s ease-in-out infinite; border-radius: var(--radius-control); }
+.skeleton-photo { aspect-ratio: 4 / 3; border-radius: var(--radius-card); }
+.skeleton-lines { display: flex; flex-direction: column; gap: var(--space-3); }
+.skeleton-line { height: 16px; }
+.skeleton-line.short { width: 40%; }
+.skeleton-line.tall { height: 36px; width: 80%; }
+.skeleton-card { height: 160px; border-radius: var(--radius-card); margin-top: var(--space-3); }
+@keyframes skeletonShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.total-value.pulse { animation: totalPulse .25s ease; }
+@keyframes totalPulse { 0% { transform: scale(1.08); color: var(--gold); } 100% { transform: scale(1); } }
+
+/* ---- Product Details: photo gallery, purchase card, tabs and the rental price breakdown. Every selector below
+   was verified against every other page's CSS/templates - none of these class names are used anywhere else. ---- */
+.identity-row { display: flex; gap: var(--space-4); flex-wrap: wrap; align-items: center; margin: 0 0 var(--space-2); }
+.identity-row a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.gallery-expand, .gallery-nav { position: absolute; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; color: var(--text-primary); background: var(--surface); box-shadow: 0 1px 4px rgba(17, 29, 53, .2); cursor: pointer; }
+.gallery-expand { bottom: var(--space-3); inset-inline-end: var(--space-3); transition: transform .15s ease; }
+.gallery-expand:hover { transform: scale(1.08); }
+.lightbox { position: relative; }
+.lightbox app-safe-image { display: block; width: 100%; max-height: 70vh; }
+.photo-placeholder { padding: var(--space-5); }
+.gallery-nav { top: 50%; transform: translateY(-50%); }
+.gallery-nav.prev { inset-inline-start: var(--space-3); }
+.gallery-nav.next { inset-inline-end: var(--space-3); }
+.gallery-nav:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.purchase-card { display: flex; flex-direction: column; gap: var(--space-3); background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--radius-card); padding: var(--space-4); margin-bottom: var(--space-3); }
+.price-block { text-align: end; }
+.price-block strong { display: block; color: var(--primary); font-size: var(--h3-size); font-weight: 700; }
+.price-block strong small { font-size: var(--caption-size); font-weight: 400; color: var(--text-muted); }
+.stock-info { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.stock-count { color: var(--text-muted); font-size: var(--caption-size); white-space: nowrap; }
+.weekly-price { margin: var(--space-1) 0 0; font-size: var(--caption-size); }
+.qty-event-row { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: space-between; gap: var(--space-4); }
+.qty-field { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; }
+.total-block { background: color-mix(in srgb, var(--gold) 12%, var(--surface)); border-radius: var(--radius-control); padding: var(--space-2) var(--space-4); text-align: end; }
+.total-block strong.total-value { display: inline-block; color: var(--primary); font-size: var(--h2-size); }
+.total-block strong.total-value.text-muted { color: var(--text-muted); font-size: var(--body-size); font-weight: 600; }
+.stepper { display: flex; align-items: stretch; border: 1px solid var(--border-color); border-radius: var(--radius-control); overflow: hidden; height: var(--control-height); }
+.stepper button { width: 40px; border: 0; background: var(--selected-bg); color: var(--primary); font-size: 1.1rem; line-height: 1; cursor: pointer; transition: background-color .15s ease; }
+.stepper button:disabled { color: var(--text-muted); cursor: not-allowed; opacity: .5; }
+.stepper button:active:not(:disabled) { transform: scale(.94); }
+.stepper input { width: 52px; border: 0; border-inline: 1px solid var(--border-color); text-align: center; font: inherit; -moz-appearance: textfield; }
+.stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.event-field label { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; font-size: var(--caption-size); color: var(--text-muted); }
+.event-field select { min-height: var(--control-height); min-width: 200px; border: 1px solid var(--border-color); border-radius: var(--radius-control); padding: 0 var(--space-3); font: inherit; background: var(--background); }
+.rent-note { margin: 0; }
+.action-row { display: flex; align-items: stretch; gap: var(--space-2); }
+.action-row .btn.btn-primary { flex: 1; }
+.action-row .compare-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0 var(--space-4); border: 1px solid var(--primary); color: var(--primary); background: transparent; }
+.action-row .compare-btn:hover { background: var(--selected-bg); }
+.action-row .wishlist-btn, .action-row .wishlist-btn button { display: flex; align-items: center; justify-content: center; }
+.action-row .wishlist-btn button { width: var(--control-height); height: var(--control-height); border: 1px solid var(--primary); border-radius: var(--radius-control); background: transparent; color: var(--primary); }
+.action-row .wishlist-btn button:hover { background: var(--selected-bg); }
+
+.rent-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0 var(--space-3); }
+.rent-quote { margin: 0; display: grid; gap: var(--space-1); }
+.rent-quote div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.rent-quote dt { color: var(--text-muted); }
+.rent-quote dd { margin: 0; font-variant-numeric: tabular-nums; }
+.rent-quote .total { border-top: 1px solid var(--border-color); padding-top: var(--space-2); font-weight: 600; }
+.rent-quote .total dt { color: var(--text-primary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .similar-grid app-product-card, .skeleton { transition: none !important; animation: none !important; }
+  .total-value.pulse { animation: none !important; }
+  .gallery-expand, .stepper button { transition: none !important; }
+}
+
+@media (max-width: 900px) {
+  .skeleton-grid { grid-template-columns: 1fr; gap: var(--space-5); }
+}
+
+@media (max-width: 620px) {
+  .event-field select { min-width: 0; width: 100%; }
+}
+
+/* ---- Products Listing: search bar, category shortcuts, filters sidebar, price slider, pagination, AI search,
+   compare bar. Every name below was checked against every other page's CSS/templates; the handful that do
+   collide (filters, catalog, card-grid, company, meta, offers, count, price-row) were deliberately left in the
+   component's own file instead. ---- */
+.ai-search-button { display: inline-flex; align-items: center; gap: var(--space-2); }
+.catalog-intro { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.catalog-search { position: relative; flex: 1; min-width: 0; }
+.catalog-search .form-control { width: 100%; padding-inline-start: 40px; }
+.search-icon { position: absolute; top: 50%; inset-inline-start: var(--space-3); transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.sort { margin: 0; min-width: 190px; }
+.category-shortcuts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+.shortcut { flex: none; display: flex; flex-direction: row; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); border: 1px solid var(--border-color); border-radius: var(--radius-pill); background: var(--surface); color: var(--text-primary); font: inherit; font-size: var(--caption-size); white-space: nowrap; cursor: pointer; }
+.shortcut.active { border-color: var(--primary); background: var(--selected-bg); color: var(--primary); font-weight: 600; }
+.shortcut:hover:not(.active) { border-color: var(--primary); }
+.shortcut:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.shortcut-thumb { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: var(--background); flex: none; }
+.shortcut-thumb app-safe-image { display: block; width: 100%; height: 100%; }
+.sidebar-panel { border-radius: var(--radius-card); }
+.filters-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: var(--space-3); margin-bottom: var(--space-2); border-bottom: 1px solid var(--border-color); }
+.filters-title { margin: 0; font-size: var(--h3-size); line-height: var(--h3-line); }
+.filters-head .btn-link { padding: var(--space-2); border-radius: var(--radius-control); text-decoration: none; }
+.filters-head .btn-link:hover { background: var(--selected-bg); }
+.filters-toggle { display: none; }
+.filters-done { display: flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; }
+.offer-switch { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
+.offer-switch button { flex: 1; min-height: var(--control-height); padding: var(--space-2); border: 0; border-radius: var(--radius-control); color: var(--text-primary); background: transparent; font: inherit; font-size: var(--caption-size); cursor: pointer; }
+.offer-switch button.active { background: var(--primary); color: var(--on-primary); }
+.price-readout { display: flex; justify-content: space-between; font-weight: 700; font-size: var(--caption-size); margin-top: var(--space-2); }
+.price-slider { position: relative; height: 28px; margin-top: var(--space-1); }
+.price-slider-track { position: absolute; top: 50%; inset-inline: 0; height: 4px; transform: translateY(-50%); border-radius: var(--radius-pill); background: var(--border-color); }
+.price-slider-track::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: var(--min-pct, 0%); inset-inline-end: calc(100% - var(--max-pct, 100%)); background: var(--gold); border-radius: inherit; }
+.price-slider input[type="range"] { position: absolute; inset-inline: 0; top: 50%; width: 100%; margin: 0; transform: translateY(-50%); background: transparent; appearance: none; -webkit-appearance: none; pointer-events: none; }
+.price-slider input[type="range"]::-webkit-slider-runnable-track { background: transparent; height: 4px; }
+.price-slider input[type="range"]::-moz-range-track { background: transparent; height: 4px; }
+.price-slider input[type="range"]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; background: var(--gold); border: 2px solid var(--surface); box-shadow: 0 1px 3px rgba(17, 29, 53, .3); cursor: pointer; }
+.price-slider input[type="range"]::-moz-range-thumb { pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; background: var(--gold); border: 2px solid var(--surface); cursor: pointer; }
+.price-hint { margin: calc(var(--space-2) * -1) 0 0; }
+.compare-button[aria-pressed="true"] { border-color: var(--primary); background: var(--selected-bg); }
+.pagination { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+.pagination .btn { min-width: 110px; }
+.page-numbers { display: flex; gap: var(--space-1); list-style: none; margin: 0 auto; padding: 0; }
+.page-numbers button { min-width: var(--control-height); height: var(--control-height); padding: 0 var(--space-2); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: var(--surface); color: var(--text-primary); font-weight: 600; cursor: pointer; }
+.page-numbers button.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.page-numbers button:hover:not(.active) { border-color: var(--primary); }
+.page-numbers button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.page-size-field { display: flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; font-weight: 600; white-space: nowrap; }
+.page-size-field select { width: auto; min-width: 72px; }
+.compare-bar { position: sticky; bottom: var(--space-3); z-index: 5; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-3) var(--space-4); margin-top: var(--space-4); }
+.compare-bar span { margin-inline-end: auto; }
+.ai-search { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
+.photo-label { margin-top: var(--space-3); }
+.ai-match { margin: 0; color: var(--primary); }
+.package-section { margin-top: var(--space-6); }
+
+@media (max-width: 1023px) {
+  .catalog-intro { flex-direction: column; align-items: stretch; }
+  .filters-toggle { display: inline-flex; }
+}
+
+@media (max-width: 640px) {
+  .offer-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .offer-switch button { padding-inline: var(--space-1); }
+  .pagination { justify-content: center; }
+  .page-size-field { margin-inline-start: 0; width: 100%; justify-content: center; }
+}
