@@ -69,6 +69,7 @@ export class ServiceProviderManageServicesComponent implements OnInit {
   categories: Category[] = [];
   categoryError = '';
   editingId = '';
+  formOpen = false;
   notice = '';
   saveError = '';
   saving = false;
@@ -101,6 +102,15 @@ export class ServiceProviderManageServicesComponent implements OnInit {
     return this.categories.find((item) => item.id === this.draft.categoryId)?.name ?? 'Category';
   }
 
+  openAddService(): void {
+    this.editingId = '';
+    this.draft = this.emptyDraft();
+    this.saveError = '';
+    this.imageError = '';
+    this.portfolioImageError = '';
+    this.formOpen = true;
+  }
+
   edit(item: ServiceRecord): void {
     this.editingId = item.id;
     this.draft = {
@@ -122,6 +132,8 @@ export class ServiceProviderManageServicesComponent implements OnInit {
       blockedDates: item.availability.blockedDates.join(', '), leadTimeDays: item.availability.leadTimeDays,
       openingFrom: item.availability.openingHours?.from ?? '08:00', openingTo: item.availability.openingHours?.to ?? '22:00',
     };
+    this.saveError = '';
+    this.formOpen = true;
   }
 
   async save(form: NgForm): Promise<void> {
@@ -346,7 +358,19 @@ export class ServiceProviderManageServicesComponent implements OnInit {
     this.draft.providerDetails = {};
   }
 
-  cancelEdit(): void { this.editingId = ''; this.draft = this.emptyDraft(); }
+  requestCloseForm(): void {
+    if (!this.saving) this.cancelEdit();
+  }
+
+  cancelEdit(): void {
+    this.formOpen = false;
+    this.editingId = '';
+    this.draft = this.emptyDraft();
+    this.saveError = '';
+    this.imageError = '';
+    this.portfolioImageError = '';
+    this.portfolioImageErrorIndex = -1;
+  }
 
   typeLabel(type: ServiceType): string { return type === 'venue' ? 'Venue' : type === 'catering' ? 'Catering' : 'Service'; }
 

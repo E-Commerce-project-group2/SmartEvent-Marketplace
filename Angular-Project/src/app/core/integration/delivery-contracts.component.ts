@@ -1,6 +1,7 @@
 import { downloadAgreementPdf } from './e-signature/agreement-pdf';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { SharedModule } from '../../shared/shared.module';
 import { AuthService } from '../auth/auth.service';
@@ -39,8 +40,14 @@ interface TrackingShipmentGroup {
       <header class="page-hero">
         <div class="hero-copy">
           <p class="eyebrow">{{ 'ui.service-provider' | t }}</p>
-          <h1>{{ 'del.title' | t }}</h1>
-          <p>{{ 'Review delivery partners, send shipment requests, and follow each trip from here.' | tr }}</p>
+          <h1 *ngIf="deliveryView === 'all'">{{ 'del.title' | t }}</h1>
+          <h1 *ngIf="deliveryView === 'contracts'">{{ 'Hire delivery' | tr }}</h1>
+          <h1 *ngIf="deliveryView === 'requests'">{{ 'ui.dr-shipments' | t }}</h1>
+          <h1 *ngIf="deliveryView === 'tracking'">{{ 'My requested shipments' | tr }}</h1>
+          <p *ngIf="deliveryView === 'all'">{{ 'Review delivery partners, send shipment requests, and follow each trip from here.' | tr }}</p>
+          <p *ngIf="deliveryView === 'contracts'">{{ 'Review your delivery partners, coverage areas, fees, and agreements.' | tr }}</p>
+          <p *ngIf="deliveryView === 'requests'">{{ 'Choose a contracted delivery company for each eligible service booking.' | tr }}</p>
+          <p *ngIf="deliveryView === 'tracking'">{{ 'Track delivery and collection requests sent to your delivery partners.' | tr }}</p>
         </div>
         <div class="hero-mark" aria-hidden="true">↗</div>
       </header>
@@ -48,7 +55,7 @@ interface TrackingShipmentGroup {
       <p class="status-block status-confirmed page-alert" *ngIf="message" role="status">{{ message | tr }}</p>
       <p *ngIf="loading" class="loading-state" role="status">{{ 'common.loading' | t }}</p>
 
-      <section class="dashboard-section contracts-section" aria-labelledby="contracts-title">
+      <section *ngIf="showContracts" class="dashboard-section contracts-section" aria-labelledby="contracts-title">
         <div class="section-heading">
           <div><p class="section-kicker">{{ 'Delivery partners' | tr }}</p><h2 id="contracts-title">{{ 'del.contracts' | t }}</h2>
             <p class="section-description">{{ 'Review coverage areas, per-trip fees, and each agreement status.' | tr }}</p></div>
@@ -139,7 +146,7 @@ interface TrackingShipmentGroup {
       </app-modal>
 
       <ng-container *ngIf="isProvider">
-      <section class="dashboard-section requests-section" aria-labelledby="requests-title">
+      <section *ngIf="showShipmentRequests" class="dashboard-section requests-section" aria-labelledby="requests-title">
         <div class="section-heading"><div><p class="section-kicker">{{ 'Ready to arrange' | tr }}</p><h2 id="requests-title">{{ 'del.shipments' | t }}</h2>
           <p class="section-description">{{ 'Choose a contracted delivery company for each eligible service booking.' | tr }}</p></div></div>
         <p class="text-muted empty-note" *ngIf="!loading && !rows.length">{{ (isProvider ? 'del.noShippableBooking' : 'del.noShippable') | t }}</p>
@@ -212,7 +219,7 @@ interface TrackingShipmentGroup {
         </nav>
       </section>
 
-      <section class="dashboard-section tracking-section" aria-labelledby="tracking-title">
+      <section *ngIf="showShipmentTracking" class="dashboard-section tracking-section" aria-labelledby="tracking-title">
         <div class="section-heading"><div><p class="section-kicker">{{ 'Follow progress' | tr }}</p><h2 id="tracking-title">{{ 'My requested shipments' | tr }}</h2>
           <p class="section-description">{{ 'Track delivery and collection requests sent to your delivery partners.' | tr }}</p></div></div>
         <p class="text-muted empty-note" *ngIf="!loading && !shipmentGroups.length">{{ 'No shipments have been requested yet.' | tr }}</p>
@@ -230,7 +237,7 @@ interface TrackingShipmentGroup {
         </nav>
       </section>
       </ng-container>
-      <p class="text-muted limits-note">{{ 'del.limits' | t }}</p>
+      <p *ngIf="deliveryView !== 'contracts'" class="text-muted limits-note">{{ 'del.limits' | t }}</p>
     </section>
 
     <app-modal [open]="!!selectedShipmentGroup" [title]="'Shipment status details' | tr" size="lg" (closed)="selectedShipmentGroup = null">
@@ -343,8 +350,10 @@ interface TrackingShipmentGroup {
   `],
 })
 export class DeliveryContractsComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   downloadingContract = false;
   contractDownloadError = '';
+  deliveryView: 'all' | 'contracts' | 'requests' | 'tracking' = 'all';
 
   async downloadContract(c: DeliveryContract): Promise<void> {
     if (this.downloadingContract) return;
@@ -394,7 +403,15 @@ export class DeliveryContractsComponent implements OnInit {
   error = '';
   message = '';
 
-  async ngOnInit(): Promise<void> { await this.load(); }
+  get showContracts(): boolean { return this.deliveryView === 'all' || this.deliveryView === 'contracts'; }
+  get showShipmentRequests(): boolean { return this.deliveryView === 'all' || this.deliveryView === 'requests'; }
+  get showShipmentTracking(): boolean { return this.deliveryView === 'all' || this.deliveryView === 'tracking'; }
+
+  async ngOnInit(): Promise<void> {
+    const requestedView = this.route.snapshot.data['deliveryView'];
+    if (requestedView === 'contracts' || requestedView === 'requests' || requestedView === 'tracking') this.deliveryView = requestedView;
+    await this.load();
+  }
 
   async load(): Promise<void> {
     this.loading = true;
@@ -402,8 +419,8 @@ export class DeliveryContractsComponent implements OnInit {
     try {
       [this.contracts, this.providers, this.rows, this.shipments] = await Promise.all([
         this.cycle.contracts(), this.cycle.providers(),
-        this.isProvider ? this.cycle.shippable() : Promise.resolve([]),
-        this.isProvider ? this.cycle.myShipments() : Promise.resolve([]),
+        this.isProvider && this.showShipmentRequests ? this.cycle.shippable() : Promise.resolve([]),
+        this.isProvider && this.showShipmentTracking ? this.cycle.myShipments() : Promise.resolve([]),
       ]);
       if (this.isProvider) {
         const bookings = await this.bookings.listByCompany(String(this.auth.user()?.companyId ?? '')).catch(() => [] as BookingRecord[]);

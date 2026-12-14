@@ -2,8 +2,39 @@
   <header class="page-heading provider-page-heading"><p class="eyebrow">{{ 'ui.service-provider' | t }}</p><h1>{{ 'ui.manage-services' | t }}</h1><p>{{ 'ui.add-offers-and-manage-pricing-details-and' | t }}</p></header>
   <p *ngIf="notice" class="notice" role="status">{{ notice | tr }}</p>
   <p *ngIf="aiNotice" class="notice" role="status">{{ aiNotice | tr }}</p>
-  <form class="service-form" #serviceForm="ngForm" novalidate (ngSubmit)="save(serviceForm)">
-    <header class="form-title"><div><p class="eyebrow">{{ editingId ? ('Editing offer' | tr) : ('New offer' | tr) }}</p><h2>{{ (editingId ? 'Edit service' : 'Add a service') | tr }}</h2></div><p>{{ 'Add the service details customers need to choose and book you.' | tr }}</p></header>
+  <section class="service-list" aria-labelledby="company-services-title">
+    <header class="service-list-heading"><div><p class="eyebrow">{{ 'Company catalogue' | tr }}</p><h2 id="company-services-title">{{ 'Your services' | tr }}</h2><p>{{ 'Services, venues, and catering published by this company.' | tr }}</p></div><button type="button" class="primary-button add-service-button" (click)="openAddService()">＋ {{ 'Add service' | tr }}</button></header>
+    <p *ngIf="!services.length" class="empty-hint">{{ 'No services have been added by this company yet.' | tr }}</p>
+    <article class="service-row" *ngFor="let item of services">
+      <div><p class="eyebrow">{{ typeLabel(item.serviceType) | tr }} · {{ item.coverage.cities.join(',  ') }}</p><h3>{{ item.name }}</h3><p>{{ item.pricing.amount }} {{ item.pricing.currency }} · {{ item.pricing.model }}</p></div>
+      <span class="status" [attr.data-status]="item.status">{{ (item.status === 'published' ? 'Published' : 'Suspended') | tr }}</span>
+      <div class="row-actions"><button type="button" class="secondary-button" (click)="edit(item)">{{ 'reg.edit' | t }}</button><button type="button" class="secondary-button" (click)="toggleStatus(item)">{{ (item.status === 'published' ? 'Suspend' : 'Republish') | tr }}</button></div>
+      <section class="provider-ai-tools" [attr.aria-label]="'ui.ai-provider-tools' | t">
+        <h4>{{ 'ui.ai-assistance-review-suggestions-before-use' | t }}</h4>
+        <label>{{ 'ui.ask-about-this-offer' | t }}<input [name]="'serviceQuestion-' + item.id" [(ngModel)]="aiQuestion" maxlength="800" [placeholder]="'ui.use-only-the-details-in-this-offer' | t" /></label>
+        <div class="row-actions">
+          <button type="button" class="secondary-button" [disabled]="aiBusy || !aiQuestion.trim()" (click)="askServiceQuestion(item)">{{ 'ui.ask' | t }}</button>
+          <button type="button" class="secondary-button" [disabled]="aiBusy" (click)="reviewPricing(item)">{{ 'ui.review-comparable-prices' | t }}</button>
+        </div>
+        <article *ngIf="aiReplyServiceId === item.id && aiReply" class="ai-result" aria-live="polite">
+          <h5>{{ 'ui.draft-answer' | t }}</h5><p>{{ aiReply.answer }}</p>
+          <p *ngIf="aiReply.verifiedFacts.length"><strong>{{ 'ui.offer-facts-used' | t }}</strong> {{ aiReply.verifiedFacts.join(' · ') }}</p>
+          <p *ngIf="aiReply.unknowns.length"><strong>{{ 'ui.needs-provider-confirmation' | t }}</strong> {{ aiReply.unknowns.join(' · ') }}</p>
+        </article>
+        <article *ngIf="pricingServiceId === item.id && pricingEvidence" class="ai-result" aria-live="polite">
+          <h5>{{ 'ui.published-comparable-listing-evidence' | t }}</h5>
+          <p>{{ pricingEvidence.count }} {{ 'ui.listings-min' | t }} {{ pricingEvidence.min }} {{ 'ui.median' | t }} {{ pricingEvidence.median }} {{ 'ui.max' | t }} {{ pricingEvidence.max }} {{ item.pricing.currency }}</p>
+          <p *ngIf="pricingAdvice">{{ pricingAdvice.rationale }}</p>
+          <p *ngFor="let limit of pricingAdvice?.limitations">{{ limit }}</p>
+          <p><small>{{ 'ui.these-are-observed-listing-prices-not-a' | t }}</small></p>
+        </article>
+      </section>
+    </article>
+  </section>
+  <div *ngIf="formOpen" class="service-modal-backdrop" (click)="requestCloseForm()">
+    <section class="service-modal" role="dialog" aria-modal="true" aria-labelledby="service-form-title" (click)="$event.stopPropagation()" (keydown.escape)="requestCloseForm()">
+      <form class="service-form" #serviceForm="ngForm" novalidate (ngSubmit)="save(serviceForm)">
+    <header class="form-title"><div><p class="eyebrow">{{ editingId ? ('Editing offer' | tr) : ('New offer' | tr) }}</p><h2 id="service-form-title">{{ (editingId ? 'Edit service' : 'Add a service') | tr }}</h2></div><p>{{ 'Add the service details customers need to choose and book you.' | tr }}</p><button type="button" class="modal-close-button" [attr.aria-label]="'Close' | tr" [disabled]="saving" (click)="requestCloseForm()">×</button></header>
 
     <section class="form-section" aria-labelledby="basics-title">
       <div class="section-heading"><div><h3 id="basics-title">{{ 'Service basics' | tr }}</h3><p>{{ 'Start with the category and a clear description.' | tr }}</p></div></div>
@@ -127,33 +158,8 @@
       </article>
       <p *ngIf="!draft.portfolio.length" class="empty-hint">{{ 'ui.no-work-samples-added' | t }}</p>
     </section>
-    <div class="form-actions"><div><p>{{ 'Check your details before publishing. You can edit this offer later.' | tr }}</p><p *ngIf="saveError" class="save-error" role="alert">{{ saveError | tr }}</p></div><div><button class="primary-button" type="submit" [disabled]="saving">{{ (saving ? 'Saving service…' : editingId ? 'Save changes' : 'Add service') | tr }}</button><button *ngIf="editingId" class="secondary-button" type="button" [disabled]="saving" (click)="cancelEdit()">{{ 'ui.cancel-edit' | t }}</button></div></div>
-  </form>
-  <section class="service-list"><h2>{{ 'ui.your-offers' | t }}</h2>
-    <article class="service-row" *ngFor="let item of services">
-      <div><p class="eyebrow">{{ typeLabel(item.serviceType) | tr }} · {{ item.coverage.cities.join(',  ') }}</p><h3>{{ item.name }}</h3><p>{{ item.pricing.amount }} {{ item.pricing.currency }} · {{ item.pricing.model }}</p></div>
-      <span class="status" [attr.data-status]="item.status">{{ (item.status === 'published' ? 'Published' : 'Suspended') | tr }}</span>
-      <div class="row-actions"><button type="button" class="secondary-button" (click)="edit(item)">{{ 'reg.edit' | t }}</button><button type="button" class="secondary-button" (click)="toggleStatus(item)">{{ (item.status === 'published' ? 'Suspend' : 'Republish') | tr }}</button></div>
-      <section class="provider-ai-tools" [attr.aria-label]="'ui.ai-provider-tools' | t">
-        <h4>{{ 'ui.ai-assistance-review-suggestions-before-use' | t }}</h4>
-        <label>{{ 'ui.ask-about-this-offer' | t }}<input [name]="'serviceQuestion-' + item.id" [(ngModel)]="aiQuestion" maxlength="800" [placeholder]="'ui.use-only-the-details-in-this-offer' | t" /></label>
-        <div class="row-actions">
-          <button type="button" class="secondary-button" [disabled]="aiBusy || !aiQuestion.trim()" (click)="askServiceQuestion(item)">{{ 'ui.ask' | t }}</button>
-          <button type="button" class="secondary-button" [disabled]="aiBusy" (click)="reviewPricing(item)">{{ 'ui.review-comparable-prices' | t }}</button>
-        </div>
-        <article *ngIf="aiReplyServiceId === item.id && aiReply" class="ai-result" aria-live="polite">
-          <h5>{{ 'ui.draft-answer' | t }}</h5><p>{{ aiReply.answer }}</p>
-          <p *ngIf="aiReply.verifiedFacts.length"><strong>{{ 'ui.offer-facts-used' | t }}</strong> {{ aiReply.verifiedFacts.join(' · ') }}</p>
-          <p *ngIf="aiReply.unknowns.length"><strong>{{ 'ui.needs-provider-confirmation' | t }}</strong> {{ aiReply.unknowns.join(' · ') }}</p>
-        </article>
-        <article *ngIf="pricingServiceId === item.id && pricingEvidence" class="ai-result" aria-live="polite">
-          <h5>{{ 'ui.published-comparable-listing-evidence' | t }}</h5>
-          <p>{{ pricingEvidence.count }} {{ 'ui.listings-min' | t }} {{ pricingEvidence.min }} {{ 'ui.median' | t }} {{ pricingEvidence.median }} {{ 'ui.max' | t }} {{ pricingEvidence.max }} {{ item.pricing.currency }}</p>
-          <p *ngIf="pricingAdvice">{{ pricingAdvice.rationale }}</p>
-          <p *ngFor="let limit of pricingAdvice?.limitations">{{ limit }}</p>
-          <p><small>{{ 'ui.these-are-observed-listing-prices-not-a' | t }}</small></p>
-        </article>
-      </section>
-    </article>
-  </section>
+    <div class="form-actions"><div><p>{{ 'Check your details before publishing. You can edit this offer later.' | tr }}</p><p *ngIf="saveError" class="save-error" role="alert">{{ saveError | tr }}</p></div><div><button class="primary-button" type="submit" [disabled]="saving">{{ (saving ? 'Saving service…' : editingId ? 'Save changes' : 'Add service') | tr }}</button><button class="secondary-button" type="button" [disabled]="saving" (click)="requestCloseForm()">{{ 'Cancel' | tr }}</button></div></div>
+      </form>
+    </section>
+  </div>
 </main>
