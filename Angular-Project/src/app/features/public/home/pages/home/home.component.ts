@@ -1,6 +1,8 @@
 import { catalogIllustration } from '../../../../../members/abdallah/products/catalog-photo';
 import { CATEGORY_ICON_PATHS, DEFAULT_CATEGORY_ICON } from '../../../../../members/abdallah/products/listing/category-icons';
 import { AfterViewInit, Component, DestroyRef, ElementRef, NgZone, OnInit, computed, inject, signal } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
+import type { SafeResourceUrl } from '@angular/platform-browser';
 import { CompanyService } from '../../../../../core/data/company.service';
 import type { CompanyRecord } from '../../../../../core/data/user-company.models';
 import type { Category } from '../../../../../core/models/category.model';
@@ -81,6 +83,14 @@ export class HomeComponent implements OnInit, AfterViewInit {
   readonly catalogLoading = signal(true);
   readonly catalogPartial = signal(false);
   readonly rankingDate = homeRequestRanking.asOf;
+  /** Hero perf: the 3D wedding-hall iframe is only created once the hero is actually near the viewport, so
+   * Angular's own critical-path render isn't competing with its ~19MB fetch from the very first tick. Stays
+   * false forever for prefers-reduced-motion or Save-Data users; the CSS poster background (home-hero.css)
+   * is always there underneath, so nothing visible is missing in either case. */
+  readonly heroSceneReady = signal(false);
+  /** A fixed, hardcoded, same-origin path - never user input - so trusting it here is safe. */
+  readonly heroSceneUrl: SafeResourceUrl = inject(DomSanitizer)
+    .bypassSecurityTrustResourceUrl('/ensemble-public/wedding-hall/index.html?marketplace');
   /** Top-level comment count per product id (PROD-04 comment threads), keyed for the Popular Equipment cards. Absent while still loading. */
   readonly popularCommentCounts = signal<Record<string, number>>({});
   private readonly loadProviderCategories = inject(HOME_PROVIDER_CATEGORIES, { optional: true });
@@ -301,6 +311,31 @@ export class HomeComponent implements OnInit, AfterViewInit {
     this.equipmentPage.set(page);
   }
 
+  /** Defers creating the wedding-hall iframe (and its ~19MB of 3D assets) until the hero is actually near the
+   * viewport, so it never competes with the page's own critical-path render. Never fires for prefers-reduced-motion
+   * or Save-Data users - the CSS poster background already covers the hero visually in that case, exactly as it
+   * does for everyone else while the iframe itself is still loading. Runs regardless of the shared reduced-motion
+   * gate later in ngAfterViewInit, since this decision has nothing to do with the *other* scroll animations. */
+  private initializeHero(root: HTMLElement, win: Window): void {
+    const stage = root.querySelector<HTMLElement>('.cinema-stage');
+    if (!stage) return;
+    const saveData = (win.navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches || saveData) return;
+    if (!('IntersectionObserver' in win)) {
+      this.heroSceneReady.set(true);
+      return;
+    }
+    this.zone.runOutsideAngular(() => {
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        this.zone.run(() => this.heroSceneReady.set(true));
+      }, { rootMargin: '200px' });
+      observer.observe(stage);
+      this.destroy.onDestroy(() => observer.disconnect());
+    });
+  }
+
   /** Re-measures once the equipment carousel's real products have rendered (ngOnInit resolves after ngAfterViewInit has wired up the track). */
   private scheduleEquipmentCarouselMeasure(): void {
     const win = this.host.nativeElement.ownerDocument.defaultView;
@@ -353,6 +388,7 @@ export class HomeComponent implements OnInit, AfterViewInit {
         win.removeEventListener('resize', syncChapter);
       });
     }
+    if (win) this.initializeHero(root, win);
     if (win) this.initializeEquipmentCarousel(root, win);
     if (!win || !('IntersectionObserver' in win) || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 

@@ -2078,7 +2078,7 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.home-need-help": { en: "Need help with your event?", ar: "تحتاج مساعدة في مناسبتك؟" },
   "ui.home-no-results": { en: "No matching listings. Try a different name or category.", ar: "لا توجد عروض مطابقة. جرّب اسمًا أو فئة مختلفة." },
   "ui.home-no-ranked": { en: "No ranked equipment is currently listed.", ar: "لا توجد معدات مرتّبة معروضة حاليًا." },
-  "ui.home-packages-title": { en: "Packages & offers", ar: "الباقات والعروض" },
+  "ui.home-packages-title": { en: "Services & Packages", ar: "الخدمات والباقات" },
   "ui.home-provider-packages": { en: "Provider packages", ar: "باقات مزوّدي الخدمات" },
   "ui.home-search-results": { en: "Search results", ar: "نتائج البحث" },
   "ui.home-search-marketplace": { en: "Search the marketplace", ar: "ابحث في السوق" },

@@ -1,6 +1,8 @@
 <div class="cinema-home">
   <section class="cinema-stage">
-    <iframe class="wedding-hall" src="/ensemble-public/wedding-hall/index.html?marketplace" [title]="'Wedding hall scenery' | tr" tabindex="-1" aria-hidden="true"></iframe>
+    @if (heroSceneReady()) {
+      <iframe class="wedding-hall" [src]="heroSceneUrl" loading="lazy" [title]="'Wedding hall scenery' | tr" tabindex="-1" aria-hidden="true"></iframe>
+    }
     @let chapter = chapters[chapterIndex()];
     @let copy = language.lang() === 'ar' ? chapter.ar : chapter.en;
     <div class="chapter-caption">
@@ -210,7 +212,7 @@
 <section class="home-band marketplace-band" id="home-packages" aria-labelledby="packages-title" data-home-scene>
   <div class="public-wrap public-section home-section marketplace-section">
     <div class="section-heading" data-reveal>
-      <div><h2 class="public-title" id="packages-title">{{ 'ui.home-packages-title' | t }}</h2><p class="public-copy">{{ language.lang() === 'ar' ? 'بعد تحديد احتياجاتك، قارني ما تشمله باقات المزوّدين وأسعار الإيجار الأسبوعية.' : 'With your essentials in mind, compare what providers include in their packages and what equipment costs to rent by the week.' }}</p></div>
+      <div><h2 class="public-title" id="packages-title">{{ 'ui.home-packages-title' | t }}</h2><p class="public-copy">{{ language.lang() === 'ar' ? 'استكشفي خدمات المناسبات الاحترافية واكتشفي باقات مصمَّمة خصيصًا لتلبية احتياجاتك.' : 'Explore professional event services and discover packages tailored to your needs.' }}</p></div>
     </div>
     <div class="offers-showcase">
       <div class="package-feature" data-reveal data-gold-edge>
