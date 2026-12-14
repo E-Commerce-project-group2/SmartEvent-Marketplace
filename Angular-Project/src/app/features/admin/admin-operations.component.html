@@ -69,8 +69,12 @@
         <div *ngIf="row.location"><dt>{{ 'reg.location' | t }}</dt><dd dir="auto">{{ row.location }}</dd></div>
         <div class="record-details-long" *ngIf="row.notes"><dt>{{ 'ui.notes' | t }}</dt><dd dir="auto">{{ row.notes }}</dd></div>
       </dl>
-      <section *ngIf="view === 'transactions'" class="record-tracking">
-        <h3>{{ 'ui.sp10-tracking' | t }}</h3>
+      <section *ngIf="row.bookingSteps as steps" class="record-tracking">
+        <h3>{{ 'ui.execution-tracking' | t }}</h3>
+        <app-tracking-timeline [steps]="steps"></app-tracking-timeline>
+      </section>
+      <section *ngIf="view !== 'catalog'" class="record-tracking">
+        <h3>{{ (view === 'bookings' ? 'ui.ad-shipments' : 'ui.sp10-tracking') | t }}</h3>
         <p *ngIf="loadingTracking" role="status">{{ 'ui.loading-shipments' | t }}</p>
         <div *ngIf="trackingError" class="error" role="alert">
           {{ 'Could not load shipments.' | tr }}

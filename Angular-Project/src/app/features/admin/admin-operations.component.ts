@@ -3,7 +3,8 @@ import { InjectionToken } from '@angular/core';
 import { SharedModule } from '../../shared/shared.module';
 import { AdminRecords } from './admin-records';
 import { AdminTransactionsService } from './admin-transactions.service';
-import type { AdminShipmentTracking } from './admin-transactions.service';
+import type { AdminShipmentSource, AdminShipmentTracking } from './admin-transactions.service';
+import type { TrackingStep } from '../../core/services/tracking-steps';
 import { ADMIN_BOOKING_STATUSES, AdminMarketplaceService } from './admin-marketplace.service';
 import { AdminAiReviewComponent } from './admin-ai-review.component';
 import { DashboardIconComponent } from '../../members/sara/reports/dashboard-icon.component';
@@ -25,6 +26,7 @@ export interface AdminOperationRow {
   categorySlug?: ServiceCategorySlug;
   status: string;
   companyId?: string;
+  bookingSteps?: TrackingStep[];
   company: string;
   customer?: string;
   createdAt?: string;
@@ -57,7 +59,7 @@ export const ADMIN_SERVICE_CATALOG = new InjectionToken<{
 
 export const ADMIN_TRANSACTIONS = new InjectionToken<{
   list(): Promise<AdminOperationRow[]>;
-  tracking(kind: 'order' | 'rental', id: string, companyId: string): Promise<AdminShipmentTracking[]>;
+  tracking(kind: AdminShipmentSource, id: string, companyId: string): Promise<AdminShipmentTracking[]>;
 }>('Admin order and rental monitoring', { providedIn: 'root', factory: () => inject(AdminTransactionsService) });
 
 export const ADMIN_BOOKINGS = new InjectionToken<{
@@ -155,8 +157,8 @@ export class AdminOperationsComponent {
     this.trackingRows = [];
     this.trackingError = false;
     this.loadingTracking = false;
-    const kind = row.kind;
-    if (this.view !== 'transactions' || (kind !== 'order' && kind !== 'rental') || !row.companyId || !this.transactions) return;
+    const kind = this.view === 'bookings' ? 'booking' : row.kind;
+    if (this.view === 'catalog' || (kind !== 'order' && kind !== 'rental' && kind !== 'booking') || !row.companyId || !this.transactions) return;
 
     this.loadingTracking = true;
     try {

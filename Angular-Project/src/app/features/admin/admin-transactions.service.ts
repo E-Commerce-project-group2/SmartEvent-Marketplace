@@ -5,7 +5,7 @@ import { DeliveryCycleService } from '../../core/integration/delivery-cycle.serv
 import { shipmentTrackingSteps } from '../../core/services/tracking-steps';
 import type { TrackingStep } from '../../core/services/tracking-steps';
 import { TransactionReportDataService } from '../../core/services/transaction-report-data.service';
-import { listShipmentsForOrder, listShipmentsForRental } from '../../members/dana/delivery/delivery-rules';
+import { listShipmentsForBooking, listShipmentsForOrder, listShipmentsForRental } from '../../members/dana/delivery/delivery-rules';
 import type { DeliveryShipment } from '../../members/dana/delivery/delivery-rules';
 import type { AdminOperationRow } from './admin-operations.component';
 import { compareNewest } from './admin-records';
@@ -14,6 +14,13 @@ export interface AdminShipmentTracking {
   shipment: DeliveryShipment;
   steps: TrackingStep[];
 }
+
+const linkedShipments = {
+  order: listShipmentsForOrder,
+  rental: listShipmentsForRental,
+  booking: listShipmentsForBooking,
+};
+export type AdminShipmentSource = keyof typeof linkedShipments;
 
 @Injectable({ providedIn: 'root' })
 export class AdminTransactionsService {
@@ -76,12 +83,10 @@ export class AdminTransactionsService {
     return rows.sort((a, b) => compareNewest(a.createdAt, b.createdAt));
   }
 
-  async tracking(kind: 'order' | 'rental', id: string, companyId: string): Promise<AdminShipmentTracking[]> {
+  async tracking(kind: AdminShipmentSource, id: string, companyId: string): Promise<AdminShipmentTracking[]> {
     const { shipments } = await this.delivery.allForAdmin();
-    const linked = kind === 'order'
-      ? listShipmentsForOrder(shipments, String(id)).filter(({ legType }) => legType === 'delivery')
-      : listShipmentsForRental(shipments, String(id));
-    return linked.filter(({ supplierCompanyId }) => String(supplierCompanyId) === companyId)
+    return linkedShipments[kind](shipments, String(id))
+      .filter(({ supplierCompanyId, legType }) => String(supplierCompanyId) === companyId && (kind !== 'order' || legType === 'delivery'))
       .sort((a, b) => a.legType.localeCompare(b.legType) || compareNewest(a.createdAt, b.createdAt))
       .map((shipment) => {
         const steps = shipmentTrackingSteps(shipment);

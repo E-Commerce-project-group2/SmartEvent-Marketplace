@@ -9,6 +9,7 @@ import type { ServiceRecord } from '../../core/models/service.model';
 import { BookingService } from '../../core/services/booking.service';
 import { CategoryService } from '../../core/services/category.service';
 import { ServiceCatalogService } from '../../core/services/service-catalog.service';
+import { bookingTrackingSteps } from '../../core/services/tracking-steps';
 import type { AdminOperationRow } from './admin-operations.component';
 import { compareNewest } from './admin-records';
 
@@ -51,6 +52,15 @@ export class AdminMarketplaceService {
       label: booking.serviceSnapshot?.name || booking.bookingNumber || booking.id,
       kind: booking.serviceType,
       status: booking.status,
+      companyId: booking.companyId == null ? undefined : String(booking.companyId),
+      bookingSteps: bookingTrackingSteps({
+        ...booking,
+        statusHistory: Array.isArray(booking.statusHistory) ? booking.statusHistory : [],
+        execution: booking.execution && {
+          ...booking.execution,
+          history: Array.isArray(booking.execution.history) ? booking.execution.history : [],
+        },
+      }),
       company: companies.get(booking.companyId) ?? booking.companyId,
       customer: customerNames.get(booking.customerId) ?? booking.customerId,
       createdAt: booking.createdAt,
