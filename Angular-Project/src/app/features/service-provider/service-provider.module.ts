@@ -25,8 +25,10 @@ const routes: Routes = [
   { path: 'deliveries', component: DanaDeliveryManagementComponent, canActivate: [categoryGuard([DELIVERY_CATEGORY_SLUG])] },
   { path: 'delivery-contracts', component: ProviderContractsComponent, canActivate: [categoryGuard([DELIVERY_CATEGORY_SLUG])] },
   { path: 'delivery-trips', redirectTo: 'deliveries', pathMatch: 'full' },
-  // Every other service-provider category: request a carrier. A delivery provider handles shipments itself instead (see assertCanSupply).
-  { path: 'delivery', component: DeliveryContractsComponent, canActivate: [categoryExcludedGuard([DELIVERY_CATEGORY_SLUG])] },
+  // Other service-provider categories: contracts and the two shipment stages have separate sidebar pages.
+  { path: 'delivery', component: DeliveryContractsComponent, data: { deliveryView: 'contracts' }, canActivate: [categoryExcludedGuard([DELIVERY_CATEGORY_SLUG])] },
+  { path: 'delivery-shipments', component: DeliveryContractsComponent, data: { deliveryView: 'requests' }, canActivate: [categoryExcludedGuard([DELIVERY_CATEGORY_SLUG])] },
+  { path: 'requested-shipments', component: DeliveryContractsComponent, data: { deliveryView: 'tracking' }, canActivate: [categoryExcludedGuard([DELIVERY_CATEGORY_SLUG])] },
   { path: 'calendar', component: ServiceProviderAvailabilityCalendarComponent },
   { path: 'profile', component: CompanyProfileEditComponent },
   { path: 'quote-requests', component: SupplierRfqComponent },

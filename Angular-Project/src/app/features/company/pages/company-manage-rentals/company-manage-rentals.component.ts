@@ -14,6 +14,8 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { conditionChange } from '../../../../core/services/condition';
 import { deliveredShipment, OrderShipmentService } from '../../../customer/cart/order-shipment.service';
 import type { LinkedShipment } from '../../../customer/cart/order-shipment.service';
+import { EquipmentHandoffService } from '../../../customer/cart/equipment-handoff.service';
+import type { HandoffStep } from '../../../../members/dana/delivery/delivery-rules';
 import { agreementText, signatureMatches } from '../../../../core/integration/e-signature/rental-agreement';
 import { CompanyService } from '../../../../core/data/company.service';
 import { UserService } from '../../../../core/data/user.service';
@@ -73,6 +75,7 @@ export class CompanyManageRentalsComponent implements OnInit, OnDestroy {
     private deliveryCycle: DeliveryCycleService,
     private companyService: CompanyService,
     private ai: AiService,
+    public handoffs: EquipmentHandoffService,
   ) {}
 
   ngOnInit(): void {
@@ -229,6 +232,36 @@ export class CompanyManageRentalsComponent implements OnInit, OnDestroy {
     return option ? quoteLeg(option.contract) : null;
   }
 
+  async refreshShipments(): Promise<void> {
+    const rental = this.selectedRental;
+    if (!rental) return;
+    try {
+      const fresh = await this.rentals.getById(rental.id, rental.customerId);
+      if (this.selectedRental?.id !== rental.id) return;
+      if (fresh?.companyId === rental.companyId) {
+        this.selectedRental = fresh;
+        this.rentalsList = this.rentalsList.map(item => item.id === fresh.id ? fresh : item);
+      }
+      await this.loadShipments();
+    } catch {
+      if (this.selectedRental?.id === rental.id) this.shipmentError = 'Could not refresh the linked shipments.';
+    }
+  }
+
+  async confirmHandoff(shipment: LinkedShipment, step: HandoffStep): Promise<void> {
+    if (!this.selectedRental || this.savingId || this.requestingShipment || this.loadingShipments) return;
+    this.savingId = this.selectedRental.id;
+    this.actionMessage = '';
+    try {
+      await this.handoffs.confirm(shipment, step);
+      await this.refreshShipments();
+    } catch (error) {
+      this.actionMessage = error instanceof Error ? error.message : 'Could not confirm the handoff.';
+    } finally {
+      this.savingId = '';
+    }
+  }
+
   async requestDelivery(): Promise<void> {
     const row = this.shipmentRow;
     if (!row || !this.selectedQuote || this.requestingShipment || this.savingId) return;
@@ -330,13 +363,16 @@ export class CompanyManageRentalsComponent implements OnInit, OnDestroy {
     return calculateReturnSettlement(rental, returnDateInJordan(actual), damageCharge);
   }
 
-  damageLimit(rental: RentalRecord): number {
-    return this.returnPreview(rental, 0).depositRefund;
+  damageLimit(rental: RentalRecord): number | null {
+    return (rental.pricing?.deposit ?? 0) > 0 ? this.returnPreview(rental, 0).depositRefund : null;
+  }
+
+  canEnterDamage(rental: RentalRecord): boolean {
+    return this.returnCondition[rental.id] === 'Damaged' && this.damageLimit(rental) !== 0;
   }
 
   enteredDamage(rental: RentalRecord): number {
-    return this.returnCondition[rental.id] === 'Damaged' && this.damageLimit(rental) > 0
-      ? this.damageCharges[rental.id] ?? 0 : 0;
+    return this.canEnterDamage(rental) ? this.damageCharges[rental.id] ?? 0 : 0;
   }
 
   /** True when the condition chosen on return is worse than the one recorded at hand-over (a hint for the damage charge). */

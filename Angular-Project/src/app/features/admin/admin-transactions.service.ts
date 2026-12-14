@@ -1,15 +1,33 @@
 import { Injectable, inject } from '@angular/core';
 import { CompanyService } from '../../core/data/company.service';
 import { UserService } from '../../core/data/user.service';
+import { DeliveryCycleService } from '../../core/integration/delivery-cycle.service';
+import { shipmentTrackingSteps } from '../../core/services/tracking-steps';
+import type { TrackingStep } from '../../core/services/tracking-steps';
 import { TransactionReportDataService } from '../../core/services/transaction-report-data.service';
+import { listShipmentsForBooking, listShipmentsForOrder, listShipmentsForRental } from '../../members/dana/delivery/delivery-rules';
+import type { DeliveryShipment } from '../../members/dana/delivery/delivery-rules';
 import type { AdminOperationRow } from './admin-operations.component';
 import { compareNewest } from './admin-records';
+
+export interface AdminShipmentTracking {
+  shipment: DeliveryShipment;
+  steps: TrackingStep[];
+}
+
+const linkedShipments = {
+  order: listShipmentsForOrder,
+  rental: listShipmentsForRental,
+  booking: listShipmentsForBooking,
+};
+export type AdminShipmentSource = keyof typeof linkedShipments;
 
 @Injectable({ providedIn: 'root' })
 export class AdminTransactionsService {
   private readonly data = inject(TransactionReportDataService);
   private readonly users = inject(UserService);
   private readonly companies = inject(CompanyService);
+  private readonly delivery = inject(DeliveryCycleService);
 
   async list(kind?: 'order' | 'rental'): Promise<AdminOperationRow[]> {
     const [orders, rentals, users, companies] = await Promise.all([
@@ -28,6 +46,7 @@ export class AdminTransactionsService {
         label: order.orderNumber || order.id,
         kind: 'order',
         status: order.status,
+        companyId: String(order.companyId),
         company: companyNames.get(order.companyId) ?? order.companyId,
         customer: userNames.get(order.customerId) ?? order.customerId,
         date: order.createdAt,
@@ -45,6 +64,7 @@ export class AdminTransactionsService {
         label: rental.rentalNumber || rental.id,
         kind: 'rental',
         status: rental.status,
+        companyId: String(rental.companyId),
         company: companyNames.get(rental.companyId) ?? rental.companyId,
         customer: userNames.get(rental.customerId) ?? rental.customerId,
         date: rental.period?.startDate,
@@ -61,5 +81,19 @@ export class AdminTransactionsService {
       })),
     ];
     return rows.sort((a, b) => compareNewest(a.createdAt, b.createdAt));
+  }
+
+  async tracking(kind: AdminShipmentSource, id: string, companyId: string): Promise<AdminShipmentTracking[]> {
+    const { shipments } = await this.delivery.allForAdmin();
+    return linkedShipments[kind](shipments, String(id))
+      .filter(({ supplierCompanyId, legType }) => String(supplierCompanyId) === companyId && (kind !== 'order' || legType === 'delivery'))
+      .sort((a, b) => a.legType.localeCompare(b.legType) || compareNewest(a.createdAt, b.createdAt))
+      .map((shipment) => {
+        const steps = shipmentTrackingSteps(shipment);
+        return {
+          shipment,
+          steps: shipment.legType === 'return' ? steps.map((step) => ({ ...step, description: undefined })) : steps,
+        };
+      });
   }
 }

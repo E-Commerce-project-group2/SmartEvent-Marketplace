@@ -11,7 +11,14 @@
       <strong>{{ c.name }}</strong>: {{ c.status | tr }}
     </p>
     <ng-container [ngSwitch]="c.status">
-      <p *ngSwitchCase="'pending'">{{ 'ui.the-administrator-is-reviewing-your-company-you' | t }}</p>
+      <ng-container *ngSwitchCase="'pending'">
+        <p>{{ 'ui.the-administrator-is-reviewing-your-company-you' | t }}</p>
+        <section *ngIf="correction() as request" class="correction-request" role="status">
+          <h2>Changes requested</h2>
+          <p>{{ request.message }}</p>
+          <button type="button" class="btn btn-primary" (click)="editApplication()">Review and update application</button>
+        </section>
+      </ng-container>
       <p *ngSwitchCase="'rejected'">{{ 'ui.your-company-was-not-approved' | t }}<ng-container *ngIf="c.statusReason"> {{ 'ui.reason-2' | t }} {{ c.statusReason }}</ng-container></p>
       <p *ngSwitchCase="'suspended'">{{ 'ui.your-company-is-suspended' | t }}<ng-container *ngIf="c.statusReason"> {{ 'ui.reason-2' | t }} {{ c.statusReason }}</ng-container></p>
     </ng-container>

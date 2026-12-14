@@ -13,6 +13,7 @@ import { authGuard, enrollGuard } from '../../../core/auth/auth.guards';
 import { AuthShellComponent } from './auth-shell.component';
 import { EnrollComponent } from './pages/enroll/enroll.component';
 import { RegisterComponent } from './pages/register/register.component';
+import { CompanyProfileEditComponent } from '../../company/pages/company-profile-edit/company-profile-edit.component';
 
 const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -21,6 +22,7 @@ const routes: Routes = [
   { path: 'enroll', component: EnrollComponent, canActivate: [enrollGuard] },
   { path: 'reset-password', component: ResetPasswordComponent },
   { path: 'forbidden', component: ForbiddenComponent },
+  { path: 'pending/edit', component: CompanyProfileEditComponent, canActivate: [authGuard] },
   { path: 'pending', component: PendingComponent, canActivate: [authGuard] },
 ];
 
@@ -39,6 +41,7 @@ const routes: Routes = [
     BiometricSettingsComponent,
     BiometricVisualComponent,
     FaceCaptureComponent,
+    CompanyProfileEditComponent,
     RouterModule.forChild(routes),
   ],
 })

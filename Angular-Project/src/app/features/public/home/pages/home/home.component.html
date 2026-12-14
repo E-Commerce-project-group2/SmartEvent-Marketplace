@@ -285,19 +285,17 @@
     <div class="table-setup-copy">
       <h2 class="public-title" id="table-setup-heading">{{ language.lang() === 'ar' ? 'شوفي كيف بتجهز المناسبة' : 'See the details come together' }}</h2>
       <p class="table-setup-count">{{ tableStage() + 1 }} / {{ tableFrames.length }}</p>
-      @if (tableStage() === tableFrames.length - 1 && language.lang() === 'ar') {
-        <p class="public-copy">من اختيار القاعة لآخر لمسة على الطاولة، كل التفاصيل اجتمعت. هسا وقت الاحتفال.</p>
-      } @else {
-        @if (tableStage() < tableFrames.length - 1) { <h3>{{ tableFrames[tableStage()].title }}</h3> }
-        <p class="public-copy">{{ tableFrames[tableStage()].detail }}</p>
+      @if (tableStage() < tableFrames.length - 1) {
+        <h3>{{ language.lang() === 'ar' ? tableFrames[tableStage()].titleAr : tableFrames[tableStage()].title }}</h3>
       }
+      <p class="public-copy">{{ language.lang() === 'ar' ? tableFrames[tableStage()].detailAr : tableFrames[tableStage()].detail }}</p>
     </div>
     <div class="table-story-stage">
       @for (frame of tableFrames; track frame.position; let index = $index) {
         <div class="table-story-frame" aria-hidden="true" [class.is-current]="tableStage() === index" [style.background-position]="frame.position"></div>
       }
       @if (tableStage() === tableFrames.length - 1) {
-        <h3 class="table-celebration-title">{{ language.lang() === 'ar' ? 'مناسبتك جاهزة بأحلى صورة' : tableFrames[tableStage()].title }}</h3>
+        <h3 class="table-celebration-title">{{ language.lang() === 'ar' ? tableFrames[tableStage()].titleAr : tableFrames[tableStage()].title }}</h3>
         <div class="table-celebration" aria-hidden="true">
           @for (drift of tableRibbons; track drift; let index = $index) {
             <span class="table-ribbon" [style.--ribbon-drift]="drift + 'cqi'" [style.--ribbon-delay]="(index % 5) * 19 + 'ms'"></span>

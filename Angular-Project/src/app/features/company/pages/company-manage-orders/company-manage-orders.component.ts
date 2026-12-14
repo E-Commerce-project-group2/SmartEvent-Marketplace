@@ -7,6 +7,8 @@ import type { DeliveryContract } from '../../../../core/integration/delivery-cyc
 import { AuthService } from '../../../../core/auth/auth.service';
 import { carrierPickedUpOrder, deliveredShipment, OrderShipmentService } from '../../../customer/cart/order-shipment.service';
 import type { LinkedShipment } from '../../../customer/cart/order-shipment.service';
+import { EquipmentHandoffService } from '../../../customer/cart/equipment-handoff.service';
+import type { HandoffStep } from '../../../../members/dana/delivery/delivery-rules';
 import { UserService } from '../../../../core/data/user.service';
 import { OrderService, orderActions } from '../../../customer/cart/order.service';
 import type { OrderAction, OrderRecord } from '../../../customer/cart/order.service';
@@ -49,6 +51,7 @@ export class CompanyManageOrdersComponent implements OnInit {
     private users: UserService,
     private shipmentService: OrderShipmentService,
     private deliveryCycle: DeliveryCycleService,
+    public handoffs: EquipmentHandoffService,
   ) {}
 
   ngOnInit(): void {
@@ -165,6 +168,36 @@ export class CompanyManageOrdersComponent implements OnInit {
   get selectedQuote() {
     const option = this.carrierOptions.find(option => option.contract.id === this.selectedContractId);
     return option ? quoteLeg(option.contract) : null;
+  }
+
+  async refreshShipments(): Promise<void> {
+    const order = this.selectedOrder;
+    if (!order) return;
+    try {
+      const fresh = await this.orderService.getById(order.id, order.customerId);
+      if (this.selectedOrder?.id !== order.id) return;
+      if (fresh?.companyId === order.companyId) {
+        this.selectedOrder = fresh;
+        this.orders = this.orders.map(item => item.id === fresh.id ? fresh : item);
+      }
+      await this.loadShipments();
+    } catch {
+      if (this.selectedOrder?.id === order.id) this.shipmentError = 'Could not refresh the linked shipments.';
+    }
+  }
+
+  async confirmHandoff(shipment: LinkedShipment, step: HandoffStep): Promise<void> {
+    if (!this.selectedOrder || this.saving || this.requestingShipment || this.loadingShipments) return;
+    this.saving = true;
+    this.actionError = '';
+    try {
+      await this.handoffs.confirm(shipment, step);
+      await this.refreshShipments();
+    } catch (error) {
+      this.actionError = error instanceof Error ? error.message : 'Could not confirm the handoff.';
+    } finally {
+      this.saving = false;
+    }
   }
 
   async requestDelivery(): Promise<void> {

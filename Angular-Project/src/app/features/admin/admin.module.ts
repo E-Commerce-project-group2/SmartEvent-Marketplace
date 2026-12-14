@@ -23,7 +23,6 @@ import { DashboardIconComponent } from '../../members/sara/reports/dashboard-ico
 import { AdminOperationsComponent } from './admin-operations.component';
 import { AdminAiReviewComponent } from './admin-ai-review.component';
 import { AdminMasterOrdersComponent } from './admin-master-orders.component';
-import { AdminAiStatusComponent } from './admin-ai-status.component';
 import { AdminInventoryReviewComponent } from './admin-inventory-review.component';
 import { AdminReviewModerationComponent } from './admin-review-moderation.component';
 import { AdminProviderCategoriesComponent } from './admin-provider-categories.component';
@@ -33,6 +32,7 @@ const routes: Routes = [
   { path: 'users', component: AdminManageUsersComponent },
   { path: 'companies', component: AdminManageCompaniesComponent },
   { path: 'products', component: AdminManageProductsComponent },
+  { path: 'products/:id', loadComponent: () => import('./pages/admin-manage-products/admin-product-details.component').then((m) => m.AdminProductDetailsComponent) },
   { path: 'inventory-review', component: AdminInventoryReviewComponent },
   { path: 'reviews', component: AdminReviewModerationComponent, data: { adminTool: true } },
   { path: 'services-venues', component: AdminManageServicesVenuesComponent },
@@ -45,7 +45,6 @@ const routes: Routes = [
   { path: 'reports', component: AdminReportsAnalyticsComponent },
   { path: 'contact', component: AdminContactInboxComponent, data: { adminTool: true } },
   { path: 'notifications', component: NotificationCenterComponent, data: { adminTool: true } },
-  { path: 'ai-status', component: AdminAiStatusComponent, data: { adminTool: true } },
   { path: 'master-orders', component: AdminMasterOrdersComponent, data: { adminTool: true, transactionOversight: true } },
   { path: 'rfqs', component: AdminRfqComponent, data: { adminTool: true } },
   { path: 'delivery', component: AdminDeliveryComponent, data: { adminTool: true, transactionOversight: true } },

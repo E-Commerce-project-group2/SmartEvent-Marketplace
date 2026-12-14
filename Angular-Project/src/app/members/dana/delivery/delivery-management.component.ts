@@ -2,7 +2,7 @@ import { RentalService } from '../../../features/customer/rentals/rental.service
 import { OrderService } from '../../../features/customer/cart/order.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
-import { deliveryAssignmentProblem, productPickupProblem, salePickupWindow, serviceBookingPickupProblem } from './delivery-rules';
+import { deliveryAssignmentProblem, handoffRole, pendingEquipmentHandoff, productPickupProblem, salePickupWindow, serviceBookingPickupProblem } from './delivery-rules';
 import type { DeliveryProgressInput, DeliveryShipment, DeliveryStatus, DeliveryDriver, DeliveryVehicle } from './delivery-rules';
 import { DeliveryApiService } from './delivery-api.service';
 import { BookingService } from '../../../core/services/booking.service';
@@ -43,6 +43,7 @@ export class DanaDeliveryManagementComponent implements OnInit {
   busyId = '';
   error = '';
   notice = '';
+  noticeAwaitingConfirmation = false;
   note: Record<string, string> = {};
   location: Record<string, string> = {};
   assignment: Record<string, AssignmentDraft> = {};
@@ -220,7 +221,18 @@ export class DanaDeliveryManagementComponent implements OnInit {
           : shipment.status === 'in_transit' ? 'delivered' : null;
   }
 
-  actionLabel(status: DeliveryStatus | null): string {
+  readonly pendingHandoff = pendingEquipmentHandoff;
+
+  handoffWaitingLabel(shipment: DeliveryShipment): string {
+    const step = pendingEquipmentHandoff(shipment);
+    if (!step) return '';
+    return handoffRole(shipment, step) === 'company' ? 'Awaiting equipment company confirmation' : 'Awaiting customer confirmation';
+  }
+
+  actionLabel(status: DeliveryStatus | null, shipment: DeliveryShipment): string {
+    if ((status === 'picked_up' || status === 'delivered') && handoffRole(shipment, status)) {
+      return status === 'picked_up' ? 'Report pickup' : 'Report delivery';
+    }
     return status === 'assigned' ? 'Accept and assign driver'
       : status === 'picked_up' ? 'Confirm pickup'
         : status === 'in_transit' ? 'Mark in transit'
@@ -263,6 +275,7 @@ export class DanaDeliveryManagementComponent implements OnInit {
     const scheduled = Date.parse(shipment.scheduledPickupAt ?? '');
     this.simulatedClock[shipment.id] = Math.max(Date.now(), scheduled);
     this.error = '';
+    this.noticeAwaitingConfirmation = false;
     this.notice = 'Presentation simulation active for this shipment. The saved appointment time was not changed.';
   }
 
@@ -365,7 +378,9 @@ export class DanaDeliveryManagementComponent implements OnInit {
       }
       this.note[saved.id] = '';
       this.location[saved.id] = '';
-      this.notice = `${saved.shipmentNumber} updated to ${this.statusLabel(saved.status)}.`;
+      const waiting = this.handoffWaitingLabel(saved);
+      this.noticeAwaitingConfirmation = !!waiting;
+      this.notice = waiting || `${saved.shipmentNumber} updated to ${this.statusLabel(saved.status)}.`;
       try {
         if (saved.rentalId) await this.syncRentalDelivery(saved);
         else if (saved.orderId) await this.orders.syncCarrierProgress(saved);

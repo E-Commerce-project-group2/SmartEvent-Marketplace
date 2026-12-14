@@ -6,6 +6,7 @@ import { RouterModule } from '@angular/router';
 import { SharedModule } from '../../../../shared/shared.module';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CompanyService } from '../../../../core/data/company.service';
+import { NotificationService } from '../../../../core/data/notification.service';
 import { BUSINESS_TYPE_LABELS, GOVERNORATES } from '../../../../core/data/user-company.models';
 import type { BusinessProfile, CompanyRecord, Governorate, WorkingHours } from '../../../../core/data/user-company.models';
 import { COMPANY_TYPE_LABELS, activityLabel, categoryLabel, companyKind, validateProfilePatch } from '../../../../core/data/company-directory';
@@ -38,6 +39,7 @@ const DAYS: Record<string, string> = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesd
 export class CompanyProfileEditComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly companies = inject(CompanyService);
+  private readonly notifications = inject(NotificationService);
   private readonly categories = inject(CategoryService);
 
   readonly kindLabels = COMPANY_TYPE_LABELS;
@@ -300,7 +302,21 @@ export class CompanyProfileEditComponent implements OnInit {
     try {
       const updated = await this.companies.updateOwnProfile(c.id, patch, this.auth.user()!);
       this.company.set(updated);
-      this.message.set({ ok: true, text: 'Company profile saved.' });
+      if (c.status === 'pending') {
+        const notified = await this.notifications.notifyRole(
+          'admin', 'account_review', 'Company application updated',
+          `${updated.name} updated its application and sent it back for review.`,
+          '/dashboard/admin/companies', { type: 'company', refId: updated.id },
+        );
+        this.message.set({
+          ok: true,
+          text: notified
+            ? 'Your updates were sent to the administrator for review. Your application remains pending.'
+            : 'Your updates were saved, but the administrator could not be notified. Your application remains pending.',
+        });
+      } else {
+        this.message.set({ ok: true, text: 'Company profile saved.' });
+      }
     } catch (e) {
       const status = (e as { status?: number })?.status;
       this.message.set({ ok: false, text: status === 400 || status === 403 || status === 401 ? (e as Error).message : 'Could not save. Please try again.' });

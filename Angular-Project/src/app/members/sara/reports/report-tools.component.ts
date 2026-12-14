@@ -22,6 +22,8 @@ const ANALYSIS_SECTIONS = {
 
 type Section = keyof typeof ANALYSIS_SECTIONS;
 type ReportAnalysis = Record<Section, string[]>;
+type AnalysisRow = { section: string; text: string };
+type AnalysisDisplayRow = { section: string; text?: string; points?: string[] };
 const sections = Object.keys(ANALYSIS_SECTIONS) as Section[];
 const observation = { ...str(), minLength: 1, maxLength: 500 };
 const schema = obj({
@@ -45,20 +47,25 @@ export class ReportToolsComponent implements OnChanges, OnDestroy {
   @Input() filePrefix = 'smartevent-report';
   @Input() inlineDownloads = false;
   @Input() showReportDownloads = true;
+  @Input() groupAnalysisSections = false;
   @ViewChild('downloads', { static: true }) downloads!: TemplateRef<unknown>;
   private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
   private readonly ai = inject(AiService);
   private owner = '';
   private pending?: AbortController;
-  private result?: { language: string; rows: { section: string; text: string }[] };
+  private result?: { language: string; rows: AnalysisRow[]; displayRows: AnalysisDisplayRow[] };
   private loadedAt = '';
   busy = false;
   analysisError = false;
   exportError = false;
 
-  get analysisRows(): { section: string; text: string }[] | undefined {
+  get analysisRows(): AnalysisRow[] | undefined {
     return this.canUse && this.result?.language === this.language.lang() ? this.result.rows : undefined;
+  }
+
+  get analysisDisplayRows(): AnalysisDisplayRow[] | undefined {
+    return this.analysisRows ? this.result?.displayRows : undefined;
   }
 
   get canView(): boolean {
@@ -136,19 +143,24 @@ Use numeric values only when present in the evidence. Missing values are unavail
         if (missing) details.push(`${this.language.t(ANALYSIS_SECTIONS.limitations)} · ${formatCount.format(missing)}`);
         return details.length ? [{ section: field, text: details.join(' / ') }] : [];
       });
+      const sourceRows = [
+        { section: this.language.t('dash.count'), text: formatCount.format(evidence.rowCount) },
+        ...coverage,
+        ...Object.entries(evidence.statusCounts).map(([status, count]) => ({
+          section: `${this.language.t('ui.status')} · ${translateText(lang, status)}`,
+          text: formatCount.format(count),
+        })),
+      ];
+      const analysisGroups = sections.filter((key) => analysis[key].length).map((key) => ({
+        section: this.language.t(ANALYSIS_SECTIONS[key]),
+        points: analysis[key],
+      }));
+      const rows = [...sourceRows, ...analysisGroups.flatMap(({ section, points }) =>
+        points.map((text) => ({ section, text })))];
       this.result = {
         language: lang,
-        rows: [
-          { section: this.language.t('dash.count'), text: formatCount.format(evidence.rowCount) },
-          ...coverage,
-          ...Object.entries(evidence.statusCounts).map(([status, count]) => ({
-            section: `${this.language.t('ui.status')} · ${translateText(lang, status)}`,
-            text: formatCount.format(count),
-          })),
-          ...sections.flatMap((key) => analysis[key].map((text) => ({
-            section: this.language.t(ANALYSIS_SECTIONS[key]), text,
-          }))),
-        ],
+        rows,
+        displayRows: this.groupAnalysisSections ? [...sourceRows, ...analysisGroups] : rows,
       };
     } catch {
       if (current()) this.analysisError = true;

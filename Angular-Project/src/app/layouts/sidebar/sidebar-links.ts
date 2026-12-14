@@ -39,9 +39,9 @@ export const LINKS: Partial<Record<UserRole, {
       { label: 'ui.admin-dashboard-home', path: '/dashboard/admin', exact: true },
       { label: 'ui.manage-users', path: '/dashboard/admin/users', sectionStart: true },
       { label: 'ui.manage-companies', path: '/dashboard/admin/companies' },
+      { label: 'ui.manage-categories', path: '/dashboard/admin/categories' },
       { label: 'ui.manage-products', path: '/dashboard/admin/products' },
       { label: 'ui.manage-services-and-venues', path: '/dashboard/admin/services-venues' },
-      { label: 'ui.manage-categories', path: '/dashboard/admin/categories' },
       { label: 'ui.manage-orders-and-rentals', path: '/dashboard/admin/orders-rentals', sectionStart: true },
       { label: 'ui.manage-bookings', path: '/dashboard/admin/bookings' },
       { label: 'ui.admin-events', path: '/dashboard/admin/events' },
@@ -52,7 +52,6 @@ export const LINKS: Partial<Record<UserRole, {
     oversight: { label: 'dash.reviewModeration', path: '/dashboard/admin/reviews' },
     more: [
       { label: 'ui.admin-access-log', path: '/dashboard/admin/access' },
-      { label: 'dash.aiStatus', path: '/dashboard/admin/ai-status' },
     ],
   },
   company: {
@@ -82,6 +81,8 @@ export const LINKS: Partial<Record<UserRole, {
       { label: 'Deliveries', path: '/dashboard/service-provider/deliveries', deliveryOnly: true },
       { label: 'Delivery contracts', path: '/dashboard/service-provider/delivery-contracts', deliveryOnly: true },
       { label: 'Hire delivery', path: '/dashboard/service-provider/delivery', hiddenFromDelivery: true },
+      { label: 'Shipments', path: '/dashboard/service-provider/delivery-shipments', hiddenFromDelivery: true },
+      { label: 'My requested shipments', path: '/dashboard/service-provider/requested-shipments', hiddenFromDelivery: true },
       { label: 'Reports', path: '/dashboard/service-provider/reports' },
       { label: 'Quote requests', path: '/dashboard/service-provider/quote-requests', hiddenFromDelivery: true },
       { label: 'Notifications', path: '/dashboard/service-provider/notifications' },

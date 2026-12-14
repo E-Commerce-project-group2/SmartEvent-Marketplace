@@ -32,6 +32,8 @@
 }
 .analysis-table th:first-child { width: 30%; }
 .analysis-table tbody th { background: transparent; }
+.analysis-points { margin: 0; padding-inline-start: 1.25rem; }
+.analysis-points li + li { margin-block-start: .35rem; }
 .analysis-downloads, .report-downloads { margin-block-start: var(--space-3); }
 
 .dashboard-ai-art { display: none; }

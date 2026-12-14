@@ -64,6 +64,21 @@
           <dd>{{ deliveredAt | date:'mediumDate' }}</dd>
         </ng-container>
       </dl>
+      <div *ngIf="purchase.delivery.method === 'delivery'">
+        <button type="button" class="btn btn-secondary" [disabled]="loadingDeliveryShipments || confirmingHandoff" (click)="loadOrder()">
+          {{ 'Refresh shipments' | tr }}
+        </button>
+        <p *ngIf="loadingDeliveryShipments" role="status">{{ 'ui.loading-shipments' | t }}</p>
+        <p *ngIf="handoffError" class="form-error" role="alert">{{ handoffError | tr }}</p>
+        <ul *ngIf="deliveryShipments.length">
+          <li *ngFor="let shipment of deliveryShipments">
+            {{ (shipment.legType === 'return' ? 'Return' : 'Delivery') | tr }} &middot; {{ shipment.shipmentNumber || shipment.id }}
+            <span class="badge">{{ (handoffs.waitingLabel(shipment) || (shipment.status.replace('_', ' ') | titlecase)) | tr }}</span>
+            <button *ngIf="handoffs.action(shipment, purchase.status) as step" type="button" class="btn btn-secondary"
+              [disabled]="confirmingHandoff || loadingDeliveryShipments" (click)="confirmHandoff(shipment, step)">{{ handoffs.label(shipment, step) | tr }}</button>
+          </li>
+        </ul>
+      </div>
     </section>
 
 
