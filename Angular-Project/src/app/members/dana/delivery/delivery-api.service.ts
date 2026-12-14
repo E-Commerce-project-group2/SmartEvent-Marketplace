@@ -60,6 +60,26 @@ export class DeliveryApiService {
     }
   }
 
+  /** Customer view: only shipment legs for this customer's service booking and its supplier. */
+  async listForCustomerBooking(bookingId: string, customerId: string, supplierCompanyId: string): Promise<DeliveryShipment[]> {
+    const actor = this.auth.user();
+    if (!bookingId.trim() || !customerId.trim() || !supplierCompanyId.trim()
+      || actor?.role !== 'customer' || String(actor.id) !== customerId.trim()) return [];
+    try {
+      const rows = await firstValueFrom(this.http.get<unknown[]>(DELIVERIES_URL, {
+        params: { recordType: 'shipment', bookingId },
+      }));
+      if (this.auth.user()?.id !== actor.id) return [];
+      return listShipmentsForBooking(rows ?? [], bookingId).filter((item) =>
+        String(item.customerId ?? '') === customerId.trim()
+        && String(item.supplierCompanyId) === supplierCompanyId.trim(),
+      );
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return [];
+      throw error;
+    }
+  }
+
   /** Confirm the carrier report as the equipment supplier or the customer on the linked shipment. */
   async confirmHandoff(shipment: HandoffShipment, step: HandoffStep): Promise<DeliveryShipment | null> {
     const actor = this.auth.user();

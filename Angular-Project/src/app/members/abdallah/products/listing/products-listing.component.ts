@@ -286,6 +286,14 @@ export class ProductsListingComponent implements OnInit {
       const found = await searchByPhoto(this.ai, image.base64, this.products, this.categories, signal);
       return { scores: new Map(found.matches.map((m) => [m.product.id, m.score])), seen: found.seen };
     });
+    if (this.aiSeen && this.aiScores?.size) this.showPhotoMatches();
+  }
+
+  /** The dialog would cover the similar products, so it closes and the page moves to them. Other filters stay, but the packages-only view is left. */
+  private showPhotoMatches(): void {
+    this.aiSearchOpen = false;
+    this.showPackagesOnly = false;
+    setTimeout(() => document.querySelector('app-products-listing .results')?.scrollIntoView({ behavior: 'smooth' }), 100);
   }
 
   clearAi(): void {
