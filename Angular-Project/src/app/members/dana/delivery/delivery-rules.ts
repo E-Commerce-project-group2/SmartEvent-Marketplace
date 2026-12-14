@@ -5,7 +5,13 @@ export interface DeliveryLocation { city?: string; lat?: number; lng?: number; }
 export interface DeliveryParty { name: string; phone: string; address: string; city: string; lat?: number; lng?: number; }
 export interface DeliveryVehicle { type: string; plateNumber: string; model: string; color: string; make?: string; }
 export interface DeliveryDriver { id?: DeliveryIdentifier; name: string; phone: string; rating?: number; }
-export interface DeliveryProof { photoUrl?: string | null; signatureUrl?: string | null; notes: string; capturedAt: string; }
+export interface DeliveryProof {
+  photoUrl?: string | null;
+  signatureUrl?: string | null;
+  notes: string;
+  capturedAt: string;
+  handoff?: { location: DeliveryLocation | null; confirmedAt?: string; confirmedByUserId?: string };
+}
 export interface DeliveryTrackingEntry { status: string; at: string; note: string; location: DeliveryLocation | null; }
 export interface DeliveryShipment {
   id: string;
@@ -158,7 +164,14 @@ function proof(value: unknown): DeliveryProof | null {
   if (!item) return null;
   const capturedAt = text(item['capturedAt']);
   if (!capturedAt) return null;
-  return { notes: text(item['notes']), capturedAt, photoUrl: text(item['photoUrl']) || null, signatureUrl: text(item['signatureUrl']) || null };
+  const handoff = record(item['handoff']);
+  const city = text(record(handoff?.['location'])?.['city']);
+  const confirmedAt = text(handoff?.['confirmedAt']);
+  const confirmedByUserId = text(handoff?.['confirmedByUserId']);
+  return {
+    notes: text(item['notes']), capturedAt, photoUrl: text(item['photoUrl']) || null, signatureUrl: text(item['signatureUrl']) || null,
+    ...(handoff ? { handoff: { location: city ? { city } : null, ...(confirmedAt && confirmedByUserId ? { confirmedAt, confirmedByUserId } : {}) } } : {}),
+  };
 }
 
 function tracking(value: unknown): DeliveryTrackingEntry[] {
@@ -305,6 +318,69 @@ export function prepareDeliveryProgressUpdate(current: DeliveryShipment, input: 
   }
   if (input.status === 'failed') patch.exception = { code: 'DELIVERY_EXCEPTION', reason: note, reportedAt: at, resolved: false };
   return patch;
+}
+
+export type HandoffStep = 'picked_up' | 'delivered';
+export type HandoffRole = 'company' | 'customer';
+export type HandoffShipment = Pick<DeliveryShipment, 'id' | 'sourceType' | 'orderId' | 'rentalId' | 'bookingId' | 'legType' | 'supplierCompanyId' | 'customerId'>
+  & Partial<Pick<DeliveryShipment, 'pickupProof' | 'deliveryProof'>> & { status: string };
+export type HandoffActor = { id: string; role: string; companyId?: string | null };
+
+export function handoffRole(shipment: HandoffShipment, step: HandoffStep): HandoffRole | null {
+  if (shipment.sourceType === 'booking' || shipment.bookingId ||
+      (shipment.orderId && (shipment.rentalId || shipment.legType !== 'delivery' || shipment.sourceType === 'rental')) ||
+      (!shipment.orderId && (!shipment.rentalId || shipment.sourceType === 'order'))) return null;
+  return (shipment.legType === 'return') === (step === 'picked_up') ? 'customer' : 'company';
+}
+
+function handoffProof(shipment: HandoffShipment, step: HandoffStep): DeliveryProof | null | undefined {
+  return step === 'picked_up' ? shipment.pickupProof : shipment.deliveryProof;
+}
+
+export function pendingEquipmentHandoff(shipment: HandoffShipment): HandoffStep | null {
+  const step = shipment.status === 'assigned' ? 'picked_up' : shipment.status === 'in_transit' ? 'delivered' : null;
+  if (!step || !handoffRole(shipment, step)) return null;
+  const handoff = handoffProof(shipment, step)?.handoff;
+  return handoff && !handoff.confirmedAt ? step : null;
+}
+
+function isHandoffActor(shipment: HandoffShipment, step: HandoffStep, actor: HandoffActor): boolean {
+  const role = handoffRole(shipment, step);
+  if (actor.role !== role) return false;
+  return role === 'company' ? String(shipment.supplierCompanyId) === actor.companyId
+    : String(shipment.customerId ?? '') === actor.id;
+}
+
+export function handoffConfirmedBy(shipment: HandoffShipment, step: HandoffStep, actor: HandoffActor): boolean {
+  const handoff = handoffProof(shipment, step)?.handoff;
+  return !!handoff?.confirmedAt && handoff.confirmedByUserId === actor.id && isHandoffActor(shipment, step, actor);
+}
+
+/** A carrier report holds the current status until the right account confirms the physical handoff. */
+export function prepareCarrierProgressUpdate(current: DeliveryShipment, input: DeliveryProgressInput, at: string): Partial<DeliveryShipment> | null {
+  const changes = prepareDeliveryProgressUpdate(current, input, at);
+  if (!changes || (input.status !== 'picked_up' && input.status !== 'delivered') || !handoffRole(current, input.status)) return changes;
+  if (pendingEquipmentHandoff(current)) return null;
+  const key = input.status === 'picked_up' ? 'pickupProof' : 'deliveryProof';
+  const proof = changes[key]!;
+  return {
+    [key]: { ...proof, handoff: { location: changes.trackingHistory?.at(-1)?.location ?? null } },
+    updatedAt: at,
+  };
+}
+
+export function prepareHandoffConfirmation(current: DeliveryShipment, step: HandoffStep, actor: HandoffActor, at: string): Partial<DeliveryShipment> | null {
+  if (pendingEquipmentHandoff(current) !== step || !isHandoffActor(current, step, actor)) return null;
+  const key = step === 'picked_up' ? 'pickupProof' : 'deliveryProof';
+  const proof = current[key]!;
+  const handoff = proof.handoff!;
+  return {
+    status: step,
+    [key]: { ...proof, handoff: { ...handoff, confirmedAt: at, confirmedByUserId: actor.id } },
+    ...(step === 'picked_up' ? { pickedUpAt: proof.capturedAt } : { deliveredAt: proof.capturedAt }),
+    trackingHistory: [...current.trackingHistory, { status: step, at, note: proof.notes, location: handoff.location }],
+    updatedAt: at,
+  };
 }
 
 export function listShipmentsForBooking(values: readonly unknown[], bookingId: string): DeliveryShipment[] {

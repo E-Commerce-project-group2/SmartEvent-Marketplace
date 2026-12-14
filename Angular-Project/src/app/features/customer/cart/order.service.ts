@@ -9,6 +9,8 @@ import { refundMockPayment } from './mock-refund';
 import type { MockRefund } from './mock-refund';
 import { carrierPickedUpOrder, deliveredShipment, OrderShipmentService, withDeliveryGovernorate } from './order-shipment.service';
 import { OrderRentalAlerts } from './order-rental-alerts';
+import { handoffConfirmedBy } from '../../../members/dana/delivery/delivery-rules';
+import type { DeliveryShipment } from '../../../members/dana/delivery/delivery-rules';
 
 export interface OrderRecord {
   id: string;
@@ -90,37 +92,38 @@ export class OrderService {
     return this.updateCompanyStatus(order.id, order.companyId, customer.id, 'confirmed');
   }
 
-  async syncCarrierProgress(shipment: {
-    orderId?: string | number | null;
-    rentalId?: string | number | null;
-    bookingId?: string | number | null;
-    deliveryProviderCompanyId: string | number;
-    supplierCompanyId: string | number;
-    legType: string;
-    status: string;
-    pickedUpAt?: string | null;
-    deliveredAt?: string | null;
-  }): Promise<void> {
-    const carrier = this.auth.user();
-    if (carrier?.role !== 'service_provider' || String(carrier.companyId) !== String(shipment.deliveryProviderCompanyId)) return;
+  async syncCarrierProgress(shipment: DeliveryShipment): Promise<void> {
+    const actor = this.auth.user();
+    if (!actor) return;
+    const isCarrier = actor.role === 'service_provider' && String(actor.companyId) === String(shipment.deliveryProviderCompanyId);
+    const step = shipment.status === 'delivered' ? 'delivered' : 'picked_up';
+    if (!isCarrier && !handoffConfirmedBy(shipment, step, actor)) return;
     if (!shipment.orderId || shipment.rentalId || shipment.bookingId || shipment.legType !== 'delivery') return;
     if (!['picked_up', 'in_transit', 'delivered'].includes(shipment.status)) return;
 
     const url = `${this.url}/${encodeURIComponent(shipment.orderId)}`;
     const order = await firstValueFrom(this.http.get<OrderRecord>(url));
-    if (String(order.companyId) !== String(shipment.supplierCompanyId) || order.delivery.method !== 'delivery') return;
+    if (String(order.companyId) !== String(shipment.supplierCompanyId) || order.delivery.method !== 'delivery' ||
+        (actor.role === 'customer' && String(order.customerId) !== actor.id)) return;
     if (order.status !== 'confirmed' && !(order.status === 'shipped' && shipment.status === 'delivered')) return;
 
     const history = [...order.statusHistory];
-    const actor = carrier.id;
     const at = new Date().toISOString();
     if (order.status === 'confirmed') {
-      history.push({ status: 'shipped', at: shipment.pickedUpAt || at, byUserId: actor, note: 'Carrier picked up the order.' });
+      const pickupActor = shipment.pickupProof?.handoff?.confirmedByUserId;
+      history.push({
+        status: 'shipped', at: shipment.pickedUpAt || at, byUserId: pickupActor || actor.id,
+        note: pickupActor ? 'Equipment company confirmed handover.' : 'Carrier picked up the order.',
+      });
     }
     const delivered = shipment.status === 'delivered';
     const deliveredAt = shipment.deliveredAt || at;
     if (delivered) {
-      history.push({ status: 'delivered', at: deliveredAt, byUserId: actor, note: 'Carrier confirmed delivery.' });
+      const deliveryActor = shipment.deliveryProof?.handoff?.confirmedByUserId;
+      history.push({
+        status: 'delivered', at: deliveredAt, byUserId: deliveryActor || actor.id,
+        note: deliveryActor ? 'Customer confirmed receipt.' : 'Carrier confirmed delivery.',
+      });
     }
     const saved = await firstValueFrom(this.http.put<OrderRecord>(url, {
       status: delivered ? 'delivered' : 'shipped',

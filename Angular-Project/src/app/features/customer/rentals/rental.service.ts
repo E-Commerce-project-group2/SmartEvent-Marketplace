@@ -5,6 +5,7 @@ import { periodError } from '../../../core/services/availability-periods';
 import type { AvailabilityPeriods } from '../../../core/models/product.model';
 import { addDays, bufferOfProduct } from '../../../core/integration/equipment-calendar';
 import { agreementText, signatureMatches } from '../../../core/integration/e-signature/rental-agreement';
+import { handoffConfirmedBy } from '../../../members/dana/delivery/delivery-rules';
 import type { DeliveryShipment } from '../../../members/dana/delivery/delivery-rules';
 import type { RentalAgreementSignature } from '../../../core/integration/e-signature/rental-agreement';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -320,9 +321,11 @@ export class RentalService {
   }
 
   async syncCarrierDelivery(shipment: DeliveryShipment): Promise<void> {
-    const carrier = this.auth.user();
-    if (carrier?.role !== 'service_provider' || !carrier.companyId ||
-        String(carrier.companyId) !== String(shipment.deliveryProviderCompanyId)) return;
+    const actor = this.auth.user();
+    if (!actor) return;
+    const isCarrier = actor.role === 'service_provider' && !!actor.companyId &&
+      String(actor.companyId) === String(shipment.deliveryProviderCompanyId);
+    if (!isCarrier && !handoffConfirmedBy(shipment, 'delivered', actor)) return;
     if (!shipment.rentalId || shipment.orderId || shipment.bookingId ||
         (shipment.sourceType && shipment.sourceType !== 'rental') ||
         shipment.legType !== 'delivery' || shipment.status !== 'delivered') return;
@@ -334,9 +337,13 @@ export class RentalService {
         rental.delivery.method !== 'delivery' || rental.status !== 'approved' || rental.payment?.status !== 'paid') return;
 
     const at = shipment.deliveredAt || new Date().toISOString();
+    const deliveryActor = shipment.deliveryProof?.handoff?.confirmedByUserId;
     const saved = await firstValueFrom(this.http.put<RentalRecord>(url, {
       status: 'delivered',
-      statusHistory: [...rental.statusHistory, { status: 'delivered', at, byUserId: carrier.id, note: 'Carrier confirmed rental delivery.' }],
+      statusHistory: [...rental.statusHistory, {
+        status: 'delivered', at, byUserId: deliveryActor || actor.id,
+        note: deliveryActor ? 'Customer confirmed receipt.' : 'Carrier confirmed rental delivery.',
+      }],
     }));
     this.alerts.rentalChanged(rental, saved);
   }
@@ -408,7 +415,7 @@ export class RentalService {
         throw new Error('Enter a valid damage charge for damaged equipment.');
       }
       const actualReturnDate = carrierReturnDate ?? returnDateInJordan(now);
-      if (damageCharge > calculateReturnSettlement(rental, actualReturnDate, 0).depositRefund) {
+      if ((rental.pricing?.deposit ?? 0) > 0 && damageCharge > calculateReturnSettlement(rental, actualReturnDate, 0).depositRefund) {
         throw new Error('The damage charge cannot exceed the remaining held deposit.');
       }
       const settlement = calculateReturnSettlement(rental, actualReturnDate, damageCharge);

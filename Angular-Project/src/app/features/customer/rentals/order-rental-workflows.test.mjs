@@ -8,7 +8,7 @@ import ts from 'typescript';
 const customer = new URL('../', import.meta.url);
 class HttpErrorResponse extends Error {}
 const decorators = { Injectable: () => () => {}, Component: () => () => {} };
-const localDependencies = new Set(['rental-estimate', 'rental-return-settlement', 'checkout-events', 'master-order.service', 'equipment-calendar', 'availability-periods', 'rental-lifecycle', 'rental-agreement', 'quote-fulfillment']);
+const localDependencies = new Set(['rental-estimate', 'rental-return-settlement', 'checkout-events', 'master-order.service', 'equipment-calendar', 'availability-periods', 'rental-lifecycle', 'rental-agreement', 'quote-fulfillment', 'mock-refund', 'delivery-rules']);
 
 function load(sourceUrl) {
   const filename = fileURLToPath(sourceUrl);
@@ -42,6 +42,8 @@ const { RentalService } = load(new URL('rentals/rental.service.ts', customer));
 const { OrderShipmentService } = load(new URL('cart/order-shipment.service.ts', customer));
 const { MasterOrderService } = load(new URL('cart/master-order.service.ts', customer));
 const { CartCheckoutService } = load(new URL('cart/cart-checkout.service.ts', customer));
+const { OrderService } = load(new URL('cart/order.service.ts', customer));
+const { DeliveryApiService } = load(new URL('../../members/dana/delivery/delivery-api.service.ts', customer));
 
 test('charges the approved rental and holds the deposit once', async () => {
   const rentalService = Object.create(RentalService.prototype);
@@ -99,6 +101,104 @@ test('carrier delivery updates a paid rental once and leaves return inspection t
   assert.equal(writes, 1);
 });
 
+test('equipment handoffs wait for the correct party on sales and both rental legs', async () => {
+  const company = { id: 'supplier-user', role: 'company', companyId: 'supplier' };
+  const customer = { id: 'buyer', role: 'customer' };
+  const carrier = { id: 'carrier-user', role: 'service_provider', companyId: 'carrier' };
+  const physicalTime = '2026-12-03T09:00:00Z';
+  const point = { name: 'Handoff location', phone: '0791234567', address: 'Main Street', city: 'Amman' };
+
+  for (const [sourceType, legType, pickupActor, receiptActor] of [
+    ['order', 'delivery', company, customer],
+    ['rental', 'delivery', company, customer],
+    ['rental', 'return', customer, company],
+  ]) {
+    const isSale = sourceType === 'order';
+    let shipment = {
+      id: 'shipment', recordType: 'shipment', shipmentNumber: 'SH-1', sourceType, legType,
+      orderId: isSale ? 'tx' : null, rentalId: isSale ? null : 'tx',
+      supplierCompanyId: 'supplier', deliveryProviderCompanyId: 'carrier', customerId: 'buyer',
+      status: 'assigned', pickup: point, dropoff: point, trackingHistory: [],
+    };
+    let transaction = {
+      id: 'tx', companyId: 'supplier', customerId: 'buyer',
+      status: isSale ? 'confirmed' : legType === 'delivery' ? 'approved' : 'delivered',
+      payment: { status: 'paid' }, delivery: { method: 'delivery' }, statusHistory: [],
+    };
+    let account = carrier;
+    let shipmentWrites = 0;
+    let transactionWrites = 0;
+    const api = Object.create(DeliveryApiService.prototype);
+    api.auth = { user: () => account };
+    api.http = {
+      get: async () => shipment,
+      put: async (_url, patch) => { shipmentWrites++; return shipment = { ...shipment, ...patch }; },
+    };
+    const service = Object.create(isSale ? OrderService.prototype : RentalService.prototype);
+    service.url = 'test-transactions';
+    service.auth = api.auth;
+    service.alerts = { orderChanged: () => {}, rentalChanged: () => {} };
+    service.http = {
+      get: async () => transaction,
+      put: async (_url, patch) => { transactionWrites++; return transaction = { ...transaction, ...patch }; },
+    };
+    const sync = value => isSale ? service.syncCarrierProgress(value) : service.syncCarrierDelivery(value);
+
+    const report = status => api.updateProgress(shipment, 'carrier', { status, note: 'Handed over in person' }, physicalTime);
+    const pickup = await report('picked_up');
+    assert.equal(pickup.status, 'assigned');
+    assert.equal(pickup.pickedUpAt, null);
+    assert.equal(await report('picked_up'), null, 'the carrier cannot report the same handoff twice');
+    assert.equal(await report('in_transit'), null, 'the carrier cannot move on before confirmation');
+    await sync(pickup);
+    assert.equal(transactionWrites, 0);
+
+    account = receiptActor;
+    assert.equal(await api.confirmHandoff(pickup, 'picked_up'), null, 'the opposite role cannot confirm this handoff');
+    account = { ...pickupActor, id: 'someone-else', companyId: 'another-company' };
+    assert.equal(await api.confirmHandoff(pickup, 'picked_up'), null, 'an unrelated account cannot confirm');
+    account = pickupActor;
+    const collected = await api.confirmHandoff(pickup, 'picked_up');
+    assert.equal(collected.status, 'picked_up');
+    assert.equal(collected.pickedUpAt, physicalTime);
+    assert.equal(collected.pickupProof.handoff.confirmedByUserId, pickupActor.id);
+    await sync(collected);
+    await sync(await api.confirmHandoff(collected, 'picked_up'));
+    assert.equal(shipmentWrites, 2);
+    assert.equal(transactionWrites, isSale ? 1 : 0);
+    if (isSale) assert.equal(transaction.status, 'shipped');
+
+    account = carrier;
+    assert.equal((await report('in_transit')).status, 'in_transit');
+    const arrival = await report('delivered');
+    assert.equal(arrival.status, 'in_transit');
+    assert.equal(arrival.deliveredAt, null);
+    await sync(arrival);
+    assert.equal(transactionWrites, isSale ? 1 : 0);
+    account = pickupActor;
+    assert.equal(await api.confirmHandoff(arrival, 'delivered'), null);
+    account = receiptActor;
+    const delivered = await api.confirmHandoff(arrival, 'delivered');
+    assert.equal(delivered.status, 'delivered');
+    assert.equal(delivered.deliveredAt, physicalTime);
+    assert.equal(delivered.deliveryProof.handoff.confirmedByUserId, receiptActor.id);
+    assert.ok(delivered.deliveryProof.handoff.confirmedAt);
+    await sync(delivered);
+    await sync(await api.confirmHandoff(delivered, 'delivered'));
+    assert.equal(shipmentWrites, 5);
+    assert.equal(transaction.status, 'delivered');
+    assert.equal(transactionWrites, isSale ? 2 : legType === 'delivery' ? 1 : 0);
+  }
+});
+
+test('service bookings keep their carrier-confirmed delivery steps', () => {
+  const { prepareCarrierProgressUpdate } = load(new URL('../../members/dana/delivery/delivery-rules.ts', customer));
+  const current = { sourceType: 'booking', bookingId: 'booking-1', legType: 'delivery', status: 'in_transit', trackingHistory: [] };
+  const changes = prepareCarrierProgressUpdate(current, { status: 'delivered', note: 'Reached the venue' }, '2026-12-03T09:00:00Z');
+  assert.equal(changes.status, 'delivered');
+  assert.equal(changes.deliveryProof.handoff, undefined);
+});
+
 test('expires approved unpaid rentals and keeps paid rentals', async () => {
   const service = Object.create(RentalService.prototype);
   service.auth = { user: () => ({ id: 'customer-1', role: 'customer' }) };
@@ -144,6 +244,49 @@ test('deducts late and damage charges from the held deposit', () => {
   assert.equal(result.lateFee, 8);
   assert.equal(result.depositDeducted, 18);
   assert.equal(result.depositRefund, 12);
+});
+
+test('records damage as unpaid on a rental without a deposit', async () => {
+  const service = Object.create(RentalService.prototype);
+  const template = rentalRecord();
+  const rental = {
+    ...template,
+    id: 'rental-without-deposit',
+    status: 'delivered',
+    statusHistory: [],
+    delivery: { ...template.delivery, method: 'pickup' },
+    pricing: { ...template.pricing, deposit: 0, depositStatus: null },
+    returnCheck: { conditionBefore: 'Good' },
+  };
+  service.url = 'test-rentals';
+  service.alerts = { rentalChanged: () => {} };
+  const patches = [];
+  service.http = {
+    get: async () => rental,
+    put: async (_url, patch) => {
+      patches.push(patch);
+      return { ...rental, ...patch };
+    },
+  };
+  const recordReturn = (condition, amount) => service.updateCompanyStatus(
+    rental.id, rental.companyId, 'supplier-user', 'returned', false, condition, 'Cracked leg', amount,
+  );
+
+  await assert.rejects(recordReturn('Good', 10), /valid damage charge/);
+  assert.equal(patches.length, 0);
+
+  const saved = await recordReturn('Damaged', 10);
+  assert.equal(patches.length, 1);
+  assert.equal(saved.status, 'returned');
+  assert.equal(saved.returnCheck.damageCharge, 10);
+  assert.equal(saved.returnCheck.settlement.depositDeducted, 0);
+  assert.equal(saved.returnCheck.settlement.depositRefund, 0);
+  assert.equal(saved.returnCheck.settlement.balanceDue, 10);
+  assert.equal(saved.payment, rental.payment);
+
+  rental.pricing = template.pricing;
+  await assert.rejects(recordReturn('Damaged', 31), /remaining held deposit/);
+  assert.equal(patches.length, 1);
 });
 
 test('charges the agreed daily price for each late day and rented unit', () => {

@@ -130,17 +130,19 @@
         <li *ngFor="let shipment of shipments">
           <span><strong>{{ (shipment.legType === 'return' ? 'Return' : 'Delivery') | tr }}</strong>
             &middot; {{ shipment.shipmentNumber || shipment.id }}</span>
-          <span class="badge">{{ shipment.status.replace('_', ' ') | titlecase }}</span>
+          <span class="badge">{{ (handoffs.waitingLabel(shipment) || (shipment.status.replace('_', ' ') | titlecase)) | tr }}</span>
+          <button *ngIf="handoffs.action(shipment, order.status) as step" type="button" class="btn btn-secondary"
+            [disabled]="saving || requestingShipment || loadingShipments" (click)="confirmHandoff(shipment, step)">{{ handoffs.label(shipment, step) | tr }}</button>
         </li>
       </ul>
       <!-- the delivery sentences sit under the shipments, like on Manage Rentals (they used to sit between the footer buttons) -->
       <p class="text-muted shipment-wait" *ngIf="order.status === 'confirmed' && !carrierPickedUp()">
-        {{ 'Waiting for the delivery provider to pick up the order.' | tr }}
+        {{ 'Waiting for order pickup to be confirmed.' | tr }}
       </p>
       <p class="text-muted shipment-wait" *ngIf="order.status === 'shipped' && !carrierConfirmed()">
-        {{ 'Waiting for the delivery provider to confirm delivery.' | tr }}
+        {{ 'Waiting for delivery to be confirmed.' | tr }}
       </p>
-      <button *ngIf="!loadingShipments && !shipmentError" type="button" class="btn btn-secondary shipment-refresh" [disabled]="requestingShipment" (click)="loadShipments()">
+      <button *ngIf="!loadingShipments && !shipmentError" type="button" class="btn btn-secondary shipment-refresh" [disabled]="requestingShipment || saving" (click)="refreshShipments()">
         {{ 'Refresh shipments' | tr }}
       </button>
     </section>
