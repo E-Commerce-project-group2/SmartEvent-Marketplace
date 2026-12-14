@@ -6,7 +6,7 @@
   <ng-container *ngIf="company() as c">
     <p class="status-block" [class.status-confirmed]="c.status === 'approved'" [class.status-pending]="c.status !== 'approved'" role="status">
       {{ 'ui.status-2' | t }} <strong>{{ c.status | tr }}</strong><ng-container *ngIf="c.statusReason"> — {{ c.statusReason }}</ng-container>
-      <ng-container *ngIf="c.status === 'pending'"> {{ 'ui.visible-to-the-public-after-admin-approval' | t }}</ng-container>
+      <ng-container *ngIf="c.status === 'pending'"> Your application remains pending until an administrator approves it. Save your changes below to send the updated application for review.</ng-container>
       <ng-container *ngIf="locked()"> {{ 'ui.editing-is-disabled-while-the-company-is' | t }}</ng-container>
       <a *ngIf="c.status === 'approved'" [routerLink]="['/companies', c.slug]" class="view">{{ 'ui.view-public-page' | t }}</a>
     </p>
@@ -201,7 +201,8 @@
       </ng-container>
 
       <p [class.status-confirmed]="message()?.ok" [class.status-error]="message() && !message()?.ok" role="status" *ngIf="message() as m">{{ m.text }}</p>
-      <button type="submit" class="btn btn-primary" [disabled]="saving() || locked()">{{ (saving() ? 'Saving…' : 'Save company profile') | tr }}</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving() || locked()">{{ saving() ? ('Saving…' | tr) : c.status === 'pending' ? 'Save updates and resubmit' : ('Save company profile' | tr) }}</button>
+      <a *ngIf="c.status === 'pending'" routerLink="/auth/pending" class="view">Back to application status</a>
     </form>
   </ng-container>
 </section>

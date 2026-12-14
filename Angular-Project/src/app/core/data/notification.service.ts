@@ -3,6 +3,7 @@ import { Subject } from 'rxjs';
 import type { UserRole } from '../auth/auth.models';
 import type { NotificationRecord, NotificationReference } from '../models/notification.model';
 import { SARA_MOCK_API } from '../services/sara-mock-api';
+import { ApiError } from './mock-api.service';
 
 export type NotificationType =
   | 'company_approved'
@@ -40,6 +41,28 @@ export interface NotificationPayload {
 }
 
 const RESOURCE = 'notifications';
+const LOCAL_NOTIFICATIONS_KEY = 'smartevent:local-notifications:v1';
+
+function localNotifications(): NotificationRecord[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(LOCAL_NOTIFICATIONS_KEY) ?? '[]');
+    return Array.isArray(value) ? value.filter((row): row is NotificationRecord =>
+      !!row && typeof row === 'object' && typeof row.id === 'string' && typeof row.type === 'string' &&
+      typeof row.title === 'string' && typeof row.message === 'string' && typeof row.link === 'string',
+    ) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalNotifications(rows: NotificationRecord[]): boolean {
+  try {
+    localStorage.setItem(LOCAL_NOTIFICATIONS_KEY, JSON.stringify(rows));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
@@ -75,20 +98,59 @@ export class NotificationService {
       this.changes.next();
       return true;
     } catch (err) {
+      // MockAPI caps this shared collection at 100 rows. Keep alerts available in this browser instead of dropping them.
+      if (err instanceof ApiError && err.status === 400 && this.storeLocally(userId, role, content)) {
+        console.warn('Notification API is full; stored this notification in this browser only.');
+        this.changes.next();
+        return true;
+      }
       console.warn('Notification not stored (notifications resource unavailable):', err instanceof Error ? err.message : err);
       return false;
     }
   }
 
+  private storeLocally(userId: string | null, role: UserRole | null, content: Omit<NotificationPayload, 'userId'>): boolean {
+    if (typeof localStorage === 'undefined') return false;
+    const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const row: NotificationRecord = {
+      id: `local-${id}`,
+      recipientUserId: userId,
+      recipientRole: role,
+      type: content.type,
+      title: content.title,
+      message: content.message,
+      link: content.link,
+      relatedRef: content.relatedRef ?? null,
+      contact: null,
+      isRead: false,
+      createdAt: new Date().toISOString(),
+    };
+    const rows = localNotifications();
+    rows.unshift(row);
+    return saveLocalNotifications(rows.slice(0, 100));
+  }
+
   async listFor(userId: string, role: UserRole): Promise<NotificationRecord[]> {
-    const [direct, broadcast] = await Promise.all([
-      this.api.list<NotificationRecord>(RESOURCE, { recipientUserId: userId }),
-      this.api.list<NotificationRecord>(RESOURCE, { recipientRole: role }),
-    ]);
+    const local = localNotifications().filter((row) => row.recipientUserId === userId || (!row.recipientUserId && row.recipientRole === role));
+    let direct: NotificationRecord[] = [];
+    let broadcast: NotificationRecord[] = [];
+    try {
+      [direct, broadcast] = await Promise.all([
+        this.api.list<NotificationRecord>(RESOURCE, { recipientUserId: userId }),
+        this.api.list<NotificationRecord>(RESOURCE, { recipientRole: role }),
+      ]);
+    } catch (error) {
+      if (!local.length) throw error;
+    }
+    const localDirect = local.filter((row) => row.recipientUserId === userId);
+    const localBroadcast = local.filter((row) => !row.recipientUserId && row.recipientRole === role)
+      .map((row) => ({ ...row, isRead: row.isRead || localStorage.getItem(roleReadKey(userId, row.id)) === '1' }));
     return [
       ...direct.filter((row) => row.recipientUserId === userId),
       ...broadcast.filter((row) => !row.recipientUserId && row.recipientRole === role)
         .map((row) => ({ ...row, isRead: row.isRead || localStorage.getItem(roleReadKey(userId, row.id)) === '1' })),
+      ...localDirect,
+      ...localBroadcast,
     ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
@@ -97,6 +159,24 @@ export class NotificationService {
   }
 
   async markRead(id: string, userId: string, role: UserRole): Promise<void> {
+    if (id.startsWith('local-')) {
+      const rows = localNotifications();
+      const row = rows.find((item) => item.id === id);
+      if (row?.recipientUserId === userId) {
+        if (!row.isRead) {
+          row.isRead = true;
+          if (!saveLocalNotifications(rows)) throw new Error('Could not save notification state in this browser.');
+          this.changes.next();
+        }
+        return;
+      }
+      if (row && !row.recipientUserId && row.recipientRole === role) {
+        localStorage.setItem(roleReadKey(userId, id), '1');
+        this.changes.next();
+        return;
+      }
+      throw new Error('Notification is unavailable for this account.');
+    }
     const row = await this.api.get<NotificationRecord>(RESOURCE, id);
     if (row?.recipientUserId === userId) {
       if (!row.isRead) {
