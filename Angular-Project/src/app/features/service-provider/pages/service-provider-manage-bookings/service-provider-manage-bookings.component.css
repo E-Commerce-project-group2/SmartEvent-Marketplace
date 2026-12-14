@@ -33,7 +33,9 @@
   .details-grid { grid-template-columns: 1fr; }
 }
 
-.page-container .filter-bar { grid-template-columns: minmax(200px, 2fr) repeat(2, minmax(130px, 1fr)) repeat(2, minmax(145px, 1fr)) auto; align-items: end; }
+.page-container .filter-bar { grid-template-columns: minmax(15rem, 2fr) repeat(2, minmax(9rem, 1fr)) repeat(2, minmax(10rem, 1.15fr)) auto; align-items: end; }
+.page-container .filter-bar :is(input, select), .page-container .filter-bar .clear-filters { box-sizing: border-box; min-width: 0; min-height: var(--control-height); }
+.page-container .filter-bar .clear-filters { align-self: end; padding-inline: var(--space-3); white-space: nowrap; }
 .date-filter { display: grid; gap: var(--space-1); color: var(--text-muted); font-size: var(--caption-size); font-weight: 600; }
 .date-filter input { width: 100%; }
 .clear-filters { white-space: nowrap; }
@@ -47,5 +49,5 @@
 .customer-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-2); color: var(--text-primary); }
 .customer-name span { color: var(--text-muted); font-size: var(--caption-size); }
 .customer-name strong { font-weight: 700; }
-@media (max-width: 1050px) { .page-container .filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); } .page-container .filter-bar > input[type='search'] { grid-column: 1 / -1; } }
-@media (max-width: 720px) { .page-container .filter-bar { grid-template-columns: minmax(0, 1fr); } .page-container .filter-bar > input[type='search'] { grid-column: auto; } .clear-filters { justify-self: start; } }
+@media (max-width: 1150px) { .page-container .filter-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); } .page-container .filter-bar > input[type='search'] { grid-column: 1 / -1; } .page-container .filter-bar .clear-filters { justify-self: end; } }
+@media (max-width: 720px) { .page-container .filter-bar { grid-template-columns: minmax(0, 1fr); } .page-container .filter-bar > input[type='search'] { grid-column: auto; } .page-container .filter-bar .clear-filters { justify-self: start; } }

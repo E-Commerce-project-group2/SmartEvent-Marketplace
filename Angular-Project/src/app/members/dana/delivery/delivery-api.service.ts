@@ -4,11 +4,13 @@ import { firstValueFrom } from 'rxjs';
 import type { DeliveryProgressInput, DeliveryShipment } from './delivery-rules';
 import { listProviderDeliveries, listShipmentsForBooking, listShipmentsForOrder, listShipmentsForRental, normalizeDeliveryShipment, prepareDeliveryProgressUpdate } from './delivery-rules';
 import { DELIVERIES_URL } from '../../../core/integration/delivery-api.config';
+import { AuthService } from '../../../core/auth/auth.service';
 
 /** Dana's provider-side access to the single deliveries resource. */
 @Injectable({ providedIn: 'root' })
 export class DeliveryApiService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
 
   async listForProvider(companyId: string): Promise<DeliveryShipment[]> {
     if (!companyId.trim()) return [];
@@ -51,6 +53,26 @@ export class DeliveryApiService {
         String(item.supplierCompanyId) === supplierCompanyId.trim() && item.legType === 'delivery' && item.status === 'delivered');
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) return false;
+      throw error;
+    }
+  }
+
+  /** Customer view: only shipment legs for this customer's service booking and its supplier. */
+  async listForCustomerBooking(bookingId: string, customerId: string, supplierCompanyId: string): Promise<DeliveryShipment[]> {
+    const actor = this.auth.user();
+    if (!bookingId.trim() || !customerId.trim() || !supplierCompanyId.trim()
+      || actor?.role !== 'customer' || String(actor.id) !== customerId.trim()) return [];
+    try {
+      const rows = await firstValueFrom(this.http.get<unknown[]>(DELIVERIES_URL, {
+        params: { recordType: 'shipment', bookingId },
+      }));
+      if (this.auth.user()?.id !== actor.id) return [];
+      return listShipmentsForBooking(rows ?? [], bookingId).filter((item) =>
+        String(item.customerId ?? '') === customerId.trim()
+        && String(item.supplierCompanyId) === supplierCompanyId.trim(),
+      );
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return [];
       throw error;
     }
   }
