@@ -1,6 +1,8 @@
 <div class="cinema-home">
   <section class="cinema-stage">
-    <iframe class="wedding-hall" src="/ensemble-public/wedding-hall/index.html?marketplace" [title]="'Wedding hall scenery' | tr" tabindex="-1" aria-hidden="true"></iframe>
+    @if (heroSceneReady()) {
+      <iframe class="wedding-hall" [src]="heroSceneUrl" loading="lazy" [title]="'Wedding hall scenery' | tr" tabindex="-1" aria-hidden="true"></iframe>
+    }
     @let chapter = chapters[chapterIndex()];
     @let copy = language.lang() === 'ar' ? chapter.ar : chapter.en;
     <div class="chapter-caption">
