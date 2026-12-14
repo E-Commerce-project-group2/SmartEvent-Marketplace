@@ -1,5 +1,5 @@
 <app-page-header [title]="'dash.contactMessages' | t"></app-page-header>
-<div class="filters"><label>{{ 'ui.status' | t }} <select [(ngModel)]="filter">
+<div class="filters"><label>{{ 'ui.status' | t }} <select #statusFilter [(ngModel)]="filter">
   <option value="unhandled">{{ 'ui.unhandled' | t }}</option>
   <option value="handled">{{ 'ui.handled' | t }}</option>
   <option value="all">{{ 'ui.all-messages' | t }}</option>
@@ -24,7 +24,14 @@
     <p>{{ message.name }} · {{ message.email }}</p>
     <p class="record-meta" *ngIf="message.createdAt">{{ message.createdAt | date:'medium' }}</p>
     <p class="message">{{ message.message | tr }}</p>
-    <button class="btn btn-primary" *ngIf="!message.handledByUserId; else handled" [disabled]="records.saving" (click)="markHandled(message)">{{ 'ui.mark-handled' | t }}</button>
+    <button type="button" class="btn btn-primary" *ngIf="!message.handledByUserId; else handled" [disabled]="records.saving" (click)="markHandled(message)">{{ 'ui.mark-handled' | t }}</button>
     <ng-template #handled><p class="record-meta" *ngIf="message.handledAt">{{ 'ui.handled' | t }} {{ message.handledAt | date:'medium' }}</p></ng-template>
   </article>
 </div>
+
+<app-modal [open]="handledSubject !== null"
+  [title]="language.lang() === 'ar' ? 'تمت معالجة الرسالة بنجاح' : 'Message marked as handled'"
+  size="sm" (closed)="handledSubject = null; statusFilter.focus()">
+  <p class="status-block status-confirmed" dir="auto">{{ handledSubject }}</p>
+  <button modal-footer class="btn btn-primary" type="button" (click)="handledSubject = null; statusFilter.focus()">{{ 'ui.close' | t }}</button>
+</app-modal>

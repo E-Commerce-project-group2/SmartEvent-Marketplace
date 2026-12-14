@@ -42,6 +42,10 @@ export class AdminManageCompaniesComponent {
   readonly describeQuality = describeSupplierQuality;
   readonly records = new AdminRecords<CompanyRecord>();
   companyNotice = '';
+  detailsCompanyId: string | null = null;
+  get detailsCompany(): CompanyRecord | undefined {
+    return this.records.rows.find(({ id }) => id === this.detailsCompanyId);
+  }
   decision: DecisionPrompt | null = null;
   decisionReason = '';
   decisionError = '';

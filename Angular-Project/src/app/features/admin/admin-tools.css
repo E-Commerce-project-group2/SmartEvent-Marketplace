@@ -69,7 +69,4 @@
   & .tool-panel h2 { margin-block-start: 0; }
   & .tool-empty { color: var(--text-muted); }
   & :is(.records, .category-detail) .message { border-inline-start: 3px solid var(--gold); }
-  & app-admin-ai-status .records {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  }
 }

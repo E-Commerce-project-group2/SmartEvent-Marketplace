@@ -1,0 +1,59 @@
+@if (view | async; as page) {
+  <app-page-header [title]="page.status === 'ready' ? (page.product | localName) : ('ui.product-details-2' | t)">
+    <a page-actions class="btn btn-secondary" routerLink="/dashboard/admin/products">{{ 'ui.back-to-products' | t }}</a>
+  </app-page-header>
+
+  @switch (page.status) {
+    @case ('loading') { <app-loading [label]="'ui.loading-products' | t"></app-loading> }
+    @case ('not-found') { <app-empty-state [title]="'ui.product-not-found' | t"></app-empty-state> }
+    @case ('error') {
+      <p class="notice" role="alert">{{ 'Product details could not be loaded. Please try again.' | tr }}</p>
+      <button type="button" class="btn btn-secondary" (click)="retry.next()">{{ 'ui.retry' | t }}</button>
+    }
+    @case ('ready') {
+      @let product = page.product;
+      @let description = language.lang() === 'ar' ? (product.descriptionAr || product.description) : product.description;
+      <div class="product-detail-grid">
+        <section class="product-photos" [attr.aria-label]="'ui.product-photos' | t">
+          @for (image of product.images; track $index) {
+            <app-safe-image [src]="image.url" [alt]="image.alt || (product | localName)" [eager]="$first"></app-safe-image>
+          } @empty {
+            <app-safe-image [alt]="product | localName"></app-safe-image>
+          }
+        </section>
+        <section class="product-panel">
+          <span class="record-status" [attr.data-status]="product.status">{{ product.status | tr }}</span>
+          <p *ngIf="description" class="product-description" dir="auto">{{ description }}</p>
+          <dl class="product-facts">
+            <div *ngIf="page.companyName"><dt>{{ 'Company' | tr }}</dt><dd dir="auto">{{ page.companyName }}</dd></div>
+            <div *ngIf="page.category as category"><dt>{{ 'reg.category' | t }}</dt><dd>{{ category | localName }}</dd></div>
+            <div *ngIf="product.location.city"><dt>{{ 'reg.location' | t }}</dt><dd dir="auto">{{ product.location.city }}</dd></div>
+            <div *ngIf="product.condition"><dt>{{ 'ui.condition' | t }}</dt><dd>{{ product.condition | tr }}</dd></div>
+            <div *ngIf="product.sale as sale"><dt>{{ 'ui.sale' | t }}</dt><dd>{{ sale.price | money }}</dd></div>
+            <div *ngIf="product.sale"><dt>{{ 'ui.stock-for-sale' | t }}</dt><dd>{{ product.stock.forSale | number }}</dd></div>
+            <div *ngIf="product.rental as rental"><dt>{{ 'ui.daily-rental' | t }}</dt><dd>{{ rental.dailyPrice | money }}</dd></div>
+            <div *ngIf="product.rental?.weeklyPrice != null"><dt>{{ 'ui.weekly-rental' | t }}</dt><dd>{{ product.rental?.weeklyPrice | money }}</dd></div>
+            <div *ngIf="product.rental"><dt>{{ 'ui.stock-for-rent' | t }}</dt><dd>{{ product.stock.forRent | number }}</dd></div>
+            <ng-container *ngIf="product.specs as specs">
+              <div *ngIf="specs.brand"><dt>{{ 'ui.brand' | t }}</dt><dd dir="auto">{{ specs.brand }}</dd></div>
+              <div *ngIf="specs.material"><dt>{{ 'ui.material' | t }}</dt><dd dir="auto">{{ specs.material }}</dd></div>
+              <div *ngIf="specs.color"><dt>{{ 'ui.color' | t }}</dt><dd dir="auto">{{ specs.color }}</dd></div>
+            </ng-container>
+          </dl>
+          <p *ngIf="product.conditionNote" class="notice" dir="auto">{{ product.conditionNote }}</p>
+          <ng-container *ngIf="product.specifications as specifications">
+            <p *ngIf="specifications.details" class="notice" dir="auto">{{ specifications.details }}</p>
+          </ng-container>
+          @if (product.package?.items; as items) {
+            <h2>{{ language.lang() === 'ar' ? 'محتويات الباقة' : 'Package items' }}</h2>
+            <ul>
+              @for (item of items; track $index) {
+                <li>{{ (page.itemNames.get(item.productId) | localName) || item.productId }} · {{ item.quantity | number }}</li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+    }
+  }
+}

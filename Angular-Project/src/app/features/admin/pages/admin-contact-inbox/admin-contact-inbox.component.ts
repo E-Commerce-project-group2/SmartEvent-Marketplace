@@ -2,6 +2,7 @@ import type { AdminReviewSource } from '../../admin-ai-review.component';
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import type { ContactMessage } from '../../../../core/models/contact-message.model';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { ContactService } from '../../../../core/services/contact.service';
 import { AdminRecords } from '../../admin-records';
 import { triage } from '../../../../core/integration/support-triage';
@@ -16,8 +17,10 @@ import type { TriagePriority, TriageTopic } from '../../../../core/integration/s
 export class AdminContactInboxComponent {
   private readonly contact = inject(ContactService);
   private readonly auth = inject(AuthService);
+  readonly language = inject(LanguageService);
   readonly records = new AdminRecords<ContactMessage>();
-  filter = 'unhandled';
+  handledSubject: string | null = null;
+  filter = 'all';
   topic: TriageTopic | 'all' = 'all';
   readonly topics: TriageTopic[] = ['payment', 'order', 'delivery', 'account', 'complaint', 'other'];
 
@@ -44,10 +47,11 @@ export class AdminContactInboxComponent {
       .filter((row) => this.topic === 'all' || this.triageOf(row).topic === this.topic);
   }
 
-  markHandled(row: ContactMessage): void {
+  async markHandled(row: ContactMessage): Promise<void> {
     const admin = this.auth.user();
-    if (admin?.role === 'admin' && !row.handledByUserId) {
-      void this.records.save(() => this.contact.markHandled(row.id, admin.id));
+    if (admin?.role !== 'admin' || row.handledByUserId) return;
+    if (await this.records.save(() => this.contact.markHandled(row.id, admin.id))) {
+      this.handledSubject = row.subject;
     }
   }
 }

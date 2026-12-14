@@ -52,7 +52,6 @@ export const LINKS: Partial<Record<UserRole, {
     oversight: { label: 'dash.reviewModeration', path: '/dashboard/admin/reviews' },
     more: [
       { label: 'ui.admin-access-log', path: '/dashboard/admin/access' },
-      { label: 'dash.aiStatus', path: '/dashboard/admin/ai-status' },
     ],
   },
   company: {
