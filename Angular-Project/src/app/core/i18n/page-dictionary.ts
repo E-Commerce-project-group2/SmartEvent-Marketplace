@@ -230,7 +230,7 @@ export const PAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "ui.no-products-match-these-filters": { en: "No products match these filters.", ar: "لا توجد منتجات تطابق هذه المرشحات." },
   "ui.sale": { en: "Sale", ar: "بيع" },
   "ui.daily-rental": { en: "Daily rental", ar: "إيجار يومي" },
-  "ui.view-listing": { en: "View listing", ar: "عرض الإعلان" },
+  "ui.view-product": { en: "View product", ar: "عرض المنتج" },
   "ui.manage-services-and-venues": { en: "Manage services and venues", ar: "إدارة الخدمات والقاعات" },
   "ui.manage-users": { en: "Manage users", ar: "إدارة المستخدمين" },
   "ui.search-by-name-or-email": { en: "Search by name or email", ar: "البحث بالاسم أو البريد الإلكتروني" },

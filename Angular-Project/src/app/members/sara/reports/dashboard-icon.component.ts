@@ -35,7 +35,7 @@ const GROUPS: Record<string, string> = {
   'orders-rentals': 'orders', 'quote-requests': 'orders', 'active-contracts': 'orders',
   rentals: 'money', sales: 'money', 'rental-revenue': 'chart', refunds: 'money', 'quoted-carrier-fees': 'money',
   services: 'service', 'services-venues': 'service', contact: 'mail', reports: 'chart',
-  reviews: 'shield', access: 'shield', failed: 'shield', 'ai-status': 'service',
+  reviews: 'shield', access: 'shield', failed: 'shield',
   shipments: 'delivery', deliveries: 'delivery', 'delivery-contracts': 'delivery', delivered: 'delivery', 'in-progress': 'delivery',
 };
 

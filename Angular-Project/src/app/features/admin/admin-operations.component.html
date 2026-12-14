@@ -8,7 +8,11 @@
       <input type="search" [(ngModel)]="checkout" [placeholder]="'ui.match-a-checkout-id' | t">
     </label>
     <label>{{ 'reg.type' | t }} <select [(ngModel)]="kind">
-      <option value="">{{ 'ui.all-types' | t }}</option><option *ngFor="let item of kinds" [value]="item">{{ item }}</option>
+      <option value="">{{ 'ui.all-types' | t }}</option>
+      <ng-container *ngIf="view === 'catalog'; else recordKinds">
+        <option *ngFor="let slug of serviceCategories" [value]="slug">{{ categoryLabel(slug) | tr }}</option>
+      </ng-container>
+      <ng-template #recordKinds><option *ngFor="let item of kinds" [value]="item">{{ item }}</option></ng-template>
     </select></label>
     <label>{{ 'ui.status' | t }} <select [(ngModel)]="status">
       <option value="">{{ 'ui.all-statuses' | t }}</option><option *ngFor="let item of statuses" [value]="item">{{ item }}</option>
@@ -32,30 +36,12 @@
         <h2>{{ row.label | tr }}</h2>
         <span class="record-status" [attr.data-status]="row.status">{{ row.status | tr }}</span>
       </header>
-      <p class="record-meta">{{ row.kind | tr }} · {{ row.reference || '#' + row.id }}</p>
+      <p class="record-meta">{{ (row.categorySlug ? categoryLabel(row.categorySlug) : row.kind) | tr }} · {{ row.reference || '#' + row.id }}</p>
       <p>{{ row.company }} <ng-container *ngIf="row.customer">· {{ row.customer }}</ng-container></p>
       <p *ngIf="row.date">{{ row.date | date:'mediumDate' }} <ng-container *ngIf="row.time">· {{ row.time }}</ng-container></p>
-      <details class="record-details"
-        *ngIf="row.checkoutId || row.eventId || row.endDate || row.deliveryDate || row.returnDate || row.quantity !== undefined ||
-        row.total !== undefined || row.location || row.paymentStatus || row.notes">
-        <summary>
-          <app-dashboard-icon [name]="view === 'bookings' ? 'calendar' : 'orders'"></app-dashboard-icon>{{ 'ui.details' | t }}
-        </summary>
-        <div class="record-details-body">
-          <dl class="record-details-facts">
-            <div *ngIf="row.checkoutId"><dt>{{ 'ui.checkout-id' | t }}</dt><dd>{{ row.checkoutId }}</dd></div>
-            <div *ngIf="row.eventId"><dt>{{ 'ui.linked-event-id' | t }}</dt><dd>{{ row.eventId }}</dd></div>
-            <div *ngIf="row.endDate"><dt>{{ 'ui.end-date' | t }}</dt><dd>{{ row.endDate | date:'mediumDate' }}</dd></div>
-            <div *ngIf="row.deliveryDate"><dt>{{ 'ui.delivery-date' | t }}</dt><dd>{{ row.deliveryDate | date:'mediumDate' }}</dd></div>
-            <div *ngIf="row.returnDate"><dt>{{ 'ui.return-date' | t }}</dt><dd>{{ row.returnDate | date:'mediumDate' }}</dd></div>
-            <div *ngIf="row.quantity !== undefined"><dt>{{ (row.quantityLabel || 'Quantity') | tr }}</dt><dd>{{ row.quantity | number }}</dd></div>
-            <div *ngIf="row.total !== undefined"><dt>{{ (row.amountLabel || 'Total') | tr }}</dt><dd>{{ row.total | currency:'JOD' }}</dd></div>
-            <div *ngIf="row.paymentStatus"><dt>{{ 'ui.payment-status' | t }}</dt><dd>{{ row.paymentStatus | tr }}</dd></div>
-            <div *ngIf="row.location"><dt>{{ 'reg.location' | t }}</dt><dd>{{ row.location }}</dd></div>
-            <div *ngIf="row.notes"><dt>{{ 'ui.notes' | t }}</dt><dd>{{ row.notes }}</dd></div>
-          </dl>
-        </div>
-      </details>
+      <button type="button" class="btn btn-secondary record-details-button" aria-haspopup="dialog" (click)="openDetails(row)">
+        <app-dashboard-icon [name]="view === 'bookings' ? 'calendar' : 'orders'"></app-dashboard-icon>{{ 'ui.details' | t }}
+      </button>
       <button *ngIf="view === 'catalog' && (row.status === 'published' || row.status === 'suspended')"
         class="btn" [class.btn-danger]="row.status === 'published'" [class.btn-success]="row.status === 'suspended'"
         [disabled]="records.saving" (click)="change(row)">
@@ -63,4 +49,39 @@
       </button>
     </article>
   </div>
+  <app-modal [open]="!!selectedDetails" [title]="(selectedDetails?.label ?? '') | tr" size="lg" (closed)="closeDetails()">
+    <div class="record-details-body" *ngIf="selectedDetails as row">
+      <dl class="record-details-facts">
+        <div><dt>{{ 'Reference' | tr }}</dt><dd><bdi>{{ row.reference || '#' + row.id }}</bdi></dd></div>
+        <div><dt>{{ 'reg.type' | t }}</dt><dd>{{ (row.categorySlug ? categoryLabel(row.categorySlug) : row.kind) | tr }}</dd></div>
+        <div><dt>{{ 'ui.status' | t }}</dt><dd>{{ row.status | tr }}</dd></div>
+        <div *ngIf="row.company"><dt>{{ 'Company' | tr }}</dt><dd dir="auto">{{ row.company }}</dd></div>
+        <div *ngIf="row.customer"><dt>{{ 'Customer' | tr }}</dt><dd dir="auto">{{ row.customer }}</dd></div>
+        <div *ngIf="row.date"><dt>{{ 'ui.date' | t }}</dt><dd>{{ row.date | date:'mediumDate' }} <bdi *ngIf="row.time">· {{ row.time }}</bdi></dd></div>
+        <div *ngIf="row.checkoutId"><dt>{{ 'ui.checkout-id' | t }}</dt><dd><bdi>{{ row.checkoutId }}</bdi></dd></div>
+        <div *ngIf="row.eventId"><dt>{{ 'ui.linked-event-id' | t }}</dt><dd><bdi>{{ row.eventId }}</bdi></dd></div>
+        <div *ngIf="row.endDate"><dt>{{ 'ui.end-date' | t }}</dt><dd>{{ row.endDate | date:'mediumDate' }}</dd></div>
+        <div *ngIf="row.deliveryDate"><dt>{{ 'ui.delivery-date' | t }}</dt><dd>{{ row.deliveryDate | date:'mediumDate' }}</dd></div>
+        <div *ngIf="row.returnDate"><dt>{{ 'ui.return-date' | t }}</dt><dd>{{ row.returnDate | date:'mediumDate' }}</dd></div>
+        <div *ngIf="row.quantity !== undefined"><dt>{{ (row.quantityLabel || 'Quantity') | tr }}</dt><dd>{{ row.quantity | number }}</dd></div>
+        <div *ngIf="row.total !== undefined"><dt>{{ (row.amountLabel || 'Total') | tr }}</dt><dd>{{ row.total | currency:'JOD' }}</dd></div>
+        <div *ngIf="row.paymentStatus"><dt>{{ 'ui.payment-status' | t }}</dt><dd>{{ row.paymentStatus | tr }}</dd></div>
+        <div *ngIf="row.location"><dt>{{ 'reg.location' | t }}</dt><dd dir="auto">{{ row.location }}</dd></div>
+        <div class="record-details-long" *ngIf="row.notes"><dt>{{ 'ui.notes' | t }}</dt><dd dir="auto">{{ row.notes }}</dd></div>
+      </dl>
+      <section *ngIf="view === 'transactions'" class="record-tracking">
+        <h3>{{ 'ui.sp10-tracking' | t }}</h3>
+        <p *ngIf="loadingTracking" role="status">{{ 'ui.loading-shipments' | t }}</p>
+        <div *ngIf="trackingError" class="error" role="alert">
+          {{ 'Could not load shipments.' | tr }}
+          <button type="button" class="btn btn-secondary" (click)="openDetails(row)">{{ 'ui.retry' | t }}</button>
+        </div>
+        <p *ngIf="!loadingTracking && !trackingError && !trackingRows.length">{{ 'ui.no-shipments-linked-yet' | t }}</p>
+        <div *ngFor="let leg of trackingRows" class="record-tracking-leg">
+          <h4>{{ ('del.leg.' + leg.shipment.legType) | t | titlecase }} · <bdi>{{ leg.shipment.shipmentNumber }}</bdi></h4>
+          <app-tracking-timeline [steps]="leg.steps"></app-tracking-timeline>
+        </div>
+      </section>
+    </div>
+  </app-modal>
 </ng-container>
