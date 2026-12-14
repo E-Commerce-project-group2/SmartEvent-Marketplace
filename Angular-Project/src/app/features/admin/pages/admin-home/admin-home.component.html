@@ -16,4 +16,5 @@
 </nav>
 <p *ngIf="loading" class="notice" role="status">{{ 'dash.loading' | t }}</p>
 <p *ngIf="!loading && error" class="notice" role="alert">{{ error | tr }}</p>
-<app-report-summary *ngIf="report as data" [report]="data" reportTitle="dash.admin" [showcase]="true" [dashboardView]="true"></app-report-summary>
+<app-report-summary *ngIf="report as data" [report]="data" reportTitle="dash.admin" [showcase]="true" [dashboardView]="true"
+  [breakdownTitle]="statisticsTitle" [groupAnalysisSections]="true"></app-report-summary>

@@ -21,6 +21,10 @@ export class AdminHomeComponent {
   loading = true;
   error = '';
 
+  get statisticsTitle(): string {
+    return this.language.lang() === 'ar' ? 'إحصائيات' : 'Statistics';
+  }
+
   get reportLoadedAt(): string {
     return this.asOf ? this.dateFormat[this.language.lang()].format(new Date(this.asOf)) : '';
   }
