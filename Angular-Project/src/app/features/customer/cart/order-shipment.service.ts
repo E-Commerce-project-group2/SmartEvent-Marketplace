@@ -5,6 +5,7 @@ import { GOVERNORATES } from '../../../core/data/user-company.models';
 import { governorateOfCity } from '../../../core/integration/delivery-cycle';
 import { DELIVERIES_URL } from '../../../core/integration/delivery-api.config';
 import { AuthService } from '../../../core/auth/auth.service';
+import type { HandoffShipment } from '../../../members/dana/delivery/delivery-rules';
 
 export function withDeliveryGovernorate<T extends {
   delivery: { method: string; address?: { city: string; governorate?: string | null } | null };
@@ -16,18 +17,11 @@ export function withDeliveryGovernorate<T extends {
   return { ...record, delivery: { ...record.delivery, address: { ...address, governorate } } };
 }
 
-export interface LinkedShipment {
-  id: string;
+export interface LinkedShipment extends HandoffShipment {
   recordType: 'shipment';
   shipmentNumber?: string;
-  orderId?: string | number | null;
-  rentalId?: string | number | null;
-  bookingId?: string | number | null;
-  supplierCompanyId: string | number;
   /** The delivery company that carries this shipment (used to mark a company that failed before). */
   deliveryProviderCompanyId?: string | number;
-  legType: 'delivery' | 'return';
-  status: string;
   deliveredAt?: string | null;
 }
 

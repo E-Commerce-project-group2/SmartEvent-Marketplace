@@ -26,6 +26,8 @@ export class ReportSummaryComponent implements OnChanges {
   @Input() reportTitle = 'ui.financial-reports';
   @Input() showcase = false;
   @Input() dashboardView = false;
+  @Input() breakdownTitle = '';
+  @Input() groupAnalysisSections = false;
   /** The service-provider overview only shows service and booking metrics. */
   @Input() serviceProviderDashboard = false;
   /** Overrides the "top" table's two column headers (default: dash.product / dash.unitsRequested). Every existing

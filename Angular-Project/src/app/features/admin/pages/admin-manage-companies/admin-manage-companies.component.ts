@@ -1,7 +1,7 @@
 import type { AdminReviewSource } from '../../admin-ai-review.component';
 import { NotificationService } from '../../../../core/data/notification.service';
 import { toggleHidden } from '../../../../core/integration/gallery-moderation';
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, ViewChild, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
@@ -42,10 +42,7 @@ export class AdminManageCompaniesComponent {
   readonly describeQuality = describeSupplierQuality;
   readonly records = new AdminRecords<CompanyRecord>();
   companyNotice = '';
-  detailsCompanyId: string | null = null;
-  get detailsCompany(): CompanyRecord | undefined {
-    return this.records.rows.find(({ id }) => id === this.detailsCompanyId);
-  }
+  private selectedCompanyId: string | null = null;
   decision: DecisionPrompt | null = null;
   decisionReason = '';
   decisionError = '';
@@ -71,6 +68,31 @@ export class AdminManageCompaniesComponent {
   });
   status = '';
   query = '';
+
+  @ViewChild('decisionForm') set decisionForm(form: ElementRef<HTMLFormElement> | undefined) {
+    if (form) queueMicrotask(() => {
+      const element = form.nativeElement;
+      if (element.isConnected) (element.querySelector('textarea') ?? element).focus();
+    });
+  }
+
+  get selectedCompany(): CompanyRecord | undefined {
+    return this.records.rows.find((company) => company.id === this.selectedCompanyId);
+  }
+
+  openDetails(company: CompanyRecord): void {
+    this.companyNotice = '';
+    this.notificationFailed = false;
+    this.selectedCompanyId = company.id;
+  }
+
+  closeDetails(): void {
+    if (this.decision) {
+      this.closeDecision();
+    } else if (!this.records.saving) {
+      this.selectedCompanyId = null;
+    }
+  }
 
   ngOnInit(): void { void this.load(); }
 

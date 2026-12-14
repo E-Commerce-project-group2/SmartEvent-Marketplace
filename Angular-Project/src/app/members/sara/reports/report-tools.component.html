@@ -19,7 +19,7 @@
   </div>
   <p *ngIf="busy" class="report-feedback" role="status">{{ 'ui.report-ai-generating' | t }}</p>
   <p *ngIf="analysisError" class="report-feedback" role="alert">{{ 'ui.report-ai-error' | t }}</p>
-  <div *ngIf="analysisRows as rows" class="analysis-result" aria-live="polite">
+  <div *ngIf="analysisDisplayRows as rows" class="analysis-result" aria-live="polite">
     <div class="table-container">
       <table class="data-table analysis-table">
         <caption>{{ 'ui.report-ai-title' | t }}</caption>
@@ -30,7 +30,12 @@
         <tbody>
           <tr *ngFor="let row of rows">
             <th scope="row">{{ row.section }}</th>
-            <td dir="auto">{{ row.text }}</td>
+            <td dir="auto">
+              <ul *ngIf="row.points as points; else singleValue" class="analysis-points">
+                <li *ngFor="let point of points">{{ point }}</li>
+              </ul>
+              <ng-template #singleValue>{{ row.text }}</ng-template>
+            </td>
           </tr>
         </tbody>
       </table>

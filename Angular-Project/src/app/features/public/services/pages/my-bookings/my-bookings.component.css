@@ -30,14 +30,20 @@
 .shipment-status[data-status='picked_up'], .shipment-status[data-status='in_transit'] { background: var(--selected-bg); color: var(--primary); }
 .shipment-status[data-status='delivered'] { background: var(--success-bg); color: var(--success); }
 .shipment-status[data-status='failed'], .shipment-status[data-status='cancelled'] { background: var(--danger-bg); color: var(--danger); }
-.shipment-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+.shipment-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-3); margin: 0; }
 .shipment-facts dt { color: var(--text-muted); font-size: var(--caption-size); }
-.shipment-facts dd { margin: var(--space-1) 0 0; color: var(--text-primary); font-weight: 600; overflow-wrap: anywhere; }
+.shipment-facts dd { margin: var(--space-1) 0 0; color: var(--text-primary); font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .shipment-exception { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--danger-bg); color: var(--danger); }
-.shipment-history { display: grid; gap: var(--space-2); margin: 0; padding-inline-start: 1.25rem; color: var(--text-muted); }
-.shipment-history li { display: grid; grid-template-columns: minmax(7rem, auto) auto 1fr; align-items: baseline; gap: var(--space-2) var(--space-3); }
+.shipment-history-section { display: grid; gap: var(--space-2); min-width: 0; padding-top: var(--space-2); border-top: 1px solid var(--border-color); }
+.shipment-history-section h4 { margin: 0; color: var(--text-primary); font-size: var(--caption-size); }
+.shipment-history { position: relative; display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.shipment-history::before { position: absolute; inset-block: .8rem .8rem; inset-inline-start: .43rem; width: 2px; border-radius: var(--radius-pill); background: var(--border-color); content: ''; }
+.shipment-history li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; padding: var(--space-2) var(--space-3) var(--space-3) 1.75rem; }
+.shipment-history li::before { position: absolute; z-index: 1; inset-inline-start: .12rem; top: .78rem; width: .65rem; height: .65rem; border: 2px solid var(--surface); border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 1px var(--gold); content: ''; }
 .shipment-history strong { color: var(--text-primary); }
-.shipment-history time { font-size: var(--caption-size); }
+.shipment-history time { color: var(--text-muted); font-size: var(--caption-size); text-align: end; font-variant-numeric: tabular-nums; }
+.shipment-history li > span { grid-column: 1 / -1; min-width: 0; color: var(--text-muted); font-size: var(--caption-size); overflow-wrap: anywhere; }
+.shipment-history li[data-status='delivered']::before { background: var(--success); box-shadow: 0 0 0 1px var(--success); }
 .shipment-error { color: var(--danger); }
 .booking-payment, .execution-panel, .reschedule-form, .reschedule-status, .execution-review { display: grid; gap: var(--space-3); margin: var(--space-4) 0; padding: var(--space-4); border: 1px solid var(--border-color); border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface) 92%, var(--primary) 8%); }
 .booking-card button, .state a { min-height: var(--control-height); padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 700; cursor: pointer; }
@@ -61,6 +67,6 @@
 .filter-empty { margin-top: var(--space-4); }
 @media (max-width: 1000px) { .booking-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } .booking-tools .search-control { grid-column: 1 / -1; } .booking-tools .clear-filters { justify-self: start; } }
 @media (max-width: 700px) { .booking-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .shipment-facts { grid-template-columns: 1fr; } .shipment-history li { grid-template-columns: 1fr; gap: var(--space-1); } }
+@media (max-width: 600px) { .shipment-history li { grid-template-columns: minmax(0, 1fr); } .shipment-history time { text-align: start; } }
 @media (max-width: 600px) { .bookings-page { padding: var(--space-5) var(--space-4); } .booking-heading { align-items: flex-start; } .status { white-space: nowrap; } }
 @media (max-width: 480px) { .booking-tools { grid-template-columns: 1fr; padding: var(--space-3); } .booking-tools .search-control, .results-count { grid-column: auto; } .booking-meta { grid-template-columns: 1fr 1fr; } }
