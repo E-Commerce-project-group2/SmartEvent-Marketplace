@@ -6,13 +6,13 @@
     <button type="button" class="secondary-button" [disabled]="loading || !!busyId" (click)="load()">{{ 'dash.refresh' | t }}</button>
   </header>
 
-  <p *ngIf="notice && !selectedShipment" class="notice" role="status">{{ notice | tr }}</p>
+  <p *ngIf="notice && !selectedShipment" class="notice" [class.notice-awaiting]="noticeAwaitingConfirmation" role="status">{{ notice | tr }}</p>
   <p *ngIf="error && !selectedShipment" class="error" role="alert">{{ error | tr }}</p>
   <p *ngIf="loading" role="status">{{ 'ui.loading-delivery-requests' | t }}</p>
 
   <div class="shipment-filters" *ngIf="shipments.length" role="search" [attr.aria-label]="'Filter delivery shipments' | tr">
-    <label>{{ 'Search shipments' | tr }}
-      <input type="search" [(ngModel)]="search" name="deliverySearch" [placeholder]="'Shipment, customer, booking or city' | tr" />
+    <label class="shipment-search">{{ 'Search shipments' | tr }}
+      <input type="search" [(ngModel)]="search" name="deliverySearch" [placeholder]="'Shipment number or name' | tr" />
     </label>
     <label>{{ 'ui.status' | t }}
       <select [(ngModel)]="filter" name="deliveryStatus">
@@ -29,7 +29,7 @@
     </label>
     <label>{{ 'Shipment source' | tr }}
       <select [(ngModel)]="sourceFilter" name="deliverySource">
-        <option value="all">{{ 'All shipment sources' | tr }}</option>
+        <option value="all">{{ 'All sources' | tr }}</option>
         <option value="order">{{ 'Order' | tr }}</option>
         <option value="rental">{{ 'Rental' | tr }}</option>
         <option value="booking">{{ 'Service booking' | tr }}</option>
@@ -37,8 +37,10 @@
     </label>
     <label>{{ 'Requested from' | tr }}<input type="date" [(ngModel)]="dateFrom" name="deliveryDateFrom" [max]="dateTo || null" /></label>
     <label>{{ 'Requested to' | tr }}<input type="date" [(ngModel)]="dateTo" name="deliveryDateTo" [min]="dateFrom || null" /></label>
-    <button type="button" class="secondary-button clear-filters" (click)="clearFilters()" [disabled]="!search && filter === 'all' && legFilter === 'all' && sourceFilter === 'all' && !dateFrom && !dateTo">{{ 'Clear filters' | tr }}</button>
-    <p class="filter-count" aria-live="polite">{{ 'Showing' | tr }} {{ filtered.length }} {{ 'of' | tr }} {{ shipments.length }} · {{ 'Newest first' | tr }}</p>
+    <div class="filter-summary">
+      <p class="filter-count" aria-live="polite">{{ 'Showing' | tr }} {{ filtered.length }} {{ 'of' | tr }} {{ shipments.length }} &middot; {{ 'Newest first' | tr }}</p>
+      <button type="button" class="secondary-button clear-filters" (click)="clearFilters()" [disabled]="!search && filter === 'all' && legFilter === 'all' && sourceFilter === 'all' && !dateFrom && !dateTo">{{ 'Clear filters' | tr }}</button>
+    </div>
   </div>
 
   <section *ngIf="!loading && filtered.length" class="table-container" [attr.aria-label]="'ui.assigned-delivery-shipments' | t">
@@ -58,8 +60,17 @@
           <td [attr.data-label]="'Shipment details' | tr"><strong>{{ legLabel(shipment) | tr }}</strong><small *ngIf="shipment.bookingId">{{ 'Booking' | tr }} #{{ shipment.bookingId }}</small><small *ngIf="shipment.rentalId">{{ 'Rental' | tr }} #{{ shipment.rentalId }}</small><small *ngIf="shipment.orderId">{{ 'Order' | tr }} #{{ shipment.orderId }}</small></td>
           <td [attr.data-label]="'Customer / recipient' | tr">{{ customerName(shipment) | tr }}</td>
           <td [attr.data-label]="'Route' | tr">{{ shipment.pickup.city }} &rarr; {{ shipment.dropoff.city }}</td>
-          <td [attr.data-label]="'Scheduled pickup' | tr"><ng-container *ngIf="shipment.scheduledPickupAt; else pickupPending">{{ shipment.scheduledPickupAt | date:'medium':'+0300' }}</ng-container><ng-template #pickupPending>{{ 'Not scheduled yet' | tr }}</ng-template></td>
-          <td [attr.data-label]="'ui.status' | t"><span class="status" [attr.data-status]="shipment.status">{{ statusLabel(shipment.status) | titlecase }}</span></td>
+          <td [attr.data-label]="'Scheduled pickup' | tr">
+            <span *ngIf="shipment.scheduledPickupAt as pickupAt; else pickupPending">
+              {{ pickupAt | date:'mediumDate':'+0300' }}
+              <small>{{ pickupAt | date:'shortTime':'+0300' }}</small>
+            </span>
+            <ng-template #pickupPending>{{ 'Not scheduled yet' | tr }}</ng-template>
+          </td>
+          <td [attr.data-label]="'ui.status' | t">
+            <span *ngIf="handoffWaitingLabel(shipment) as waiting; else currentStatus" class="status awaiting-confirmation">{{ waiting | tr }}</span>
+            <ng-template #currentStatus><span class="status" [attr.data-status]="shipment.status">{{ statusLabel(shipment.status) | titlecase }}</span></ng-template>
+          </td>
           <td class="shipment-action" [attr.data-label]="'Actions' | tr"><button type="button" class="btn btn-secondary" (click)="openDetails(shipment)">{{ 'View details' | tr }}</button></td>
         </tr>
       </tbody>
@@ -71,9 +82,9 @@
     <article class="shipment-details" *ngIf="selectedShipment as shipment">
       <div class="card-heading">
         <h3>{{ legLabel(shipment) | tr }}</h3>
-        <span class="status" [attr.data-status]="shipment.status">{{ statusLabel(shipment.status) | titlecase }}</span>
+        <span class="status" [attr.data-status]="shipment.status">{{ (handoffWaitingLabel(shipment) || (statusLabel(shipment.status) | titlecase)) | tr }}</span>
       </div>
-      <p *ngIf="notice" class="notice" role="status">{{ notice | tr }}</p>
+      <p *ngIf="notice" class="notice" [class.notice-awaiting]="noticeAwaitingConfirmation" role="status">{{ notice | tr }}</p>
       <p *ngIf="error" class="error" role="alert">{{ error | tr }}</p>
       <div class="shipment-meta">
         <span *ngIf="shipment.orderId">{{ 'ui.order-id' | t }} {{ shipment.orderId }}</span>
@@ -164,7 +175,7 @@
           <label>{{ 'ui.current-city-manual-update-no-gps-feed' | t }} {{ '(optional)' | tr }}<input [name]="'delivery-location-' + shipment.id" [(ngModel)]="location[shipment.id]" maxlength="80" /></label>
         </div>
         <div class="actions">
-          <button type="button" class="primary-button" [disabled]="busyId === shipment.id || returnIsBlocked(shipment) || (shipment.sourceType === 'booking' && (!bookingFor(shipment) || loadingBookingId === shipment.id))" (click)="progress(shipment, next)">{{ (busyId === shipment.id ? 'Saving…' : actionLabel(next)) | tr }}</button>
+          <button *ngIf="!pendingHandoff(shipment)" type="button" class="primary-button" [disabled]="busyId === shipment.id || returnIsBlocked(shipment) || (shipment.sourceType === 'booking' && (!bookingFor(shipment) || loadingBookingId === shipment.id))" (click)="progress(shipment, next)">{{ (busyId === shipment.id ? 'Saving…' : actionLabel(next, shipment)) | tr }}</button>
           <button type="button" class="danger-button" [disabled]="busyId === shipment.id || returnIsBlocked(shipment)" (click)="reportException(shipment)">{{ 'ui.report-exception' | t }}</button>
         </div>
       </section>

@@ -1,10 +1,13 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { DeliveryProgressInput, DeliveryShipment } from './delivery-rules';
-import { listProviderDeliveries, listShipmentsForBooking, listShipmentsForOrder, listShipmentsForRental, normalizeDeliveryShipment, prepareDeliveryProgressUpdate } from './delivery-rules';
-import { DELIVERIES_URL } from '../../../core/integration/delivery-api.config';
+import type { DeliveryProgressInput, DeliveryShipment, HandoffShipment, HandoffStep } from './delivery-rules';
 import { AuthService } from '../../../core/auth/auth.service';
+import {
+  handoffConfirmedBy, listProviderDeliveries, listShipmentsForBooking, listShipmentsForOrder, listShipmentsForRental,
+  normalizeDeliveryShipment, prepareCarrierProgressUpdate, prepareHandoffConfirmation,
+} from './delivery-rules';
+import { DELIVERIES_URL } from '../../../core/integration/delivery-api.config';
 
 /** Dana's provider-side access to the single deliveries resource. */
 @Injectable({ providedIn: 'root' })
@@ -77,17 +80,44 @@ export class DeliveryApiService {
     }
   }
 
+  /** Confirm the carrier report as the equipment supplier or the customer on the linked shipment. */
+  async confirmHandoff(shipment: HandoffShipment, step: HandoffStep): Promise<DeliveryShipment | null> {
+    const actor = this.auth.user();
+    if (!actor || (actor.role !== 'company' && actor.role !== 'customer')) return null;
+    const url = `${DELIVERIES_URL}/${encodeURIComponent(shipment.id)}`;
+    try {
+      const latest = normalizeDeliveryShipment(await firstValueFrom(this.http.get<unknown>(url)));
+      const link = (value: string | number | null | undefined) => String(value ?? '');
+      if (!latest || latest.id !== shipment.id || latest.legType !== shipment.legType ||
+          link(latest.orderId) !== link(shipment.orderId) || link(latest.rentalId) !== link(shipment.rentalId) ||
+          link(latest.supplierCompanyId) !== link(shipment.supplierCompanyId) || link(latest.customerId) !== link(shipment.customerId) ||
+          this.auth.user()?.id !== actor.id) return null;
+
+      if (handoffConfirmedBy(latest, step, actor)) {
+        return ['failed', 'cancelled'].includes(latest.status) ? null : latest;
+      }
+      const changes = prepareHandoffConfirmation(latest, step, actor, new Date().toISOString());
+      if (!changes) return null;
+      const saved = normalizeDeliveryShipment(await firstValueFrom(this.http.put<unknown>(url, changes)));
+      return saved && handoffConfirmedBy(saved, step, actor) ? saved : null;
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return null;
+      throw error;
+    }
+  }
+
   /** Re-reads the record and checks provider ownership/current status before saving. */
   async updateProgress(current: DeliveryShipment, companyId: string, input: DeliveryProgressInput, recordedAt = new Date().toISOString()): Promise<DeliveryShipment | null> {
-    if (!companyId.trim()) return null;
+    const actor = this.auth.user();
+    if (actor?.role !== 'service_provider' || !companyId.trim() || actor.companyId !== companyId) return null;
     const url = `${DELIVERIES_URL}/${encodeURIComponent(current.id)}`;
     try {
       const latest = normalizeDeliveryShipment(await firstValueFrom(this.http.get<unknown>(url)));
       if (!latest || String(latest.deliveryProviderCompanyId) !== companyId || latest.status !== current.status) return null;
       if (latest.sourceType === 'booking' && latest.legType === 'return'
           && !await this.hasDeliveredBookingDelivery(String(latest.bookingId ?? ''), String(latest.supplierCompanyId))) return null;
-      const changes = prepareDeliveryProgressUpdate(latest, input, recordedAt);
-      if (!changes) return null;
+      const changes = prepareCarrierProgressUpdate(latest, input, recordedAt);
+      if (!changes || this.auth.user()?.id !== actor.id) return null;
       const saved = normalizeDeliveryShipment(await firstValueFrom(this.http.put<unknown>(url, changes)));
       return saved && String(saved.deliveryProviderCompanyId) === companyId ? saved : null;
     } catch (error) {
