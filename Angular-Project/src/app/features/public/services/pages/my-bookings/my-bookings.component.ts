@@ -117,7 +117,22 @@ export class MyBookingsComponent implements OnInit {
     }
   }
 
-  shipmentHistory(shipment: DeliveryShipment) { return [...shipment.trackingHistory].reverse(); }
+  shipmentHistory(shipment: DeliveryShipment) {
+    return [...shipment.trackingHistory].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  }
+
+  trackingStatusLabel(status: string): string {
+    const labels: Record<string, string> = {
+      in_transit: 'In transit',
+      picked_up: 'Picked up',
+    };
+    const label = labels[status] ?? status.replace(/_/g, ' ');
+    return label ? label[0].toLocaleUpperCase() + label.slice(1) : '';
+  }
+
+  hasUsefulTrackingText(value?: string | null): boolean {
+    return (value?.trim().length ?? 0) >= 3;
+  }
 
   // ---- Decision 10: pay an accepted booking (mock payment), after accepting the booking terms ----
   private readonly delivery = inject(DeliveryCycleService);
