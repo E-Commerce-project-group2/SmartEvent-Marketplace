@@ -38,14 +38,22 @@
             <dl class="shipment-facts">
               <div><dt>{{ 'Pickup address' | tr }}</dt><dd>{{ shipment.pickup.address }}, {{ shipment.pickup.city }}</dd></div>
               <div><dt>{{ 'Destination' | tr }}</dt><dd>{{ shipment.dropoff.address }}, {{ shipment.dropoff.city }}</dd></div>
-              <div *ngIf="shipment.scheduledPickupAt"><dt>{{ 'Scheduled pickup' | tr }}</dt><dd>{{ shipment.scheduledPickupAt | date:'medium':'+0300' }}</dd></div>
-              <div *ngIf="shipment.estimatedDeliveryAt"><dt>{{ 'Estimated arrival' | tr }}</dt><dd>{{ shipment.estimatedDeliveryAt | date:'medium':'+0300' }}</dd></div>
-              <div *ngIf="shipment.deliveredAt"><dt>{{ 'Delivered at' | tr }}</dt><dd>{{ shipment.deliveredAt | date:'medium':'+0300' }}</dd></div>
+              <div *ngIf="shipment.scheduledPickupAt"><dt>{{ 'Scheduled pickup' | tr }}</dt><dd>{{ shipment.scheduledPickupAt | date:'MMM d, y, h:mm a':'+0300' }}</dd></div>
+              <div *ngIf="shipment.estimatedDeliveryAt"><dt>{{ 'Estimated arrival' | tr }}</dt><dd>{{ shipment.estimatedDeliveryAt | date:'MMM d, y, h:mm a':'+0300' }}</dd></div>
+              <div *ngIf="shipment.deliveredAt"><dt>{{ 'Delivered at' | tr }}</dt><dd>{{ shipment.deliveredAt | date:'MMM d, y, h:mm a':'+0300' }}</dd></div>
             </dl>
             <p *ngIf="shipment.exception" class="shipment-exception">{{ 'Delivery issue' | tr }} · {{ shipment.exception.reason }}</p>
-            <ol *ngIf="shipmentHistory(shipment).length" class="shipment-history">
-              <li *ngFor="let update of shipmentHistory(shipment)"><strong>{{ update.status | tr }}</strong><time [attr.datetime]="update.at">{{ update.at | date:'medium':'+0300' }}</time><span *ngIf="update.note">{{ update.note }}</span><span *ngIf="update.location?.city">{{ update.location?.city }}</span></li>
-            </ol>
+            <section *ngIf="shipmentHistory(shipment).length" class="shipment-history-section" [attr.aria-label]="'Tracking history' | tr">
+              <h4>{{ 'Tracking history' | tr }}</h4>
+              <ol class="shipment-history">
+                <li *ngFor="let update of shipmentHistory(shipment)" [attr.data-status]="update.status">
+                  <strong>{{ trackingStatusLabel(update.status) | tr }}</strong>
+                  <time [attr.datetime]="update.at">{{ update.at | date:'MMM d, y, h:mm a':'+0300' }}</time>
+                  <span *ngIf="hasUsefulTrackingText(update.note)">{{ update.note }}</span>
+                  <span *ngIf="update.location?.city">{{ update.location?.city }}</span>
+                </li>
+              </ol>
+            </section>
           </article>
         </ng-container>
       </section>
