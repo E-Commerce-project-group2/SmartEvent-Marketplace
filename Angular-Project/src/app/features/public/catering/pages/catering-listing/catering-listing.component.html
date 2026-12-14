@@ -25,8 +25,8 @@
     </section>
 
     <div class="results-heading"><h2>{{ 'Catering providers' | tr }}</h2><span *ngIf="!isLoading && !loadError">{{ filtered.length }} {{ 'providers found' | tr }}</span></div>
-    <p *ngIf="isLoading" class="empty-state" role="status">Loading catering services…</p>
-    <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">Catering services could not be loaded. Please try again later.</p>
+    <p *ngIf="isLoading" class="empty-state" role="status">{{ 'Loading catering services…' | tr }}</p>
+    <p *ngIf="!isLoading && loadError" class="empty-state" role="alert">{{ 'Catering services could not be loaded. Please try again later.' | tr }}</p>
     <section *ngIf="!isLoading && !loadError && filtered.length; else empty" class="catalog-grid" [attr.aria-label]="'ui.catering-options' | t">
       <article class="catalog-card" *ngFor="let item of filtered">
         <div class="catalog-cover">

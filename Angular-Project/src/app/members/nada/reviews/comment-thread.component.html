@@ -94,10 +94,10 @@
       </article>
     }
     @if (pageCount > 1) {
-      <div class="feedback-pagination" role="group" aria-label="Pagination">
-        <button class="secondary" type="button" aria-label="Previous page" [disabled]="page === 1" (click)="goToPage(page - 1)"><span aria-hidden="true">‹</span></button>
+      <div class="feedback-pagination" role="group" [attr.aria-label]="'Pagination' | tr">
+        <button class="secondary" type="button" [attr.aria-label]="'Previous page' | tr" [disabled]="page === 1" (click)="goToPage(page - 1)"><span aria-hidden="true">‹</span></button>
         <span role="status" aria-live="polite">{{ page }}/{{ pageCount }}</span>
-        <button class="secondary" type="button" aria-label="Next page" [disabled]="page === pageCount" (click)="goToPage(page + 1)"><span aria-hidden="true">›</span></button>
+        <button class="secondary" type="button" [attr.aria-label]="'Next page' | tr" [disabled]="page === pageCount" (click)="goToPage(page + 1)"><span aria-hidden="true">›</span></button>
       </div>
     }
   </section>

@@ -23,13 +23,13 @@
         <label>{{ 'field.message' | t }}<textarea formControlName="message" required rows="6" maxlength="3000"></textarea>
           @if (form.controls.message.touched && form.controls.message.invalid) { <small class="error">{{ 'contact.err.message' | t }}</small> }
         </label>
-        <div><button type="submit" [disabled]="sending">{{ sending ? 'Sending…' : 'Send message' }}</button></div>
+        <div><button type="submit" [disabled]="sending">{{ sending ? ('Sending…' | tr) : ('Send message' | tr) }}</button></div>
       </form>
     </div>
     <aside class="contact-side">
       <div class="panel"><h2 class="public-title">{{ 'contact.options' | t }}</h2><p>{{ 'contact.options.text' | t }}</p><a class="text-link" routerLink="/companies">{{ 'contact.find' | t }} <span aria-hidden="true">↗</span></a></div>
       <div class="panel contact-faq" id="faq" #faqPanel tabindex="-1"><h2 class="public-title">{{ 'contact.faq' | t }}</h2>
-        @for (item of faq; track item.question) { <details><summary>{{ item.question }}</summary><p>{{ item.answer }}</p></details> }
+        @for (item of faq; track item.question) { <details><summary>{{ item.question | tr }}</summary><p>{{ item.answer | tr }}</p></details> }
       </div>
     </aside>
   </section>

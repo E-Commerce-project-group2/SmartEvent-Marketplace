@@ -12,7 +12,7 @@
           <span *ngIf="galleryImages.length > 1" class="photo-count">{{ selectedPhotoIndex + 1 }} / {{ galleryImages.length }}</span>
         </div>
         <div *ngIf="galleryImages.length > 1" class="photo-thumbnails" [attr.aria-label]="'ui.choose-a-service-photo' | t">
-          <button *ngFor="let photo of galleryImages; let i = index" type="button" [class.selected]="i === selectedPhotoIndex" [attr.aria-label]="'Show photo ' + (i + 1)" [attr.aria-pressed]="i === selectedPhotoIndex" (click)="selectPhoto(i)">
+          <button *ngFor="let photo of galleryImages; let i = index" type="button" [class.selected]="i === selectedPhotoIndex" [attr.aria-label]="('Show photo' | tr) + ' ' + (i + 1)" [attr.aria-pressed]="i === selectedPhotoIndex" (click)="selectPhoto(i)">
             <img [src]="photo.url" [alt]="photo.alt || venue?.name || ''" loading="lazy" (error)="useFallback($event)" />
           </button>
         </div>
@@ -28,7 +28,7 @@
         <p class="description">{{ venue?.description }}</p>
         <div class="price-panel">
           <span>{{ 'Starting price' | tr }}</span>
-          <strong>{{ priceLabel() | tr }}</strong>
+          <strong>{{ venue?.pricing?.amount }} {{ venue?.pricing?.currency }} {{ priceUnit() | tr }}</strong>
           <small *ngIf="venue?.pricing?.model === 'per_hour' && venue?.pricing?.minOrder != null">{{ 'Minimum booking' | tr }}: {{ venue?.pricing?.minOrder }} {{ 'ui.hours' | t }}</small>
         </div>
         <a class="primary-action" [routerLink]="['/venues', venue?.id, 'book']">{{ 'ui.book-this-venue' | t }}</a>
@@ -45,7 +45,7 @@
             <div><dt>{{ 'Capacity' | tr }}</dt><dd>{{ details.capacity.min }}–{{ details.capacity.max }} {{ 'ui.guests' | t }}</dd></div>
             <div *ngIf="details.areaM2"><dt>{{ 'Area' | tr }}</dt><dd>{{ details.areaM2 }} m²</dd></div>
           </dl>
-          <div *ngIf="details.amenities.length" class="detail-chips"><span *ngFor="let item of details.amenities">{{ item }}</span></div>
+          <div *ngIf="details.amenities.length" class="detail-chips"><span *ngFor="let item of details.amenities">{{ item | tr }}</span></div>
           <p *ngIf="details.rules.length" class="supporting-copy"><strong>{{ 'ui.venue-rules' | t }}</strong> {{ details.rules.join(' · ') }}</p>
         </section>
 

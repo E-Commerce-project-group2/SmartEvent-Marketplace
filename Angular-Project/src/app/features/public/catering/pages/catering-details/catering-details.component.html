@@ -6,7 +6,7 @@
       <span>{{ 'nav.catering' | t }}</span>
     </div>
     <div class="details-content">
-      <div *ngIf="galleryImages.length" class="gallery" aria-label="Catering photos"><img *ngFor="let photo of galleryImages" [src]="photo.url" [alt]="photo.alt" loading="lazy" (error)="useFallback($event)" /></div>
+      <div *ngIf="galleryImages.length" class="gallery" [attr.aria-label]="'Catering photos' | tr"><img *ngFor="let photo of galleryImages" [src]="photo.url" [alt]="photo.alt" loading="lazy" (error)="useFallback($event)" /></div>
       <header class="catering-summary">
         <p class="eyebrow">{{ catering?.coverage?.cities?.join(',  ') }} <span *ngIf="provider">· {{ provider.name }}</span></p>
         <h1>{{ catering?.name }}</h1>

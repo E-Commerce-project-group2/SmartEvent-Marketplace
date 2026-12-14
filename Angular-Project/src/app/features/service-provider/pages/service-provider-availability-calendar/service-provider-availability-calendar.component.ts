@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { BookingService } from '../../../../core/services/booking.service';
 import { ServiceCatalogService } from '../../../../core/services/service-catalog.service';
@@ -17,6 +17,7 @@ interface CalendarDay { date: string; number: number; reserved: boolean; blocked
 })
 
 export class ServiceProviderAvailabilityCalendarComponent implements OnInit {
+  @ViewChild('dayPanel') private dayPanel?: ElementRef<HTMLElement>;
   private readonly auth = inject(AuthService);
   private readonly catalog = inject(ServiceCatalogService);
   private readonly bookingService = inject(BookingService);
@@ -98,6 +99,13 @@ export class ServiceProviderAvailabilityCalendarComponent implements OnInit {
 
   openBooking(booking: BookingRecord): void { this.selectedBookingId = booking.id; }
   closeBooking(): void { this.selectedBookingId = ''; }
+
+  selectDay(date: string): void {
+    this.selectedDate = date;
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches) {
+      window.setTimeout(() => this.dayPanel?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+    }
+  }
 
   moveMonth(offset: number): void { this.month = new Date(this.month.getFullYear(), this.month.getMonth() + offset, 1); }
 

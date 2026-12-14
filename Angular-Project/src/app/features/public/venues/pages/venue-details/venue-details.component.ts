@@ -88,12 +88,12 @@ export class VenueDetailsComponent implements OnInit {
     if (index >= 0 && index < this.galleryImages.length) this.selectedPhotoIndex = index;
   }
 
-  priceLabel(): string {
+  priceUnit(): string {
     const price = this.venue?.pricing;
     if (!price) return '';
     const unit = price.model === 'per_hour' ? 'per hour'
       : price.model === 'per_person' ? 'per person' : 'per booking';
-    return `${price.amount} ${price.currency} ${unit}`;
+    return unit;
   }
 
   formatOpeningTime(time: string): string {

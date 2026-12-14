@@ -4,11 +4,11 @@
     <div><dt>{{ 'ui.planned-budget' | t }}</dt><dd>{{ event.budget.total | number }} JOD</dd></div>
     <div>
       <dt>{{ 'ui.recorded-spending' | t }}</dt>
-      <dd>{{ recordedSpend === null ? 'Unavailable' : (recordedSpend | number) + ' JOD' }}</dd>
+      <dd>{{ recordedSpend === null ? ('Unavailable' | tr) : (recordedSpend | number) + ' JOD' }}</dd>
     </div>
     <div>
       <dt>{{ 'ui.remaining-budget' | t }}</dt>
-      <dd>{{ remaining === null ? 'Unavailable' : (remaining | number) + ' JOD' }}</dd>
+      <dd>{{ remaining === null ? ('Unavailable' | tr) : (remaining | number) + ' JOD' }}</dd>
     </div>
   </dl>
 

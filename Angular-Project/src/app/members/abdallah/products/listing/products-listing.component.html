@@ -10,7 +10,7 @@
 </section>
 
 <div class="page-container products-content">
-  <section class="catalog-intro" aria-label="Find equipment">
+  <section class="catalog-intro" [attr.aria-label]="'Find equipment' | tr">
     <div class="catalog-search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
       <label class="visually-hidden" for="product-search">{{ 'home.search' | t }}</label>
@@ -101,7 +101,7 @@
     </aside>
 
     <section class="results" [attr.aria-label]="'nav.products' | t">
-      <nav class="category-shortcuts" aria-label="Product categories">
+      <nav class="category-shortcuts" [attr.aria-label]="'Product categories' | tr">
         <button type="button" class="shortcut" [class.active]="!categoryId && !showPackagesOnly" [attr.aria-current]="(!categoryId && !showPackagesOnly) ? 'true' : null" (click)="selectCategory('')">
           <span class="shortcut-thumb">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -123,6 +123,12 @@
           {{ 'ui.packages' | t }}
         </button>
       </nav>
+
+      <div class="card card-body" *ngIf="aiSeen && aiScores?.size && !showPackagesOnly" role="status">
+        <p><strong>{{ 'Products similar to your photo' | tr }}</strong></p>
+        <p class="text-caption text-muted">{{ 'ui.ai-saw' | t }} {{ aiSeen }}</p>
+        <div><button type="button" class="btn btn-secondary" (click)="clearAi()">{{ 'ui.back-to-the-normal-search' | t }}</button></div>
+      </div>
 
       <div class="results-toolbar">
         <p class="text-muted count" *ngIf="!loading && !error && !showPackagesOnly" role="status" aria-live="polite">{{ 'ui.showing' | t }} {{ showingFrom }}–{{ showingTo }} {{ 'ui.of' | t }} {{ results.length }} {{ (results.length === 1 ? 'ui.product' : 'ui.products') | t }}</p>
@@ -211,7 +217,7 @@
 
       <div class="compare-bar card" *ngIf="compareIds.length" role="status"><span>{{ compareIds.length }} {{ 'ui.of-3-selected-for-comparison' | t }}</span><a class="btn btn-primary" [routerLink]="['/products/compare']" [queryParams]="{ ids: compareIds.join(',') }">{{ 'ui.compare-products-2' | t }}</a><button type="button" class="btn btn-link" (click)="compareIds = []">{{ 'ui.clear' | t }}</button></div>
 
-      <nav class="pagination" *ngIf="!loading && !error && !showPackagesOnly && results.length" aria-label="Pagination">
+      <nav class="pagination" *ngIf="!loading && !error && !showPackagesOnly && results.length" [attr.aria-label]="'Pagination' | tr">
         <button type="button" class="btn btn-secondary" (click)="previousPage()" [disabled]="page === 1">‹ {{ 'ui.previous' | t }}</button>
         <ul class="page-numbers">
           <li *ngFor="let n of pageNumbers">

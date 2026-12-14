@@ -6,7 +6,7 @@
       <a class="back-link" [routerLink]="[detailsRoute, service.id]">{{ 'ui.details-3' | t }}</a>
       <p class="eyebrow">{{ 'ui.booking-request' | t }}</p><h1>{{ service.name }}</h1><p class="intro">{{ 'ui.send-your-request-to-the-provider-for' | t }}</p>
       <p *ngIf="quoteError" class="form-error" role="alert">{{ quoteError | tr }}</p>
-      <p *ngIf="acceptedQuote" role="status">Accepted quote · Version {{ acceptedQuote.version }} · {{ acceptedQuoteTotal }} {{ acceptedQuote.currency }}</p>
+      <p *ngIf="acceptedQuote" role="status">{{ 'Accepted quote · Version' | tr }} {{ acceptedQuote.version }} · {{ acceptedQuoteTotal }} {{ acceptedQuote.currency }}</p>
       <app-add-to-event [eventId]="eventId" (eventIdChange)="onEventSelectionChanged($event)" [disabled]="!!quoteRequestId"></app-add-to-event>
       <p *ngIf="eventDetailsLoading" class="event-state" role="status">{{ 'Loading the selected event details…' | tr }}</p>
       <div *ngIf="eventDetailsError" class="form-error" role="alert">{{ eventDetailsError | tr }} <a routerLink="/events">{{ 'My Events' | tr }}</a></div>
@@ -30,11 +30,11 @@
         <button type="button" class="date-picker-trigger" aria-haspopup="dialog" [attr.aria-expanded]="calendarOpen" (click)="calendarOpen = !calendarOpen">
           <span>{{ eventDate || ('Choose event date' | tr) }}</span><span aria-hidden="true">▦</span>
         </button>
-        <section *ngIf="calendarOpen" class="calendar-panel" role="dialog" aria-label="Choose event date">
+        <section *ngIf="calendarOpen" class="calendar-panel" role="dialog" [attr.aria-label]="'Choose event date' | tr">
           <header class="calendar-heading">
-            <button type="button" aria-label="Previous month" (click)="changeCalendarMonth(-1)">‹</button>
+            <button type="button" [attr.aria-label]="'Previous month' | tr" (click)="changeCalendarMonth(-1)">‹</button>
             <h2 aria-live="polite">{{ calendarMonthLabel }}</h2>
-            <button type="button" aria-label="Next month" (click)="changeCalendarMonth(1)">›</button>
+            <button type="button" [attr.aria-label]="'Next month' | tr" (click)="changeCalendarMonth(1)">›</button>
           </header>
           <div class="calendar-weekdays" aria-hidden="true"><span *ngFor="let day of calendarWeekdays">{{ day }}</span></div>
           <div class="calendar-grid" role="grid" [attr.aria-label]="calendarMonthLabel">
@@ -87,6 +87,6 @@
         <li *ngIf="payableTotal <= 0">{{ 'The estimated total must be greater than zero.' | tr }}</li>
       </ul>
     </form>
-    <aside class="booking-summary"><h2>{{ 'ui.booking-summary' | t }}</h2><p>{{ service.name }}</p><p *ngIf="guests !== null">{{ 'ui.guests-4' | t }} {{ guests }}</p><p *ngIf="durationHours">{{ 'ui.duration' | t }} {{ durationHours }} {{ 'ui.hour' | t }}</p><ng-container *ngIf="acceptedQuote"><p>Service subtotal <strong>{{ acceptedQuoteSubtotal | money }}</strong></p><p *ngIf="acceptedQuoteDeliveryFee > 0">Delivery fee <strong>{{ acceptedQuoteDeliveryFee | money }}</strong></p></ng-container><div class="summary-total"><span>{{ acceptedQuote ? 'Agreed quote total' : ('ui.estimated-total' | t) }}</span><strong>{{ payableTotal | money }}</strong></div><small *ngIf="!acceptedQuote">{{ 'ui.this-request-does-not-include-payment-the' | t }}</small><small *ngIf="acceptedQuote">Payment follows the provider’s existing confirmation rules.</small></aside>
+    <aside class="booking-summary"><h2>{{ 'ui.booking-summary' | t }}</h2><p>{{ service.name }}</p><p *ngIf="guests !== null">{{ 'ui.guests-4' | t }} {{ guests }}</p><p *ngIf="durationHours">{{ 'ui.duration' | t }} {{ durationHours }} {{ 'ui.hour' | t }}</p><ng-container *ngIf="acceptedQuote"><p>{{ 'Service subtotal' | tr }} <strong>{{ acceptedQuoteSubtotal | money }}</strong></p><p *ngIf="acceptedQuoteDeliveryFee > 0">{{ 'Delivery fee' | tr }} <strong>{{ acceptedQuoteDeliveryFee | money }}</strong></p></ng-container><div class="summary-total"><span>{{ acceptedQuote ? 'Agreed quote total' : ('ui.estimated-total' | t) }}</span><strong>{{ payableTotal | money }}</strong></div><small *ngIf="!acceptedQuote">{{ 'ui.this-request-does-not-include-payment-the' | t }}</small><small *ngIf="acceptedQuote">{{ 'Payment follows the provider’s existing confirmation rules.' | tr }}</small></aside>
   </section>
 </main>
