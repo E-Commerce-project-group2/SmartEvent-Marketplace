@@ -176,6 +176,7 @@ export class AdminManageCompaniesComponent {
     const sent = await this.notifications.notify({
       userId: company.ownerUserId, type: 'account_review', title: 'Correction requested',
       message: `${company.name}: please correct your application. Reason: ${reason}`, link: '/auth/pending',
+      relatedRef: { type: 'company', refId: company.id },
     });
     if (sent) this.companyNotice = 'Correction request sent to the applicant.';
     return sent;

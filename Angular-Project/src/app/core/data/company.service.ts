@@ -239,14 +239,15 @@ export class CompanyService implements CompanyReviewContract {
 
   /**
    * Owner edit of the business profile. The caller is the signed-in account (an actor passed in is only checked against
-   * it). Their record is re-read from the API: it must be an active seller who owns this company, and the company must
-   * be approved. Only BusinessProfile fields can change (never status, owner, category, rating or featured).
+   * it). Their record is re-read from the API and must own this company. Approved owners may edit their profile; pending
+   * owners may edit a pending application after an admin requests corrections. Only BusinessProfile fields can change
+   * (never status, owner, category, rating or featured).
    */
   async updateOwnProfile(id: string, patch: Partial<BusinessProfile>, actor?: Pick<AppUser, 'id'>): Promise<CompanyRecord> {
     const me = this.users.requireSession(actor?.id);
     const user = await this.users.getById(me.id);
-    if (!user || user.firebaseUid !== me.firebaseUid || user.status !== 'active' || (user.role !== 'company' && user.role !== 'service_provider')) {
-      throw new ApiError(403, 'Only an approved company or service provider can edit a company profile.');
+    if (!user || user.firebaseUid !== me.firebaseUid || (user.role !== 'company' && user.role !== 'service_provider')) {
+      throw new ApiError(403, 'Only a company or service provider can edit a company profile.');
     }
     if (user.companyId !== id) throw new ApiError(403, 'You can only edit your own company.');
     const allowed: readonly string[] = COMPANY_OWNER_EDITABLE_FIELDS;
@@ -255,7 +256,10 @@ export class CompanyService implements CompanyReviewContract {
     const current = await this.getById(id);
     if (!current) throw new ApiError(404, 'Company not found.');
     if (current.ownerUserId !== user.id) throw new ApiError(403, 'You can only edit your own company.');
-    if (current.status !== 'approved') throw new ApiError(403, `A ${current.status} company cannot be edited.`);
+    const canEditPendingApplication = user.status === 'pending' && current.status === 'pending';
+    if (!(user.status === 'active' && current.status === 'approved') && !canEditPendingApplication) {
+      throw new ApiError(403, `A ${current.status} company cannot be edited.`);
+    }
     const slug = categorySlugOf(current, await this.categories.list());
     const problems = validateProfilePatch(patch, current, slug);
     if (problems.length) throw new ApiError(400, problems.join(' '));
