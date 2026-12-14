@@ -4,7 +4,16 @@
   <p class="muted">{{ 'ui.arabic-or-english-it-cannot-order-book' | t }}</p>
 
   <div class="log" aria-live="polite">
-    <p class="muted" *ngIf="!turns().length">{{ (scope === 'support' ? 'Ask about accounts, rentals, payment or the platform.' : 'جرّب: بدي أعمل عرس لـ150 شخص، شو بلزمني؟') | tr }}</p>
+    <p class="muted" *ngIf="!turns().length && scope === 'support'">{{ 'Ask about accounts, rentals, payment or the platform.' | tr }}</p>
+    <div class="hint-row" *ngIf="!turns().length && scope !== 'support'">
+      <p class="muted hint-text" [attr.dir]="hintLang() === 'ar' ? 'rtl' : 'ltr'">{{ hintText }}</p>
+      <button type="button" class="hint-translate" (click)="toggleHintLang()" [attr.aria-label]="'ai.translateHint' | t">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/>
+        </svg>
+        <span>{{ hintTargetLabel }}</span>
+      </button>
+    </div>
     <div *ngFor="let t of turns()" class="turn" [class.mine]="t.role === 'user'">
       <p class="bubble" dir="auto">{{ t.text }}</p>
       <p class="status" *ngIf="t.flagged">{{ 'ui.that-message-looked-like-an-attempt-to' | t }}</p>

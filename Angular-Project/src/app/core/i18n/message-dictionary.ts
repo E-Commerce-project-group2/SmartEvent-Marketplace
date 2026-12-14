@@ -2871,6 +2871,7 @@ export const MESSAGE_DICTIONARY: Record<string, Record<Lang, string>> = {
   "lit.55": { en: "No weekly rates available to feature right now.", ar: "لا توجد أسعار أسبوعية لعرضها حاليًا." },
   "lit.56": { en: "product is", ar: "منتج" },
   "lit.57": { en: "products are", ar: "منتجات" },
+  "lit.60": { en: "Loading popular equipment…", ar: "جارٍ تحميل المعدات الشائعة…" },
   "lit.58": { en: "under budget by", ar: "أقل من الميزانية بمقدار" },
   "lit.59": { en: "over budget by", ar: "أكثر من الميزانية بمقدار" },
   "lit2.1": { en: "per person", ar: "للشخص" },

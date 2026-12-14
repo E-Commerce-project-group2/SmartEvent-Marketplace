@@ -4,23 +4,14 @@
 .package-media img,.package-media::after{position:absolute;inset:0;width:100%;height:100%}
 .package-media img{object-fit:cover;object-position:center 52%;z-index:-2}
 .package-media::after{content:"";background:linear-gradient(0deg,#111d35,#111d3566 70%,#111d351a);z-index:-1}
-.package-media h3,.offers-list h3{margin:0;font:600 clamp(1.35rem,2.3vw,1.8rem) var(--font-heading)}
-.package-media h3{padding:20px clamp(16px,2.5vw,30px);color:#fff}
-.package-copy,.offers-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.package-copy,.offers-list{padding:clamp(14px,2.4vw,28px)}
+.package-media h3{margin:0;font:600 clamp(1.35rem,2.3vw,1.8rem) var(--font-heading);padding:20px clamp(16px,2.5vw,30px);color:#fff}
+.package-copy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:clamp(14px,2.4vw,28px)}
 .package-row{display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid #d6b77e55;border-radius:10px;background:#1c2b46;color:#f7f4ed;text-decoration:none}
 .package-row small,.package-row > span{color:#e0e5ed;font-size:.86rem}
 .package-row strong{font-size:1.05rem;overflow-wrap:anywhere}
 .package-row b{margin-block-start:auto;padding-block-start:5px}
 .package-row b,.package-row strong span{color:#f2cd8b}
 .package-row:hover{background:#263a5a;border-color:#d6b77e}
-.offers-list{border:1px solid #dcd8cd;border-radius:16px;background:#fff;color:#111d35}
-.offers-list-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;margin-block-end:10px}
-.offer-row{display:grid;gap:5px;min-height:52px;padding:12px;border:1px solid #e5ded1;border-radius:8px;color:#111d35;text-decoration:none}
-.offer-row:hover{background:#f7f4ed}
-.offer-row strong{font-size:.875rem}
-.offer-row strong span{color:#805a20;margin-inline-start:3px}
-.offers-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:#111d35;text-underline-offset:4px}
 .offers-showcase a:focus-visible{outline:2px solid #42638f;outline-offset:2px}
 .package-feature a:focus-visible{outline-color:#f2cd8b}
 .home-review-rating{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
@@ -28,5 +19,5 @@
 .home-review-stars .filled{color:#805000}
 .home-review-rating .home-review-verified{padding:2px 7px;border-radius:5px;background:#e6efe8;color:#235b43}
 @media(max-width:760px){
-  .package-copy,.offers-grid{grid-template-columns:1fr}
+  .package-copy{grid-template-columns:1fr}
 }

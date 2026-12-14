@@ -1,6 +1,9 @@
 .table-setup {
   --table-sticky-top: clamp(4.5rem, 12svh, 6.5rem);
-  --table-layout-height: calc(100svh - var(--table-sticky-top));
+  /* The pinned stage is a fixed-height card now, not a full viewport panel: ~400-450px on desktop (clamped against
+     svh only so it still shrinks a little on short laptop screens), and taller on mobile/tablet where the two
+     columns stack, so the image and text both still fit comfortably. */
+  --table-layout-height: clamp(360px, 48svh, 450px);
   scroll-margin-block-start: 6rem;
 }
 .table-setup-layout {
@@ -43,7 +46,7 @@
   --celebration-origin: -16%;
   --celebration-delay: 0ms;
   position: relative;
-  width: min(100%, 35rem, 58svh);
+  width: min(100%, 22rem, calc(var(--table-layout-height) - 2rem));
   aspect-ratio: 1;
   justify-self: center;
   pointer-events: none;
@@ -64,6 +67,12 @@
   container-type: inline-size;
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Scroll runway for the sticky stage, restored to its original 160svh: `travel` in home.component.ts's
+     initializeTableStory is `story.offsetHeight - layout.offsetHeight`, which always equals exactly this runway
+     value regardless of --table-layout-height (the layout height cancels out of that subtraction). So this number
+     alone controls the animation's scroll distance and progress pacing - keeping it at its original value preserves
+     the original scroll-driven behavior exactly, while --table-layout-height above is free to shrink the pinned
+     card's visible height independently, with no effect on the animation. */
   .table-setup { min-block-size: calc(var(--table-layout-height) + 160svh); }
   .table-setup-layout {
     position: sticky;
@@ -140,10 +149,15 @@
   }
 }
 @media (max-width: 720px) {
+  .table-setup {
+    /* The two columns stack here, so the pinned card needs more height than on desktop to fit the text above
+       the image without clipping either. */
+    --table-layout-height: clamp(460px, 62svh, 600px);
+  }
   .table-setup-layout {
     grid-template-columns: 1fr;
     align-content: center;
-    gap: clamp(3rem, 9svh, 5rem);
+    gap: clamp(1.5rem, 5svh, 3rem);
   }
-  .table-story-stage { width: min(100%, 27rem, 41svh); }
+  .table-story-stage { width: min(100%, 19rem, calc(var(--table-layout-height) - 14rem)); }
 }

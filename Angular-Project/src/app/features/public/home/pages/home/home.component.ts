@@ -1,5 +1,6 @@
 import { catalogIllustration } from '../../../../../members/abdallah/products/catalog-photo';
-import { AfterViewInit, Component, DestroyRef, ElementRef, NgZone, OnInit, inject, signal } from '@angular/core';
+import { CATEGORY_ICON_PATHS, DEFAULT_CATEGORY_ICON } from '../../../../../members/abdallah/products/listing/category-icons';
+import { AfterViewInit, Component, DestroyRef, ElementRef, NgZone, OnInit, computed, inject, signal } from '@angular/core';
 import { CompanyService } from '../../../../../core/data/company.service';
 import type { CompanyRecord } from '../../../../../core/data/user-company.models';
 import type { Category } from '../../../../../core/models/category.model';
@@ -14,7 +15,9 @@ import { ReviewService } from '../../../../../core/services/review.service';
 import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
 import { HOME_PROVIDER_CATEGORIES, approvedProviderCategories } from '../../../../../members/nada/home-provider-categories';
 import type { HomeProviderCategory } from '../../../../../members/nada/home-provider-categories';
+import { ENSEMBLE_COMMENTS } from '../../../../../members/nada/team-integrations';
 import { homeRequestRanking } from './home-request-ranking';
+import { providerCategoryIconPath } from './provider-category-icons';
 
 type SearchScope = 'all' | 'equipment' | 'companies' | 'venue' | 'service' | 'catering' | 'packages';
 type SearchHit = { key: string; name: string; detail: string; route: string[] };
@@ -23,7 +26,7 @@ type SearchHit = { key: string; name: string; detail: string; route: string[] };
   selector: 'app-home',
   standalone: false,
   templateUrl: './home.component.html',
-  styleUrls: ['../../../../../members/nada/public-pages.css', './home.component.css', './home-motion.css', './home-journey.css', './home-catalog.css', './home-hero.css', './home-discovery.css', './home-bands.css', './home-offers.css'],
+  styleUrls: ['../../../../../members/nada/public-pages.css', './home.component.css', './home-motion.css', './home-journey.css', './home-catalog.css', './home-hero.css', './home-discovery.css', './home-bands.css', './home-offers.css', './home-categories.css'],
 })
 export class HomeComponent implements OnInit, AfterViewInit {
   readonly chapterIndex = signal(0);
@@ -68,6 +71,7 @@ export class HomeComponent implements OnInit, AfterViewInit {
   private readonly categoryService = inject(CategoryService);
   private readonly services = inject(ServiceCatalogService);
   private readonly reviews = inject(ReviewService);
+  private readonly comments = inject(ENSEMBLE_COMMENTS, { optional: true });
   private readonly publicCompanies = signal<CompanyRecord[]>([]);
   private readonly publicEquipment = signal<Product[]>([]);
   private readonly publicServices = signal<ServiceRecord[]>([]);
@@ -77,10 +81,17 @@ export class HomeComponent implements OnInit, AfterViewInit {
   readonly catalogLoading = signal(true);
   readonly catalogPartial = signal(false);
   readonly rankingDate = homeRequestRanking.asOf;
+  /** Top-level comment count per product id (PROD-04 comment threads), keyed for the Popular Equipment cards. Absent while still loading. */
+  readonly popularCommentCounts = signal<Record<string, number>>({});
   private readonly loadProviderCategories = inject(HOME_PROVIDER_CATEGORIES, { optional: true });
   readonly providerCategories = signal<HomeProviderCategory[]>([]);
   readonly featured = signal<CompanyRecord[]>([]);
   readonly equipment = signal<Product[]>([]);
+  private equipmentTrack: HTMLElement | null = null;
+  private equipmentStepWidth = 0;
+  readonly equipmentPage = signal(0);
+  readonly equipmentPageCount = signal(1);
+  readonly equipmentPageIndexes = computed(() => Array.from({ length: this.equipmentPageCount() }, (_, i) => i));
   readonly tableFrames = [
     { position: 'left top', title: 'Start with a blank table', detail: 'Midnight linen sets the palette.' },
     { position: 'center top', title: 'Make room for guests', detail: 'Gold chairs frame the table.' },
@@ -119,15 +130,6 @@ export class HomeComponent implements OnInit, AfterViewInit {
       })));
   }
 
-  get weeklyOffers() {
-    return this.publicEquipment().filter(product => product.offerType !== 'sale').flatMap(product => {
-      const terms = product.rental;
-      if (!terms || !terms.weeklyPrice || terms.weeklyPrice >= terms.dailyPrice * 7 ||
-          terms.minDays > 7 || terms.maxDays < 7) return [];
-      return [{ product, price: terms.weeklyPrice }];
-    }).slice(0, 3);
-  }
-
   get mostRequested() {
     const products = new Map(this.publicEquipment().map(product => [product.id, product]));
     return homeRequestRanking.rows.flatMap(row => {
@@ -153,9 +155,9 @@ export class HomeComponent implements OnInit, AfterViewInit {
       const approved = new Set(providers.map((provider) => provider.id));
       const visible = products.filter((product) => product.status === 'published' && product.isActive && approved.has(product.companyId));
       this.publicEquipment.set(visible);
-      const rent = visible.find((product) => product.offerType !== 'sale' && product.rental);
-      const buy = visible.find((product) => product.id !== rent?.id && product.offerType !== 'rent' && product.sale);
-      this.equipment.set([rent, buy].filter((product): product is Product => !!product));
+      this.equipment.set(visible.slice(0, 10));
+      this.scheduleEquipmentCarouselMeasure();
+      void this.loadPopularCommentCounts();
     });
     const listings = Promise.all([companies, this.services.listPublished()]).then(([providers, services]) => {
       if (!active) return;
@@ -216,6 +218,27 @@ export class HomeComponent implements OnInit, AfterViewInit {
       .sort((a, b) => (b.review.createdAt ?? '').localeCompare(a.review.createdAt ?? '')).slice(0, 3);
   }
 
+  /** PROD-04 comment threads for the Popular Equipment cards: top-level comment count only (replies excluded),
+   * the same convention the product page's own comment-count badge uses (CommentThreadComponent.threads). */
+  private async loadPopularCommentCounts(): Promise<void> {
+    const api = this.comments;
+    if (!api) return;
+    const ids = this.mostRequested.map(row => row.product.id);
+    const entries = await Promise.all(ids.map(async (id): Promise<[string, number]> => {
+      try {
+        const rows = await api.list({ type: 'product', id });
+        return [id, rows.filter(row => row.parentId === null).length];
+      } catch {
+        return [id, 0];
+      }
+    }));
+    this.popularCommentCounts.set(Object.fromEntries(entries));
+  }
+
+  popularCommentCount(productId: string): number {
+    return this.popularCommentCounts()[productId] ?? 0;
+  }
+
   onProductImageError(event: Event): void {
     const image = event.target as HTMLImageElement;
     const fallback = '/ensemble-public/equipment.webp';
@@ -228,6 +251,84 @@ export class HomeComponent implements OnInit, AfterViewInit {
     if (product.name === 'Banquet Chair') return '/ensemble-public/chair-editorial.webp';
     if (product.name === 'Conference Table') return '/ensemble-public/table-editorial.webp';
     return null;
+  }
+
+  providerCategoryIcon(label: string): string {
+    return providerCategoryIconPath(label);
+  }
+
+  equipmentCategoryIcon(icon: string): string {
+    return CATEGORY_ICON_PATHS[icon] ?? CATEGORY_ICON_PATHS[DEFAULT_CATEGORY_ICON];
+  }
+
+  scrollEquipment(direction: 1 | -1): void {
+    const track = this.equipmentTrack;
+    const win = track?.ownerDocument.defaultView;
+    if (!track || !win) return;
+    const rtl = this.language.dir() === 'rtl';
+    const reduced = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    track.scrollBy({ left: this.equipmentStepWidth * direction * (rtl ? -1 : 1), behavior: reduced ? 'auto' : 'smooth' });
+  }
+
+  goToEquipmentPage(page: number): void {
+    const track = this.equipmentTrack;
+    const win = track?.ownerDocument.defaultView;
+    if (!track || !win) return;
+    const rtl = this.language.dir() === 'rtl';
+    const reduced = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    track.scrollTo({ left: (rtl ? -1 : 1) * page * this.equipmentStepWidth, behavior: reduced ? 'auto' : 'smooth' });
+  }
+
+  /** One "page" is however many cards actually fit the track's width at once (2 on desktop, 1 on mobile, per the CSS
+   * grid-auto-columns). Derived from the cards' own layout instead of scrollWidth/clientWidth so a trailing card
+   * that is narrower than a full page (no gap after it) never loses its own dot or disables the arrow one step early. */
+  private measureEquipmentCarousel(): void {
+    const track = this.equipmentTrack;
+    if (!track) return;
+    const cards = Array.from(track.querySelectorAll<HTMLElement>('.equipment-card'));
+    if (!cards.length) {
+      this.equipmentPageCount.set(1);
+      this.equipmentPage.set(0);
+      return;
+    }
+    const step = cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : cards[0].offsetWidth;
+    const cardsPerPage = Math.max(1, Math.round((track.clientWidth || step) / (step || 1)));
+    const stepWidth = step * cardsPerPage || track.clientWidth || 1;
+    const pageCount = Math.max(1, Math.ceil(cards.length / cardsPerPage));
+    const page = Math.min(pageCount - 1, Math.round(Math.abs(track.scrollLeft) / stepWidth));
+    this.equipmentStepWidth = stepWidth;
+    this.equipmentPageCount.set(pageCount);
+    this.equipmentPage.set(page);
+  }
+
+  /** Re-measures once the equipment carousel's real products have rendered (ngOnInit resolves after ngAfterViewInit has wired up the track). */
+  private scheduleEquipmentCarouselMeasure(): void {
+    const win = this.host.nativeElement.ownerDocument.defaultView;
+    if (!win) return;
+    win.requestAnimationFrame(() => win.requestAnimationFrame(() => this.zone.run(() => this.measureEquipmentCarousel())));
+  }
+
+  private initializeEquipmentCarousel(root: HTMLElement, win: Window): void {
+    const track = root.querySelector<HTMLElement>('.equipment-track');
+    if (!track) return;
+    this.equipmentTrack = track;
+    this.measureEquipmentCarousel();
+    this.zone.runOutsideAngular(() => {
+      let pending = 0;
+      const requestUpdate = () => {
+        if (!pending) pending = win.requestAnimationFrame(() => {
+          pending = 0;
+          this.zone.run(() => this.measureEquipmentCarousel());
+        });
+      };
+      track.addEventListener('scroll', requestUpdate, { passive: true });
+      win.addEventListener('resize', requestUpdate);
+      this.destroy.onDestroy(() => {
+        track.removeEventListener('scroll', requestUpdate);
+        win.removeEventListener('resize', requestUpdate);
+        win.cancelAnimationFrame(pending);
+      });
+    });
   }
 
   ngAfterViewInit(): void {
@@ -252,6 +353,7 @@ export class HomeComponent implements OnInit, AfterViewInit {
         win.removeEventListener('resize', syncChapter);
       });
     }
+    if (win) this.initializeEquipmentCarousel(root, win);
     if (!win || !('IntersectionObserver' in win) || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     this.zone.runOutsideAngular(() => {

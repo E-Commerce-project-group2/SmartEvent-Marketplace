@@ -4,6 +4,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AiService } from '../../../../core/ai/services/ai.service';
 import type { AiCard } from '../../../../core/ai/models/ai.models';
 import type { Block } from '../../forms/kit';
+import { DICTIONARY, LANGUAGES } from '../../../../core/i18n/i18n';
+import type { Lang } from '../../../../core/i18n/i18n';
 
 interface Turn {
   role: 'user' | 'assistant';
@@ -34,6 +36,22 @@ export class AiChatComponent implements OnDestroy {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly pending = signal(''); // description of an action waiting for confirmation
+
+  /** Independent of the site-wide language (requirement: a per-hint toggle, not a full-page translation). */
+  readonly hintLang = signal<Lang>('en');
+
+  get hintText(): string {
+    return DICTIONARY['ai.hintExample'][this.hintLang()];
+  }
+
+  get hintTargetLabel(): string {
+    const target: Lang = this.hintLang() === 'en' ? 'ar' : 'en';
+    return LANGUAGES.find((l) => l.code === target)?.label ?? target;
+  }
+
+  toggleHintLang(): void {
+    this.hintLang.update((l) => (l === 'en' ? 'ar' : 'en'));
+  }
 
   constructor() {
     inject(ActivatedRoute)
