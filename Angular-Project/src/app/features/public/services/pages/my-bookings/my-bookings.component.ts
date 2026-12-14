@@ -9,8 +9,10 @@ import { BookingAvailabilityService } from '../../../../../core/services/booking
 import { ServiceCatalogService } from '../../../../../core/services/service-catalog.service';
 import { CompanyService } from '../../../../../core/data/company.service';
 import { NotificationService } from '../../../../../core/data/notification.service';
+import { DeliveryApiService } from '../../../../../members/dana/delivery/delivery-api.service';
 import { hasSameDuration } from '../../../../../core/services/booking-reschedule-rules';
 import type { BookingRecord } from '../../../../../core/models/booking.model';
+import type { DeliveryShipment } from '../../../../../members/dana/delivery/delivery-rules';
 import { formatTimeForDisplay } from '../../../../../members/dana/utils/time-display';
 
 @Component({
@@ -27,7 +29,11 @@ export class MyBookingsComponent implements OnInit {
   private readonly catalog = inject(ServiceCatalogService);
   private readonly companies = inject(CompanyService);
   private readonly notifications = inject(NotificationService);
+  private readonly deliveryApi = inject(DeliveryApiService);
   bookings: BookingRecord[] = [];
+  shipmentTracking: Record<string, DeliveryShipment[]> = {};
+  shipmentLoading: Record<string, boolean> = {};
+  shipmentErrors: Record<string, string> = {};
   searchTerm = '';
   statusFilter = 'all';
   dateFrom = '';
@@ -53,6 +59,12 @@ export class MyBookingsComponent implements OnInit {
     try {
       this.bookings = await this.bookingsService.listByCustomer(customerId);
       this.bookings.sort((a, b) => this.bookingCreatedTime(b) - this.bookingCreatedTime(a));
+      this.shipmentTracking = {};
+      this.shipmentLoading = {};
+      this.shipmentErrors = {};
+      for (const booking of this.bookings) {
+        if (booking.serviceType !== 'venue') void this.loadShipmentTracking(booking);
+      }
     } catch {
       this.error = 'Could not load bookings. Please try again.';
     } finally { this.loading = false; }
@@ -89,6 +101,23 @@ export class MyBookingsComponent implements OnInit {
     this.dateFrom = '';
     this.dateTo = '';
   }
+
+  async loadShipmentTracking(booking: BookingRecord): Promise<void> {
+    const customerId = this.auth.user()?.id;
+    if (!customerId || booking.serviceType === 'venue') return;
+    this.shipmentLoading[booking.id] = true;
+    this.shipmentErrors[booking.id] = '';
+    try {
+      const shipments = await this.deliveryApi.listForCustomerBooking(booking.id, String(customerId), String(booking.companyId));
+      if (String(this.auth.user()?.id) === String(customerId)) this.shipmentTracking[booking.id] = shipments;
+    } catch {
+      this.shipmentErrors[booking.id] = 'Shipment status could not be loaded. Try again.';
+    } finally {
+      this.shipmentLoading[booking.id] = false;
+    }
+  }
+
+  shipmentHistory(shipment: DeliveryShipment) { return [...shipment.trackingHistory].reverse(); }
 
   // ---- Decision 10: pay an accepted booking (mock payment), after accepting the booking terms ----
   private readonly delivery = inject(DeliveryCycleService);

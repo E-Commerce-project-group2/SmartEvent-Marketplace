@@ -21,6 +21,34 @@
       <p *ngIf="hasAcceptedQuoteDeliveryFee(booking)" class="text-muted">{{ 'Accepted delivery fee:' | tr }} {{ quoteDeliveryFee(booking) | money }}</p>
       <p class="price">{{ booking.pricing.total | money }} · {{ booking.package.name }}</p>
       <p *ngIf="booking.serviceType !== 'venue'" class="text-muted delivery-payer-note">{{ 'When this service needs equipment delivery, you pay the delivery to the event. The service provider covers any return collection from the event.' | tr }}</p>
+      <section *ngIf="booking.serviceType !== 'venue'" class="shipment-tracking" [attr.aria-label]="'Shipment tracking' | tr">
+        <header class="shipment-tracking-heading">
+          <div><h3>{{ 'Shipment tracking' | tr }}</h3><p>{{ 'Delivery and return updates for this booking' | tr }}</p></div>
+          <button type="button" class="shipment-refresh" [disabled]="shipmentLoading[booking.id]" (click)="loadShipmentTracking(booking)">{{ (shipmentLoading[booking.id] ? 'Refreshing…' : 'Refresh status') | tr }}</button>
+        </header>
+        <p *ngIf="shipmentLoading[booking.id] && !shipmentTracking[booking.id]" class="shipment-message" role="status">{{ 'Loading shipment status…' | tr }}</p>
+        <p *ngIf="shipmentErrors[booking.id]" class="shipment-message shipment-error" role="alert">{{ shipmentErrors[booking.id] | tr }}</p>
+        <ng-container *ngIf="shipmentTracking[booking.id] as shipments">
+          <p *ngIf="!shipments.length && !shipmentLoading[booking.id] && !shipmentErrors[booking.id]" class="shipment-message">{{ 'No delivery has been requested for this booking.' | tr }}</p>
+          <article *ngFor="let shipment of shipments" class="shipment-leg">
+            <div class="shipment-leg-heading">
+              <div><p class="shipment-leg-type">{{ (shipment.legType === 'delivery' ? 'Delivery to event' : 'Return collection') | tr }}</p><strong>{{ shipment.shipmentNumber }}</strong></div>
+              <span class="shipment-status" [attr.data-status]="shipment.status">{{ shipment.status | tr }}</span>
+            </div>
+            <dl class="shipment-facts">
+              <div><dt>{{ 'Pickup address' | tr }}</dt><dd>{{ shipment.pickup.address }}, {{ shipment.pickup.city }}</dd></div>
+              <div><dt>{{ 'Destination' | tr }}</dt><dd>{{ shipment.dropoff.address }}, {{ shipment.dropoff.city }}</dd></div>
+              <div *ngIf="shipment.scheduledPickupAt"><dt>{{ 'Scheduled pickup' | tr }}</dt><dd>{{ shipment.scheduledPickupAt | date:'medium':'+0300' }}</dd></div>
+              <div *ngIf="shipment.estimatedDeliveryAt"><dt>{{ 'Estimated arrival' | tr }}</dt><dd>{{ shipment.estimatedDeliveryAt | date:'medium':'+0300' }}</dd></div>
+              <div *ngIf="shipment.deliveredAt"><dt>{{ 'Delivered at' | tr }}</dt><dd>{{ shipment.deliveredAt | date:'medium':'+0300' }}</dd></div>
+            </dl>
+            <p *ngIf="shipment.exception" class="shipment-exception">{{ 'Delivery issue' | tr }} · {{ shipment.exception.reason }}</p>
+            <ol *ngIf="shipmentHistory(shipment).length" class="shipment-history">
+              <li *ngFor="let update of shipmentHistory(shipment)"><strong>{{ update.status | tr }}</strong><time [attr.datetime]="update.at">{{ update.at | date:'medium':'+0300' }}</time><span *ngIf="update.note">{{ update.note }}</span><span *ngIf="update.location?.city">{{ update.location?.city }}</span></li>
+            </ol>
+          </article>
+        </ng-container>
+      </section>
       <p *ngIf="stage(booking) === 'paid' && booking.rfqId && booking.acceptedQuoteId && booking.payment" class="text-muted">
         {{ 'Paid breakdown: service' | tr }} {{ booking.payment.serviceAmount | money }} {{ '+ delivery' | tr }} {{ booking.payment.deliveryCharge | money }} = {{ booking.payment.amount | money }}
       </p>
